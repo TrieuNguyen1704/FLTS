@@ -25,6 +25,10 @@ const objectToDelete = ref(null)
 const deleting = ref(false)
 const error = ref('')
 const activeObjectId = ref(null)
+const sourcePreview = ref(null)
+const sourcePreviewLoading = ref(false)
+const sourcePreviewError = ref('')
+const verifiedPreviewFingerprint = ref('')
 let pollTimer = null
 
 const quizForm = reactive({ title: '', topic: '', difficulty: 'medium', question_count: 5, source_scope: 'balanced', top_k: 8, passing_score: 60, time_limit_minutes: null, document_ids: [] })
@@ -120,6 +124,18 @@ const sourceSelectionSummary = computed(() => selectedDocumentCount.value
   ? `${selectedDocumentCount.value} tài liệu được chọn`
   : `Toàn bộ ${processedDocuments.value.length} tài liệu đã xử lý`)
 const outputSummary = computed(() => `${activeForm.value[activeSettings.value.outputKey]} ${activeSettings.value.outputLabel}`)
+const previewFingerprint = computed(() => JSON.stringify({
+  type: activeType.value,
+  topic: activeForm.value.topic.trim(),
+  requested_count: Number(activeForm.value[activeSettings.value.outputKey]),
+  document_ids: activeForm.value.document_ids.map(Number).sort((left, right) => left - right),
+  top_k: Number(activeForm.value.top_k),
+  max_pages: 'max_pages' in activeForm.value ? Number(activeForm.value.max_pages) : null,
+}))
+const hasCurrentSourcePreview = computed(() => Boolean(sourcePreview.value)
+  && verifiedPreviewFingerprint.value === previewFingerprint.value)
+const canGenerateFromPreview = computed(() => hasCurrentSourcePreview.value
+  && sourcePreview.value.assessment !== 'insufficient')
 const isSourceScopeCustomized = computed(() => {
   const form = activeForm.value
   const scope = activeScope.value
@@ -160,6 +176,14 @@ watch(
     }
   }
 )
+
+watch(previewFingerprint, (currentFingerprint) => {
+  if (verifiedPreviewFingerprint.value && verifiedPreviewFingerprint.value !== currentFingerprint) {
+    sourcePreview.value = null
+    sourcePreviewError.value = ''
+    verifiedPreviewFingerprint.value = ''
+  }
+})
 
 function canOpenEditor(object) {
   const genStatus = object.generation?.status
@@ -234,6 +258,53 @@ function generationPayload(form, type) {
   return { ...common, question_count: Number(form.question_count), passing_score: Number(form.passing_score), time_limit_minutes: form.time_limit_minutes ? Number(form.time_limit_minutes) : null }
 }
 
+function sourcePreviewPayload() {
+  const form = activeForm.value
+  return {
+    topic: form.topic.trim(),
+    learning_object_type: activeType.value,
+    requested_count: Number(form[activeSettings.value.outputKey]),
+    document_ids: form.document_ids.map(Number),
+    top_k: Number(form.top_k),
+    max_pages: 'max_pages' in form ? Number(form.max_pages) : null,
+  }
+}
+
+async function checkSources() {
+  const form = activeForm.value
+  sourcePreviewError.value = ''
+  error.value = ''
+  if (form.topic.trim().length < 3) {
+    sourcePreviewError.value = 'Hãy nhập chủ đề có ít nhất 3 ký tự trước khi kiểm tra nguồn.'
+    return
+  }
+
+  sourcePreviewLoading.value = true
+  const requestedFingerprint = previewFingerprint.value
+  try {
+    const result = await learningObjectService.previewSources(route.params.courseId, sourcePreviewPayload())
+    if (requestedFingerprint !== previewFingerprint.value) return
+    sourcePreview.value = result
+    verifiedPreviewFingerprint.value = requestedFingerprint
+  } catch (requestError) {
+    if (requestedFingerprint !== previewFingerprint.value) return
+    sourcePreview.value = null
+    verifiedPreviewFingerprint.value = ''
+    sourcePreviewError.value = requestError.message || 'Không thể kiểm tra nguồn lúc này.'
+  } finally {
+    sourcePreviewLoading.value = false
+  }
+}
+
+function applySuggestedOutput() {
+  if (!sourcePreview.value?.suggested_max_output) return
+  activeForm.value[activeSettings.value.outputKey] = sourcePreview.value.suggested_max_output
+}
+
+function relevanceLabel(relevance) {
+  return ({ high: 'Phù hợp cao', medium: 'Phù hợp khá', low: 'Phù hợp thấp' })[relevance] || 'Chưa đánh giá'
+}
+
 async function generate() {
   const form = activeForm.value
   error.value = ''
@@ -241,6 +312,14 @@ async function generate() {
   const outputKey = activeSettings.value.outputKey
   if (Number(form[outputKey]) > activeOutputMax.value) {
     error.value = `Phạm vi ${activeScope.value.label.toLowerCase()} hỗ trợ tối đa ${activeOutputMax.value} ${activeSettings.value.outputLabel}. Hãy giảm số lượng hoặc chọn phạm vi rộng hơn.`
+    return
+  }
+  if (!hasCurrentSourcePreview.value) {
+    error.value = 'Hãy kiểm tra nguồn với cấu hình hiện tại trước khi tạo học liệu.'
+    return
+  }
+  if (!canGenerateFromPreview.value) {
+    error.value = 'Nguồn hiện tại chưa đủ liên quan. Hãy điều chỉnh chủ đề hoặc tài liệu rồi kiểm tra lại.'
     return
   }
   submitting.value = true
@@ -374,6 +453,57 @@ onBeforeUnmount(() => window.clearInterval(pollTimer))
             <span>{{ document.original_name }}</span>
           </label>
         </fieldset>
+
+        <section class="source-preview" aria-labelledby="source-preview-title">
+          <div class="source-preview__header">
+            <div>
+              <span class="generation-summary__eyebrow">Bước kiểm tra trước khi tạo</span>
+              <h3 id="source-preview-title">Kiểm tra nguồn RAG</h3>
+              <p>Hệ thống tìm các đoạn liên quan trong tài liệu đã xử lý. Bước này không sinh học liệu và không gọi Gemini để viết nội dung.</p>
+            </div>
+            <BaseButton type="button" variant="secondary" :loading="sourcePreviewLoading" :disabled="!processedDocuments.length || sourcePreviewLoading" @click="checkSources">
+              {{ hasCurrentSourcePreview ? 'Kiểm tra lại' : 'Kiểm tra nguồn' }}
+            </BaseButton>
+          </div>
+
+          <p v-if="sourcePreviewError" class="form-error">{{ sourcePreviewError }}</p>
+          <div v-else-if="hasCurrentSourcePreview" class="source-preview__result" :class="`source-preview__result--${sourcePreview.assessment}`">
+            <div class="source-preview__assessment">
+              <div>
+                <strong>{{ sourcePreview.assessment === 'sufficient' ? 'Nguồn phù hợp' : sourcePreview.assessment === 'limited' ? 'Nguồn còn hạn chế' : 'Nguồn chưa đủ' }}</strong>
+                <p>{{ sourcePreview.message }}</p>
+              </div>
+              <BaseButton
+                v-if="sourcePreview.assessment === 'limited' && sourcePreview.suggested_max_output"
+                type="button"
+                variant="secondary"
+                @click="applySuggestedOutput"
+              >
+                Dùng mức đề xuất {{ sourcePreview.suggested_max_output }}
+              </BaseButton>
+            </div>
+
+            <dl class="source-preview__metrics">
+              <div><dt>Đoạn tìm thấy</dt><dd>{{ sourcePreview.match_count }}</dd></div>
+              <div><dt>Đoạn đủ liên quan</dt><dd>{{ sourcePreview.usable_match_count }}</dd></div>
+              <div><dt>Tài liệu đóng góp</dt><dd>{{ sourcePreview.document_count }}</dd></div>
+              <div><dt>Vị trí nguồn</dt><dd>{{ sourcePreview.source_locator_count }}</dd></div>
+            </dl>
+
+            <div v-if="sourcePreview.matches.length" class="source-preview__matches">
+              <details v-for="(match, index) in sourcePreview.matches" :key="match.vector_id" class="source-preview__match" :open="index === 0">
+                <summary>
+                  <span><strong>{{ match.document_name }}</strong><small>{{ match.source_locator || 'Không xác định vị trí' }}</small></span>
+                  <span class="relevance-label" :class="`relevance-label--${match.relevance}`">{{ relevanceLabel(match.relevance) }}</span>
+                </summary>
+                <p>{{ match.excerpt }}</p>
+                <small>Điểm truy xuất {{ Number(match.score).toFixed(3) }} — dùng để so sánh tương đối giữa các đoạn, không phải phần trăm chính xác.</small>
+              </details>
+            </div>
+          </div>
+          <p v-else class="source-preview__empty">Sau khi thay đổi chủ đề, tài liệu hoặc phạm vi nguồn, cần kiểm tra lại để kết quả luôn khớp với cấu hình hiện tại.</p>
+        </section>
+
         <section class="generation-summary" aria-label="Tóm tắt cấu hình tạo học liệu">
           <div>
             <span class="generation-summary__eyebrow">Tóm tắt trước khi tạo</span>
@@ -387,7 +517,7 @@ onBeforeUnmount(() => window.clearInterval(pollTimer))
           </dl>
         </section>
         <p v-if="error" class="form-error">{{ error }}</p>
-        <BaseButton type="submit" :loading="submitting" :disabled="!processedDocuments.length || submitting">
+        <BaseButton type="submit" :loading="submitting" :disabled="!processedDocuments.length || submitting || !canGenerateFromPreview">
           Tạo {{ typeLabel(activeType) }}
         </BaseButton>
       </form>
@@ -431,6 +561,7 @@ onBeforeUnmount(() => window.clearInterval(pollTimer))
 }
 
 .source-scope-panel,
+.source-preview,
 .generation-summary {
   grid-column: 1 / -1;
 }
@@ -524,6 +655,126 @@ onBeforeUnmount(() => window.clearInterval(pollTimer))
   gap: 0 18px;
 }
 
+.source-preview {
+  margin: 2px 0 18px;
+  border-top: 1px solid var(--cds-border);
+  border-bottom: 1px solid var(--cds-border);
+  padding: 18px 0;
+}
+
+.source-preview__header,
+.source-preview__assessment {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.source-preview__header h3 {
+  margin: 0 0 5px;
+  font-size: 1rem;
+}
+
+.source-preview__header p,
+.source-preview__assessment p,
+.source-preview__empty {
+  margin: 0;
+  color: var(--cds-text-secondary);
+  font-size: .8rem;
+  line-height: 1.5;
+}
+
+.source-preview__header .button,
+.source-preview__assessment .button {
+  flex: 0 0 auto;
+}
+
+.source-preview__empty {
+  margin-top: 14px;
+  border-left: 3px solid var(--cds-border);
+  padding: 9px 12px;
+  background: var(--cds-bg-subtle);
+}
+
+.source-preview__result {
+  margin-top: 16px;
+  border-left: 4px solid var(--cds-border);
+  padding: 14px 16px;
+  background: var(--cds-bg-subtle);
+}
+
+.source-preview__result--sufficient { border-left-color: #15803d; }
+.source-preview__result--limited { border-left-color: #b45309; }
+.source-preview__result--insufficient { border-left-color: #b91c1c; }
+
+.source-preview__assessment strong { font-size: .9rem; }
+.source-preview__assessment p { margin-top: 4px; }
+
+.source-preview__metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 16px 0 0;
+  border-top: 1px solid var(--cds-border);
+  border-bottom: 1px solid var(--cds-border);
+}
+
+.source-preview__metrics div {
+  border-right: 1px solid var(--cds-border);
+  padding: 11px 12px;
+}
+
+.source-preview__metrics div:last-child { border-right: 0; }
+.source-preview__metrics dt { color: var(--cds-text-secondary); font-size: .7rem; }
+.source-preview__metrics dd { margin: 3px 0 0; font-size: .95rem; font-weight: 700; }
+
+.source-preview__matches { margin-top: 12px; }
+
+.source-preview__match {
+  border-bottom: 1px solid var(--cds-border);
+  background: var(--cds-bg-surface);
+}
+
+.source-preview__match summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px;
+  cursor: pointer;
+}
+
+.source-preview__match summary > span:first-child {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.source-preview__match summary strong,
+.source-preview__match summary small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.source-preview__match summary strong { font-size: .8rem; }
+.source-preview__match summary small,
+.source-preview__match > small { color: var(--cds-text-secondary); font-size: .7rem; }
+.source-preview__match > p { margin: 0; padding: 2px 12px 8px; font-size: .8rem; line-height: 1.55; white-space: pre-wrap; }
+.source-preview__match > small { display: block; padding: 0 12px 12px; }
+
+.relevance-label {
+  flex: 0 0 auto;
+  border: 1px solid var(--cds-border);
+  padding: 3px 7px;
+  color: var(--cds-text-secondary);
+  font-size: .68rem;
+  font-weight: 700;
+}
+
+.relevance-label--high { border-color: #86efac; color: #166534; }
+.relevance-label--medium { border-color: #fde68a; color: #92400e; }
+.relevance-label--low { border-color: #fecaca; color: #991b1b; }
+
 .generation-summary {
   display: grid;
   grid-template-columns: minmax(180px, .7fr) minmax(0, 2fr);
@@ -559,7 +810,8 @@ onBeforeUnmount(() => window.clearInterval(pollTimer))
   .source-scope-options,
   .advanced-source-settings__grid,
   .generation-summary,
-  .generation-summary dl {
+  .generation-summary dl,
+  .source-preview__metrics {
     grid-template-columns: 1fr;
   }
 
@@ -570,5 +822,17 @@ onBeforeUnmount(() => window.clearInterval(pollTimer))
   }
 
   .source-scope-option:last-child { border-bottom: 0; }
+
+  .source-preview__header,
+  .source-preview__assessment,
+  .source-preview__match summary {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .source-preview__header .button,
+  .source-preview__assessment .button { width: 100%; }
+  .source-preview__metrics div { border-right: 0; border-bottom: 1px solid var(--cds-border); }
+  .source-preview__metrics div:last-child { border-bottom: 0; }
 }
 </style>

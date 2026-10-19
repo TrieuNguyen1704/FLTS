@@ -98,3 +98,13 @@ Migrations: `2026_10_17_000025_create_flashcard_learning_tables.php` và `2026_1
 - Số lượng đầu ra có giới hạn động theo preset. Tóm tắt trước khi tạo hiển thị loại học liệu, số lượng, chủ đề, mức độ, phạm vi và số tài liệu nguồn.
 - Production build `web` pass (101 modules), PHPUnit **51 tests / 359 assertions**, Pytest **36 passed**, container web được recreate thành công và 8 service vẫn Up. Browser đã xác minh Course 5: Quiz mặc định Cân bằng tối đa 12 câu, chuyển Tập trung còn tối đa 6 câu và `Top K=5`; Flashcard hiển thị đúng mức độ ghi nhớ và giới hạn 12 thẻ ở preset Cân bằng.
 - Chưa thay đổi prompt, retrieval algorithm, Gemini quota, Laravel validation hoặc FastAPI contract trong hạng mục này.
+
+## 8. Ưu tiên 2 — kiểm tra nguồn RAG trước khi tạo — 19/10/2026
+
+- Thêm preflight dùng chung cho Quiz, Flashcard, Mindmap và Slide. Nút Tạo chỉ mở khi cấu hình hiện tại có một preview mới và kết quả không phải `insufficient`.
+- Laravel endpoint owner-only xác thực selected documents thuộc course và đã `processed`, sau đó gọi FastAPI qua Docker internal network. Provider/internal diagnostics không được trả cho browser.
+- FastAPI chỉ tạo embedding cho topic và tìm Chroma; không gọi `gemini-2.5-flash` để sinh nội dung. Kết quả áp dụng cùng giới hạn trang/locator với generation và trả excerpt tối đa 700 ký tự.
+- UI hiển thị trạng thái đủ/hạn chế/chưa đủ, khối lượng đề xuất, thống kê nguồn và từng đoạn với document/locator/relevance. Mọi thay đổi ảnh hưởng retrieval đều vô hiệu hóa preview cũ.
+- Browser E2E Course 5/topic `quan hệ và hàm`: 10 đoạn, 10 đoạn đủ liên quan, 1 tài liệu, `sufficient`; nút Tạo được mở. Đổi số thẻ 8 thành 9 làm preview biến mất và nút Tạo bị khóa.
+- Automated regression: PHPUnit **54/54, 372 assertions**; Pytest **39/39**; Vite production build **101 modules**. Docker giữ nguyên 8 services, không reset volume và Chroma vẫn có **645 vectors**.
+- Giới hạn đã ghi nhận: đánh giá capacity là heuristic; current Course 5 vectors không mang source locator nên không thể hiện số trang. Chưa có manual exclude chunk vì generation hiện vẫn retrieve lại từ cấu hình authoritative; không dựng nút loại nguồn nếu backend chưa thể bảo đảm lựa chọn đó được tôn trọng.

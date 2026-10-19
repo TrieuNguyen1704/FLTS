@@ -144,6 +144,16 @@ class SearchRequest(BaseModel):
     document_ids: list[int] = Field(default_factory=list)
 
 
+class SourcePreviewRequest(BaseModel):
+    course_id: int
+    topic: str = Field(min_length=3, max_length=500)
+    learning_object_type: Literal['quiz', 'flashcard', 'mindmap', 'slide']
+    requested_count: int = Field(ge=2, le=20)
+    document_ids: list[int] = Field(default_factory=list)
+    top_k: int = Field(default=8, ge=3, le=15)
+    max_pages: int | None = Field(default=None, ge=1, le=10)
+
+
 class EvidenceRequest(BaseModel):
     course_id: int
     prompt: str = Field(min_length=3, max_length=2000)
@@ -454,6 +464,17 @@ def retrieval_search(request: SearchRequest) -> dict[str, Any]:
     return search_collection(request)
 
 
+@APP.post('/internal/v1/retrieval/source-preview', dependencies=[Depends(require_service_token)])
+def source_preview(request: SourcePreviewRequest) -> dict[str, Any]:
+    retrieved = search_collection(SearchRequest(
+        course_id=request.course_id,
+        query=request.topic,
+        top_k=request.top_k,
+        document_ids=request.document_ids,
+    ))
+    return build_source_preview(request, retrieved)
+
+
 @APP.post('/internal/v1/evidence/generate', dependencies=[Depends(require_service_token)])
 def generate_evidence(request: EvidenceRequest) -> dict[str, Any]:
     retrieved = search_collection(SearchRequest(course_id=request.course_id, query=request.prompt, top_k=request.top_k))
@@ -582,6 +603,75 @@ def limit_matches_to_source_pages(matches: list[dict[str, Any]], max_pages: int)
             page_keys.append(page_key)
         selected.append(match)
     return selected
+
+
+def recommended_output_limit(object_type: str, usable_match_count: int) -> int:
+    """Return a conservative UX recommendation, not a promise about generation quality."""
+    if usable_match_count <= 0:
+        return 0
+    if object_type == 'quiz':
+        return min(20, max(3, usable_match_count * 2))
+    if object_type == 'flashcard':
+        return min(15, max(5, usable_match_count * 2))
+    if object_type == 'mindmap':
+        return 2 if usable_match_count < 5 else 3 if usable_match_count < 10 else 4
+    return min(10, max(5, usable_match_count + 2))
+
+
+def build_source_preview(request: SourcePreviewRequest, retrieved: dict[str, Any]) -> dict[str, Any]:
+    matches = list(retrieved.get('matches', []))
+    if request.max_pages is not None:
+        matches = limit_matches_to_source_pages(matches, request.max_pages)
+
+    usable_matches = [match for match in matches if float(match.get('score', 0)) >= 0.5]
+    suggested_max = recommended_output_limit(request.learning_object_type, len(usable_matches))
+    best_score = max((float(match.get('score', 0)) for match in matches), default=0)
+
+    if not matches or best_score < 0.45:
+        assessment = 'insufficient'
+        message = 'Không tìm thấy nguồn đủ liên quan. Hãy điều chỉnh chủ đề hoặc chọn tài liệu khác.'
+    elif suggested_max >= request.requested_count and len(usable_matches) >= 2:
+        assessment = 'sufficient'
+        message = f'Nguồn phù hợp với yêu cầu hiện tại và hỗ trợ khoảng tối đa {suggested_max} mục.'
+    else:
+        assessment = 'limited'
+        message = f'Nguồn còn hạn chế; nên tạo tối đa khoảng {suggested_max} mục hoặc mở rộng phạm vi.'
+
+    preview_matches = []
+    for match in matches:
+        score = float(match.get('score', 0))
+        preview_matches.append({
+            'vector_id': match['vector_id'],
+            'excerpt': str(match.get('content', ''))[:700],
+            'score': score,
+            'relevance': 'high' if score >= 0.7 else 'medium' if score >= 0.55 else 'low',
+            'document_id': match['document_id'],
+            'document_name': match['document_name'],
+            'source_locator': match.get('source_locator'),
+        })
+
+    return {
+        'assessment': assessment,
+        'message': message,
+        'suggested_max_output': suggested_max,
+        'requested_count': request.requested_count,
+        'match_count': len(preview_matches),
+        'usable_match_count': len(usable_matches),
+        'document_count': len({match['document_id'] for match in preview_matches}),
+        'source_locator_count': len({
+            (match['document_id'], match['source_locator'])
+            for match in preview_matches
+            if match.get('source_locator')
+        }),
+        'matches': preview_matches,
+        'retrieval': {
+            'query': retrieved['query'],
+            'top_k': request.top_k,
+            'max_pages': request.max_pages,
+            'embedding_model': retrieved['embedding_model'],
+            'collection': retrieved['collection'],
+        },
+    }
 
 
 def authoritative_citations(indexes: list[int], matches: list[dict[str, Any]], object_name: str) -> list[QuizCitation]:
