@@ -20,6 +20,7 @@ import MindmapEditorView from '../views/MindmapEditorView.vue'
 import SlideEditorView from '../views/SlideEditorView.vue'
 import StudentMindmapView from '../views/StudentMindmapView.vue'
 import StudentSlideView from '../views/StudentSlideView.vue'
+import QuizResultsView from '../views/QuizResultsView.vue'
 
 const routes = [
   { path: '/', redirect: () => authStore.role.value === 'student' ? '/student/dashboard' : authStore.role.value === 'admin' ? '/admin/dashboard' : '/lecturer/dashboard' },
@@ -32,6 +33,7 @@ const routes = [
   { path: '/lecturer/courses/:id', name: 'course-detail', component: CourseDetailView, meta: { requiresAuth: true, roles: ['lecturer'] } },
   { path: '/lecturer/courses/:courseId/learning-objects', name: 'learning-objects', component: LearningObjectsView, meta: { requiresAuth: true, roles: ['lecturer'] } },
   { path: '/lecturer/courses/:courseId/learning-objects/:objectId', name: 'quiz-editor', component: QuizEditorView, meta: { requiresAuth: true, roles: ['lecturer'] } },
+  { path: '/lecturer/courses/:courseId/quizzes/:objectId/results', name: 'quiz-results', component: QuizResultsView, meta: { requiresAuth: true, roles: ['lecturer'] } },
   { path: '/lecturer/courses/:courseId/flashcards/:objectId', name: 'flashcard-editor', component: FlashcardEditorView, meta: { requiresAuth: true, roles: ['lecturer'] } },
   { path: '/lecturer/courses/:courseId/mindmaps/:objectId', name: 'mindmap-editor', component: MindmapEditorView, meta: { requiresAuth: true, roles: ['lecturer'] } },
   { path: '/lecturer/courses/:courseId/slides/:objectId', name: 'slide-editor', component: SlideEditorView, meta: { requiresAuth: true, roles: ['lecturer'] } },

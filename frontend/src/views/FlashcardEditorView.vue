@@ -25,6 +25,7 @@ function hydrate(value) {
   form.title = value.title
   form.description = value.description || ''
   form.cards = (value.flashcard?.cards || []).map((card) => ({
+    card_uuid: card.card_uuid,
     front: card.front,
     back: card.back,
     hint: card.hint || '',

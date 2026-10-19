@@ -251,3 +251,15 @@ Mindmap không có bảng riêng: snapshot JSON chứa `root` và `markdown`. Fa
 Slide cũng không có bảng riêng: snapshot JSON chứa mảng `slides`. `SlideEditorView.vue` cho sửa title, layout, bullets và speaker notes; controller giữ citation cũ. `SlidePlayer.vue` hỗ trợ nút/phím mũi tên, tiến trình, fullscreen và notes. `detail(..., studentView: true)` xóa `speaker_notes` khỏi response, nên đây là kiểm soát backend chứ không phải ẩn UI.
 
 RBAC giống Quiz/Flashcard: owner Lecturer mới được generate/edit/publish/archive; Student phải enrolled và chỉ thấy published. Test trọng tâm là `SprintFourMindmapSlideApiTest.php`, `test_mindmap_generation.py`, `test_slide_generation.py`; runtime evidence ở `docs/SPRINT_4_MINDMAP_SLIDES_EVIDENCE.md`.
+
+## 19. Đường đọc Quiz analytics, timer và Flashcard FSRS (17/10/2026)
+
+Luồng giảng viên xem điểm: `CourseDetailView.vue` → `QuizResultsView.vue` → `learningObjectService.quizResults/quizAttemptResult` → route `quiz-results` → `LecturerQuizResultController`. Controller luôn xác minh role Lecturer, ownership course và Quiz thuộc đúng course trước khi trả answer key.
+
+Luồng Quiz có thời gian: `QuizAttemptView.vue` lấy `server_time` và `expires_at`, tự lưu qua route PATCH attempt → `QuizAttemptController@saveDraft` → cột JSON `quiz_attempts.draft_answers`. Khi submit hoặc request draft đến sau hạn, backend chỉ chấm snapshot đã lưu trước hạn, ghi `auto_submitted` và tạo `quiz_attempt_answers`. Vì vậy đổi đồng hồ máy hoặc sửa payload cuối giờ không kéo dài hạn nộp.
+
+Luồng ôn Flashcard: `StudentFlashcardView.vue` → `FlashcardPlayer.vue` → `learningObjectService` → `FlashcardStudyController`. Với mỗi rating 1–4, Laravel gọi `FsrsService` → FastAPI `/internal/v1/fsrs/schedule` → package `fsrs`, sau đó lưu card state/due/review log trong transaction. Endpoint này dùng internal token nhưng không dùng Gemini hay Chroma.
+
+Bảng mới: `flashcard_progress` (trạng thái FSRS của một student/card), `flashcard_study_sessions` (phiên browse/review/learn), `flashcard_review_logs` (lịch sử rating idempotent bằng request UUID), `flashcard_test_attempts` (snapshot đề, câu trả lời và điểm). Quiz Test và FSRS tách nhau có chủ đích: làm bài kiểm tra không tự thay đổi lịch ôn.
+
+Đọc test theo thứ tự `LearningExperienceApiTest.php` rồi `test_fsrs_schedule.py`. Bằng chứng runtime và giới hạn còn lại ở `docs/LEARNING_EXPERIENCE_STATUS_2026-10-17.md`.

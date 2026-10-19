@@ -397,7 +397,7 @@ class LearningObjectController
             })->values(),
         ] : null;
         $data['flashcard'] = $object->type === 'flashcard' && $object->latestVersion
-            ? $object->latestVersion->content_payload
+            ? $this->flashcardPayload($object)
             : null;
         $data['mindmap'] = $object->type === 'mindmap' && $object->latestVersion
             ? $object->latestVersion->content_payload
@@ -414,6 +414,7 @@ class LearningObjectController
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:2000'],
             'cards' => ['required', 'array', 'min:3', 'max:50'],
+            'cards.*.card_uuid' => ['nullable', 'string', 'max:100'],
             'cards.*.front' => ['required', 'string', 'min:1', 'max:2000'],
             'cards.*.back' => ['required', 'string', 'min:1', 'max:4000'],
             'cards.*.hint' => ['nullable', 'string', 'max:2000'],
@@ -427,8 +428,10 @@ class LearningObjectController
         DB::transaction(function () use ($request, $learningObject, $data) {
             $learningObject->update(['title' => $data['title'], 'description' => $data['description'] ?? null]);
             $previous = $learningObject->versions()->latest('version_number')->first();
+            $previousCards = collect($previous?->content_payload['cards'] ?? []);
             $cards = collect($data['cards'])->values()->map(fn (array $card, int $index) => [
                 'id' => $index + 1,
+                'card_uuid' => $card['card_uuid'] ?? ($previousCards[$index]['card_uuid'] ?? (string) Str::uuid()),
                 'front' => $card['front'],
                 'back' => $card['back'],
                 'hint' => $card['hint'] ?? '',
@@ -443,6 +446,16 @@ class LearningObjectController
         });
 
         return response()->json(['learning_object' => $this->detail($learningObject->fresh())]);
+    }
+
+    private function flashcardPayload(LearningObject $object): array
+    {
+        $payload = $object->latestVersion->content_payload;
+        $payload['cards'] = collect($payload['cards'] ?? [])->values()->map(function (array $card, int $index) use ($object) {
+            $card['card_uuid'] = (string) ($card['card_uuid'] ?? "legacy-{$object->id}-".($card['id'] ?? $index + 1));
+            return $card;
+        })->all();
+        return $payload;
     }
 
     private function dispatchGeneration(LearningObject $learningObject, LearningObjectGenerationRun $run): void

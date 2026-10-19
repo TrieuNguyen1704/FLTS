@@ -1,6 +1,6 @@
 # FLTS — Flipped Learning Teaching System
 
-Repository hiện có các vertical slice đã kiểm chứng cho tài khoản/RBAC, khóa học, tài liệu, xử lý/truy xuất tài liệu, Quiz, Flashcard, Mindmap và Interactive Slides. Đây chưa phải toàn bộ MVP; persistent spaced repetition, analytics, export học liệu và các mục được ghi là chưa triển khai không được xem là hoàn thành.
+Repository hiện có các vertical slice đã kiểm chứng cho tài khoản/RBAC, khóa học, tài liệu, xử lý/truy xuất tài liệu, Quiz, Flashcard, Mindmap và Interactive Slides. Quiz hiện có giới hạn thời gian được backend cưỡng chế và báo cáo kết quả cho giảng viên; Flashcard có tiến độ FSRS lưu trên server, chế độ ôn tập, học và kiểm tra. Đây chưa phải toàn bộ MVP; export học liệu và các mục được ghi là chưa triển khai không được xem là hoàn thành.
 
 Xem [hướng dẫn đọc toàn bộ codebase bằng tiếng Việt](docs/CODEBASE_GUIDE_VI.md) để phân biệt code framework/dependency với code Sprint 1, và để lần theo các luồng login, phân quyền, course và upload.
 
@@ -22,11 +22,13 @@ Lecturer flow: open a course with at least one processed document, select **Tạ
 
 Quiz generation returns `202 Accepted` immediately and is processed by the dedicated `generation-worker`. The UI polls `queued → generating → completed/failed`, offers a safe retry after failure and never exposes internal cURL/provider diagnostics. Document ingestion remains on the separate `queue-worker` queue so a large embedding job cannot sit in front of an interactive Quiz job.
 
-PB25 Flashcards được hoàn thành ngày 16/10/2026 như carry-over từ Sprint 3 sang Sprint 4 Phase 1. Xem [bằng chứng Flashcard vertical slice](docs/SPRINT_4_PHASE1_EVIDENCE.md). PB32 Regenerate chưa được triển khai; time limit vẫn chỉ là metadata Quiz và chưa được countdown cưỡng chế.
+PB25 Flashcards được hoàn thành ngày 16/10/2026 như carry-over từ Sprint 3 sang Sprint 4 Phase 1. Xem [bằng chứng Flashcard vertical slice](docs/SPRINT_4_PHASE1_EVIDENCE.md). PB32 Regenerate chưa được triển khai. Từ 17/10/2026, Quiz time limit có đồng hồ đếm ngược, lưu nháp và cưỡng chế hạn nộp tại backend; giảng viên có trang báo cáo kết quả theo sinh viên/lượt làm.
 
 ## Sprint 4 Phase 1 — Flashcard (16/10/2026)
 
-Lecturer mở thư viện học liệu của một course có document đã processed, chọn tab **Flashcard**, cấu hình topic/difficulty/số thẻ/`max_pages`, rồi tiếp tục làm việc trong khi `generation-worker` xử lý. Kết quả draft có thể xem trước, chỉnh sửa thành version mới và xuất bản. Student đã enroll chỉ nhìn thấy bộ published, có thể lật/chuyển thẻ; đánh dấu “Đã hiểu/Cần ôn lại” hiện chỉ tồn tại trong phiên trình duyệt.
+Lecturer mở thư viện học liệu của một course có document đã processed, chọn tab **Flashcard**, cấu hình topic/difficulty/số thẻ/`max_pages`, rồi tiếp tục làm việc trong khi `generation-worker` xử lý. Kết quả draft có thể xem trước, chỉnh sửa thành version mới và xuất bản. Student đã enroll chỉ nhìn thấy bộ published; có thể dùng bàn phím để lật/chuyển/đánh giá thẻ, ôn theo lịch FSRS, đánh dấu thẻ, học bằng câu hỏi lựa chọn, làm bài kiểm tra và xem tiến độ được lưu trên server.
+
+Chi tiết triển khai, contract, migration và bằng chứng kiểm thử ngày 17/10/2026: [docs/LEARNING_EXPERIENCE_STATUS_2026-10-17.md](docs/LEARNING_EXPERIENCE_STATUS_2026-10-17.md).
 
 Mindmap và Interactive Slides đã có vertical slice thật: Lecturer tạo bất đồng bộ từ tài liệu processed, review/edit/publish; Student đã enrolled xem bản published bằng sơ đồ tương tác hoặc trình chiếu. Xem [bằng chứng Sprint 4 Mindmap/Slides](docs/SPRINT_4_MINDMAP_SLIDES_EVIDENCE.md). Generation phụ thuộc Gemini nên có thể gặp tải cao; dùng trạng thái tác vụ và nút thử lại, không chờ giữ request trình duyệt.
 

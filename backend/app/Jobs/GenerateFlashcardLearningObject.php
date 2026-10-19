@@ -11,6 +11,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Throwable;
 
 class GenerateFlashcardLearningObject implements ShouldQueue
@@ -78,9 +79,13 @@ class GenerateFlashcardLearningObject implements ShouldQueue
                 'title' => $parameters['requested_title'] ?: $payload['title'],
                 'description' => $parameters['requested_description'] ?: ($payload['description'] ?? null),
             ]);
+            $cards = collect($payload['cards'])->values()->map(fn (array $card, int $index) => array_merge($card, [
+                'id' => $index + 1,
+                'card_uuid' => (string) Str::uuid(),
+            ]))->all();
             $object->versions()->create([
                 'version_number' => 1,
-                'content_payload' => ['cards' => array_values($payload['cards'])],
+                'content_payload' => ['cards' => $cards],
                 'generation_params' => collect($parameters)->except(['requested_title', 'requested_description'])->all(),
                 'created_by' => $object->created_by,
             ]);

@@ -8,11 +8,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class QuizAttempt extends Model
 {
-    protected $fillable = ['quiz_id', 'student_id', 'attempt_number', 'score', 'total_correct', 'started_at', 'submitted_at', 'status'];
+    protected $fillable = ['quiz_id', 'student_id', 'attempt_number', 'score', 'total_correct', 'started_at', 'expires_at', 'draft_answers', 'submitted_at', 'auto_submitted', 'status'];
 
     protected function casts(): array
     {
-        return ['score' => 'decimal:2', 'started_at' => 'datetime', 'submitted_at' => 'datetime'];
+        return [
+            'score' => 'decimal:2', 'started_at' => 'datetime', 'expires_at' => 'datetime',
+            'draft_answers' => 'array', 'submitted_at' => 'datetime', 'auto_submitted' => 'boolean',
+        ];
     }
 
     public function quiz(): BelongsTo { return $this->belongsTo(Quiz::class); }

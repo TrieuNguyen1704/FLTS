@@ -9,7 +9,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DocumentController
 {
@@ -49,7 +49,7 @@ class DocumentController
         return response()->json(['document' => $document], 201);
     }
 
-    public function download(Request $request, Course $course, TeachingDocument $document): BinaryFileResponse
+    public function download(Request $request, Course $course, TeachingDocument $document): StreamedResponse
     {
         $this->ensureOwner($request, $course);
         abort_unless($document->course_id === $course->id, 404);
