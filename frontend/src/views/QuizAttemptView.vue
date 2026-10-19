@@ -1,6 +1,6 @@
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import AppState from '../components/AppState.vue'
 import BaseButton from '../components/BaseButton.vue'
 import MathText from '../components/MathText.vue'
@@ -17,6 +17,20 @@ const answers = reactive({})
 const loading = ref(true)
 const working = ref(false)
 const error = ref('')
+const remainingSeconds = ref(null)
+const timedOut = ref(false)
+const autosaving = ref(false)
+let timer = null
+let draftTimer = null
+let serverOffsetMs = 0
+
+const formattedTime = computed(() => {
+  if (remainingSeconds.value === null) return null
+  const minutes = Math.floor(remainingSeconds.value / 60).toString().padStart(2, '0')
+  const seconds = (remainingSeconds.value % 60).toString().padStart(2, '0')
+  return `${minutes}:${seconds}`
+})
+const timerTone = computed(() => remainingSeconds.value <= 60 ? 'danger' : remainingSeconds.value <= 300 ? 'warning' : 'normal')
 
 async function load() {
   loading.value = true
@@ -44,6 +58,8 @@ async function start() {
     attempt.value = response.attempt
     quiz.value = response.quiz
     Object.keys(answers).forEach((key) => delete answers[key])
+    ;(response.attempt.draft_answers || []).forEach((answer) => { answers[answer.question_id] = answer.selected_option_id })
+    startTimer(response.attempt.expires_at, response.server_time)
   } catch (requestError) {
     error.value = requestError.message || 'Không thể bắt đầu lượt làm bài.'
   } finally {
@@ -51,21 +67,20 @@ async function start() {
   }
 }
 
-async function submit() {
+async function submit(automatic = false) {
+  if (working.value || result.value) return
   working.value = true
   error.value = ''
   try {
-    const payload = quiz.value.questions.map((question) => ({
-      question_id: question.id,
-      selected_option_id: answers[question.id] ? Number(answers[question.id]) : null,
-    }))
     result.value = await learningObjectService.submitAttempt(
       route.params.courseId,
       route.params.objectId,
       attempt.value.id,
-      payload
+      answerPayload()
     )
     attempt.value = result.value.attempt
+    timedOut.value = Boolean(result.value.timed_out || automatic)
+    stopTimer()
     history.value = await learningObjectService.attemptHistory(route.params.courseId, route.params.objectId)
   } catch (requestError) {
     error.value = requestError.message || 'Không thể nộp bài Quiz.'
@@ -74,11 +89,68 @@ async function submit() {
   }
 }
 
+function answerPayload() {
+  return quiz.value.questions.map((question) => ({
+    question_id: question.id,
+    selected_option_id: answers[question.id] ? Number(answers[question.id]) : null,
+  }))
+}
+
+async function saveDraft() {
+  if (!attempt.value || result.value || !quiz.value) return
+  autosaving.value = true
+  try {
+    const response = await learningObjectService.saveAttemptDraft(route.params.courseId, route.params.objectId, attempt.value.id, answerPayload())
+    if (response.timed_out) {
+      result.value = response
+      attempt.value = response.attempt
+      timedOut.value = true
+      stopTimer()
+      history.value = await learningObjectService.attemptHistory(route.params.courseId, route.params.objectId)
+    }
+  }
+  catch (requestError) {
+    error.value = requestError.message || 'Không thể lưu tạm câu trả lời.'
+  } finally { autosaving.value = false }
+}
+
+function stopTimer() {
+  if (timer) window.clearInterval(timer)
+  timer = null
+}
+
+function startTimer(expiresAt, serverTime) {
+  stopTimer()
+  if (!expiresAt) { remainingSeconds.value = null; return }
+  serverOffsetMs = new Date(serverTime).getTime() - Date.now()
+  const tick = () => {
+    remainingSeconds.value = Math.max(0, Math.ceil((new Date(expiresAt).getTime() - (Date.now() + serverOffsetMs)) / 1000))
+    if (remainingSeconds.value === 0) { stopTimer(); submit(true) }
+  }
+  tick()
+  timer = window.setInterval(tick, 1000)
+}
+
+watch(answers, () => {
+  if (!attempt.value || result.value) return
+  if (draftTimer) window.clearTimeout(draftTimer)
+  draftTimer = window.setTimeout(saveDraft, 300)
+}, { deep: true })
+
 function feedbackFor(questionId) {
   return result.value?.results?.find((item) => item.question_id === questionId)
 }
 
-onMounted(load)
+function warnBeforeUnload(event) {
+  if (attempt.value?.status === 'in_progress' && !result.value) { event.preventDefault(); event.returnValue = '' }
+}
+
+onBeforeRouteLeave(() => {
+  if (attempt.value?.status === 'in_progress' && !result.value) return window.confirm('Bài làm vẫn đang được tính giờ. Thời gian sẽ tiếp tục nếu bạn rời trang. Bạn vẫn muốn rời đi?')
+  return true
+})
+onMounted(() => { window.addEventListener('beforeunload', warnBeforeUnload); load() })
+onBeforeUnmount(() => { stopTimer(); if (draftTimer) window.clearTimeout(draftTimer); window.removeEventListener('beforeunload', warnBeforeUnload) })
 </script>
 
 <template>
@@ -172,7 +244,13 @@ onMounted(load)
     </section>
 
     <!-- Quiz Player Form -->
-    <form v-else class="quiz-attempt" @submit.prevent="submit">
+    <form v-else class="quiz-attempt" @submit.prevent="submit(false)">
+      <div class="quiz-session-bar">
+        <span>Đã trả lời {{ Object.values(answers).filter(Boolean).length }} / {{ quiz.questions.length }}</span>
+        <span v-if="autosaving" class="save-state">Đang lưu câu trả lời...</span>
+        <strong v-if="formattedTime" class="countdown" :class="`countdown--${timerTone}`">Còn {{ formattedTime }}</strong>
+        <span v-else>Không giới hạn thời gian</span>
+      </div>
       <article
         v-for="(question, questionIndex) in quiz.questions"
         :key="question.id"
@@ -274,6 +352,7 @@ onMounted(load)
           Bạn đã trả lời đúng <strong>{{ result.attempt.total_correct }}</strong> câu hỏi.
           Điểm cao nhất ghi nhận: <strong>{{ result.best_score }} / 100</strong>.
         </p>
+        <p v-if="timedOut"><strong>Hệ thống đã tự nộp các câu trả lời được lưu trước thời điểm hết giờ.</strong></p>
       </div>
       <BaseButton :loading="working" @click="start">
         Làm lại bài kiểm tra
@@ -283,6 +362,10 @@ onMounted(load)
 </template>
 
 <style scoped>
+.quiz-session-bar { position: sticky; top: 76px; z-index: 8; display: flex; align-items: center; gap: 18px; padding: 12px 16px; margin-bottom: 16px; border: 1px solid var(--cds-border); background: rgba(255,255,255,.96); box-shadow: 0 2px 8px rgba(15,23,42,.06); }
+.quiz-session-bar .save-state { margin-left: auto; color: var(--cds-text-secondary); font-size: .8rem; }
+.countdown { margin-left: auto; font-variant-numeric: tabular-nums; }.save-state + .countdown { margin-left: 0; }
+.countdown--warning { color: #b45309; }.countdown--danger { color: #b91c1c; }
 .assessment-start-card {
   background: #ffffff;
   border: 1px solid var(--cds-border);

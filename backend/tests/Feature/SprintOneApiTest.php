@@ -134,6 +134,9 @@ class SprintOneApiTest extends TestCase
         $documentId = $this->withToken($ownerToken)->getJson('/api/courses/'.$course->id.'/documents?q=chapter')->assertOk()->assertJsonCount(1, 'documents')->json('documents.0.id');
         // Authorization is checked before touching storage, so this remains reliable in the isolated SQLite test run.
         $this->withToken($otherToken)->get('/api/courses/'.$course->id.'/documents/'.$documentId.'/download')->assertForbidden();
+        $this->withToken($ownerToken)->get('/api/courses/'.$course->id.'/documents/'.$documentId.'/download')
+            ->assertOk()
+            ->assertDownload('chapter-one.pdf');
         $this->withToken($ownerToken)->deleteJson('/api/courses/'.$course->id.'/documents/'.$documentId)->assertOk();
     }
 }

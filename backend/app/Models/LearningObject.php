@@ -23,4 +23,7 @@ class LearningObject extends Model
     public function quiz(): HasOne { return $this->hasOne(Quiz::class); }
     public function generationRuns(): HasMany { return $this->hasMany(LearningObjectGenerationRun::class); }
     public function latestGenerationRun(): HasOne { return $this->hasOne(LearningObjectGenerationRun::class)->latestOfMany(); }
+    public function flashcardProgress(): HasMany { return $this->hasMany(FlashcardProgress::class); }
+    public function flashcardStudySessions(): HasMany { return $this->hasMany(FlashcardStudySession::class); }
+    public function flashcardTestAttempts(): HasMany { return $this->hasMany(FlashcardTestAttempt::class); }
 }

@@ -1244,3 +1244,22 @@ This records implementation and local runtime evidence on branch `feature/sprint
 - E2E thật trên Course 4/Document 5 tạo Mindmap ID 11 và Slide ID 12, sau đó publish; Student workspace nhìn thấy và mở được cả hai. Gemini từng trả 503 high demand; queue retry hoạt động. Recursive Mindmap output từng có null placeholders và đã được chuẩn hóa trước Pydantic validation.
 - Sau thay đổi: PHPUnit 47 tests / 314 assertions; Pytest 33 tests; Vite build 98 modules; 8 container Up; Chroma vẫn 645 vectors. Chi tiết tại `docs/SPRINT_4_MINDMAP_SLIDES_EVIDENCE.md`.
 
+## 38. Quiz results, timed attempts và Flashcard learning system — 2026-10-17
+
+Đây là implementation checkpoint trên nhánh `codex/quiz-results-timed-flashcard-study`, không phải tuyên bố toàn bộ Sprint 4 hoặc MVP đã hoàn thành.
+
+- Giảng viên sở hữu khóa học có thể mở báo cáo của từng Quiz published/draft qua API owner-only và màn hình `QuizResultsView.vue`: số sinh viên tham gia, tổng lượt, điểm trung bình/cao nhất, tỷ lệ đạt, điểm mới nhất/cao nhất của từng sinh viên và chi tiết từng phương án đã chọn. Student và Lecturer không sở hữu bị backend từ chối.
+- `quiz_attempts` có thêm `expires_at`, `draft_answers`, `auto_submitted`. Trình duyệt hiển thị countdown đồng bộ theo giờ server, tự lưu câu trả lời, cảnh báo khi rời trang và khôi phục phiên. Hết hạn được chấm từ bản nháp đã lưu trước hạn; payload gửi muộn không thể bổ sung đáp án. Đây là cưỡng chế Laravel, không chỉ là đồng hồ Vue.
+- Flashcard sinh mới có `card_uuid` ổn định; dữ liệu cũ được ánh xạ bằng legacy ID. Bốn bảng mới lưu tiến độ từng thẻ, phiên học, review log và bài kiểm tra. Student có Tổng quan/Flashcards/Ôn tập/Học/Kiểm tra/Tiến độ, đánh dấu sao, xáo trộn, đảo mặt, fullscreen và phím Space, mũi tên, H/S/R/F, 1–4.
+- Lịch ôn dùng package `fsrs==6.3.2` trong FastAPI qua endpoint nội bộ có `AI_SERVICE_TOKEN`. FSRS là thuật toán xác định, không gọi Gemini/Chroma và không tiêu tốn quota AI. Laravel đổi UTC của scheduler sang timezone ứng dụng trước khi ghi MySQL.
+- Ba migration `000024`–`000026` được áp dụng tăng dần, không reset MySQL/Chroma. `000026` bổ sung draft/autosubmit cho Flashcard Test để reload và hết giờ không làm mất đáp án đã lưu. Chroma được đo lại còn nguyên 645 vectors.
+- Kiểm chứng Docker: 8 services chạy; PHPUnit 51 tests, Pytest 36 tests và frontend production build pass. Browser E2E mở báo cáo Quiz Course 4/Object 3 và chi tiết một lượt làm; Student Course 5/Object 10 dùng Space + phím 3, Laravel gọi scheduler thật và tiến độ vẫn tồn tại sau reload.
+- Chưa có: xuất báo cáo, biểu đồ phân phối nâng cao, leaderboard/streak, tối ưu tham số FSRS từ lịch sử tập thể, dạng Flashcard matching/audio/image hoặc câu trả lời tự luận. Bài Test Flashcard hiện hỗ trợ multiple choice và true/false; nó lưu lịch sử điểm nhưng cố ý không làm thay đổi lịch FSRS.
+
+## 39. Maintenance verification — 2026-10-19
+
+- Document download lỗi do controller khai báo `BinaryFileResponse` trong khi Laravel `Storage::download()` trả `StreamedResponse`; đã sửa đúng type và thêm regression test tải file.
+- Flashcard Test đã bỏ ảnh hưởng của rule `input { width: 100% }` lên radio, chuyển sang hàng đáp án A/B/C/D có trạng thái chọn/đúng/sai và bố cục responsive.
+- Form Test tự giới hạn số câu theo số Flashcard hiện có; tối thiểu 3 thẻ được backend và UI cùng cưỡng chế.
+- Bằng chứng và đường đọc chi tiết: `docs/LEARNING_EXPERIENCE_STATUS_2026-10-17.md`.
+

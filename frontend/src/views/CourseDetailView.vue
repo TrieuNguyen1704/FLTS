@@ -644,6 +644,13 @@ onMounted(loadCourse)
             </span>
             <div class="table-actions">
               <RouterLink
+                v-if="item.type === 'quiz' && item.status === 'published'"
+                class="button button--secondary button--small"
+                :to="{ name: 'quiz-results', params: { courseId: course.id, objectId: item.id } }"
+              >
+                Xem kết quả
+              </RouterLink>
+              <RouterLink
                 class="button button--secondary button--small"
                 :to="objectEditorRoute(item)"
               >

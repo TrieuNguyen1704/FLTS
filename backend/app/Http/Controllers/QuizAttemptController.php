@@ -7,6 +7,7 @@ use App\Models\LearningObject;
 use App\Models\QuizAttempt;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class QuizAttemptController
@@ -16,45 +17,122 @@ class QuizAttemptController
         $this->ensureStudentAccess($request, $course, $learningObject);
         $quiz = $learningObject->quiz()->with('questions.options')->firstOrFail();
         $attempt = $quiz->attempts()->where('student_id', $request->user()->id)->where('status', 'in_progress')->latest()->first();
+
+        // An abandoned timed attempt is finalized from its last server-saved draft before a retake starts.
+        if ($attempt && $this->isExpired($attempt)) {
+            $this->completeAttempt($attempt, $quiz->questions, collect($attempt->draft_answers ?? []), true);
+            $attempt = null;
+        }
+
         if (!$attempt) {
             $nextNumber = ((int) $quiz->attempts()->where('student_id', $request->user()->id)->max('attempt_number')) + 1;
+            $startedAt = now();
             $attempt = $quiz->attempts()->create([
                 'student_id' => $request->user()->id,
                 'attempt_number' => $nextNumber,
                 'score' => 0,
                 'total_correct' => 0,
-                'started_at' => now(),
+                'started_at' => $startedAt,
+                'expires_at' => $quiz->time_limit_minutes ? $startedAt->copy()->addMinutes($quiz->time_limit_minutes) : null,
+                'draft_answers' => [],
                 'status' => 'in_progress',
             ]);
         }
-        return response()->json(['attempt' => $this->attemptSummary($attempt), 'quiz' => $this->studentQuiz($learningObject, $quiz)], 201);
+
+        return response()->json([
+            'attempt' => $this->attemptSummary($attempt, true),
+            'quiz' => $this->studentQuiz($learningObject, $quiz),
+            'server_time' => now(),
+        ], 201);
+    }
+
+    public function saveDraft(Request $request, Course $course, LearningObject $learningObject, QuizAttempt $attempt): JsonResponse
+    {
+        $this->ensureStudentAccess($request, $course, $learningObject);
+        $quiz = $learningObject->quiz()->with('questions.options')->firstOrFail();
+        $this->ensureAttemptOwner($request, $quiz->id, $attempt);
+        abort_unless($attempt->status === 'in_progress', 422, 'This attempt has already been submitted.');
+
+        if ($this->isExpired($attempt)) {
+            $results = $this->completeAttempt($attempt, $quiz->questions, collect($attempt->draft_answers ?? []), true);
+            $completed = $attempt->fresh();
+            $bestScore = (float) $quiz->attempts()->where('student_id', $request->user()->id)
+                ->where('status', 'completed')->max('score');
+
+            // A draft request can race the browser countdown at the deadline. Return the final result
+            // directly so the UI does not issue a second submit against an already-completed attempt.
+            return response()->json([
+                'attempt' => $this->attemptSummary($completed),
+                'latest_score' => (float) $completed->score,
+                'best_score' => $bestScore,
+                'results' => $results,
+                'timed_out' => true,
+            ]);
+        }
+
+        $answers = $this->validatedAnswers($request, $quiz->questions, false);
+        $attempt->update(['draft_answers' => $answers->values()->all()]);
+        return response()->json(['attempt' => $this->attemptSummary($attempt->fresh(), true), 'server_time' => now()]);
     }
 
     public function submit(Request $request, Course $course, LearningObject $learningObject, QuizAttempt $attempt): JsonResponse
     {
         $this->ensureStudentAccess($request, $course, $learningObject);
         $quiz = $learningObject->quiz()->with('questions.options')->firstOrFail();
-        abort_unless($attempt->quiz_id === $quiz->id && $attempt->student_id === $request->user()->id, 404);
+        $this->ensureAttemptOwner($request, $quiz->id, $attempt);
         abort_unless($attempt->status === 'in_progress', 422, 'This attempt has already been submitted.');
-        $data = $request->validate([
-            'answers' => ['required', 'array'],
-            'answers.*.question_id' => ['required', 'integer', 'distinct'],
-            'answers.*.selected_option_id' => ['nullable', 'integer'],
-        ]);
-        $questions = $quiz->questions;
-        $submitted = collect($data['answers'])->keyBy('question_id');
-        abort_unless($submitted->count() === $questions->count() && $questions->pluck('id')->diff($submitted->keys())->isEmpty(), 422, 'Submit exactly one answer for every quiz question.');
 
+        $expired = $this->isExpired($attempt);
+        // Late requests cannot introduce new answers; only drafts saved before the deadline are graded.
+        $answers = $expired
+            ? collect($attempt->draft_answers ?? [])
+            : $this->validatedAnswers($request, $quiz->questions, true);
+        if (!$expired) {
+            $attempt->update(['draft_answers' => $answers->values()->all()]);
+        }
+
+        $results = $this->completeAttempt($attempt, $quiz->questions, $answers, $expired);
+        $bestScore = (float) $quiz->attempts()->where('student_id', $request->user()->id)->where('status', 'completed')->max('score');
+
+        return response()->json([
+            'attempt' => $this->attemptSummary($attempt->fresh()),
+            'latest_score' => (float) $attempt->fresh()->score,
+            'best_score' => $bestScore,
+            'results' => $results,
+            'timed_out' => $expired,
+        ]);
+    }
+
+    public function history(Request $request, Course $course, LearningObject $learningObject): JsonResponse
+    {
+        $this->ensureStudentAccess($request, $course, $learningObject);
+        $quiz = $learningObject->quiz()->with('questions.options')->firstOrFail();
+        $active = $quiz->attempts()->where('student_id', $request->user()->id)->where('status', 'in_progress')->latest()->first();
+        if ($active && $this->isExpired($active)) {
+            $this->completeAttempt($active, $quiz->questions, collect($active->draft_answers ?? []), true);
+        }
+
+        $attempts = $quiz->attempts()->where('student_id', $request->user()->id)->where('status', 'completed')->latest('submitted_at')->get();
+        return response()->json([
+            'attempts' => $attempts->map(fn ($attempt) => $this->attemptSummary($attempt)),
+            'latest_score' => $attempts->isEmpty() ? null : (float) $attempts->first()->score,
+            'best_score' => $attempts->isEmpty() ? null : (float) $attempts->max('score'),
+        ]);
+    }
+
+    private function completeAttempt(QuizAttempt $attempt, Collection $questions, Collection $answers, bool $autoSubmitted): array
+    {
+        $submitted = $answers->keyBy('question_id');
         $results = [];
         $correctCount = 0;
-        DB::transaction(function () use ($attempt, $questions, $submitted, &$results, &$correctCount) {
+
+        DB::transaction(function () use ($attempt, $questions, $submitted, $autoSubmitted, &$results, &$correctCount) {
+            $attempt->answers()->delete();
             foreach ($questions as $question) {
                 $selectedId = $submitted->get($question->id)['selected_option_id'] ?? null;
                 $selected = $selectedId ? $question->options->firstWhere('id', (int) $selectedId) : null;
-                abort_unless($selectedId === null || $selected, 422, 'A selected option does not belong to its question.');
                 $correct = $question->options->firstWhere('is_correct', true);
-                abort_unless($correct, 422, 'The quiz contains an invalid question without a correct answer.');
-                $isCorrect = $selected && $selected->id === $correct->id;
+                $isCorrect = $selected && $correct && $selected->id === $correct->id;
                 if ($isCorrect) $correctCount++;
                 $attempt->answers()->create([
                     'quiz_question_id' => $question->id,
@@ -64,41 +142,44 @@ class QuizAttemptController
                 $results[] = [
                     'question_id' => $question->id,
                     'selected_option_id' => $selected?->id,
-                    'correct_option_id' => $correct->id,
-                    'correct_option_index' => $correct->option_index,
+                    'correct_option_id' => $correct?->id,
+                    'correct_option_index' => $correct?->option_index,
                     'is_correct' => (bool) $isCorrect,
                     'explanation' => $question->explanation,
                     'citations' => $question->citations,
                 ];
             }
-            $score = round(($correctCount / max(1, $questions->count())) * 100, 2);
             $attempt->update([
-                'score' => $score,
+                'score' => round(($correctCount / max(1, $questions->count())) * 100, 2),
                 'total_correct' => $correctCount,
                 'submitted_at' => now(),
+                'auto_submitted' => $autoSubmitted,
                 'status' => 'completed',
             ]);
         });
 
-        $bestScore = (float) $quiz->attempts()->where('student_id', $request->user()->id)->where('status', 'completed')->max('score');
-        return response()->json([
-            'attempt' => $this->attemptSummary($attempt->fresh()),
-            'latest_score' => (float) $attempt->fresh()->score,
-            'best_score' => $bestScore,
-            'results' => $results,
-        ]);
+        return $results;
     }
 
-    public function history(Request $request, Course $course, LearningObject $learningObject): JsonResponse
+    private function validatedAnswers(Request $request, Collection $questions, bool $requireEveryQuestion): Collection
     {
-        $this->ensureStudentAccess($request, $course, $learningObject);
-        $quiz = $learningObject->quiz()->firstOrFail();
-        $attempts = $quiz->attempts()->where('student_id', $request->user()->id)->where('status', 'completed')->latest('submitted_at')->get();
-        return response()->json([
-            'attempts' => $attempts->map(fn ($attempt) => $this->attemptSummary($attempt)),
-            'latest_score' => $attempts->isEmpty() ? null : (float) $attempts->first()->score,
-            'best_score' => $attempts->isEmpty() ? null : (float) $attempts->max('score'),
+        $data = $request->validate([
+            'answers' => [$requireEveryQuestion ? 'required' : 'sometimes', 'array'],
+            'answers.*.question_id' => ['required', 'integer', 'distinct'],
+            'answers.*.selected_option_id' => ['nullable', 'integer'],
         ]);
+        $answers = collect($data['answers'] ?? []);
+        $questionIds = $questions->pluck('id');
+        abort_unless($answers->pluck('question_id')->diff($questionIds)->isEmpty(), 422, 'An answer does not belong to this quiz.');
+        if ($requireEveryQuestion) {
+            abort_unless($answers->count() === $questions->count() && $questionIds->diff($answers->pluck('question_id'))->isEmpty(), 422, 'Submit exactly one answer for every quiz question.');
+        }
+        foreach ($answers as $answer) {
+            if ($answer['selected_option_id'] === null) continue;
+            $question = $questions->firstWhere('id', (int) $answer['question_id']);
+            abort_unless($question?->options->contains('id', (int) $answer['selected_option_id']), 422, 'A selected option does not belong to its question.');
+        }
+        return $answers;
     }
 
     private function studentQuiz(LearningObject $object, $quiz): array
@@ -122,17 +203,31 @@ class QuizAttemptController
         ];
     }
 
-    private function attemptSummary(QuizAttempt $attempt): array
+    private function attemptSummary(QuizAttempt $attempt, bool $withDraft = false): array
     {
-        return [
+        $summary = [
             'id' => $attempt->id,
             'attempt_number' => $attempt->attempt_number,
             'score' => (float) $attempt->score,
             'total_correct' => $attempt->total_correct,
             'status' => $attempt->status,
             'started_at' => $attempt->started_at,
+            'expires_at' => $attempt->expires_at,
             'submitted_at' => $attempt->submitted_at,
+            'auto_submitted' => $attempt->auto_submitted,
         ];
+        if ($withDraft) $summary['draft_answers'] = $attempt->draft_answers ?? [];
+        return $summary;
+    }
+
+    private function isExpired(QuizAttempt $attempt): bool
+    {
+        return $attempt->expires_at !== null && now()->greaterThanOrEqualTo($attempt->expires_at);
+    }
+
+    private function ensureAttemptOwner(Request $request, int $quizId, QuizAttempt $attempt): void
+    {
+        abort_unless($attempt->quiz_id === $quizId && $attempt->student_id === $request->user()->id, 404);
     }
 
     private function ensureStudentAccess(Request $request, Course $course, LearningObject $object): void

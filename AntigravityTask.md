@@ -300,3 +300,15 @@ Khi **Codex** tiếp nhận công việc, hãy chú ý các định hướng ti�
 - Đã kiểm tra: PHPUnit 47/47 (314 assertions), Pytest 33/33, Vite build 98 modules, đủ 8 container Up, Chroma 645 vectors.
 - Phần chưa làm vẫn gồm persistent spaced repetition, analytics, restore version, export Mindmap/Slides, media-rich slides và báo cáo/PR governance. Xem `docs/SPRINT_4_MINDMAP_SLIDES_EVIDENCE.md`.
 
+## 17. Codex handoff — Quiz results, timer và Flashcard FSRS (17/10/2026)
+
+- Nhánh làm việc: `codex/quiz-results-timed-flashcard-study`, tạo từ `main@1d43f19`. Không push trực tiếp `main`.
+- Lecturer Quiz results: route nằm trong `backend/routes/api.php`, logic tại `LecturerQuizResultController.php`, giao diện tại `QuizResultsView.vue`; link “Xem kết quả” xuất hiện trên Quiz card trong Course Detail. Báo cáo gồm summary, latest/best/all attempts và từng câu/đáp án/giải thích/citation.
+- Timed Quiz: migration `000024`; `QuizAttemptController` tạo `expires_at`, lưu draft, khôi phục phiên, tự nộp và chỉ chấm dữ liệu đã lưu trước deadline. `QuizAttemptView.vue` dùng giờ server để countdown/autosave, cảnh báo rời trang và tự nộp. Không tin thời gian hoặc payload muộn từ browser.
+- Flashcard learning: migration `000025` tạo bảng và `000026` thêm draft/autosubmit cho Flashcard Test; model/controller chính là `FlashcardProgress`, `FlashcardStudySession`, `FlashcardReviewLog`, `FlashcardTestAttempt`, `FlashcardStudyController`. FastAPI có `/internal/v1/fsrs/schedule`, package `fsrs==6.3.2`; Laravel gọi qua `FsrsService` với internal bearer token.
+- Student Flashcard UI có 6 tab: Tổng quan, Flashcards, Ôn tập, Học, Kiểm tra, Tiến độ. `FlashcardPlayer.vue` hỗ trợ Space, ←/→, H, S, R, F, 1–4; tiến độ, sao, review log và test history đều ở backend, không còn là state tạm trong component.
+- An toàn dữ liệu: migration tăng dần; không dùng `migrate:fresh`, không xóa volume. Chroma còn 645 vectors sau thay đổi. FSRS không gọi Gemini nên không phụ thuộc quota.
+- Kiểm chứng: Docker 8 service chạy; PHPUnit 51 tests, Pytest 36 tests, Vite build pass. Browser E2E đã mở report/detail Quiz và đã ghi một review FSRS thật rồi reload xác minh persistence.
+- Giới hạn còn lại: chưa export/report chart nâng cao; chưa có matching/audio/image/written Flashcard; chưa tối ưu bộ tham số FSRS; Flashcard Test không tác động lịch FSRS; PB32 Regenerate và restore version vẫn chưa có.
+- Tài liệu chuẩn để tiếp tục: `docs/LEARNING_EXPERIENCE_STATUS_2026-10-17.md`.
+

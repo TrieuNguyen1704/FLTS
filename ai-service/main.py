@@ -5,6 +5,7 @@ import logging
 import os
 import re
 import time
+from datetime import datetime, timezone
 from typing import Annotated, Any, Literal
 
 import chromadb
@@ -12,6 +13,7 @@ from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadF
 from fastapi.responses import JSONResponse
 from google import genai
 from google.genai import types
+from fsrs import Card as FsrsCard, Rating as FsrsRating, Scheduler as FsrsScheduler
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
@@ -319,6 +321,32 @@ class SlidePayload(BaseModel):
     title: str
     description: str
     slides: list[SlideItem]
+
+
+class FsrsScheduleRequest(BaseModel):
+    card: dict[str, Any] | None = None
+    rating: int = Field(ge=1, le=4)
+    reviewed_at: datetime
+    desired_retention: float = Field(default=0.9, ge=0.8, le=0.97)
+
+
+@APP.post('/internal/v1/fsrs/schedule', dependencies=[Depends(require_service_token)])
+def schedule_fsrs_review(request: FsrsScheduleRequest) -> dict[str, Any]:
+    """Apply one authoritative FSRS review without involving Gemini or ChromaDB."""
+    reviewed_at = request.reviewed_at.astimezone(timezone.utc)
+    card = FsrsCard.from_json(json.dumps(request.card)) if request.card else FsrsCard()
+    scheduler = FsrsScheduler(desired_retention=request.desired_retention, enable_fuzzing=False)
+    updated, review_log = scheduler.review_card(card, FsrsRating(request.rating), review_datetime=reviewed_at)
+    return {
+        'card': json.loads(updated.to_json()),
+        'review_log': json.loads(review_log.to_json()),
+        'state': updated.state.name.lower(),
+        'due_at': updated.due.isoformat(),
+        'stability': updated.stability,
+        'difficulty': updated.difficulty,
+        'retrievability': scheduler.get_card_retrievability(updated, current_datetime=reviewed_at),
+        'interval_seconds': max(0, int((updated.due - reviewed_at).total_seconds())),
+    }
 
 
 def redact_sensitive_text(value: str) -> str:

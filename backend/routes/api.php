@@ -8,6 +8,8 @@ use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DocumentProcessingController;
 use App\Http\Controllers\LearningObjectController;
 use App\Http\Controllers\QuizAttemptController;
+use App\Http\Controllers\LecturerQuizResultController;
+use App\Http\Controllers\FlashcardStudyController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', fn () => response()->json(['status' => 'ok', 'service' => 'laravel-api']));
@@ -59,6 +61,17 @@ Route::middleware('auth.token')->group(function () {
     Route::post('/courses/{course}/learning-objects/{learningObject}/archive', [LearningObjectController::class, 'archive'])->middleware('role:lecturer');
     Route::delete('/courses/{course}/learning-objects/{learningObject}', [LearningObjectController::class, 'destroy'])->middleware('role:lecturer');
     Route::post('/courses/{course}/learning-objects/{learningObject}/quiz-attempts', [QuizAttemptController::class, 'start'])->middleware('role:student');
+    Route::patch('/courses/{course}/learning-objects/{learningObject}/quiz-attempts/{attempt}', [QuizAttemptController::class, 'saveDraft'])->middleware('role:student');
     Route::post('/courses/{course}/learning-objects/{learningObject}/quiz-attempts/{attempt}/submit', [QuizAttemptController::class, 'submit'])->middleware('role:student');
     Route::get('/courses/{course}/learning-objects/{learningObject}/quiz-attempts', [QuizAttemptController::class, 'history'])->middleware('role:student');
+    Route::get('/courses/{course}/learning-objects/{learningObject}/quiz-results', [LecturerQuizResultController::class, 'index'])->middleware('role:lecturer');
+    Route::get('/courses/{course}/learning-objects/{learningObject}/quiz-results/attempts/{attempt}', [LecturerQuizResultController::class, 'show'])->middleware('role:lecturer');
+    Route::get('/courses/{course}/learning-objects/{learningObject}/flashcard-study', [FlashcardStudyController::class, 'dashboard'])->middleware('role:student');
+    Route::post('/courses/{course}/learning-objects/{learningObject}/flashcard-study/sessions', [FlashcardStudyController::class, 'startSession'])->middleware('role:student');
+    Route::post('/courses/{course}/learning-objects/{learningObject}/flashcard-study/reviews', [FlashcardStudyController::class, 'review'])->middleware('role:student');
+    Route::patch('/courses/{course}/learning-objects/{learningObject}/flashcard-study/cards/{cardUuid}/star', [FlashcardStudyController::class, 'toggleStar'])->middleware('role:student');
+    Route::post('/courses/{course}/learning-objects/{learningObject}/flashcard-tests', [FlashcardStudyController::class, 'startTest'])->middleware('role:student');
+    Route::patch('/courses/{course}/learning-objects/{learningObject}/flashcard-tests/{attempt}', [FlashcardStudyController::class, 'saveTestDraft'])->middleware('role:student');
+    Route::post('/courses/{course}/learning-objects/{learningObject}/flashcard-tests/{attempt}/submit', [FlashcardStudyController::class, 'submitTest'])->middleware('role:student');
+    Route::get('/courses/{course}/learning-objects/{learningObject}/flashcard-tests', [FlashcardStudyController::class, 'testHistory'])->middleware('role:student');
 });
