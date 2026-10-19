@@ -89,3 +89,12 @@ Migrations: `2026_10_17_000025_create_flashcard_learning_tables.php` và `2026_1
 - Không có đồng bộ offline/multi-device conflict resolution; tiến độ cần kết nối server.
 - Automated test đã chứng minh deadline backend; bộ dữ liệu live hiện tại không có Quiz published đặt time limit để quay browser evidence countdown mà không sửa dữ liệu demo.
 - PB32 Regenerate, restore learning-object version và export Mindmap/Slide vẫn chưa triển khai.
+
+## 7. Ưu tiên 1 — đơn giản hóa cấu hình sinh học liệu — 19/10/2026
+
+- Nhánh triển khai: `codex/learning-object-generation-ux`, tách sau khi nhánh `codex/quiz-results-timed-flashcard-study` được push tại commit `f18465c` để hai PR không bị trộn phạm vi.
+- Form Quiz, Flashcard, Mindmap và Slide dùng ba preset phạm vi nguồn: Tập trung, Cân bằng và Mở rộng. `top_k`/`max_pages` vẫn tương thích backend nhưng được đưa vào phần nâng cao.
+- `difficulty` có diễn giải riêng theo mục tiêu sư phạm của từng loại học liệu; giá trị wire-format không đổi.
+- Số lượng đầu ra có giới hạn động theo preset. Tóm tắt trước khi tạo hiển thị loại học liệu, số lượng, chủ đề, mức độ, phạm vi và số tài liệu nguồn.
+- Production build `web` pass (101 modules), PHPUnit **51 tests / 359 assertions**, Pytest **36 passed**, container web được recreate thành công và 8 service vẫn Up. Browser đã xác minh Course 5: Quiz mặc định Cân bằng tối đa 12 câu, chuyển Tập trung còn tối đa 6 câu và `Top K=5`; Flashcard hiển thị đúng mức độ ghi nhớ và giới hạn 12 thẻ ở preset Cân bằng.
+- Chưa thay đổi prompt, retrieval algorithm, Gemini quota, Laravel validation hoặc FastAPI contract trong hạng mục này.

@@ -1263,3 +1263,14 @@ This records implementation and local runtime evidence on branch `feature/sprint
 - Form Test tự giới hạn số câu theo số Flashcard hiện có; tối thiểu 3 thẻ được backend và UI cùng cưỡng chế.
 - Bằng chứng và đường đọc chi tiết: `docs/LEARNING_EXPERIENCE_STATUS_2026-10-17.md`.
 
+## 40. Learning Object generation UX — Priority 1 — 2026-10-19
+
+Đây là cải thiện trải nghiệm cấu hình trên nhánh `codex/learning-object-generation-ux`, kế thừa commit `f18465c`. API Laravel/FastAPI, dữ liệu MySQL và ChromaDB không thay đổi.
+
+- Các tham số kỹ thuật `top_k` và `max_pages` không còn xuất hiện như trường bắt buộc phải hiểu ở biểu mẫu chính. Chúng nằm trong **Cài đặt nguồn nâng cao** và vẫn được gửi đúng contract hiện hữu.
+- Giảng viên chọn một trong ba phạm vi: **Tập trung**, **Cân bằng** (đề xuất) hoặc **Mở rộng**. Mỗi mức ánh xạ rõ sang số đoạn nguồn, giới hạn trang và giới hạn khối lượng đầu ra; mức rộng hơn có cảnh báo về thời gian xử lý.
+- Trường `difficulty` giữ nguyên giá trị API `easy|medium|hard`, nhưng nhãn nghiệp vụ được phân biệt: mức độ tư duy của Quiz, mức độ ghi nhớ của Flashcard, mức độ chi tiết của Mindmap và mức độ bài giảng của Slide.
+- Biểu mẫu tự giới hạn số câu/thẻ/tầng/slide theo phạm vi nguồn đã chọn và hiển thị tóm tắt chủ đề, mức độ, phạm vi, tài liệu trước nút tạo.
+- Nếu không đánh dấu riêng tài liệu, giao diện nói rõ hệ thống dùng toàn bộ tài liệu đã xử lý trong khóa học. Không có thay đổi nào giả định toàn bộ giáo trình được gửi trực tiếp cho LLM; pipeline vẫn retrieval theo ChromaDB.
+- Bằng chứng đã chạy: Docker production build của `web` thành công với 101 modules; PHPUnit **51 tests / 359 assertions** và Pytest **36 passed**; 8 Compose services vẫn Up; browser Lecturer Course 5 xác minh Quiz/Flashcard, preset, giới hạn động, thông số nâng cao và tóm tắt cấu hình.
+
