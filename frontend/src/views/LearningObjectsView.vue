@@ -27,15 +27,125 @@ const error = ref('')
 const activeObjectId = ref(null)
 let pollTimer = null
 
-const quizForm = reactive({ title: '', topic: '', difficulty: 'medium', question_count: 5, top_k: 8, passing_score: 60, time_limit_minutes: null, document_ids: [] })
-const flashcardForm = reactive({ title: '', topic: '', difficulty: 'medium', card_count: 8, top_k: 10, max_pages: 5, document_ids: [] })
-const mindmapForm = reactive({ title: '', topic: '', difficulty: 'medium', depth: 3, top_k: 10, max_pages: 5, document_ids: [] })
-const slideForm = reactive({ title: '', topic: '', difficulty: 'medium', slide_count: 6, top_k: 10, max_pages: 5, document_ids: [] })
+const quizForm = reactive({ title: '', topic: '', difficulty: 'medium', question_count: 5, source_scope: 'balanced', top_k: 8, passing_score: 60, time_limit_minutes: null, document_ids: [] })
+const flashcardForm = reactive({ title: '', topic: '', difficulty: 'medium', card_count: 8, source_scope: 'balanced', top_k: 10, max_pages: 5, document_ids: [] })
+const mindmapForm = reactive({ title: '', topic: '', difficulty: 'medium', depth: 3, source_scope: 'balanced', top_k: 10, max_pages: 5, document_ids: [] })
+const slideForm = reactive({ title: '', topic: '', difficulty: 'medium', slide_count: 6, source_scope: 'balanced', top_k: 10, max_pages: 5, document_ids: [] })
 const forms = { quiz: quizForm, flashcard: flashcardForm, mindmap: mindmapForm, slide: slideForm }
 const activeForm = computed(() => forms[activeType.value])
 const processedDocuments = computed(() => documents.value.filter((document) => document.processing_status === 'processed'))
 const visibleObjects = computed(() => objects.value.filter((object) => object.type === activeType.value))
 const hasPendingGeneration = computed(() => objects.value.some((object) => ['queued', 'generating'].includes(object.generation?.status)))
+
+const sourceScopeOptions = [
+  {
+    value: 'focused',
+    label: 'Tập trung',
+    description: 'Phù hợp khi chủ đề hẹp và cần tạo nhanh từ một phần tài liệu.',
+    topK: 6,
+    quizTopK: 5,
+    maxPages: 3,
+  },
+  {
+    value: 'balanced',
+    label: 'Cân bằng',
+    description: 'Mức đề xuất cho đa số bài học, cân bằng độ phủ và thời gian xử lý.',
+    topK: 10,
+    quizTopK: 8,
+    maxPages: 5,
+  },
+  {
+    value: 'broad',
+    label: 'Mở rộng',
+    description: 'Đọc nhiều ngữ cảnh hơn; phù hợp chủ đề rộng nhưng xử lý lâu hơn.',
+    topK: 15,
+    quizTopK: 15,
+    maxPages: 10,
+  },
+]
+
+const generationSettings = {
+  quiz: {
+    difficultyLabel: 'Mức độ tư duy',
+    difficultyOptions: [
+      { value: 'easy', label: 'Nhận biết', description: 'Ưu tiên ghi nhớ khái niệm, thuật ngữ và dữ kiện trực tiếp.' },
+      { value: 'medium', label: 'Thông hiểu & vận dụng', description: 'Kết hợp giải thích khái niệm và áp dụng vào tình huống quen thuộc.' },
+      { value: 'hard', label: 'Phân tích', description: 'Yêu cầu so sánh, suy luận hoặc vận dụng nhiều bước từ nguồn.' },
+    ],
+    outputKey: 'question_count',
+    outputLabel: 'câu hỏi',
+    scopeCaps: { focused: 6, balanced: 12, broad: 20 },
+  },
+  flashcard: {
+    difficultyLabel: 'Mức độ ghi nhớ',
+    difficultyOptions: [
+      { value: 'easy', label: 'Cơ bản', description: 'Thuật ngữ và định nghĩa ngắn, phù hợp lần học đầu.' },
+      { value: 'medium', label: 'Tiêu chuẩn', description: 'Kết hợp khái niệm, giải thích và mối liên hệ quan trọng.' },
+      { value: 'hard', label: 'Chuyên sâu', description: 'Nội dung chi tiết hơn, cần liên hệ hoặc suy luận khi nhớ lại.' },
+    ],
+    outputKey: 'card_count',
+    outputLabel: 'thẻ',
+    scopeCaps: { focused: 8, balanced: 12, broad: 15 },
+  },
+  mindmap: {
+    difficultyLabel: 'Mức độ chi tiết',
+    difficultyOptions: [
+      { value: 'easy', label: 'Tổng quan', description: 'Chỉ giữ các nhóm kiến thức và ý chính dễ quan sát.' },
+      { value: 'medium', label: 'Tiêu chuẩn', description: 'Thể hiện ý chính cùng các nhánh giải thích cần thiết.' },
+      { value: 'hard', label: 'Chuyên sâu', description: 'Mở rộng thêm khái niệm con và quan hệ chi tiết giữa các ý.' },
+    ],
+    outputKey: 'depth',
+    outputLabel: 'tầng sơ đồ',
+    scopeCaps: { focused: 2, balanced: 3, broad: 4 },
+  },
+  slide: {
+    difficultyLabel: 'Mức độ bài giảng',
+    difficultyOptions: [
+      { value: 'easy', label: 'Nhập môn', description: 'Trình bày nền tảng, ít thuật ngữ và ưu tiên ví dụ dễ hiểu.' },
+      { value: 'medium', label: 'Trung cấp', description: 'Cân bằng lý thuyết, giải thích và ví dụ minh họa.' },
+      { value: 'hard', label: 'Nâng cao', description: 'Nội dung cô đọng hơn, nhấn mạnh quan hệ và phân tích chuyên sâu.' },
+    ],
+    outputKey: 'slide_count',
+    outputLabel: 'slide',
+    scopeCaps: { focused: 6, balanced: 8, broad: 10 },
+  },
+}
+
+const activeSettings = computed(() => generationSettings[activeType.value])
+const activeScope = computed(() => sourceScopeOptions.find((scope) => scope.value === activeForm.value.source_scope) || sourceScopeOptions[1])
+const activeOutputMax = computed(() => activeSettings.value.scopeCaps[activeForm.value.source_scope])
+const activeDifficulty = computed(() => activeSettings.value.difficultyOptions.find((option) => option.value === activeForm.value.difficulty))
+const selectedDocumentCount = computed(() => activeForm.value.document_ids.length)
+const sourceSelectionSummary = computed(() => selectedDocumentCount.value
+  ? `${selectedDocumentCount.value} tài liệu được chọn`
+  : `Toàn bộ ${processedDocuments.value.length} tài liệu đã xử lý`)
+const outputSummary = computed(() => `${activeForm.value[activeSettings.value.outputKey]} ${activeSettings.value.outputLabel}`)
+const isSourceScopeCustomized = computed(() => {
+  const form = activeForm.value
+  const scope = activeScope.value
+  const expectedTopK = activeType.value === 'quiz' ? scope.quizTopK : scope.topK
+  return Number(form.top_k) !== expectedTopK || ('max_pages' in form && Number(form.max_pages) !== scope.maxPages)
+})
+
+function setSourceScope(scopeValue) {
+  const form = activeForm.value
+  const scope = sourceScopeOptions.find((option) => option.value === scopeValue)
+  if (!scope) return
+
+  form.source_scope = scopeValue
+  form.top_k = activeType.value === 'quiz' ? scope.quizTopK : scope.topK
+  if ('max_pages' in form) form.max_pages = scope.maxPages
+
+  const outputKey = activeSettings.value.outputKey
+  const maximum = activeSettings.value.scopeCaps[scopeValue]
+  if (Number(form[outputKey]) > maximum) form[outputKey] = maximum
+}
+
+function clampActiveOutput() {
+  const form = activeForm.value
+  const outputKey = activeSettings.value.outputKey
+  if (Number(form[outputKey]) > activeOutputMax.value) form[outputKey] = activeOutputMax.value
+}
 
 function switchType(type) {
   activeType.value = type
@@ -128,6 +238,11 @@ async function generate() {
   const form = activeForm.value
   error.value = ''
   if (form.topic.trim().length < 3) { error.value = 'Chủ đề cần có ít nhất 3 ký tự.'; return }
+  const outputKey = activeSettings.value.outputKey
+  if (Number(form[outputKey]) > activeOutputMax.value) {
+    error.value = `Phạm vi ${activeScope.value.label.toLowerCase()} hỗ trợ tối đa ${activeOutputMax.value} ${activeSettings.value.outputLabel}. Hãy giảm số lượng hoặc chọn phạm vi rộng hơn.`
+    return
+  }
   submitting.value = true
   try {
     const payload = generationPayload(form, activeType.value)
@@ -199,45 +314,78 @@ onBeforeUnmount(() => window.clearInterval(pollTimer))
         <template v-if="activeType === 'quiz'">
           <BaseInput v-model="quizForm.title" label="Tiêu đề (không bắt buộc)" placeholder="Ví dụ: Kiểm tra tuần 1" />
           <BaseInput v-model="quizForm.topic" label="Chủ đề" placeholder="Ví dụ: Ma trận nghịch đảo" required />
-          <label class="field"><span class="field__label">Độ khó</span><select v-model="quizForm.difficulty"><option value="easy">Dễ</option><option value="medium">Trung bình</option><option value="hard">Khó</option></select></label>
-          <label class="field"><span class="field__label">Số câu hỏi</span><input v-model.number="quizForm.question_count" type="number" min="3" max="20" /></label>
-          <label class="field"><span class="field__label">Số đoạn nguồn</span><input v-model.number="quizForm.top_k" type="number" min="3" max="15" /></label>
+          <label class="field"><span class="field__label">{{ activeSettings.difficultyLabel }}</span><select v-model="quizForm.difficulty"><option v-for="option in activeSettings.difficultyOptions" :key="option.value" :value="option.value">{{ option.label }}</option></select><small class="field__hint">{{ activeDifficulty.description }}</small></label>
+          <label class="field"><span class="field__label">Số câu hỏi</span><input v-model.number="quizForm.question_count" type="number" min="3" :max="activeOutputMax" @change="clampActiveOutput" /><small class="field__hint">Tối đa {{ activeOutputMax }} câu với phạm vi nguồn đang chọn.</small></label>
           <label class="field"><span class="field__label">Điểm đạt (%)</span><input v-model.number="quizForm.passing_score" type="number" min="0" max="100" /></label>
           <label class="field"><span class="field__label">Thời gian (phút)</span><input v-model.number="quizForm.time_limit_minutes" type="number" min="1" max="480" placeholder="Không giới hạn" /></label>
         </template>
         <template v-else-if="activeType === 'flashcard'">
           <BaseInput v-model="flashcardForm.title" label="Tiêu đề (không bắt buộc)" placeholder="Ví dụ: Khái niệm Đại số tuyến tính" />
           <BaseInput v-model="flashcardForm.topic" label="Chủ đề" placeholder="Ví dụ: Không gian vector và cơ sở" required />
-          <label class="field"><span class="field__label">Độ khó</span><select v-model="flashcardForm.difficulty"><option value="easy">Dễ</option><option value="medium">Trung bình</option><option value="hard">Khó</option></select></label>
-          <label class="field"><span class="field__label">Số thẻ</span><input v-model.number="flashcardForm.card_count" type="number" min="5" max="15" /></label>
-          <label class="field"><span class="field__label">Số đoạn nguồn</span><input v-model.number="flashcardForm.top_k" type="number" min="3" max="15" /></label>
-          <label class="field"><span class="field__label">Số trang nguồn tối đa</span><input v-model.number="flashcardForm.max_pages" type="number" min="1" max="10" /></label>
+          <label class="field"><span class="field__label">{{ activeSettings.difficultyLabel }}</span><select v-model="flashcardForm.difficulty"><option v-for="option in activeSettings.difficultyOptions" :key="option.value" :value="option.value">{{ option.label }}</option></select><small class="field__hint">{{ activeDifficulty.description }}</small></label>
+          <label class="field"><span class="field__label">Số thẻ</span><input v-model.number="flashcardForm.card_count" type="number" min="5" :max="activeOutputMax" @change="clampActiveOutput" /><small class="field__hint">Tối đa {{ activeOutputMax }} thẻ với phạm vi nguồn đang chọn.</small></label>
         </template>
         <template v-else-if="activeType === 'mindmap'">
           <BaseInput v-model="mindmapForm.title" label="Tiêu đề (không bắt buộc)" placeholder="Ví dụ: Sơ đồ Không gian vector" />
           <BaseInput v-model="mindmapForm.topic" label="Chủ đề" placeholder="Ví dụ: Không gian vector và cơ sở" required />
-          <label class="field"><span class="field__label">Độ khó</span><select v-model="mindmapForm.difficulty"><option value="easy">Dễ</option><option value="medium">Trung bình</option><option value="hard">Khó</option></select></label>
-          <label class="field"><span class="field__label">Độ sâu sơ đồ</span><input v-model.number="mindmapForm.depth" type="number" min="2" max="4" /></label>
-          <label class="field"><span class="field__label">Số đoạn nguồn</span><input v-model.number="mindmapForm.top_k" type="number" min="3" max="15" /></label>
-          <label class="field"><span class="field__label">Số trang nguồn tối đa</span><input v-model.number="mindmapForm.max_pages" type="number" min="1" max="10" /></label>
+          <label class="field"><span class="field__label">{{ activeSettings.difficultyLabel }}</span><select v-model="mindmapForm.difficulty"><option v-for="option in activeSettings.difficultyOptions" :key="option.value" :value="option.value">{{ option.label }}</option></select><small class="field__hint">{{ activeDifficulty.description }}</small></label>
+          <label class="field"><span class="field__label">Độ sâu sơ đồ</span><input v-model.number="mindmapForm.depth" type="number" min="2" :max="activeOutputMax" @change="clampActiveOutput" /><small class="field__hint">Phạm vi hiện tại hỗ trợ tối đa {{ activeOutputMax }} tầng.</small></label>
         </template>
         <template v-else>
           <BaseInput v-model="slideForm.title" label="Tiêu đề (không bắt buộc)" placeholder="Ví dụ: Bài giảng Không gian vector" />
           <BaseInput v-model="slideForm.topic" label="Chủ đề" placeholder="Ví dụ: Không gian vector và cơ sở" required />
-          <label class="field"><span class="field__label">Độ khó</span><select v-model="slideForm.difficulty"><option value="easy">Dễ</option><option value="medium">Trung bình</option><option value="hard">Khó</option></select></label>
-          <label class="field"><span class="field__label">Số slide</span><input v-model.number="slideForm.slide_count" type="number" min="5" max="10" /></label>
-          <label class="field"><span class="field__label">Số đoạn nguồn</span><input v-model.number="slideForm.top_k" type="number" min="3" max="15" /></label>
-          <label class="field"><span class="field__label">Số trang nguồn tối đa</span><input v-model.number="slideForm.max_pages" type="number" min="1" max="10" /></label>
+          <label class="field"><span class="field__label">{{ activeSettings.difficultyLabel }}</span><select v-model="slideForm.difficulty"><option v-for="option in activeSettings.difficultyOptions" :key="option.value" :value="option.value">{{ option.label }}</option></select><small class="field__hint">{{ activeDifficulty.description }}</small></label>
+          <label class="field"><span class="field__label">Số slide</span><input v-model.number="slideForm.slide_count" type="number" min="5" :max="activeOutputMax" @change="clampActiveOutput" /><small class="field__hint">Tối đa {{ activeOutputMax }} slide với phạm vi nguồn đang chọn.</small></label>
         </template>
+
+        <fieldset class="source-scope-panel">
+          <legend>Phạm vi tài liệu AI sử dụng</legend>
+          <p class="source-scope-panel__intro">Chọn mức độ bao quát phù hợp. Mức rộng hơn có thể tăng thời gian xử lý và lượng nội dung gửi tới mô hình.</p>
+          <div class="source-scope-options">
+            <button
+              v-for="scope in sourceScopeOptions"
+              :key="scope.value"
+              type="button"
+              class="source-scope-option"
+              :class="{ 'source-scope-option--active': activeForm.source_scope === scope.value }"
+              :aria-pressed="activeForm.source_scope === scope.value"
+              @click="setSourceScope(scope.value)"
+            >
+              <span>{{ scope.label }} <small v-if="scope.value === 'balanced'">Đề xuất</small></span>
+              <p>{{ scope.description }}</p>
+            </button>
+          </div>
+          <details class="advanced-source-settings">
+            <summary>Cài đặt nguồn nâng cao</summary>
+            <p>Chỉ thay đổi khi cần kiểm soát kỹ ngữ cảnh RAG. Giá trị mặc định của phạm vi đã phù hợp cho phần lớn trường hợp.</p>
+            <div class="advanced-source-settings__grid">
+              <label class="field"><span class="field__label">Số đoạn nguồn (Top K)</span><input v-model.number="activeForm.top_k" type="number" min="3" max="15" /><small class="field__hint">Số đoạn văn liên quan nhất được truy xuất từ ChromaDB để làm căn cứ.</small></label>
+              <label v-if="activeType !== 'quiz'" class="field"><span class="field__label">Giới hạn trang được tổng hợp</span><input v-model.number="activeForm.max_pages" type="number" min="1" max="10" /><small class="field__hint">Giới hạn độ phủ trang nguồn để giữ tác vụ trong thời gian và hạn mức hợp lý.</small></label>
+            </div>
+          </details>
+        </fieldset>
 
         <fieldset class="document-picker">
           <legend>Tài liệu nguồn</legend>
+          <p v-if="processedDocuments.length" class="document-picker__help">Không chọn riêng tài liệu nào thì hệ thống sử dụng tất cả tài liệu đã xử lý trong khóa học.</p>
           <p v-if="!processedDocuments.length" class="muted">Chưa có tài liệu sẵn sàng. Hãy xử lý ít nhất một tài liệu trước.</p>
           <label v-for="document in processedDocuments" :key="document.id">
             <input v-model="activeForm.document_ids" type="checkbox" :value="document.id" />
             <span>{{ document.original_name }}</span>
           </label>
         </fieldset>
+        <section class="generation-summary" aria-label="Tóm tắt cấu hình tạo học liệu">
+          <div>
+            <span class="generation-summary__eyebrow">Tóm tắt trước khi tạo</span>
+            <strong>{{ typeLabel(activeType) }} · {{ outputSummary }}</strong>
+          </div>
+          <dl>
+            <div><dt>Chủ đề</dt><dd>{{ activeForm.topic.trim() || 'Chưa nhập' }}</dd></div>
+            <div><dt>{{ activeSettings.difficultyLabel }}</dt><dd>{{ activeDifficulty.label }}</dd></div>
+            <div><dt>Phạm vi nguồn</dt><dd>{{ activeScope.label }}<span v-if="isSourceScopeCustomized"> · đã tùy chỉnh</span></dd></div>
+            <div><dt>Tài liệu</dt><dd>{{ sourceSelectionSummary }}</dd></div>
+          </dl>
+        </section>
         <p v-if="error" class="form-error">{{ error }}</p>
         <BaseButton type="submit" :loading="submitting" :disabled="!processedDocuments.length || submitting">
           Tạo {{ typeLabel(activeType) }}
@@ -273,4 +421,154 @@ onBeforeUnmount(() => window.clearInterval(pollTimer))
 .learning-tabs button { padding: 11px 20px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--cds-text-secondary); font-weight: 700; cursor: pointer; }
 .learning-tabs button.active { border-bottom-color: #0056d2; color: #0056d2; }
 .object-spec { color: var(--cds-text-secondary); font-size: .78rem; }
+
+.field__hint {
+  display: block;
+  margin-top: 6px;
+  color: var(--cds-text-secondary);
+  font-size: .76rem;
+  line-height: 1.45;
+}
+
+.source-scope-panel,
+.generation-summary {
+  grid-column: 1 / -1;
+}
+
+.source-scope-panel {
+  margin: 12px 0 6px;
+  border: 1px solid var(--cds-border);
+  padding: 18px;
+}
+
+.source-scope-panel legend {
+  padding: 0 8px;
+  color: var(--cds-text-primary);
+  font-size: .88rem;
+  font-weight: 700;
+}
+
+.source-scope-panel__intro,
+.advanced-source-settings > p,
+.document-picker__help {
+  margin: 0 0 14px;
+  color: var(--cds-text-secondary);
+  font-size: .8rem;
+  line-height: 1.5;
+}
+
+.source-scope-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid var(--cds-border);
+}
+
+.source-scope-option {
+  min-height: 112px;
+  border: 0;
+  border-right: 1px solid var(--cds-border);
+  padding: 16px;
+  background: var(--cds-bg-surface);
+  color: var(--cds-text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.source-scope-option:last-child { border-right: 0; }
+.source-scope-option:hover { background: var(--cds-bg-subtle); }
+
+.source-scope-option--active {
+  box-shadow: inset 0 -3px 0 var(--cds-blue-primary);
+  background: var(--cds-blue-tint);
+}
+
+.source-scope-option > span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.source-scope-option small {
+  color: var(--cds-blue-primary);
+  font-size: .68rem;
+  text-transform: uppercase;
+}
+
+.source-scope-option p {
+  margin: 8px 0 0;
+  color: var(--cds-text-secondary);
+  font-size: .76rem;
+  line-height: 1.45;
+}
+
+.advanced-source-settings {
+  margin-top: 14px;
+  border-top: 1px solid var(--cds-border);
+  padding-top: 12px;
+}
+
+.advanced-source-settings summary {
+  color: var(--cds-blue-primary);
+  font-size: .82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.advanced-source-settings > p { margin-top: 10px; }
+
+.advanced-source-settings__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 18px;
+}
+
+.generation-summary {
+  display: grid;
+  grid-template-columns: minmax(180px, .7fr) minmax(0, 2fr);
+  gap: 24px;
+  margin: 4px 0 18px;
+  border-left: 4px solid var(--cds-blue-primary);
+  padding: 16px 18px;
+  background: var(--cds-bg-subtle);
+}
+
+.generation-summary__eyebrow {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--cds-text-secondary);
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+
+.generation-summary dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 24px;
+  margin: 0;
+}
+
+.generation-summary dl div { min-width: 0; }
+.generation-summary dt { color: var(--cds-text-secondary); font-size: .7rem; }
+.generation-summary dd { overflow-wrap: anywhere; margin: 2px 0 0; color: var(--cds-text-primary); font-size: .8rem; font-weight: 600; }
+
+@media (max-width: 760px) {
+  .source-scope-options,
+  .advanced-source-settings__grid,
+  .generation-summary,
+  .generation-summary dl {
+    grid-template-columns: 1fr;
+  }
+
+  .source-scope-option {
+    min-height: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--cds-border);
+  }
+
+  .source-scope-option:last-child { border-bottom: 0; }
+}
 </style>
