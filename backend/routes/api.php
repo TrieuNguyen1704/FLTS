@@ -7,6 +7,7 @@ use App\Http\Controllers\CourseController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DocumentProcessingController;
 use App\Http\Controllers\LearningObjectController;
+use App\Http\Controllers\LearningObjectSourcePreviewController;
 use App\Http\Controllers\QuizAttemptController;
 use App\Http\Controllers\LecturerQuizResultController;
 use App\Http\Controllers\FlashcardStudyController;
@@ -51,6 +52,7 @@ Route::middleware('auth.token')->group(function () {
     // Sprint 3 learning objects remain course-scoped. Controllers enforce ownership/enrollment and hide draft answers from Students.
     Route::get('/courses/{course}/learning-objects', [LearningObjectController::class, 'index'])->middleware('role:lecturer,student');
     Route::get('/courses/{course}/learning-objects/{learningObject}', [LearningObjectController::class, 'show'])->middleware('role:lecturer,student');
+    Route::post('/courses/{course}/learning-objects/source-preview', [LearningObjectSourcePreviewController::class, 'store'])->middleware('role:lecturer');
     Route::post('/courses/{course}/learning-objects/quizzes', [LearningObjectController::class, 'storeQuiz'])->middleware('role:lecturer');
     Route::post('/courses/{course}/learning-objects/flashcards', [LearningObjectController::class, 'storeFlashcards'])->middleware('role:lecturer');
     Route::post('/courses/{course}/learning-objects/mindmaps', [LearningObjectController::class, 'storeMindmap'])->middleware('role:lecturer');

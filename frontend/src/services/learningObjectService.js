@@ -7,6 +7,7 @@ export const learningObjectService = {
   generateFlashcards: (courseId, payload) => apiRequest(`/courses/${courseId}/learning-objects/flashcards`, { method: 'POST', body: JSON.stringify(payload) }),
   generateMindmap: (courseId, payload) => apiRequest(`/courses/${courseId}/learning-objects/mindmaps`, { method: 'POST', body: JSON.stringify(payload) }),
   generateSlides: (courseId, payload) => apiRequest(`/courses/${courseId}/learning-objects/slides`, { method: 'POST', body: JSON.stringify(payload) }),
+  previewSources: (courseId, payload) => apiRequest(`/courses/${courseId}/learning-objects/source-preview`, { method: 'POST', body: JSON.stringify(payload) }),
   retryGeneration: (courseId, objectId) => apiRequest(`/courses/${courseId}/learning-objects/${objectId}/generation-runs/retry`, { method: 'POST' }),
   update: (courseId, objectId, payload) => apiRequest(`/courses/${courseId}/learning-objects/${objectId}`, { method: 'PATCH', body: JSON.stringify(payload) }),
   publish: (courseId, objectId) => apiRequest(`/courses/${courseId}/learning-objects/${objectId}/publish`, { method: 'POST' }),
