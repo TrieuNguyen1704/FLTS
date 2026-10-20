@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Course;
 use App\Models\LearningObject;
 use App\Models\QuizAttempt;
+use App\Services\LearningEventRecorder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -15,7 +16,7 @@ class QuizAttemptController
     public function start(Request $request, Course $course, LearningObject $learningObject): JsonResponse
     {
         $this->ensureStudentAccess($request, $course, $learningObject);
-        $quiz = $learningObject->quiz()->with('questions.options')->firstOrFail();
+        $quiz = $this->publishedQuiz($learningObject);
         $attempt = $quiz->attempts()->where('student_id', $request->user()->id)->where('status', 'in_progress')->latest()->first();
 
         // An abandoned timed attempt is finalized from its last server-saved draft before a retake starts.
@@ -49,7 +50,7 @@ class QuizAttemptController
     public function saveDraft(Request $request, Course $course, LearningObject $learningObject, QuizAttempt $attempt): JsonResponse
     {
         $this->ensureStudentAccess($request, $course, $learningObject);
-        $quiz = $learningObject->quiz()->with('questions.options')->firstOrFail();
+        $quiz = $this->publishedQuiz($learningObject);
         $this->ensureAttemptOwner($request, $quiz->id, $attempt);
         abort_unless($attempt->status === 'in_progress', 422, 'This attempt has already been submitted.');
 
@@ -78,7 +79,7 @@ class QuizAttemptController
     public function submit(Request $request, Course $course, LearningObject $learningObject, QuizAttempt $attempt): JsonResponse
     {
         $this->ensureStudentAccess($request, $course, $learningObject);
-        $quiz = $learningObject->quiz()->with('questions.options')->firstOrFail();
+        $quiz = $this->publishedQuiz($learningObject);
         $this->ensureAttemptOwner($request, $quiz->id, $attempt);
         abort_unless($attempt->status === 'in_progress', 422, 'This attempt has already been submitted.');
 
@@ -92,6 +93,11 @@ class QuizAttemptController
         }
 
         $results = $this->completeAttempt($attempt, $quiz->questions, $answers, $expired);
+        app(LearningEventRecorder::class)->record($request->user(), $learningObject, 'quiz_completed', [
+            'attempt_id' => $attempt->id,
+            'score' => (float) $attempt->fresh()->score,
+            'auto_submitted' => $expired,
+        ], '00000000-0000-4000-8000-'.str_pad((string) $attempt->id, 12, '0', STR_PAD_LEFT));
         $bestScore = (float) $quiz->attempts()->where('student_id', $request->user()->id)->where('status', 'completed')->max('score');
 
         return response()->json([
@@ -106,13 +112,15 @@ class QuizAttemptController
     public function history(Request $request, Course $course, LearningObject $learningObject): JsonResponse
     {
         $this->ensureStudentAccess($request, $course, $learningObject);
-        $quiz = $learningObject->quiz()->with('questions.options')->firstOrFail();
+        $quiz = $this->publishedQuiz($learningObject);
         $active = $quiz->attempts()->where('student_id', $request->user()->id)->where('status', 'in_progress')->latest()->first();
         if ($active && $this->isExpired($active)) {
             $this->completeAttempt($active, $quiz->questions, collect($active->draft_answers ?? []), true);
         }
 
-        $attempts = $quiz->attempts()->where('student_id', $request->user()->id)->where('status', 'completed')->latest('submitted_at')->get();
+        $quizIds = $learningObject->quizzes()->pluck('id');
+        $attempts = QuizAttempt::whereIn('quiz_id', $quizIds)->where('student_id', $request->user()->id)
+            ->where('status', 'completed')->latest('submitted_at')->get();
         return response()->json([
             'attempts' => $attempts->map(fn ($attempt) => $this->attemptSummary($attempt)),
             'latest_score' => $attempts->isEmpty() ? null : (float) $attempts->first()->score,
@@ -234,5 +242,11 @@ class QuizAttemptController
     {
         abort_unless($object->course_id === $course->id && $object->status === 'published' && $object->type === 'quiz', 404);
         abort_unless($course->students()->where('users.id', $request->user()->id)->exists(), 403);
+    }
+
+    private function publishedQuiz(LearningObject $object)
+    {
+        $version = $object->publishedVersion()->with('quiz.questions.options')->first();
+        return $version?->quiz ?: $object->quiz()->with('questions.options')->firstOrFail();
     }
 }

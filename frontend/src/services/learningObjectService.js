@@ -9,6 +9,9 @@ export const learningObjectService = {
   generateSlides: (courseId, payload) => apiRequest(`/courses/${courseId}/learning-objects/slides`, { method: 'POST', body: JSON.stringify(payload) }),
   previewSources: (courseId, payload) => apiRequest(`/courses/${courseId}/learning-objects/source-preview`, { method: 'POST', body: JSON.stringify(payload) }),
   retryGeneration: (courseId, objectId) => apiRequest(`/courses/${courseId}/learning-objects/${objectId}/generation-runs/retry`, { method: 'POST' }),
+  regenerate: (courseId, objectId, payload) => apiRequest(`/courses/${courseId}/learning-objects/${objectId}/regenerate`, { method: 'POST', body: JSON.stringify(payload) }),
+  versions: (courseId, objectId) => apiRequest(`/courses/${courseId}/learning-objects/${objectId}/versions`),
+  restoreVersion: (courseId, objectId, versionId) => apiRequest(`/courses/${courseId}/learning-objects/${objectId}/versions/${versionId}/restore`, { method: 'POST' }),
   update: (courseId, objectId, payload) => apiRequest(`/courses/${courseId}/learning-objects/${objectId}`, { method: 'PATCH', body: JSON.stringify(payload) }),
   publish: (courseId, objectId) => apiRequest(`/courses/${courseId}/learning-objects/${objectId}/publish`, { method: 'POST' }),
   archive: (courseId, objectId) => apiRequest(`/courses/${courseId}/learning-objects/${objectId}/archive`, { method: 'POST' }),
@@ -32,4 +35,7 @@ export const learningObjectService = {
   saveFlashcardTestDraft: (courseId, objectId, attemptId, answers) => apiRequest(`/courses/${courseId}/learning-objects/${objectId}/flashcard-tests/${attemptId}`, { method: 'PATCH', body: JSON.stringify({ answers }) }),
   submitFlashcardTest: (courseId, objectId, attemptId, answers) => apiRequest(`/courses/${courseId}/learning-objects/${objectId}/flashcard-tests/${attemptId}/submit`, { method: 'POST', body: JSON.stringify({ answers }) }),
   flashcardTestHistory: (courseId, objectId) => apiRequest(`/courses/${courseId}/learning-objects/${objectId}/flashcard-tests`),
+  trackEvent: (courseId, objectId, eventType, metadata = {}) => apiRequest(`/courses/${courseId}/learning-objects/${objectId}/events`, {
+    method: 'POST', body: JSON.stringify({ event_type: eventType, metadata, request_id: crypto.randomUUID() }),
+  }),
 }

@@ -42,6 +42,7 @@ async function load() {
   try {
     dashboard.value = await learningObjectService.flashcardDashboard(route.params.courseId, route.params.objectId)
     testConfig.question_count = Math.min(testConfig.question_count, dashboard.value.summary.total)
+    learningObjectService.trackEvent(route.params.courseId, route.params.objectId, 'learning_object_opened').catch(() => {})
   }
   catch (requestError) { error.value = requestError.message || 'Không thể tải bộ Flashcard.' }
   finally { loading.value = false }

@@ -1286,3 +1286,23 @@ This records implementation and local runtime evidence on branch `feature/sprint
 - E2E thật trên Course 5 với topic `quan hệ và hàm` trả 10/10 đoạn đủ liên quan từ một tài liệu, đánh giá `sufficient`, mở khóa nút Tạo; thay số thẻ làm kết quả hết hiệu lực và khóa nút lại. Dữ liệu vector hiện tại không có locator cho các chunk này nên UI ghi đúng “Không xác định vị trí”, không tự bịa số trang.
 - Verification: production Docker build `api`, `ai`, `web` pass; PHPUnit **54 tests / 372 assertions**; Pytest **39 passed**; frontend Vite **101 modules**; 8 services Up và Chroma vẫn có **645 vectors**.
 
+## 42. Learning Object regeneration/version restore and basic analytics — 2026-10-20
+
+Đây là implementation checkpoint trên nhánh `codex/learning-object-versions-analytics`; không tự động coi toàn bộ Sprint/MVP hoặc các yêu cầu analytics nâng cao là đã hoàn thành.
+
+- Priority 3 bổ sung regenerate cho Quiz/Flashcard/Mindmap/Slide. Generation mới tạo version draft, không ghi đè version Student đang dùng. `published_version_id` là con trỏ version phát hành; restore tạo snapshot mới; publish mới chuyển con trỏ.
+- Quiz được materialize theo version để attempt/answer của bản cũ tiếp tục tồn tại sau khi phát hành bản mới. Migration tăng dần đã backfill 6 Learning Object published và 3 Quiz hiện hữu, không reset MySQL/Chroma.
+- Priority 4 bổ sung `learning_events`, UUID idempotency, event mở/hoàn thành học liệu và event hoàn thành Quiz/Flashcard do backend ghi. Course Analytics owner-only cung cấp active Student, lượt mở, lượt hoàn thành, lượt Quiz, điểm trung bình và breakdown theo Learning Object.
+- Vue bổ sung version panel trong bốn editor, restore/regenerate controls, Student completion actions cho Mindmap/Slide và Lecturer Course Analytics view.
+- Verification thực tế: PHPUnit **57 tests / 400 assertions**; Pytest **39 passed** (một warning dependency); Vite production build **108 modules**; migrations `000027`–`000028` Ran; 8 services Up; Chroma giữ nguyên **645 vectors**.
+- Chưa có diff version trực quan, biểu đồ analytics nâng cao, export báo cáo hoặc E2E regenerate bằng Gemini trong checkpoint này. Chi tiết và giới hạn tại `docs/PRIORITY_3_4_EXECUTION_STATUS.md`.
+
+## 43. Lecturer learning analytics drill-down — 2026-10-20
+
+- Course Analytics không còn chỉ hiển thị số tổng hợp. Lecturer owner có bốn tab: Tổng quan, Sinh viên, Học liệu và Hoạt động gần đây.
+- Danh sách Sinh viên bao gồm cả người chưa có event; hiển thị số học liệu đã mở/hoàn thành, số Quiz/lượt làm, điểm gần nhất, điểm cao nhất và hoạt động cuối. Tìm kiếm, lọc trạng thái và phân trang được xử lý ở backend.
+- Chi tiết một Student hiển thị trạng thái từng Learning Object, lịch sử Quiz, phiên học và bài kiểm tra Flashcard. Chi tiết một Learning Object liệt kê từng Student theo `completed`, `started`, `not_started`.
+- Activity log dùng event thật, hỗ trợ lọc theo thời gian, Student và event type. Hệ thống không báo thời lượng học vì chưa có heartbeat/session duration đáng tin cậy.
+- API drill-down giữ owner-only RBAC và kiểm tra Student/Object thuộc đúng Course. Không có migration mới trong phần mở rộng này; dữ liệu lấy từ `learning_events`, `quiz_attempts`, `flashcard_study_sessions` và `flashcard_test_attempts` hiện hữu.
+- Verification: PHPUnit **58 tests / 419 assertions**; nhóm test version/analytics **4 tests / 47 assertions**; Pytest **39 passed**; Vite production build **108 modules**; browser E2E Course 8 pass và không có console error; 8 Compose services Up.
+

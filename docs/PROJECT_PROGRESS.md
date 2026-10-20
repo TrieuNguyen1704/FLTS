@@ -109,9 +109,9 @@ Hệ thống **FLTS (Flipped Learning Teaching System)** là đồ án Capstone 
 
 | Vai trò | Email đăng nhập | Mật khẩu | Quyền hạn chính |
 |---|---|---|---|
-| **Giảng viên (Lecturer)** | `lecturer@flts.test` | `password` | Tạo khóa học, nạp PDF, sinh Quiz bằng AI, xem Task Center, quản lý sinh viên |
-| **Sinh viên (Student)** | `student@flts.test` | `password` | Nhập mã tham gia khóa học, làm Quiz trắc nghiệm, xem giải thích và điểm số |
-| **Quản trị viên (Admin)** | `admin@flts.test` | `password` | Quản lý toàn bộ danh sách tài khoản, khóa/mở khóa tài khoản, phân quyền vai trò |
+| **Giảng viên (Lecturer)** | `lecturer@flts.test` | `DemoPass123!` | Tạo khóa học, nạp PDF, sinh Quiz bằng AI, xem Task Center, quản lý sinh viên |
+| **Sinh viên (Student)** | `student@flts.test` | `DemoPass123!` | Nhập mã tham gia khóa học, làm Quiz trắc nghiệm, xem giải thích và điểm số |
+| **Quản trị viên (Admin)** | `admin@flts.test` | `DemoPass123!` | Quản lý toàn bộ danh sách tài khoản, khóa/mở khóa tài khoản, phân quyền vai trò |
 
 ---
 

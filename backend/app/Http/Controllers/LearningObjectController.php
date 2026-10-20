@@ -9,6 +9,7 @@ use App\Jobs\GenerateSlideLearningObject;
 use App\Models\Course;
 use App\Models\LearningObject;
 use App\Models\LearningObjectGenerationRun;
+use App\Models\LearningObjectVersion;
 use App\Models\Quiz;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,7 +21,7 @@ class LearningObjectController
     public function index(Request $request, Course $course): JsonResponse
     {
         $this->ensureCourseAccess($request, $course);
-        $query = $course->learningObjects()->with(['creator:id,name', 'quiz', 'latestVersion', 'latestGenerationRun'])->withMax('versions', 'version_number');
+        $query = $course->learningObjects()->with(['creator:id,name', 'quiz', 'latestVersion', 'publishedVersion', 'latestGenerationRun'])->withMax('versions', 'version_number');
         if ($request->user()->role === 'student') {
             $query->where('status', 'published');
         }
@@ -180,6 +181,86 @@ class LearningObjectController
         return response()->json(['learning_object' => $this->detail($learningObject->fresh())], 202);
     }
 
+    public function regenerate(Request $request, Course $course, LearningObject $learningObject): JsonResponse
+    {
+        $this->ensureObjectCourse($course, $learningObject);
+        $this->ensureOwner($request, $course);
+        abort_if($learningObject->status === 'archived', 422, 'Archived learning objects cannot be regenerated.');
+        abort_if($learningObject->generationRuns()->whereIn('status', ['queued', 'generating'])->exists(), 409, 'A generation is already in progress.');
+
+        $latestVersion = $learningObject->versions()->latest('version_number')->firstOrFail();
+        $base = $latestVersion->generation_params ?? [];
+        $rules = [
+            'request_id' => ['required', 'uuid'],
+            'topic' => ['nullable', 'string', 'min:3', 'max:500'],
+            'difficulty' => ['nullable', 'in:easy,medium,hard'],
+            'document_ids' => ['nullable', 'array', 'max:50'],
+            'document_ids.*' => ['integer'],
+            'top_k' => ['nullable', 'integer', 'min:3', 'max:15'],
+            'max_pages' => ['nullable', 'integer', 'min:1', 'max:10'],
+        ];
+        $rules += match ($learningObject->type) {
+            'quiz' => ['question_count' => ['nullable', 'integer', 'min:3', 'max:20']],
+            'flashcard' => ['card_count' => ['nullable', 'integer', 'min:5', 'max:15']],
+            'mindmap' => ['depth' => ['nullable', 'integer', 'min:2', 'max:4']],
+            'slide' => ['slide_count' => ['nullable', 'integer', 'min:5', 'max:10']],
+        };
+        $data = $request->validate($rules);
+        $existing = LearningObjectGenerationRun::where('request_id', $data['request_id'])->first();
+        if ($existing) {
+            abort_unless($existing->learning_object_id === $learningObject->id, 409);
+            return response()->json(['learning_object' => $this->detail($learningObject->fresh())], 202);
+        }
+
+        $parameters = array_merge($base, collect($data)->except('request_id')->filter(fn ($value) => $value !== null)->all());
+        $parameters['requested_title'] = null;
+        $parameters['requested_description'] = null;
+        $documentIds = array_values(array_unique($parameters['document_ids'] ?? []));
+        if ($documentIds !== [] && $course->documents()->whereIn('id', $documentIds)->where('processing_status', 'processed')->count() !== count($documentIds)) {
+            return response()->json(['message' => 'Every selected document must belong to this course and be processed.'], 422);
+        }
+        $parameters['document_ids'] = $documentIds;
+        abort_unless(!empty($parameters['topic']), 422, 'A topic is required to regenerate this learning object.');
+
+        $run = $learningObject->generationRuns()->create([
+            'request_id' => $data['request_id'],
+            'attempt_number' => ((int) $learningObject->generationRuns()->max('attempt_number')) + 1,
+            'status' => 'queued',
+            'generation_params' => $parameters,
+        ]);
+        $this->dispatchGeneration($learningObject, $run);
+        return response()->json(['learning_object' => $this->detail($learningObject->fresh())], 202);
+    }
+
+    public function versions(Request $request, Course $course, LearningObject $learningObject): JsonResponse
+    {
+        $this->ensureObjectCourse($course, $learningObject);
+        $this->ensureOwner($request, $course);
+        $versions = $learningObject->versions()->with('creator:id,name')->latest('version_number')->get();
+        return response()->json(['versions' => $versions->map(fn ($version) => $this->versionSummary($learningObject, $version))]);
+    }
+
+    public function restoreVersion(Request $request, Course $course, LearningObject $learningObject, LearningObjectVersion $version): JsonResponse
+    {
+        $this->ensureObjectCourse($course, $learningObject);
+        $this->ensureOwner($request, $course);
+        abort_unless($version->learning_object_id === $learningObject->id, 404);
+        abort_if($learningObject->status === 'archived', 422, 'Archived learning objects cannot restore versions.');
+        $restored = $learningObject->versions()->create([
+            'version_number' => ((int) $learningObject->versions()->max('version_number')) + 1,
+            'title' => $version->title ?: $learningObject->title,
+            'description' => $version->description,
+            'content_payload' => $version->content_payload,
+            'generation_params' => $version->generation_params,
+            'change_type' => 'restored',
+            'created_by' => $request->user()->id,
+        ]);
+        return response()->json([
+            'learning_object' => $this->detail($learningObject->fresh()),
+            'message' => "Version {$version->version_number} was restored as version {$restored->version_number}.",
+        ], 201);
+    }
+
     public function show(Request $request, Course $course, LearningObject $learningObject): JsonResponse
     {
         $this->ensureObjectCourse($course, $learningObject);
@@ -194,7 +275,7 @@ class LearningObjectController
     {
         $this->ensureObjectCourse($course, $learningObject);
         $this->ensureOwner($request, $course);
-        abort_unless($learningObject->status === 'draft', 422, 'Only draft learning objects can be edited.');
+        abort_unless($learningObject->status === 'draft' || $this->hasUnpublishedVersion($learningObject), 422, 'Create or restore a draft version before editing.');
         if ($learningObject->type === 'flashcard') {
             return $this->updateFlashcards($request, $learningObject);
         }
@@ -224,19 +305,17 @@ class LearningObjectController
         ]);
 
         DB::transaction(function () use ($request, $learningObject, $data) {
-            $learningObject->update(['title' => $data['title'], 'description' => $data['description'] ?? null]);
-            $quiz = $learningObject->quiz()->firstOrFail();
-            $quiz->update([
-                'time_limit_minutes' => $data['time_limit_minutes'] ?? null,
-                'passing_score' => $data['passing_score'],
-                'total_questions' => count($data['questions']),
-            ]);
-            $this->replaceQuestions($quiz, $data['questions']);
+            if ($learningObject->status === 'draft') {
+                $learningObject->update(['title' => $data['title'], 'description' => $data['description'] ?? null]);
+            }
             $previous = $learningObject->versions()->latest('version_number')->first();
             $learningObject->versions()->create([
                 'version_number' => ((int) $previous?->version_number) + 1,
-                'content_payload' => $this->contentSnapshot($quiz->fresh('questions.options')),
+                'title' => $data['title'],
+                'description' => $data['description'] ?? null,
+                'content_payload' => $this->quizSnapshotFromInput($data),
                 'generation_params' => $previous?->generation_params ?? [],
+                'change_type' => 'edited',
                 'created_by' => $request->user()->id,
             ]);
         });
@@ -248,39 +327,59 @@ class LearningObjectController
     {
         $this->ensureObjectCourse($course, $learningObject);
         $this->ensureOwner($request, $course);
-        abort_unless($learningObject->status === 'draft', 422, 'Only a draft can be published.');
+        abort_unless($learningObject->status !== 'archived', 422, 'Archived learning objects cannot be published.');
+        $version = $learningObject->versions()->latest('version_number')->firstOrFail();
+        abort_if($learningObject->published_version_id === $version->id, 422, 'This version is already published.');
         if ($learningObject->type === 'flashcard') {
-            $cards = $learningObject->versions()->latest('version_number')->firstOrFail()->content_payload['cards'] ?? [];
+            $cards = $version->content_payload['cards'] ?? [];
             abort_unless(count($cards) >= 3, 422, 'A published Flashcard set requires at least three cards.');
             foreach ($cards as $card) {
                 abort_unless(!empty($card['front']) && !empty($card['back']) && !empty($card['citations']), 422, 'Every Flashcard requires front, back, and grounded citations.');
             }
-            $learningObject->update(['status' => 'published', 'published_at' => now()]);
+            $this->markVersionPublished($learningObject, $version);
             return response()->json(['learning_object' => $this->detail($learningObject->fresh()), 'message' => 'Flashcards published.']);
         }
         if ($learningObject->type === 'mindmap') {
-            $root = $learningObject->versions()->latest('version_number')->firstOrFail()->content_payload['root'] ?? null;
+            $root = $version->content_payload['root'] ?? null;
             abort_unless(is_array($root) && count($root['children'] ?? []) >= 2 && $this->mindmapIsGrounded($root), 422, 'A published Mindmap requires grounded content and at least two main branches.');
-            $learningObject->update(['status' => 'published', 'published_at' => now()]);
+            $this->markVersionPublished($learningObject, $version);
             return response()->json(['learning_object' => $this->detail($learningObject->fresh()), 'message' => 'Mindmap published.']);
         }
         if ($learningObject->type === 'slide') {
-            $slides = $learningObject->versions()->latest('version_number')->firstOrFail()->content_payload['slides'] ?? [];
+            $slides = $version->content_payload['slides'] ?? [];
             abort_unless(count($slides) >= 5, 422, 'A published slide deck requires at least five slides.');
             foreach ($slides as $slide) {
                 abort_unless(!empty($slide['title']) && count($slide['bullet_points'] ?? []) >= 3 && !empty($slide['speaker_notes']) && !empty($slide['citations']), 422, 'Every slide requires content, speaker notes, and grounded citations.');
             }
-            $learningObject->update(['status' => 'published', 'published_at' => now()]);
+            $this->markVersionPublished($learningObject, $version);
             return response()->json(['learning_object' => $this->detail($learningObject->fresh()), 'message' => 'Slides published.']);
         }
         abort_unless($learningObject->type === 'quiz', 422, 'This learning-object type cannot be published yet.');
-        $quiz = $learningObject->quiz()->with('questions.options')->firstOrFail();
-        abort_unless($quiz->questions->count() >= 3, 422, 'A published quiz requires at least three questions.');
-        foreach ($quiz->questions as $question) {
-            abort_unless($question->options->count() === 4 && $question->options->where('is_correct', true)->count() === 1, 422, 'Every question requires four options and one correct answer.');
-            abort_unless(!empty($question->explanation) && !empty($question->citations), 422, 'Every published question requires an explanation and grounded citation.');
+        $snapshot = $version->content_payload;
+        abort_unless(count($snapshot['questions'] ?? []) >= 3, 422, 'A published quiz requires at least three questions.');
+        foreach ($snapshot['questions'] as $question) {
+            abort_unless(count($question['options'] ?? []) === 4 && collect($question['options'])->where('is_correct', true)->count() === 1, 422, 'Every question requires four options and one correct answer.');
+            abort_unless(!empty($question['explanation']) && !empty($question['citations']), 422, 'Every published question requires an explanation and grounded citation.');
         }
-        $learningObject->update(['status' => 'published', 'published_at' => now()]);
+        DB::transaction(function () use ($learningObject, $version, $snapshot) {
+            $quiz = $version->quiz;
+            if (!$quiz) {
+                $quiz = $learningObject->quizzes()->create([
+                    'learning_object_version_id' => $version->id,
+                    'time_limit_minutes' => $snapshot['time_limit_minutes'] ?? null,
+                    'passing_score' => $snapshot['passing_score'] ?? 60,
+                    'total_questions' => count($snapshot['questions']),
+                ]);
+                $this->replaceQuestions($quiz, collect($snapshot['questions'])->map(fn ($question) => [
+                    'question_text' => $question['question_text'],
+                    'explanation' => $question['explanation'],
+                    'citations' => $question['citations'],
+                    'options' => collect($question['options'])->pluck('option_text')->all(),
+                    'correct_index' => collect($question['options'])->search(fn ($option) => (bool) $option['is_correct']),
+                ])->all());
+            }
+            $this->markVersionPublished($learningObject, $version);
+        });
         return response()->json(['learning_object' => $this->detail($learningObject->fresh()), 'message' => 'Quiz published.']);
     }
 
@@ -345,6 +444,24 @@ class LearningObjectController
         ];
     }
 
+    private function quizSnapshotFromInput(array $data): array
+    {
+        return [
+            'time_limit_minutes' => $data['time_limit_minutes'] ?? null,
+            'passing_score' => $data['passing_score'],
+            'questions' => collect($data['questions'])->values()->map(fn ($question) => [
+                'question_text' => $question['question_text'],
+                'question_type' => 'single_choice',
+                'explanation' => $question['explanation'],
+                'citations' => array_values($question['citations']),
+                'options' => collect($question['options'])->values()->map(fn ($text, $index) => [
+                    'option_text' => $text,
+                    'is_correct' => $index === (int) $question['correct_index'],
+                ])->all(),
+            ])->all(),
+        ];
+    }
+
     private function summary(LearningObject $object): array
     {
         $latestPayload = $object->latestVersion?->content_payload
@@ -359,20 +476,35 @@ class LearningObjectController
             'total_nodes' => $object->type === 'mindmap' ? $this->countMindmapNodes($latestPayload['root'] ?? null) : null,
             'total_slides' => $object->type === 'slide' ? count($latestPayload['slides'] ?? []) : null,
             'current_version' => (int) ($object->versions_max_version_number ?? $object->versions()->max('version_number')),
+            'published_version' => $object->publishedVersion?->version_number,
+            'has_unpublished_changes' => $this->hasUnpublishedVersion($object),
             'generation' => $this->generationSummary($object->latestGenerationRun ?? $object->generationRuns()->latest('attempt_number')->first()),
         ];
     }
 
     private function detail(LearningObject $object, bool $studentView = false): array
     {
-        $object->load(['creator:id,name', 'versions' => fn ($query) => $query->latest('version_number'), 'latestVersion', 'quiz.questions.options', 'latestGenerationRun']);
-        $quiz = $object->quiz;
+        $object->load(['creator:id,name', 'versions' => fn ($query) => $query->latest('version_number'), 'latestVersion.quiz.questions.options', 'publishedVersion.quiz.questions.options', 'latestGenerationRun']);
+        $selectedVersion = $studentView ? ($object->publishedVersion ?: $object->latestVersion) : $object->latestVersion;
+        $quiz = $selectedVersion?->quiz;
         $data = $this->summary($object);
+        if ($selectedVersion) {
+            $data['title'] = $selectedVersion->title ?: $object->title;
+            $data['description'] = $selectedVersion->description;
+            $data['current_version'] = $selectedVersion->version_number;
+            $data['total_questions'] = $object->type === 'quiz' ? count($selectedVersion->content_payload['questions'] ?? []) : $data['total_questions'];
+            $data['total_cards'] = $object->type === 'flashcard' ? count($selectedVersion->content_payload['cards'] ?? []) : $data['total_cards'];
+            $data['total_nodes'] = $object->type === 'mindmap' ? $this->countMindmapNodes($selectedVersion->content_payload['root'] ?? null) : $data['total_nodes'];
+            $data['total_slides'] = $object->type === 'slide' ? count($selectedVersion->content_payload['slides'] ?? []) : $data['total_slides'];
+        }
         $data['versions'] = $object->versions->map(fn ($version) => [
             'id' => $version->id, 'version_number' => $version->version_number,
+            'title' => $version->title ?: $object->title, 'change_type' => $version->change_type,
+            'is_published' => $object->published_version_id === $version->id,
             'created_by' => $version->created_by, 'created_at' => $version->created_at,
         ])->values();
-        $data['quiz'] = $quiz ? [
+        $quizPayload = $selectedVersion?->content_payload;
+        $data['quiz'] = $object->type === 'quiz' && $selectedVersion ? ($quiz ? [
             'id' => $quiz->id,
             'time_limit_minutes' => $quiz->time_limit_minutes,
             'passing_score' => $quiz->passing_score,
@@ -395,15 +527,15 @@ class LearningObjectController
                 }
                 return $questionData;
             })->values(),
-        ] : null;
-        $data['flashcard'] = $object->type === 'flashcard' && $object->latestVersion
-            ? $this->flashcardPayload($object)
+        ] : $this->quizPayloadFromSnapshot($quizPayload ?? [], $studentView)) : null;
+        $data['flashcard'] = $object->type === 'flashcard' && $selectedVersion
+            ? $this->flashcardPayloadForVersion($object, $selectedVersion)
             : null;
-        $data['mindmap'] = $object->type === 'mindmap' && $object->latestVersion
-            ? $object->latestVersion->content_payload
+        $data['mindmap'] = $object->type === 'mindmap' && $selectedVersion
+            ? $selectedVersion->content_payload
             : null;
-        $data['slides'] = $object->type === 'slide' && $object->latestVersion
-            ? $this->slidePayload($object->latestVersion->content_payload, $studentView)
+        $data['slides'] = $object->type === 'slide' && $selectedVersion
+            ? $this->slidePayload($selectedVersion->content_payload, $studentView)
             : null;
         return $data;
     }
@@ -426,7 +558,9 @@ class LearningObjectController
         ]);
 
         DB::transaction(function () use ($request, $learningObject, $data) {
-            $learningObject->update(['title' => $data['title'], 'description' => $data['description'] ?? null]);
+            if ($learningObject->status === 'draft') {
+                $learningObject->update(['title' => $data['title'], 'description' => $data['description'] ?? null]);
+            }
             $previous = $learningObject->versions()->latest('version_number')->first();
             $previousCards = collect($previous?->content_payload['cards'] ?? []);
             $cards = collect($data['cards'])->values()->map(fn (array $card, int $index) => [
@@ -439,8 +573,11 @@ class LearningObjectController
             ])->all();
             $learningObject->versions()->create([
                 'version_number' => ((int) $previous?->version_number) + 1,
+                'title' => $data['title'],
+                'description' => $data['description'] ?? null,
                 'content_payload' => ['cards' => $cards],
                 'generation_params' => $previous?->generation_params ?? [],
+                'change_type' => 'edited',
                 'created_by' => $request->user()->id,
             ]);
         });
@@ -450,7 +587,12 @@ class LearningObjectController
 
     private function flashcardPayload(LearningObject $object): array
     {
-        $payload = $object->latestVersion->content_payload;
+        return $this->flashcardPayloadForVersion($object, $object->latestVersion);
+    }
+
+    private function flashcardPayloadForVersion(LearningObject $object, LearningObjectVersion $version): array
+    {
+        $payload = $version->content_payload;
         $payload['cards'] = collect($payload['cards'] ?? [])->values()->map(function (array $card, int $index) use ($object) {
             $card['card_uuid'] = (string) ($card['card_uuid'] ?? "legacy-{$object->id}-".($card['id'] ?? $index + 1));
             return $card;
@@ -519,11 +661,14 @@ class LearningObjectController
         $previous = $learningObject->versions()->latest('version_number')->firstOrFail();
         $root = $this->mergeMindmapLabels($data['root'], $previous->content_payload['root']);
         DB::transaction(function () use ($request, $learningObject, $data, $previous, $root) {
-            $learningObject->update(['title' => $data['title'], 'description' => $data['description'] ?? null]);
+            if ($learningObject->status === 'draft') {
+                $learningObject->update(['title' => $data['title'], 'description' => $data['description'] ?? null]);
+            }
             $learningObject->versions()->create([
                 'version_number' => $previous->version_number + 1,
+                'title' => $data['title'], 'description' => $data['description'] ?? null,
                 'content_payload' => ['root' => $root, 'markdown' => $this->mindmapMarkdown($root)],
-                'generation_params' => $previous->generation_params ?? [], 'created_by' => $request->user()->id,
+                'generation_params' => $previous->generation_params ?? [], 'change_type' => 'edited', 'created_by' => $request->user()->id,
             ]);
         });
         return response()->json(['learning_object' => $this->detail($learningObject->fresh())]);
@@ -550,10 +695,13 @@ class LearningObjectController
             ];
         })->all();
         DB::transaction(function () use ($request, $learningObject, $data, $previous, $slides) {
-            $learningObject->update(['title' => $data['title'], 'description' => $data['description'] ?? null]);
+            if ($learningObject->status === 'draft') {
+                $learningObject->update(['title' => $data['title'], 'description' => $data['description'] ?? null]);
+            }
             $learningObject->versions()->create([
-                'version_number' => $previous->version_number + 1, 'content_payload' => ['slides' => $slides],
-                'generation_params' => $previous->generation_params ?? [], 'created_by' => $request->user()->id,
+                'version_number' => $previous->version_number + 1, 'title' => $data['title'], 'description' => $data['description'] ?? null,
+                'content_payload' => ['slides' => $slides],
+                'generation_params' => $previous->generation_params ?? [], 'change_type' => 'edited', 'created_by' => $request->user()->id,
             ]);
         });
         return response()->json(['learning_object' => $this->detail($learningObject->fresh())]);
@@ -601,6 +749,73 @@ class LearningObjectController
             return $slide;
         }, $payload['slides'] ?? []);
         return $payload;
+    }
+
+    private function quizPayloadFromSnapshot(array $snapshot, bool $studentView): array
+    {
+        return [
+            'id' => null,
+            'time_limit_minutes' => $snapshot['time_limit_minutes'] ?? null,
+            'passing_score' => $snapshot['passing_score'] ?? 60,
+            'total_questions' => count($snapshot['questions'] ?? []),
+            'questions' => collect($snapshot['questions'] ?? [])->values()->map(function ($question, $questionIndex) use ($studentView) {
+                $data = [
+                    'id' => null,
+                    'question_index' => $questionIndex,
+                    'question_text' => $question['question_text'],
+                    'question_type' => $question['question_type'] ?? 'single_choice',
+                    'options' => collect($question['options'] ?? [])->values()->map(function ($option, $optionIndex) use ($studentView) {
+                        $result = ['id' => null, 'option_index' => $optionIndex, 'option_text' => $option['option_text']];
+                        if (!$studentView) $result['is_correct'] = (bool) ($option['is_correct'] ?? false);
+                        return $result;
+                    }),
+                ];
+                if (!$studentView) {
+                    $data['explanation'] = $question['explanation'] ?? '';
+                    $data['citations'] = $question['citations'] ?? [];
+                }
+                return $data;
+            }),
+        ];
+    }
+
+    private function markVersionPublished(LearningObject $object, LearningObjectVersion $version): void
+    {
+        $object->update([
+            'title' => $version->title ?: $object->title,
+            'description' => $version->description,
+            'status' => 'published',
+            'published_at' => now(),
+            'published_version_id' => $version->id,
+        ]);
+    }
+
+    private function hasUnpublishedVersion(LearningObject $object): bool
+    {
+        $latestId = $object->latestVersion?->id ?? $object->versions()->latest('version_number')->value('id');
+        return $latestId !== null && (int) $object->published_version_id !== (int) $latestId;
+    }
+
+    private function versionSummary(LearningObject $object, LearningObjectVersion $version): array
+    {
+        $payload = $version->content_payload;
+        return [
+            'id' => $version->id,
+            'version_number' => $version->version_number,
+            'title' => $version->title ?: $object->title,
+            'description' => $version->description,
+            'change_type' => $version->change_type,
+            'generation_params' => $version->generation_params,
+            'is_published' => $object->published_version_id === $version->id,
+            'item_count' => match ($object->type) {
+                'quiz' => count($payload['questions'] ?? []),
+                'flashcard' => count($payload['cards'] ?? []),
+                'mindmap' => $this->countMindmapNodes($payload['root'] ?? null),
+                'slide' => count($payload['slides'] ?? []),
+            },
+            'creator' => $version->creator,
+            'created_at' => $version->created_at,
+        ];
     }
 
     private function generationSummary(?LearningObjectGenerationRun $run): ?array

@@ -9,6 +9,7 @@ use App\Models\FlashcardStudySession;
 use App\Models\FlashcardTestAttempt;
 use App\Models\LearningObject;
 use App\Services\FsrsService;
+use App\Services\LearningEventRecorder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -154,7 +155,12 @@ class FlashcardStudyController
                 $session = FlashcardStudySession::lockForUpdate()->find($data['study_session_id']);
                 if ($session) {
                     $completed = min($session->total_items, $session->completed_items + 1);
+                    $justCompleted = $completed >= $session->total_items && !$session->completed_at;
                     $session->update(['completed_items' => $completed, 'completed_at' => $completed >= $session->total_items ? now() : null]);
+                    if ($justCompleted) {
+                        $object = $session->learningObject;
+                        if ($object) app(LearningEventRecorder::class)->record($session->student, $object, 'flashcard_session_completed', ['session_id' => $session->id, 'mode' => $session->mode]);
+                    }
                 }
             }
         });
@@ -280,6 +286,9 @@ class FlashcardStudyController
             : $this->validatedTestAnswers($request, $questions);
         if (!$expired) $attempt->update(['draft_answers' => $answers->values()->all()]);
         $results = $this->completeTest($attempt, $answers, (bool) $expired);
+        app(LearningEventRecorder::class)->record($request->user(), $learningObject, 'flashcard_test_completed', [
+            'attempt_id' => $attempt->id, 'score' => (float) $attempt->fresh()->score,
+        ], '10000000-0000-4000-8000-'.str_pad((string) $attempt->id, 12, '0', STR_PAD_LEFT));
         return response()->json([
             'attempt' => $this->testSummary($attempt->fresh()), 'results' => $results, 'timed_out' => (bool) $expired,
             'questions' => $questions->values(),
@@ -298,7 +307,8 @@ class FlashcardStudyController
     {
         abort_unless($object->course_id === $course->id && $object->status === 'published' && $object->type === 'flashcard', 404);
         abort_unless($course->students()->where('users.id', $request->user()->id)->exists(), 403);
-        $cards = collect($object->latestVersion()->firstOrFail()->content_payload['cards'] ?? []);
+        $version = $object->publishedVersion()->first() ?: $object->latestVersion()->firstOrFail();
+        $cards = collect($version->content_payload['cards'] ?? []);
         return $cards->values()->map(function ($card, $index) use ($object) {
             $uuid = (string) ($card['card_uuid'] ?? $card['uuid'] ?? "legacy-{$object->id}-".($card['id'] ?? $index + 1));
             return array_merge($card, [

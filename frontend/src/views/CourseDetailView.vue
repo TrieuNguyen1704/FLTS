@@ -396,6 +396,7 @@ onMounted(loadCourse)
         </div>
         <div class="course-hero__buttons">
           <BaseButton variant="secondary" @click="openEdit">Chỉnh sửa</BaseButton>
+          <BaseButton variant="secondary" @click="router.push({ name: 'course-analytics', params: { courseId: course.id } })">Phân tích học tập</BaseButton>
           <RouterLink
             class="button"
             :to="{ name: 'learning-objects', params: { courseId: course.id } }"
