@@ -1,180 +1,164 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
 import AppState from '../components/AppState.vue'
-import { courseService } from '../services/courseService'
-import { learningObjectService } from '../services/learningObjectService'
+import { studentProgressService } from '../services/studentProgressService'
+import { formatDate } from '../utils/formatters'
 
 const route = useRoute()
-const router = useRouter()
 const course = ref(null)
-const objects = ref([])
 const loading = ref(true)
 const error = ref('')
-const quizzes = computed(() => objects.value.filter((item) => item.type === 'quiz'))
-const flashcards = computed(() => objects.value.filter((item) => item.type === 'flashcard'))
-const mindmaps = computed(() => objects.value.filter((item) => item.type === 'mindmap'))
-const slides = computed(() => objects.value.filter((item) => item.type === 'slide'))
+const search = ref('')
+const typeFilter = ref('all')
+const statusFilter = ref('all')
+
+const typeLabels = { quiz: 'Quiz', flashcard: 'Flashcard', mindmap: 'Mindmap', slide: 'Slide' }
+const statusLabels = { completed: 'Đã hoàn thành', started: 'Đang học', not_started: 'Chưa bắt đầu' }
+
+const filteredObjects = computed(() => {
+  const query = search.value.trim().toLocaleLowerCase('vi')
+  return (course.value?.learning_objects || []).filter((item) => {
+    if (typeFilter.value !== 'all' && item.type !== typeFilter.value) return false
+    if (statusFilter.value !== 'all' && item.engagement_status !== statusFilter.value) return false
+    return !query || `${item.title} ${item.description || ''}`.toLocaleLowerCase('vi').includes(query)
+  })
+})
 
 async function load() {
   loading.value = true
   error.value = ''
   try {
-    const [courseResult, objectResult] = await Promise.all([
-      courseService.get(route.params.courseId),
-      learningObjectService.list(route.params.courseId),
-    ])
-    course.value = courseResult.course
-    objects.value = objectResult.learning_objects || []
-  } catch (requestError) { error.value = requestError.message || 'Không thể tải không gian học tập.' }
-  finally { loading.value = false }
+    const response = await studentProgressService.course(route.params.courseId)
+    course.value = response.course
+  } catch (requestError) {
+    error.value = requestError.message || 'Không thể tải không gian học tập.'
+  } finally {
+    loading.value = false
+  }
+}
+
+function objectSpec(item) {
+  if (item.type === 'quiz') return `${item.total_questions || 0} câu hỏi`
+  if (item.type === 'flashcard') return `${item.total_cards || 0} thẻ${item.due_cards ? ` · ${item.due_cards} đến hạn` : ''}`
+  if (item.type === 'mindmap') return `${item.total_nodes || 0} nút kiến thức`
+  return `${item.total_slides || 0} trang trình chiếu`
+}
+
+function objectResult(item) {
+  if (item.type === 'quiz' && item.quiz_attempts) {
+    return `Cao nhất ${Number(item.best_quiz_score).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} điểm · ${item.quiz_attempts} lượt`
+  }
+  if (item.type === 'flashcard' && item.flashcard_tests) {
+    return `Kiểm tra gần nhất ${Number(item.latest_flashcard_test_score).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} điểm`
+  }
+  return item.last_activity_at ? `Lần gần nhất ${formatDate(item.last_activity_at)}` : 'Chưa có hoạt động'
+}
+
+function formatPercent(value) {
+  return `${Number(value || 0).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%`
 }
 
 onMounted(load)
 </script>
 
 <template>
-  <button class="back-link" @click="router.push({ name: 'student-dashboard' })">Quay lại khóa học của tôi</button>
-  <AppState v-if="loading" type="loading" title="Đang tải học liệu" message="Đang lấy các học liệu đã được giảng viên xuất bản." />
+  <RouterLink class="back-link" :to="{ name: 'student-dashboard' }">Quay lại khóa học của tôi</RouterLink>
+  <AppState v-if="loading" type="loading" title="Đang tải học liệu" message="Hệ thống đang lấy các học liệu đã xuất bản và tiến độ của bạn." />
   <AppState v-else-if="error" type="error" title="Không thể mở khóa học" :message="error" action-label="Thử lại" @action="load" />
 
-  <template v-else>
-    <section class="course-hero">
-      <div class="course-hero__info">
+  <template v-else-if="course">
+    <section class="student-course-header">
+      <div>
         <span class="eyebrow">{{ course.code }} · KHÔNG GIAN HỌC TẬP</span>
         <h1>{{ course.name }}</h1>
-        <p class="course-hero__desc">{{ course.description || 'Học và ôn tập với các nội dung do giảng viên xuất bản.' }}</p>
-        <div class="hero-stats">
-          <span class="hero-stat-badge">{{ flashcards.length }} bộ Flashcard</span>
-          <span class="hero-stat-badge">{{ mindmaps.length }} Mindmap</span>
-          <span class="hero-stat-badge">{{ slides.length }} bài giảng</span>
-          <span class="hero-stat-badge">{{ quizzes.length }} bài Quiz</span>
-        </div>
+        <p>{{ course.description || 'Học và ôn tập với các nội dung do giảng viên xuất bản.' }}</p>
+        <span class="lecturer-name">Giảng viên: <strong>{{ course.lecturer?.name || 'Chưa cập nhật' }}</strong></span>
       </div>
-      <div v-if="course.lecturer" class="course-hero__meta">
-        <div class="meta-item">
-          <span>Giảng viên hướng dẫn</span>
-          <strong>{{ course.lecturer.name }}</strong>
-        </div>
+      <div class="course-completion">
+        <strong>{{ formatPercent(course.summary.completion_rate) }}</strong>
+        <span>{{ course.summary.completed_learning_objects }}/{{ course.summary.total_learning_objects }} học liệu hoàn thành</span>
+        <div aria-hidden="true"><span :style="{ width: `${course.summary.completion_rate}%` }" /></div>
       </div>
     </section>
 
-    <section class="content-section">
-      <header class="section-header"><div><h2>Sơ đồ tư duy Mindmap</h2><p>Khám phá mối liên hệ giữa các khái niệm bằng sơ đồ có thể thu phóng và gấp mở.</p></div><span class="count-chip">{{ mindmaps.length }} sơ đồ</span></header>
-      <div v-if="mindmaps.length" class="learning-object-grid">
-        <article v-for="object in mindmaps" :key="object.id" class="learning-card">
-          <div class="learning-card__header"><span class="type-badge type-badge--mindmap">Mindmap</span><span class="object-spec">{{ object.total_nodes }} nút · Bản {{ object.current_version }}</span></div>
-          <h3>{{ object.title }}</h3><p>{{ object.description || 'Sơ đồ hệ thống hóa các khái niệm trọng tâm.' }}</p>
-          <RouterLink class="button button--full" :to="{ name: 'student-mindmap', params: { courseId: course.id, objectId: object.id } }">Khám phá sơ đồ →</RouterLink>
-        </article>
-      </div>
-      <AppState v-else title="Chưa có Mindmap" message="Giảng viên chưa xuất bản sơ đồ tư duy cho khóa học này." />
+    <section v-if="course.continue_learning" class="continue-strip">
+      <div><span>TIẾP TỤC HỌC</span><strong>{{ course.continue_learning.title }}</strong><small>{{ objectResult(course.continue_learning) }}</small></div>
+      <RouterLink class="button" :to="course.continue_learning.target_url">Tiếp tục</RouterLink>
     </section>
 
-    <section class="content-section">
-      <header class="section-header"><div><h2>Slide bài giảng tương tác</h2><p>Xem trước nội dung trọng tâm và công thức trước giờ học trên lớp.</p></div><span class="count-chip">{{ slides.length }} bài</span></header>
-      <div v-if="slides.length" class="learning-object-grid">
-        <article v-for="object in slides" :key="object.id" class="learning-card">
-          <div class="learning-card__header"><span class="type-badge type-badge--slide">Slide</span><span class="object-spec">{{ object.total_slides }} trang · Bản {{ object.current_version }}</span></div>
-          <h3>{{ object.title }}</h3><p>{{ object.description || 'Bài giảng tóm lược nội dung trọng tâm.' }}</p>
-          <RouterLink class="button button--full" :to="{ name: 'student-slides', params: { courseId: course.id, objectId: object.id } }">Mở bài giảng →</RouterLink>
-        </article>
-      </div>
-      <AppState v-else title="Chưa có bài giảng" message="Giảng viên chưa xuất bản Slide cho khóa học này." />
-    </section>
-
-    <!-- SECTION 1: FLASHCARD ÔN TẬP -->
-    <section class="content-section">
+    <section class="catalog-section">
       <header class="section-header">
-        <div>
-          <h2>Flashcard ôn tập</h2>
-          <p>Lật thẻ tương tác 3D, ghi nhớ thuật ngữ và xem tài liệu dẫn chứng từ giáo trình.</p>
-        </div>
-        <span class="count-chip">{{ flashcards.length }} bộ</span>
+        <div><h2>Thư viện học liệu</h2><p>Chọn nội dung để học hoặc tiếp tục từ hoạt động gần nhất.</p></div>
+        <span class="catalog-count">{{ filteredObjects.length }}/{{ course.summary.total_learning_objects }} học liệu</span>
       </header>
-      <div v-if="flashcards.length" class="learning-object-grid">
-        <article v-for="object in flashcards" :key="object.id" class="learning-card learning-card--flashcard">
-          <div class="learning-card__header">
-            <span class="type-badge type-badge--flashcard">Flashcard</span>
-            <span class="object-spec">{{ object.total_cards }} thẻ · Bản {{ object.current_version }}</span>
-          </div>
-          <h3>{{ object.title }}</h3>
-          <p>{{ object.description || 'Bộ thẻ ghi nhớ thuật ngữ và khái niệm trọng tâm của môn học.' }}</p>
-          <RouterLink class="button button--full" :to="{ name: 'student-flashcards', params: { courseId: course.id, objectId: object.id } }">
-            Lật thẻ ôn tập →
-          </RouterLink>
-        </article>
-      </div>
-      <AppState v-else title="Chưa có Flashcard" message="Giảng viên chưa xuất bản bộ Flashcard cho khóa học này." />
-    </section>
 
-    <!-- SECTION 2: QUIZ TỰ ĐÁNH GIÁ -->
-    <section class="content-section">
-      <header class="section-header">
-        <div>
-          <h2>Quiz tự đánh giá</h2>
-          <p>Làm bài trắc nghiệm nhiều lần để củng cố kiến thức; xem giải thích chi tiết và trích dẫn giáo trình.</p>
-        </div>
-        <span class="count-chip">{{ quizzes.length }} bài</span>
-      </header>
-      <div v-if="quizzes.length" class="learning-object-grid">
-        <article v-for="object in quizzes" :key="object.id" class="learning-card learning-card--quiz">
-          <div class="learning-card__header">
-            <span class="type-badge type-badge--quiz">Quiz</span>
-            <span class="object-spec">{{ object.total_questions }} câu · Bản {{ object.current_version }}</span>
+      <div class="catalog-filters">
+        <input v-model="search" type="search" aria-label="Tìm học liệu" placeholder="Tìm theo tên học liệu" />
+        <select v-model="typeFilter" aria-label="Lọc theo loại học liệu">
+          <option value="all">Tất cả loại</option>
+          <option v-for="(label, value) in typeLabels" :key="value" :value="value">{{ label }}</option>
+        </select>
+        <select v-model="statusFilter" aria-label="Lọc theo trạng thái">
+          <option value="all">Tất cả trạng thái</option>
+          <option v-for="(label, value) in statusLabels" :key="value" :value="value">{{ label }}</option>
+        </select>
+      </div>
+
+      <div v-if="filteredObjects.length" class="catalog-list">
+        <article v-for="item in filteredObjects" :key="item.id" class="catalog-row">
+          <div class="catalog-row__type" :class="`catalog-row__type--${item.type}`">{{ typeLabels[item.type] }}</div>
+          <div class="catalog-row__content">
+            <div class="catalog-row__title">
+              <h3>{{ item.title }}</h3>
+              <span class="engagement-status" :class="`engagement-status--${item.engagement_status}`">{{ statusLabels[item.engagement_status] }}</span>
+            </div>
+            <p>{{ item.description || 'Không có mô tả.' }}</p>
+            <div class="catalog-row__meta"><span>{{ objectSpec(item) }}</span><span>{{ objectResult(item) }}</span></div>
           </div>
-          <h3>{{ object.title }}</h3>
-          <p>{{ object.description || 'Bài kiểm tra trắc nghiệm bám sát nội dung bài học.' }}</p>
-          <RouterLink class="button button--full button--secondary" :to="{ name: 'quiz-attempt', params: { courseId: course.id, objectId: object.id } }">
-            Bắt đầu làm bài →
-          </RouterLink>
+          <RouterLink class="button button--secondary" :to="item.target_url">{{ item.engagement_status === 'not_started' ? 'Bắt đầu' : 'Mở lại' }}</RouterLink>
         </article>
       </div>
-      <AppState v-else title="Chưa có Quiz" message="Giảng viên chưa xuất bản bài Quiz cho khóa học này." />
+      <AppState v-else title="Không có học liệu phù hợp" message="Thử thay đổi từ khóa hoặc bộ lọc đang chọn." />
     </section>
   </template>
 </template>
 
 <style scoped>
-.hero-stats {
-  display: flex;
-  gap: 10px;
-  margin-top: 12px;
-  flex-wrap: wrap;
-}
-.hero-stat-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 12px;
-  border-radius: var(--cds-radius-pill);
-  background: var(--cds-bg-subtle);
-  border: 1px solid var(--cds-border);
-  color: var(--cds-text-secondary);
-  font-size: 0.8rem;
-  font-weight: 600;
-}
-.type-badge {
-  display: inline-block;
-  padding: 2px 8px;
-  border-radius: 4px;
-  font-size: 0.72rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-.type-badge--flashcard {
-  background: #f5f3ff;
-  color: #7c3aed;
-  border: 1px solid #ddd6fe;
-}
-.type-badge--quiz {
-  background: var(--cds-blue-tint);
-  color: var(--cds-blue-primary);
-  border: 1px solid #bfdbfe;
-}
-.type-badge--mindmap { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
-.type-badge--slide { background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; }
-.object-spec { color: var(--cds-text-secondary); font-size: .76rem; }
-.learning-card h3 { margin: 0 0 8px; font-size: 1.05rem; color: var(--cds-text-primary); }
-.learning-card p { flex: 1; margin: 0 0 16px; color: var(--cds-text-secondary); font-size: .85rem; line-height: 1.5; }
+.student-course-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 36px; margin-top: 16px; padding: 28px 0 26px; border-bottom: 1px solid var(--cds-border); }
+.student-course-header > div:first-child { max-width: 720px; }
+.student-course-header h1 { margin: 6px 0 8px; color: var(--cds-text-primary); font-size: clamp(1.8rem, 3vw, 2.5rem); }
+.student-course-header p { margin: 0; color: var(--cds-text-secondary); line-height: 1.6; }
+.lecturer-name { display: block; margin-top: 14px; color: var(--cds-text-secondary); font-size: .8rem; }
+.lecturer-name strong { color: var(--cds-text-primary); }
+.course-completion { display: grid; width: 245px; flex: 0 0 auto; gap: 5px; }
+.course-completion > strong { color: var(--cds-text-primary); font-size: 1.65rem; }
+.course-completion > span { color: var(--cds-text-secondary); font-size: .76rem; }
+.course-completion > div { height: 7px; margin-top: 4px; overflow: hidden; background: #e5eaf1; }
+.course-completion > div span { display: block; height: 100%; background: var(--cds-blue-primary); }
+.continue-strip { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-top: 24px; padding: 18px 20px; border-left: 4px solid var(--cds-blue-primary); background: #eef5ff; }
+.continue-strip > div { display: grid; gap: 3px; }
+.continue-strip span { color: var(--cds-blue-primary); font-size: .68rem; font-weight: 800; letter-spacing: .06em; }
+.continue-strip strong { color: var(--cds-text-primary); }
+.continue-strip small { color: var(--cds-text-secondary); }
+.catalog-section { margin-top: 34px; }
+.catalog-count { color: var(--cds-text-secondary); font-size: .78rem; font-weight: 700; }
+.catalog-filters { display: grid; grid-template-columns: minmax(220px, 1fr) 190px 190px; gap: 10px; margin: 18px 0; }
+.catalog-filters input, .catalog-filters select { height: 42px; padding: 0 12px; border: 1px solid var(--cds-border); border-radius: 2px; background: #fff; color: var(--cds-text-primary); font: inherit; font-size: .84rem; }
+.catalog-filters input:focus, .catalog-filters select:focus { outline: 2px solid #b6d4fe; border-color: var(--cds-blue-primary); }
+.catalog-list { border-top: 1px solid var(--cds-border); }
+.catalog-row { display: grid; grid-template-columns: 84px minmax(0, 1fr) auto; align-items: center; gap: 20px; padding: 20px 4px; border-bottom: 1px solid var(--cds-border); }
+.catalog-row__type { align-self: start; padding-top: 3px; color: var(--cds-blue-primary); font-size: .7rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.catalog-row__type--flashcard { color: #6d28d9; }
+.catalog-row__type--mindmap { color: #047857; }
+.catalog-row__type--slide { color: #b45309; }
+.catalog-row__title { display: flex; align-items: center; gap: 10px; }
+.catalog-row h3 { margin: 0; color: var(--cds-text-primary); font-size: 1rem; }
+.catalog-row p { margin: 6px 0 9px; color: var(--cds-text-secondary); font-size: .82rem; line-height: 1.5; }
+.catalog-row__meta { display: flex; flex-wrap: wrap; gap: 16px; color: var(--cds-text-secondary); font-size: .74rem; }
+.engagement-status { padding: 2px 7px; border: 1px solid var(--cds-border); color: var(--cds-text-secondary); font-size: .66rem; font-weight: 700; white-space: nowrap; }
+.engagement-status--completed { border-color: #b7dfc4; background: #effaf2; color: #147d3f; }
+.engagement-status--started { border-color: #f1cf9e; background: #fff8ea; color: #8a4700; }
+@media (max-width: 820px) { .student-course-header { align-items: stretch; flex-direction: column; } .course-completion { width: 100%; } .catalog-filters { grid-template-columns: 1fr 1fr; } .catalog-filters input { grid-column: 1 / -1; } .catalog-row { grid-template-columns: 72px 1fr; } .catalog-row > .button { grid-column: 2; justify-self: start; } }
+@media (max-width: 560px) { .catalog-filters { grid-template-columns: 1fr; } .catalog-filters input { grid-column: auto; } .catalog-row { grid-template-columns: 1fr; gap: 9px; } .catalog-row > .button { grid-column: auto; justify-self: stretch; } .continue-strip { align-items: stretch; flex-direction: column; } }
 </style>

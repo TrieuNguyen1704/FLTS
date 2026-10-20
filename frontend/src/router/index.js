@@ -22,6 +22,7 @@ import StudentMindmapView from '../views/StudentMindmapView.vue'
 import StudentSlideView from '../views/StudentSlideView.vue'
 import QuizResultsView from '../views/QuizResultsView.vue'
 import CourseAnalyticsView from '../views/CourseAnalyticsView.vue'
+import StudentProgressView from '../views/StudentProgressView.vue'
 
 const routes = [
   { path: '/', redirect: () => authStore.role.value === 'student' ? '/student/dashboard' : authStore.role.value === 'admin' ? '/admin/dashboard' : '/lecturer/dashboard' },
@@ -40,6 +41,7 @@ const routes = [
   { path: '/lecturer/courses/:courseId/mindmaps/:objectId', name: 'mindmap-editor', component: MindmapEditorView, meta: { requiresAuth: true, roles: ['lecturer'] } },
   { path: '/lecturer/courses/:courseId/slides/:objectId', name: 'slide-editor', component: SlideEditorView, meta: { requiresAuth: true, roles: ['lecturer'] } },
   { path: '/student/dashboard', name: 'student-dashboard', component: StudentDashboardView, meta: { requiresAuth: true, roles: ['student'] } },
+  { path: '/student/progress', name: 'student-progress', component: StudentProgressView, meta: { requiresAuth: true, roles: ['student'] } },
   { path: '/student/courses/:courseId', name: 'student-course', component: StudentCourseView, meta: { requiresAuth: true, roles: ['student'] } },
   { path: '/student/courses/:courseId/quizzes/:objectId', name: 'quiz-attempt', component: QuizAttemptView, meta: { requiresAuth: true, roles: ['student'] } },
   { path: '/student/courses/:courseId/flashcards/:objectId', name: 'student-flashcards', component: StudentFlashcardView, meta: { requiresAuth: true, roles: ['student'] } },

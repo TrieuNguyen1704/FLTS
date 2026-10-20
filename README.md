@@ -4,6 +4,8 @@ Repository hiện có các vertical slice đã kiểm chứng cho tài khoản/R
 
 Xem [hướng dẫn đọc toàn bộ codebase bằng tiếng Việt](docs/CODEBASE_GUIDE_VI.md) để phân biệt code framework/dependency với code Sprint 1, và để lần theo các luồng login, phân quyền, course và upload.
 
+Trải nghiệm Student hiện có Dashboard tổng hợp, Course Workspace có lọc học liệu và trang tiến độ lấy từ dữ liệu học thật. Phạm vi, API và bằng chứng kiểm thử được ghi tại [docs/STUDENT_PROGRESS_EXPERIENCE_STATUS.md](docs/STUDENT_PROGRESS_EXPERIENCE_STATUS.md).
+
 Trạng thái closeout có bằng chứng thực tế, giới hạn còn lại và điểm bắt đầu Sprint 2: [docs/SPRINT_1_CLOSEOUT_STATUS.md](docs/SPRINT_1_CLOSEOUT_STATUS.md).
 
 ## Sprint 2 RAG vertical slice (05/10/2026)
