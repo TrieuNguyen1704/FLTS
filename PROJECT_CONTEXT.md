@@ -1306,3 +1306,13 @@ This records implementation and local runtime evidence on branch `feature/sprint
 - API drill-down giữ owner-only RBAC và kiểm tra Student/Object thuộc đúng Course. Không có migration mới trong phần mở rộng này; dữ liệu lấy từ `learning_events`, `quiz_attempts`, `flashcard_study_sessions` và `flashcard_test_attempts` hiện hữu.
 - Verification: PHPUnit **58 tests / 419 assertions**; nhóm test version/analytics **4 tests / 47 assertions**; Pytest **39 passed**; Vite production build **108 modules**; browser E2E Course 8 pass và không có console error; 8 Compose services Up.
 
+## 44. Student progress experience — Package A — 2026-10-20
+
+- Đây là implementation checkpoint trên nhánh `feat/student-progress-experience`; không tự động coi toàn bộ Product Backlog hoặc MVP đã hoàn thành.
+- Laravel thêm hai endpoint Student-only: `GET /api/student/progress` và `GET /api/student/courses/{course}/progress`. API chỉ tổng hợp Course mà Student đã được ghi danh và Learning Object đang `published`; truy cập Course ngoài enrollment hoặc bằng role khác bị từ chối tại backend.
+- Tiến độ lấy từ `learning_events`, `quiz_attempts`, `flashcard_study_sessions`, `flashcard_test_attempts` và `flashcard_progress`. Hệ thống không tự suy diễn thời gian học, deadline hoặc phần trăm theo thời lượng. Mindmap/Slide chỉ hoàn thành sau event hoàn thành; Quiz/Flashcard dùng attempt/session/test thật.
+- Student Dashboard hiển thị tổng quan, học liệu cần tiếp tục, tiến độ từng Course và hoạt động gần đây. Trang `/student/progress` có lọc theo Course, loại, trạng thái và tìm kiếm; Course Workspace hợp nhất Quiz/Flashcard/Mindmap/Slide trong một thư viện có trạng thái, kết quả và hành động tiếp tục.
+- Không có migration mới và không ghi/xóa vector ChromaDB. Đây là lớp truy vấn/read model trên dữ liệu hiện hữu, cộng giao diện Student và kiểm thử RBAC.
+- Verification Docker: PHPUnit **61 tests / 445 assertions**; Pytest **39 passed** (một dependency warning); Vite production build **111 modules**; 8 Compose services Up. Browser E2E đã đăng nhập Demo Student, mở Dashboard, `/student/progress` và Course 5; dữ liệu thật hiển thị đúng và console không có error/warning.
+- Giới hạn còn lại: chưa có mục tiêu cá nhân, streak/gamification, notification nhắc học, lịch học hoặc ước lượng thời gian; các tính năng này chưa được trình bày như đã hoàn thành.
+

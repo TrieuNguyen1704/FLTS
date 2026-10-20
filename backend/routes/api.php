@@ -13,6 +13,7 @@ use App\Http\Controllers\LecturerQuizResultController;
 use App\Http\Controllers\FlashcardStudyController;
 use App\Http\Controllers\LearningAnalyticsController;
 use App\Http\Controllers\LearningEventController;
+use App\Http\Controllers\StudentProgressController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', fn () => response()->json(['status' => 'ok', 'service' => 'laravel-api']));
@@ -37,6 +38,8 @@ Route::middleware('auth.token')->group(function () {
     Route::post('/courses/{course}/enrollments', [CourseController::class, 'enroll'])->middleware('role:lecturer');
     Route::delete('/courses/{course}/enrollments/{student}', [CourseController::class, 'unenroll'])->middleware('role:lecturer');
     Route::post('/courses/join', [CourseController::class, 'join'])->middleware('role:student');
+    Route::get('/student/progress', [StudentProgressController::class, 'dashboard'])->middleware('role:student');
+    Route::get('/student/courses/{course}/progress', [StudentProgressController::class, 'course'])->middleware('role:student');
     Route::post('/courses/{course}/enrollment-code/regenerate', [CourseController::class, 'regenerateEnrollmentCode'])->middleware('role:lecturer');
     Route::patch('/courses/{course}/enrollment-code/toggle', [CourseController::class, 'toggleEnrollment'])->middleware('role:lecturer');
     Route::get('/background-tasks', [BackgroundTaskController::class, 'index'])->middleware('role:lecturer');
