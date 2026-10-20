@@ -1263,3 +1263,26 @@ This records implementation and local runtime evidence on branch `feature/sprint
 - Form Test tự giới hạn số câu theo số Flashcard hiện có; tối thiểu 3 thẻ được backend và UI cùng cưỡng chế.
 - Bằng chứng và đường đọc chi tiết: `docs/LEARNING_EXPERIENCE_STATUS_2026-10-17.md`.
 
+## 40. Learning Object generation UX — Priority 1 — 2026-10-19
+
+Đây là cải thiện trải nghiệm cấu hình trên nhánh `codex/learning-object-generation-ux`, kế thừa commit `f18465c`. API Laravel/FastAPI, dữ liệu MySQL và ChromaDB không thay đổi.
+
+- Các tham số kỹ thuật `top_k` và `max_pages` không còn xuất hiện như trường bắt buộc phải hiểu ở biểu mẫu chính. Chúng nằm trong **Cài đặt nguồn nâng cao** và vẫn được gửi đúng contract hiện hữu.
+- Giảng viên chọn một trong ba phạm vi: **Tập trung**, **Cân bằng** (đề xuất) hoặc **Mở rộng**. Mỗi mức ánh xạ rõ sang số đoạn nguồn, giới hạn trang và giới hạn khối lượng đầu ra; mức rộng hơn có cảnh báo về thời gian xử lý.
+- Trường `difficulty` giữ nguyên giá trị API `easy|medium|hard`, nhưng nhãn nghiệp vụ được phân biệt: mức độ tư duy của Quiz, mức độ ghi nhớ của Flashcard, mức độ chi tiết của Mindmap và mức độ bài giảng của Slide.
+- Biểu mẫu tự giới hạn số câu/thẻ/tầng/slide theo phạm vi nguồn đã chọn và hiển thị tóm tắt chủ đề, mức độ, phạm vi, tài liệu trước nút tạo.
+- Nếu không đánh dấu riêng tài liệu, giao diện nói rõ hệ thống dùng toàn bộ tài liệu đã xử lý trong khóa học. Không có thay đổi nào giả định toàn bộ giáo trình được gửi trực tiếp cho LLM; pipeline vẫn retrieval theo ChromaDB.
+- Bằng chứng đã chạy: Docker production build của `web` thành công với 101 modules; PHPUnit **51 tests / 359 assertions** và Pytest **36 passed**; 8 Compose services vẫn Up; browser Lecturer Course 5 xác minh Quiz/Flashcard, preset, giới hạn động, thông số nâng cao và tóm tắt cấu hình.
+
+## 41. RAG source preview before generation — Priority 2 — 2026-10-19
+
+Đây là implementation checkpoint trên nhánh `codex/learning-object-generation-ux`, không thay đổi schema MySQL và không ghi/xóa vector ChromaDB.
+
+- Lecturer phải chạy **Kiểm tra nguồn RAG** với cấu hình hiện tại trước khi gửi tác vụ sinh Quiz, Flashcard, Mindmap hoặc Slide. Thay đổi type, topic, số lượng, tài liệu, `top_k` hoặc `max_pages` lập tức làm preview cũ hết hiệu lực và khóa nút Tạo.
+- Public endpoint `POST /api/courses/{course}/learning-objects/source-preview` kiểm tra role, quyền sở hữu course, document thuộc course và trạng thái `processed`. Browser không gọi FastAPI và không nhận internal token.
+- FastAPI endpoint nội bộ `/internal/v1/retrieval/source-preview` tái sử dụng course/document-scoped Chroma retrieval và cùng logic giới hạn locator/page với generation. Endpoint này **không gọi Gemini generation model**, nhưng vẫn dùng embedding model để vector hóa topic truy vấn.
+- Response cung cấp đoạn trích đã redact, document, source locator, điểm truy xuất tương đối và nhãn phù hợp. Đánh giá `sufficient|limited|insufficient` cùng `suggested_max_output` là heuristic xác định dựa trên số đoạn và similarity; đây là hỗ trợ quyết định, không phải cam kết chất lượng AI.
+- UI hiển thị số đoạn tìm thấy/đủ liên quan, số tài liệu/vị trí đóng góp, cho mở từng đoạn và áp dụng mức đầu ra đề xuất khi nguồn hạn chế. Preview `insufficient` không cho tạo; `limited` vẫn cho Lecturer tiếp tục sau khi đã nhìn thấy cảnh báo.
+- E2E thật trên Course 5 với topic `quan hệ và hàm` trả 10/10 đoạn đủ liên quan từ một tài liệu, đánh giá `sufficient`, mở khóa nút Tạo; thay số thẻ làm kết quả hết hiệu lực và khóa nút lại. Dữ liệu vector hiện tại không có locator cho các chunk này nên UI ghi đúng “Không xác định vị trí”, không tự bịa số trang.
+- Verification: production Docker build `api`, `ai`, `web` pass; PHPUnit **54 tests / 372 assertions**; Pytest **39 passed**; frontend Vite **101 modules**; 8 services Up và Chroma vẫn có **645 vectors**.
+

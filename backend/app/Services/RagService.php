@@ -48,6 +48,19 @@ class RagService
         ]), 'retrieval');
     }
 
+    public function previewSources(Course $course, array $parameters): array
+    {
+        return $this->unwrap($this->client(30)->asJson()->post('/internal/v1/retrieval/source-preview', [
+            'course_id' => $course->id,
+            'topic' => $parameters['topic'],
+            'learning_object_type' => $parameters['learning_object_type'],
+            'requested_count' => $parameters['requested_count'],
+            'document_ids' => array_values($parameters['document_ids'] ?? []),
+            'top_k' => $parameters['top_k'],
+            'max_pages' => $parameters['max_pages'] ?? null,
+        ]), 'source preview');
+    }
+
     public function generateEvidence(Course $course, string $prompt, int $topK): array
     {
         return $this->unwrap($this->client()->asJson()->post('/internal/v1/evidence/generate', [
