@@ -13,8 +13,9 @@ class LecturerQuizResultController
     public function index(Request $request, Course $course, LearningObject $learningObject): JsonResponse
     {
         $this->ensureOwner($request, $course, $learningObject);
-        $quiz = $learningObject->quiz()->firstOrFail();
-        $attempts = $quiz->attempts()->where('status', 'completed')->with('student:id,name,email')->latest('submitted_at')->get();
+        $quiz = $learningObject->publishedVersion()->with('quiz')->first()?->quiz ?: $learningObject->quiz()->firstOrFail();
+        $attempts = QuizAttempt::whereIn('quiz_id', $learningObject->quizzes()->pluck('id'))
+            ->where('status', 'completed')->with('student:id,name,email')->latest('submitted_at')->get();
         $participants = $attempts->groupBy('student_id');
         $passingCount = $participants->filter(fn ($items) => (float) $items->first()->score >= $quiz->passing_score)->count();
 
@@ -51,8 +52,8 @@ class LecturerQuizResultController
     public function show(Request $request, Course $course, LearningObject $learningObject, QuizAttempt $attempt): JsonResponse
     {
         $this->ensureOwner($request, $course, $learningObject);
-        $quiz = $learningObject->quiz()->with('questions.options')->firstOrFail();
-        abort_unless($attempt->quiz_id === $quiz->id && $attempt->status === 'completed', 404);
+        abort_unless($learningObject->quizzes()->whereKey($attempt->quiz_id)->exists() && $attempt->status === 'completed', 404);
+        $quiz = $attempt->quiz()->with('questions.options')->firstOrFail();
         $attempt->load(['student:id,name,email', 'answers.selectedOption']);
         $answers = $attempt->answers->keyBy('quiz_question_id');
 

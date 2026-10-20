@@ -42,6 +42,7 @@ async function load() {
     ])
     object.value = objectResult.learning_object
     history.value = historyResult
+    learningObjectService.trackEvent(route.params.courseId, route.params.objectId, 'learning_object_opened').catch(() => {})
   } catch (requestError) {
     error.value = requestError.message || 'Không thể tải Quiz.'
   } finally {

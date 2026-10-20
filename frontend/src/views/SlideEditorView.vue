@@ -6,6 +6,7 @@ import BaseButton from '../components/BaseButton.vue'
 import BaseInput from '../components/BaseInput.vue'
 import MathText from '../components/MathText.vue'
 import SlidePlayer from '../components/SlidePlayer.vue'
+import LearningObjectVersionPanel from '../components/LearningObjectVersionPanel.vue'
 import { learningObjectService } from '../services/learningObjectService'
 import { toast } from '../stores/toast'
 
@@ -27,15 +28,15 @@ onMounted(load)
   <AppState v-if="loading" type="loading" title="Đang tải bài giảng" message="Đang lấy nội dung và lịch sử phiên bản." />
   <AppState v-else-if="error && !object" type="error" title="Không thể mở bài giảng" :message="error" action-label="Thử lại" @action="load" />
   <template v-else>
-    <section class="page-heading editor-heading"><div><span class="eyebrow">SLIDE BÀI GIẢNG</span><h1>{{ object.title }}</h1><p>Hiệu đính nội dung trình chiếu và ghi chú giảng viên trước khi xuất bản.</p></div><div class="table-actions"><span class="count-chip">Phiên bản {{ object.current_version }}</span><span class="status-chip" :class="`status-chip--${object.status}`">{{ statusLabel(object.status) }}</span><BaseButton v-if="object.status === 'draft'" :loading="publishing" @click="publish">Phê duyệt và xuất bản</BaseButton><BaseButton v-if="object.status !== 'archived'" variant="secondary" @click="archive">Lưu trữ</BaseButton></div></section>
+    <section class="page-heading editor-heading"><div><span class="eyebrow">SLIDE BÀI GIẢNG</span><h1>{{ object.title }}</h1><p>Hiệu đính nội dung trình chiếu và ghi chú giảng viên trước khi xuất bản.</p></div><div class="table-actions"><span class="count-chip">Phiên bản {{ object.current_version }}</span><span class="status-chip" :class="`status-chip--${object.status}`">{{ statusLabel(object.status) }}</span><BaseButton v-if="object.status === 'draft' || object.has_unpublished_changes" :loading="publishing" @click="publish">Phê duyệt và xuất bản</BaseButton><BaseButton v-if="object.status !== 'archived'" variant="secondary" @click="archive">Lưu trữ</BaseButton></div></section>
     <div class="editor-mode-toggle"><button :class="{ active: !preview }" @click="preview = false">Biên tập</button><button :class="{ active: preview }" @click="preview = true">Trình chiếu</button></div>
     <SlidePlayer v-if="preview" :slides="form.slides" />
     <form v-else class="slide-editor" @submit.prevent="save">
       <section class="learning-panel editor-metadata"><BaseInput v-model="form.title" label="Tiêu đề bài giảng" :disabled="object.status !== 'draft'" required /><label class="field"><span class="field__label">Mô tả</span><textarea v-model="form.description" :disabled="object.status !== 'draft'" /></label></section>
       <article v-for="slide in form.slides" :key="slide.slide_number" class="slide-editor-card"><header><span class="eyebrow">SLIDE {{ slide.slide_number }}</span><strong>{{ slide.citations?.length || 0 }} nguồn dẫn</strong></header><BaseInput v-model="slide.title" label="Tiêu đề slide" :disabled="object.status !== 'draft'" required /><label class="field"><span class="field__label">Bố cục</span><select v-model="slide.layout" :disabled="object.status !== 'draft'"><option value="title">Mở đầu</option><option value="bullet_points">Ý chính</option><option value="summary">Tổng kết</option></select></label><div class="bullet-editor"><label v-for="(_, index) in slide.bullet_points" :key="index" class="field"><span class="field__label">Ý {{ index + 1 }}</span><textarea v-model="slide.bullet_points[index]" :disabled="object.status !== 'draft'" required /></label></div><label class="field"><span class="field__label">Ghi chú giảng viên</span><textarea v-model="slide.speaker_notes" :disabled="object.status !== 'draft'" required /></label><div class="slide-inline-preview"><MathText :text="slide.title" /></div></article>
-      <p v-if="error" class="form-error">{{ error }}</p><BaseButton v-if="object.status === 'draft'" type="submit" :loading="saving">Lưu thành phiên bản mới</BaseButton>
+      <p v-if="error" class="form-error">{{ error }}</p><BaseButton v-if="object.status === 'draft' || object.has_unpublished_changes" type="submit" :loading="saving">Lưu thành phiên bản mới</BaseButton>
     </form>
-    <section class="content-section"><header class="section-header"><div><h2>Lịch sử phiên bản</h2><p>Mỗi lần lưu tạo một snapshot bất biến.</p></div></header><div class="version-list"><span v-for="version in object.versions" :key="version.id" class="count-chip">Phiên bản {{ version.version_number }}</span></div></section>
+    <LearningObjectVersionPanel :course-id="route.params.courseId" :learning-object="object" @changed="load" />
   </template>
 </template>
 

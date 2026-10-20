@@ -50,11 +50,15 @@ class GenerateMindmapLearningObject implements ShouldQueue
             if ($lockedRun->status !== 'generating') return;
             $parameters = $lockedRun->generation_params;
             $object = $lockedRun->learningObject()->lockForUpdate()->firstOrFail();
-            $object->update(['title' => $parameters['requested_title'] ?: $payload['title'], 'description' => $parameters['requested_description'] ?: ($payload['description'] ?? null)]);
+            $title = $parameters['requested_title'] ?: $payload['title'];
+            $description = $parameters['requested_description'] ?: ($payload['description'] ?? null);
+            if ($object->status === 'draft' && !$object->versions()->exists()) $object->update(['title' => $title, 'description' => $description]);
             $object->versions()->create([
-                'version_number' => 1,
+                'version_number' => ((int) $object->versions()->max('version_number')) + 1,
+                'title' => $title, 'description' => $description,
                 'content_payload' => ['root' => $payload['root'], 'markdown' => $payload['markdown'] ?? ''],
                 'generation_params' => collect($parameters)->except(['requested_title', 'requested_description'])->all(),
+                'change_type' => 'generated',
                 'created_by' => $object->created_by,
             ]);
             $lockedRun->update(['status' => 'completed', 'finished_at' => now()]);

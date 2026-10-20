@@ -6,6 +6,7 @@ import BaseButton from '../components/BaseButton.vue'
 import BaseInput from '../components/BaseInput.vue'
 import MindmapNodeEditor from '../components/MindmapNodeEditor.vue'
 import MindmapViewer from '../components/MindmapViewer.vue'
+import LearningObjectVersionPanel from '../components/LearningObjectVersionPanel.vue'
 import { learningObjectService } from '../services/learningObjectService'
 import { toast } from '../stores/toast'
 
@@ -30,15 +31,15 @@ onMounted(load)
   <AppState v-if="loading" type="loading" title="Đang tải Mindmap" message="Đang lấy nội dung và lịch sử phiên bản." />
   <AppState v-else-if="error && !object" type="error" title="Không thể mở Mindmap" :message="error" action-label="Thử lại" @action="load" />
   <template v-else>
-    <section class="page-heading editor-heading"><div><span class="eyebrow">SƠ ĐỒ TƯ DUY</span><h1>{{ object.title }}</h1><p>Kiểm tra cấu trúc kiến thức, công thức và nguồn dẫn trước khi xuất bản.</p></div><div class="table-actions"><span class="count-chip">Phiên bản {{ object.current_version }}</span><span class="status-chip" :class="`status-chip--${object.status}`">{{ statusLabel(object.status) }}</span><BaseButton v-if="object.status === 'draft'" :loading="publishing" @click="publish">Phê duyệt và xuất bản</BaseButton><BaseButton v-if="object.status !== 'archived'" variant="secondary" @click="archive">Lưu trữ</BaseButton></div></section>
+    <section class="page-heading editor-heading"><div><span class="eyebrow">SƠ ĐỒ TƯ DUY</span><h1>{{ object.title }}</h1><p>Kiểm tra cấu trúc kiến thức, công thức và nguồn dẫn trước khi xuất bản.</p></div><div class="table-actions"><span class="count-chip">Phiên bản {{ object.current_version }}</span><span class="status-chip" :class="`status-chip--${object.status}`">{{ statusLabel(object.status) }}</span><BaseButton v-if="object.status === 'draft' || object.has_unpublished_changes" :loading="publishing" @click="publish">Phê duyệt và xuất bản</BaseButton><BaseButton v-if="object.status !== 'archived'" variant="secondary" @click="archive">Lưu trữ</BaseButton></div></section>
     <div class="editor-mode-toggle"><button :class="{ active: !preview }" @click="preview = false">Biên tập</button><button :class="{ active: preview }" @click="preview = true">Xem sơ đồ</button></div>
     <MindmapViewer v-if="preview && form.root" :root="form.root" />
     <form v-else class="mindmap-editor" @submit.prevent="save">
       <section class="learning-panel editor-metadata"><BaseInput v-model="form.title" label="Tiêu đề Mindmap" :disabled="object.status !== 'draft'" required /><label class="field"><span class="field__label">Mô tả</span><textarea v-model="form.description" :disabled="object.status !== 'draft'" /></label></section>
       <section class="learning-panel"><header class="section-header"><div><h2>Nhãn các nút</h2><p>Cấu trúc và nguồn dẫn được khóa để bảo toàn tính xác thực; bạn có thể hiệu đính nhãn.</p></div></header><MindmapNodeEditor v-if="form.root" :node="form.root" :disabled="object.status !== 'draft'" /></section>
-      <p v-if="error" class="form-error">{{ error }}</p><BaseButton v-if="object.status === 'draft'" type="submit" :loading="saving">Lưu thành phiên bản mới</BaseButton>
+      <p v-if="error" class="form-error">{{ error }}</p><BaseButton v-if="object.status === 'draft' || object.has_unpublished_changes" type="submit" :loading="saving">Lưu thành phiên bản mới</BaseButton>
     </form>
-    <section class="content-section"><header class="section-header"><div><h2>Lịch sử phiên bản</h2><p>Mỗi lần lưu tạo một snapshot bất biến.</p></div></header><div class="version-list"><span v-for="version in object.versions" :key="version.id" class="count-chip">Phiên bản {{ version.version_number }}</span></div></section>
+    <LearningObjectVersionPanel :course-id="route.params.courseId" :learning-object="object" @changed="load" />
   </template>
 </template>
 

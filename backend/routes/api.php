@@ -11,6 +11,8 @@ use App\Http\Controllers\LearningObjectSourcePreviewController;
 use App\Http\Controllers\QuizAttemptController;
 use App\Http\Controllers\LecturerQuizResultController;
 use App\Http\Controllers\FlashcardStudyController;
+use App\Http\Controllers\LearningAnalyticsController;
+use App\Http\Controllers\LearningEventController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', fn () => response()->json(['status' => 'ok', 'service' => 'laravel-api']));
@@ -58,6 +60,9 @@ Route::middleware('auth.token')->group(function () {
     Route::post('/courses/{course}/learning-objects/mindmaps', [LearningObjectController::class, 'storeMindmap'])->middleware('role:lecturer');
     Route::post('/courses/{course}/learning-objects/slides', [LearningObjectController::class, 'storeSlides'])->middleware('role:lecturer');
     Route::post('/courses/{course}/learning-objects/{learningObject}/generation-runs/retry', [LearningObjectController::class, 'retryGeneration'])->middleware('role:lecturer');
+    Route::post('/courses/{course}/learning-objects/{learningObject}/regenerate', [LearningObjectController::class, 'regenerate'])->middleware('role:lecturer');
+    Route::get('/courses/{course}/learning-objects/{learningObject}/versions', [LearningObjectController::class, 'versions'])->middleware('role:lecturer');
+    Route::post('/courses/{course}/learning-objects/{learningObject}/versions/{version}/restore', [LearningObjectController::class, 'restoreVersion'])->middleware('role:lecturer');
     Route::patch('/courses/{course}/learning-objects/{learningObject}', [LearningObjectController::class, 'update'])->middleware('role:lecturer');
     Route::post('/courses/{course}/learning-objects/{learningObject}/publish', [LearningObjectController::class, 'publish'])->middleware('role:lecturer');
     Route::post('/courses/{course}/learning-objects/{learningObject}/archive', [LearningObjectController::class, 'archive'])->middleware('role:lecturer');
@@ -76,4 +81,12 @@ Route::middleware('auth.token')->group(function () {
     Route::patch('/courses/{course}/learning-objects/{learningObject}/flashcard-tests/{attempt}', [FlashcardStudyController::class, 'saveTestDraft'])->middleware('role:student');
     Route::post('/courses/{course}/learning-objects/{learningObject}/flashcard-tests/{attempt}/submit', [FlashcardStudyController::class, 'submitTest'])->middleware('role:student');
     Route::get('/courses/{course}/learning-objects/{learningObject}/flashcard-tests', [FlashcardStudyController::class, 'testHistory'])->middleware('role:student');
+    Route::post('/courses/{course}/learning-objects/{learningObject}/events', [LearningEventController::class, 'store'])->middleware('role:student');
+    Route::prefix('/courses/{course}/learning-analytics')->middleware('role:lecturer')->group(function () {
+        Route::get('/', [LearningAnalyticsController::class, 'show']);
+        Route::get('/students', [LearningAnalyticsController::class, 'students']);
+        Route::get('/students/{student}', [LearningAnalyticsController::class, 'student']);
+        Route::get('/learning-objects/{learningObject}', [LearningAnalyticsController::class, 'learningObject']);
+        Route::get('/activity', [LearningAnalyticsController::class, 'activity']);
+    });
 });

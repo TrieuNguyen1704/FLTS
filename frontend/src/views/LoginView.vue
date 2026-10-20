@@ -12,7 +12,7 @@ const form = reactive({ email: String(route.query.email || ''), password: '' })
 const error = ref('')
 const loading = ref(false)
 
-function fillDemo(email, pass = 'password') {
+function fillDemo(email, pass = 'DemoPass123!') {
   form.email = email
   form.password = pass
   error.value = ''

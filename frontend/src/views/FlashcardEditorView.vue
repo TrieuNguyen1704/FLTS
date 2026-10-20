@@ -6,6 +6,7 @@ import BaseButton from '../components/BaseButton.vue'
 import BaseInput from '../components/BaseInput.vue'
 import FlashcardPlayer from '../components/FlashcardPlayer.vue'
 import MathText from '../components/MathText.vue'
+import LearningObjectVersionPanel from '../components/LearningObjectVersionPanel.vue'
 import { learningObjectService } from '../services/learningObjectService'
 import { toast } from '../stores/toast'
 
@@ -125,7 +126,7 @@ onMounted(load)
           </button>
         </div>
 
-        <BaseButton v-if="object.status === 'draft'" :loading="publishing" @click="publish">Phê duyệt và xuất bản</BaseButton>
+        <BaseButton v-if="object.status === 'draft' || object.has_unpublished_changes" :loading="publishing" @click="publish">Phê duyệt và xuất bản</BaseButton>
         <BaseButton v-if="object.status !== 'archived'" variant="secondary" @click="archive">Lưu trữ</BaseButton>
       </div>
     </section>
@@ -141,7 +142,7 @@ onMounted(load)
       <article v-for="(card, index) in form.cards" :key="index" class="flashcard-editor__card">
         <header>
           <div><span class="eyebrow">THẺ {{ index + 1 }}</span><strong>{{ card.citations.length }} nguồn dẫn</strong></div>
-          <BaseButton v-if="object.status === 'draft'" type="button" variant="danger-ghost" @click="removeCard(index)">Xóa thẻ</BaseButton>
+        <BaseButton v-if="object.status === 'draft' || object.has_unpublished_changes" type="button" variant="danger-ghost" @click="removeCard(index)">Xóa thẻ</BaseButton>
         </header>
         <div class="flashcard-editor__columns">
           <label class="field"><span class="field__label">Mặt trước</span><textarea v-model="card.front" :disabled="object.status !== 'draft'" required /></label>
@@ -156,15 +157,12 @@ onMounted(load)
       </article>
 
       <p v-if="error" class="form-error">{{ error }}</p>
-      <div v-if="object.status === 'draft'" class="editor-footer">
+      <div v-if="object.status === 'draft' || object.has_unpublished_changes" class="editor-footer">
         <BaseButton type="submit" :loading="saving">Lưu thành phiên bản mới</BaseButton>
       </div>
     </form>
 
-    <section class="content-section">
-      <header class="section-header"><div><h2>Lịch sử phiên bản</h2><p>Mỗi lần lưu chỉnh sửa tạo một snapshot mới.</p></div></header>
-      <div class="version-list"><span v-for="version in object.versions" :key="version.id" class="count-chip">Phiên bản {{ version.version_number }}</span></div>
-    </section>
+    <LearningObjectVersionPanel :course-id="route.params.courseId" :learning-object="object" @changed="load" />
   </template>
 </template>
 

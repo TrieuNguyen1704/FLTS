@@ -5,6 +5,7 @@ import AppState from '../components/AppState.vue'
 import BaseButton from '../components/BaseButton.vue'
 import BaseInput from '../components/BaseInput.vue'
 import MathText from '../components/MathText.vue'
+import LearningObjectVersionPanel from '../components/LearningObjectVersionPanel.vue'
 import { learningObjectService } from '../services/learningObjectService'
 import { toast } from '../stores/toast'
 
@@ -103,7 +104,7 @@ onMounted(load)
       <div><h1>{{ object.title }}</h1><p>Kiểm tra câu hỏi, đáp án, giải thích và nguồn trước khi xuất bản.</p></div>
       <div class="table-actions">
         <span class="status-chip" :class="`status-chip--${object.status}`">{{ statusLabel(object.status) }}</span>
-        <BaseButton v-if="object.status === 'draft'" :loading="publishing" @click="publish">Phê duyệt và xuất bản</BaseButton>
+        <BaseButton v-if="object.status === 'draft' || object.has_unpublished_changes" :loading="publishing" @click="publish">Phê duyệt và xuất bản</BaseButton>
         <BaseButton v-if="object.status !== 'archived'" variant="secondary" @click="archive">Lưu trữ</BaseButton>
         <BaseButton variant="danger-ghost" :loading="deleting" @click="removeQuiz">Xóa Quiz</BaseButton>
       </div>
@@ -130,9 +131,9 @@ onMounted(load)
         <ul class="citation-list"><li v-for="citation in question.citations" :key="citation.vector_id">{{ citation.document_name || 'Tài liệu nguồn' }} · {{ citation.source_locator || citation.vector_id }}</li></ul>
       </article>
       <p v-if="error" class="form-error">{{ error }}</p>
-      <BaseButton v-if="object.status === 'draft'" type="submit" :loading="saving">Lưu thay đổi thành phiên bản mới</BaseButton>
+      <BaseButton v-if="object.status === 'draft' || object.has_unpublished_changes" type="submit" :loading="saving">Lưu thay đổi thành phiên bản mới</BaseButton>
     </form>
-    <section class="content-section"><header class="section-header"><div><h2>Lịch sử phiên bản</h2><p>Mỗi lần lưu chỉnh sửa sẽ tạo một phiên bản mới.</p></div></header><div class="version-list"><span v-for="version in object.versions" :key="version.id" class="count-chip">Phiên bản {{ version.version_number }}</span></div></section>
+    <LearningObjectVersionPanel :course-id="route.params.courseId" :learning-object="object" @changed="load" />
   </template>
 </template>
 

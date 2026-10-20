@@ -76,22 +76,32 @@ class GenerateQuizLearningObject implements ShouldQueue
 
             $parameters = $lockedRun->generation_params;
             $object = $lockedRun->learningObject()->lockForUpdate()->firstOrFail();
-            $object->update([
-                'title' => $parameters['requested_title'] ?: $payload['title'],
-                'description' => $parameters['requested_description'] ?: ($payload['description'] ?? null),
-            ]);
-            $quiz = $object->quiz()->create([
-                'time_limit_minutes' => $parameters['time_limit_minutes'] ?? null,
-                'passing_score' => $parameters['passing_score'] ?? 60,
-                'total_questions' => count($payload['questions']),
-            ]);
-            $this->replaceQuestions($quiz, $payload['questions']);
-            $object->versions()->create([
-                'version_number' => 1,
-                'content_payload' => $this->contentSnapshot($quiz->fresh('questions.options')),
+            $title = $parameters['requested_title'] ?: $payload['title'];
+            $description = $parameters['requested_description'] ?: ($payload['description'] ?? null);
+            if ($object->status === 'draft' && !$object->versions()->exists()) {
+                $object->update(['title' => $title, 'description' => $description]);
+            }
+            $snapshot = $this->generatedSnapshot($payload, $parameters);
+            $version = $object->versions()->create([
+                'version_number' => ((int) $object->versions()->max('version_number')) + 1,
+                'title' => $title,
+                'description' => $description,
+                'content_payload' => $snapshot,
                 'generation_params' => collect($parameters)->except(['requested_title', 'requested_description', 'time_limit_minutes', 'passing_score'])->all(),
+                'change_type' => 'generated',
                 'created_by' => $object->created_by,
             ]);
+            // Initial drafts keep the normalized quiz needed by the existing editor. Regeneration
+            // stays isolated in its version until the lecturer explicitly publishes it.
+            if (!$object->quizzes()->exists()) {
+                $quiz = $object->quizzes()->create([
+                    'learning_object_version_id' => $version->id,
+                    'time_limit_minutes' => $snapshot['time_limit_minutes'],
+                    'passing_score' => $snapshot['passing_score'],
+                    'total_questions' => count($payload['questions']),
+                ]);
+                $this->replaceQuestions($quiz, $payload['questions']);
+            }
             $lockedRun->update(['status' => 'completed', 'finished_at' => now()]);
         });
     }
@@ -131,6 +141,24 @@ class GenerateQuizLearningObject implements ShouldQueue
                     'is_correct' => $option->is_correct,
                 ])->values()->all(),
             ])->values()->all(),
+        ];
+    }
+
+    private function generatedSnapshot(array $payload, array $parameters): array
+    {
+        return [
+            'time_limit_minutes' => $parameters['time_limit_minutes'] ?? null,
+            'passing_score' => $parameters['passing_score'] ?? 60,
+            'questions' => collect($payload['questions'])->values()->map(fn ($question) => [
+                'question_text' => $question['question_text'] ?? $question['question'],
+                'question_type' => 'single_choice',
+                'explanation' => $question['explanation'],
+                'citations' => $question['citations'],
+                'options' => collect(array_values($question['options']))->map(fn ($text, $index) => [
+                    'option_text' => $text,
+                    'is_correct' => $index === (int) $question['correct_index'],
+                ])->all(),
+            ])->all(),
         ];
     }
 
