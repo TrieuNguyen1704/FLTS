@@ -1316,3 +1316,13 @@ This records implementation and local runtime evidence on branch `feature/sprint
 - Verification Docker: PHPUnit **61 tests / 445 assertions**; Pytest **39 passed** (một dependency warning); Vite production build **111 modules**; 8 Compose services Up. Browser E2E đã đăng nhập Demo Student, mở Dashboard, `/student/progress` và Course 5; dữ liệu thật hiển thị đúng và console không có error/warning.
 - Giới hạn còn lại: chưa có mục tiêu cá nhân, streak/gamification, notification nhắc học, lịch học hoặc ước lượng thời gian; các tính năng này chưa được trình bày như đã hoàn thành.
 
+## 45. Admin Control Center — Package B — 2026-10-21
+
+- Package B bám PB08/US-08 và PB09/US-09: Admin dashboard, account/role/status management và audit trail. Admin không được trao quyền chỉnh sửa nội dung Course/Learning Object của Lecturer.
+- Laravel bổ sung `GET /api/admin/dashboard`, `GET /api/admin/users/{user}` và `GET /api/admin/audit-logs`; mọi endpoint đều nằm sau `auth.token` và `role:admin`.
+- Danh sách account hỗ trợ search, role/status filter, sort và pagination. Chi tiết account tổng hợp số Course sở hữu/tham gia, document, learning object, quiz attempt và learning event từ dữ liệu thật.
+- Migration tăng dần `000029` tạo `admin_audit_logs`. Role/status update và audit insert nằm trong cùng transaction; role change hoặc suspension thu hồi token hiện tại. Các guard không tự hạ quyền và bảo toàn ít nhất một active Admin vẫn giữ nguyên.
+- Vue có ba màn hình riêng: trung tâm điều hành, quản lý tài khoản và lịch sử quản trị. Sidebar/Router guard chỉ điều hướng; Laravel vẫn là authority phân quyền.
+- Không reset MySQL/Chroma và không thêm chức năng giả. Chi tiết phạm vi, đường đọc và giới hạn ở `docs/ADMIN_CONTROL_CENTER_STATUS.md`.
+- Verification thực tế: PHPUnit **64 tests / 476 assertions**, Pytest **39 passed**, Vite production build **116 modules**; migration `000029` Ran; 8 Compose services running/healthy; Browser E2E ba màn hình Admin không có console error/warning. ChromaDB giữ nguyên **645 vectors**.
+

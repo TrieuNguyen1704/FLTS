@@ -34,9 +34,19 @@ const navigation = computed(() => {
   if (authStore.role.value === 'admin') {
     return [
       {
-        label: 'Tài khoản',
+        label: 'Tổng quan',
         to: { name: 'admin-dashboard' },
+        icon: 'dashboard',
+      },
+      {
+        label: 'Tài khoản',
+        to: { name: 'admin-users' },
         icon: 'users',
+      },
+      {
+        label: 'Lịch sử quản trị',
+        to: { name: 'admin-audit-logs' },
+        icon: 'history',
       },
     ]
   }
@@ -133,6 +143,21 @@ const navigation = computed(() => {
           <path d="M10 19V5" />
           <path d="M16 19v-7" />
           <path d="M22 19H2" />
+        </svg>
+
+        <svg
+          v-else-if="item.icon === 'history'"
+          class="sidebar__nav-icon"
+          viewBox="0 0 24 24"
+          width="18"
+          height="18"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+          <path d="M3 3v5h5" />
+          <path d="M12 7v5l3 2" />
         </svg>
 
         <span>{{ item.label }}</span>

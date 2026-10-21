@@ -190,6 +190,7 @@ Các mục dưới đây là phần source có thật được bổ sung sau b�
 | Đăng ký | `views/RegisterView.vue`, `services/authService.js#register` | `POST /api/auth/register`, `AuthController@register` | Bảng `users`; chỉ cho role Lecturer/Student. |
 | Quên/đặt lại mật khẩu | `PasswordRecoveryView.vue` | `AuthController@requestPasswordReset`, `resetPassword`, `PasswordResetMail` | `password_reset_tokens`: chỉ hash token, `expires_at`; Mailpit Docker nhận mail local. |
 | Quản trị tài khoản | `AdminDashboardView.vue`, `adminService.js` | `AdminUserController@index/update`, `role:admin` | `users.account_status`; suspend xóa bearer token đang dùng. |
+| Trung tâm điều hành Admin | `AdminDashboardView.vue`, `AdminUsersView.vue`, `AdminAuditLogView.vue`, `adminService.js` | `AdminDashboardController`, `AdminUserController`, `AdminAuditLogController`; `role:admin` | `admin_audit_logs` lưu người thực hiện và giá trị trước/sau; dashboard tổng hợp dữ liệu hiện hữu. |
 | Sửa/tìm/tải document | `CourseDetailView.vue`, `courseService.js`, `documentService.js` | `CourseController@update`, `DocumentController@index/download` | Không đổi schema document; query và download vẫn bắt buộc ownership. |
 
 Luồng token reset cần hiểu theo thứ tự: request hợp lệ luôn trả thông điệp chung để không lộ account; nếu user active tồn tại, server sinh raw token, chỉ lưu SHA-256 hash, gửi raw token qua Mailpit, rồi `resetPassword` kiểm tra hash + hạn dùng và xóa record trong transaction. Vì vậy token không dùng lại được.

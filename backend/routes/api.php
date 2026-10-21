@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\AdminAuditLogController;
+use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\BackgroundTaskController;
 use App\Http\Controllers\CourseController;
@@ -26,8 +28,11 @@ Route::post('/auth/password-reset', [AuthController::class, 'resetPassword']);
 Route::middleware('auth.token')->group(function () {
     Route::get('/auth/me', [AuthController::class, 'me']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);
+    Route::get('/admin/dashboard', AdminDashboardController::class)->middleware('role:admin');
     Route::get('/admin/users', [AdminUserController::class, 'index'])->middleware('role:admin');
+    Route::get('/admin/users/{user}', [AdminUserController::class, 'show'])->middleware('role:admin');
     Route::patch('/admin/users/{user}', [AdminUserController::class, 'update'])->middleware('role:admin');
+    Route::get('/admin/audit-logs', [AdminAuditLogController::class, 'index'])->middleware('role:admin');
     Route::get('/courses', [CourseController::class, 'index']);
     Route::get('/courses/{course}', [CourseController::class, 'show']);
     Route::post('/courses', [CourseController::class, 'store'])->middleware('role:lecturer');
