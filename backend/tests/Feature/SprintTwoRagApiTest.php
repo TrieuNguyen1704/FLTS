@@ -79,6 +79,10 @@ class SprintTwoRagApiTest extends TestCase
                     'token_estimate' => 4, 'content_hash' => str_repeat('a', 64), 'vector_id' => '1:1:0', 'dimensions' => 768,
                 ]],
                 'vector_store' => ['provider' => 'chromadb', 'collection' => 'flts_document_chunks'],
+                'ingestion' => [
+                    'checkpoint_id' => str_repeat('b', 64), 'staging_collection' => 'flts_document_chunks_staging',
+                    'total_chunks' => 1, 'reused_chunks' => 0, 'embedded_chunks' => 1,
+                ],
             ], 200),
         ]);
 
@@ -92,6 +96,7 @@ class SprintTwoRagApiTest extends TestCase
         $this->assertDatabaseHas('document_extractions', ['document_processing_run_id' => $run->id, 'character_count' => 22]);
         $this->assertDatabaseHas('document_chunks', ['document_processing_run_id' => $run->id, 'source_locator' => 'page 1']);
         $this->assertDatabaseHas('document_vector_references', ['vector_id' => '1:1:0', 'embedding_model' => 'text-embedding-004', 'dimensions' => 768]);
+        $this->assertSame(1, $run->fresh()->pipeline_config['ingestion_checkpoint']['embedded_chunks']);
         Http::assertSent(function ($request) {
             $contentType = $request->header('Content-Type');
             return $request->method() === 'POST'
@@ -100,6 +105,8 @@ class SprintTwoRagApiTest extends TestCase
                 && isset($contentType[0])
                 && str_starts_with($contentType[0], 'multipart/form-data;');
         });
+        Http::assertSent(fn ($request) => $request->method() === 'DELETE'
+            && str_ends_with($request->url(), '/internal/v1/documents/'.$document->id.'/processing-runs/'.$run->id.'/finalize/'.str_repeat('b', 64)));
     }
 
     public function test_terminal_job_failure_marks_the_latest_document_run_as_retryable(): void

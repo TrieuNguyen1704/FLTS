@@ -211,6 +211,8 @@ Các bảng mới cần hiểu là `document_processing_runs` (mỗi lần thử
 
 Trong `ai-service/main.py`, hàm `embed()` không gửi toàn bộ document trong một request: nó chia chunk theo `GEMINI_EMBEDDING_BATCH_SIZE` (mặc định 40), tạo một `types.Content` cho mỗi chunk, rồi gọi Gemini theo từng batch. Nếu provider trả `429`/`RESOURCE_EXHAUSTED`, `extract_retry_delay()` đọc gợi ý thời gian chờ, giới hạn trong 15–60 giây và thử lại tối đa `GEMINI_EMBEDDING_MAX_RETRIES` lần (mặc định 15). Việc này nhằm tránh payload quá lớn và không biến rate limit tạm thời thành `processed` giả.
 
+Lớp reliability mức 1 dùng collection `CHROMA_STAGING_COLLECTION` làm checkpoint bền vững theo batch. `process_document_content()` tính fingerprint ổn định, bỏ qua staging chunks đã có khi retry và chỉ promote sang `CHROMA_COLLECTION` sau khi đủ toàn bộ chunks. `ProcessTeachingDocument` commit artifacts MySQL trước khi gọi finalize; nếu persistence thất bại, nó chỉ bù trừ vectors của run mới để bảo toàn bản active trước đó. Đây là technical backlog, không phải Product Backlog/User Story mới. Chi tiết tại `docs/RAG_INGESTION_RELIABILITY.md`.
+
 `ProcessTeachingDocument::$timeout`, queue-worker `--timeout` và HTTP client đều đang là 600 giây để phù hợp với retry. Đây là thông số demo, không phải SLA production; file rất lớn vẫn có thể cần hàng đợi/timeout policy riêng. Khi lỗi provider xảy ra, FastAPI log chi tiết nội bộ nhưng trả Laravel một thông điệp an toàn, nhờ vậy UI không hiển thị raw provider diagnostics.
 
 ## 15. Đường đọc code Sprint 3 — Quiz Learning Object (06/10/2026)

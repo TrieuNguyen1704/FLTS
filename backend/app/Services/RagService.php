@@ -126,6 +126,24 @@ class RagService
         $this->unwrap($this->client()->delete('/internal/v1/documents/'.$document->id.'/vectors'), 'vector cleanup');
     }
 
+    public function deleteProcessingRunVectors(TeachingDocument $document, int $runId): void
+    {
+        $this->unwrap(
+            $this->client()->delete('/internal/v1/documents/'.$document->id.'/processing-runs/'.$runId.'/vectors'),
+            'processing-run vector cleanup'
+        );
+    }
+
+    public function finalizeDocumentIngestion(TeachingDocument $document, int $runId, string $checkpointId): void
+    {
+        $this->unwrap(
+            $this->client()->delete(
+                '/internal/v1/documents/'.$document->id.'/processing-runs/'.$runId.'/finalize/'.rawurlencode($checkpointId)
+            ),
+            'document ingestion finalization'
+        );
+    }
+
     public function deleteCourseVectors(Course $course): void
     {
         $this->unwrap($this->client(30)->delete('/internal/v1/courses/'.$course->id.'/vectors'), 'course vector cleanup');

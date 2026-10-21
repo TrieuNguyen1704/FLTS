@@ -75,6 +75,8 @@ services:
       CHROMA_HOST: chroma
       CHROMA_PORT: 8000
       CHROMA_COLLECTION: ${CHROMA_COLLECTION:-flts_document_chunks}
+      # Incomplete batches are isolated here and never queried by the product RAG flow.
+      CHROMA_STAGING_COLLECTION: ${CHROMA_STAGING_COLLECTION:-flts_document_chunks_staging}
     ports:
       - "${AI_PORT:-8001}:8001"
     depends_on:

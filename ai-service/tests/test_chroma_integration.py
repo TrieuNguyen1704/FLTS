@@ -184,13 +184,14 @@ class FakeGeminiClient:
     models = FakeGeminiModels()
 
 
-def process(client: TestClient, auth_headers: dict[str, str], document_id: int, course_id: int, text: str) -> None:
+def process(client: TestClient, auth_headers: dict[str, str], document_id: int, course_id: int, text: str) -> dict:
     response = client.post(
         '/internal/v1/documents/process', headers=auth_headers,
         data={'document_id': str(document_id), 'course_id': str(course_id), 'processing_run_id': '1', 'extension': 'pdf', 'mime_type': 'application/pdf'},
         files={'file': ('chapter.pdf', text_pdf(text), 'application/pdf')},
     )
     assert response.status_code == 200, response.text
+    return response.json()
 
 
 def test_process_retrieve_filter_and_delete_use_real_chromadb(monkeypatch) -> None:
@@ -199,8 +200,17 @@ def test_process_retrieve_filter_and_delete_use_real_chromadb(monkeypatch) -> No
     client = TestClient(main.app)
     auth_headers = headers(monkeypatch)
 
-    process(client, auth_headers, document_id=990101, course_id=9901, text='Course one RAG source owner@flts.test')
-    process(client, auth_headers, document_id=990201, course_id=9902, text='Course two private source')
+    first = process(client, auth_headers, document_id=990101, course_id=9901, text='Course one RAG source owner@flts.test')
+    second = process(client, auth_headers, document_id=990201, course_id=9902, text='Course two private source')
+
+    # Laravel calls this only after its relational artifacts commit. Exercise the real Chroma
+    # metadata filters used to retire prior vectors and remove the staging checkpoint.
+    for document_id, payload in [(990101, first), (990201, second)]:
+        finalized = client.delete(
+            f'/internal/v1/documents/{document_id}/processing-runs/1/finalize/{payload["ingestion"]["checkpoint_id"]}',
+            headers=auth_headers,
+        )
+        assert finalized.status_code == 200, finalized.text
 
     response = client.post('/internal/v1/retrieval/search', headers=auth_headers, json={'course_id': 9901, 'query': 'RAG source', 'top_k': 5})
     assert response.status_code == 200, response.text

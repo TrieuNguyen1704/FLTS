@@ -1326,3 +1326,13 @@ This records implementation and local runtime evidence on branch `feature/sprint
 - Không reset MySQL/Chroma và không thêm chức năng giả. Chi tiết phạm vi, đường đọc và giới hạn ở `docs/ADMIN_CONTROL_CENTER_STATUS.md`.
 - Verification thực tế: PHPUnit **64 tests / 476 assertions**, Pytest **39 passed**, Vite production build **116 modules**; migration `000029` Ran; 8 Compose services running/healthy; Browser E2E ba màn hình Admin không có console error/warning. ChromaDB giữ nguyên **645 vectors**.
 
+## 46. RAG ingestion reliability technical backlog — 2026-10-21
+
+- Hạng mục này được phân loại là **technical backlog về reliability**, không tự tạo Product Backlog ID/User Story và không được tính là cam kết nghiệp vụ mới nếu tài liệu Product Backlog chưa yêu cầu.
+- Pipeline bổ sung checkpoint theo từng embedding batch trong collection staging riêng `flts_document_chunks_staging`. Retrieval hiện hữu tiếp tục chỉ đọc `flts_document_chunks`, vì vậy chunks chưa hoàn chỉnh không xuất hiện trong RAG.
+- Fingerprint ổn định theo document, embedding model, phạm vi trang và content hashes cho phép retry cùng input bỏ qua chunks đã embedding, chỉ tiêu thụ quota cho phần còn thiếu.
+- Bản active cũ được giữ cho tới khi staging hoàn chỉnh và MySQL commit run mới. Persistence failure chỉ xóa vectors của run mới; xóa document/course dọn cả active và staging.
+- Không có migration/reset MySQL hoặc Chroma volume. Dữ liệu active lịch sử được giữ nguyên và tương thích ngược.
+- Đánh đổi: extraction/chunking vẫn chạy lại, staging dùng thêm dung lượng tạm thời, chưa có scheduled cleanup/dashboard/distributed lock. Chi tiết và bằng chứng kiểm tra ở `docs/RAG_INGESTION_RELIABILITY.md`.
+- Verification thực tế: build `api`/`ai`/`queue-worker` pass; Pytest **41 passed**; PHPUnit **64 passed / 478 assertions**; 8 Compose services running, active Chroma có **1477 vectors**, staging có **0 vector** sau cleanup. Không gọi Gemini thật và không reset/xóa volume trong đợt kiểm tra này.
+

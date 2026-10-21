@@ -16,6 +16,8 @@ For the Lecturer's evidence-backed response, the AI receives only the current co
 
 For the repeatable live-provider verification procedure and the record fields required at Sprint Review, use [the Sprint 2 E2E evidence runbook](docs/SPRINT_2_E2E_EVIDENCE.md).
 
+Document embedding now has a level-1 resumable ingestion reliability layer: each successful batch is checkpointed in a separate Chroma staging collection, retries embed only missing chunks, and incomplete documents never enter retrieval. This is a technical-backlog improvement, not a new Product Backlog/User Story commitment. See [the Vietnamese reliability design and limitations](docs/RAG_INGESTION_RELIABILITY.md).
+
 ## Sprint 3 Quiz learning objects (06/10/2026)
 
 The current Sprint 3 branch adds the core Quiz learning-object vertical slice: grounded Quiz generation, strict structured-output validation, Lecturer preview/edit/version/publish, Student published-course workspace, attempts, scoring, immediate grounded feedback and retakes with latest/best scores. See [the verified Sprint 3 implementation status](docs/SPRINT_3_EXECUTION_STATUS.md).

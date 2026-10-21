@@ -13,6 +13,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 class ProcessTeachingDocument implements ShouldQueue
@@ -50,13 +51,32 @@ class ProcessTeachingDocument implements ShouldQueue
         try {
             $this->persistResult($run, $payload);
         } catch (Throwable $exception) {
-            // FastAPI has already upserted Chroma vectors. Compensate before Laravel retries so no orphaned vectors leak.
+            // Remove only this failed run. The previous active representation and staging checkpoint
+            // remain available, so a manual retry can resume without consuming the same quota again.
             try {
-                $rag->deleteDocumentVectors($document);
+                $rag->deleteProcessingRunVectors($document, $run->id);
             } catch (Throwable) {
                 // The original persistence failure is more actionable; failed() records a retryable state for the Lecturer.
             }
             throw $exception;
+        }
+        $checkpointId = $payload['ingestion']['checkpoint_id'] ?? null;
+        if (is_string($checkpointId) && $checkpointId !== '') {
+            try {
+                // Finalization retires the previous active vectors only after MySQL has committed this run.
+                $rag->finalizeDocumentIngestion($document, $run->id, $checkpointId);
+            } catch (Throwable $exception) {
+                // The new run is already complete and searchable. Keep a cleanup marker instead of
+                // turning a successful, quota-expensive ingestion into another embedding retry.
+                $config = $run->fresh()->pipeline_config ?? [];
+                $config['ingestion_cleanup_pending'] = true;
+                $run->update(['pipeline_config' => $config]);
+                Log::warning('Document ingestion staging cleanup is pending.', [
+                    'document_id' => $document->id,
+                    'processing_run_id' => $run->id,
+                    'checkpoint_id' => $checkpointId,
+                ]);
+            }
         }
     }
 
@@ -75,7 +95,16 @@ class ProcessTeachingDocument implements ShouldQueue
                 return;
             }
 
-            $run->update(['stage' => 'persisting']);
+            $pipelineConfig = $run->pipeline_config ?? [];
+            if (isset($payload['ingestion']) && is_array($payload['ingestion'])) {
+                $pipelineConfig['ingestion_checkpoint'] = [
+                    'checkpoint_id' => $payload['ingestion']['checkpoint_id'] ?? null,
+                    'total_chunks' => (int) ($payload['ingestion']['total_chunks'] ?? count($chunks)),
+                    'reused_chunks' => (int) ($payload['ingestion']['reused_chunks'] ?? 0),
+                    'embedded_chunks' => (int) ($payload['ingestion']['embedded_chunks'] ?? count($chunks)),
+                ];
+            }
+            $run->update(['stage' => 'persisting', 'pipeline_config' => $pipelineConfig]);
             DocumentExtraction::updateOrCreate(
                 ['document_processing_run_id' => $run->id],
                 [

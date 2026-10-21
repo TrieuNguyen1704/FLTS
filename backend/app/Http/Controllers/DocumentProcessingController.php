@@ -140,6 +140,11 @@ class DocumentProcessingController
             'started_at' => $run->started_at, 'finished_at' => $run->finished_at,
             'created_at' => $run->created_at,
         ];
+        if (isset($run->pipeline_config['ingestion_checkpoint'])) {
+            // Expose quota-saving evidence without leaking internal collection or provider details.
+            $summary['ingestion_checkpoint'] = $run->pipeline_config['ingestion_checkpoint'];
+            $summary['ingestion_cleanup_pending'] = (bool) ($run->pipeline_config['ingestion_cleanup_pending'] ?? false);
+        }
         if ($includeCounts) {
             $summary['extraction'] = $run->extraction ? [
                 'character_count' => $run->extraction->character_count,
