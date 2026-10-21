@@ -5,6 +5,7 @@ import json
 import logging
 import os
 import re
+import threading
 import time
 from datetime import datetime, timezone
 from typing import Annotated, Any, Literal
@@ -28,11 +29,17 @@ LOGGER = logging.getLogger('uvicorn.error')
 COLLECTION_NAME = os.getenv('CHROMA_COLLECTION', 'flts_document_chunks')
 STAGING_COLLECTION_NAME = os.getenv('CHROMA_STAGING_COLLECTION', f'{COLLECTION_NAME}_staging')
 EMBEDDING_MODEL = os.getenv('GEMINI_EMBEDDING_MODEL', 'gemini-embedding-2')
-GENERATION_MODEL = os.getenv('GEMINI_GENERATION_MODEL', 'gemini-2.5-flash')
+GENERATION_MODEL = os.getenv('GEMINI_GENERATION_MODEL', 'gemini-3.5-flash-lite')
 EMBEDDING_BATCH_SIZE = int(os.getenv('GEMINI_EMBEDDING_BATCH_SIZE', '40'))
-EMBEDDING_MAX_RETRIES = int(os.getenv('GEMINI_EMBEDDING_MAX_RETRIES', '15'))
+EMBEDDING_MAX_RETRIES = int(os.getenv('GEMINI_EMBEDDING_MAX_RETRIES', '4'))
+EMBEDDING_RETRY_BASE_SECONDS = float(os.getenv('GEMINI_EMBEDDING_RETRY_BASE_SECONDS', '5'))
+EMBEDDING_RETRY_MAX_SECONDS = float(os.getenv('GEMINI_EMBEDDING_RETRY_MAX_SECONDS', '60'))
 # Interactive retrieval/evidence must respond promptly. Long retries are reserved for the queue worker.
 EMBEDDING_QUERY_MAX_RETRIES = int(os.getenv('GEMINI_QUERY_MAX_RETRIES', '1'))
+# This process-local registry prevents a disconnected Laravel request and a manual retry from
+# embedding the same document concurrently. The current deployment intentionally runs one AI worker.
+DOCUMENT_PROCESSING_LOCK = threading.Lock()
+ACTIVE_DOCUMENT_PROCESSING: dict[str, str] = {}
 
 
 @APP.exception_handler(PipelineError)
@@ -71,20 +78,51 @@ def chroma_staging_collection():
         raise PipelineError('VECTOR_STORE_UNAVAILABLE', 'ChromaDB staging is not available.', 'vectorizing', 503) from exc
 
 
-def extract_retry_delay(err_str: str) -> float:
+def extract_provider_retry_delay(err_str: str) -> float | None:
     match = re.search(r'retry in\s+([0-9.]+)\s*s', err_str, re.IGNORECASE)
     if match:
         try:
-            return min(60.0, max(15.0, float(match.group(1)) + 2.0))
+            return float(match.group(1)) + 2.0
         except ValueError:
             pass
     match_delay = re.search(r'retryDelay[\'":\s]+([0-9.]+)', err_str, re.IGNORECASE)
     if match_delay:
         try:
-            return min(60.0, max(15.0, float(match_delay.group(1)) + 2.0))
+            return float(match_delay.group(1)) + 2.0
         except ValueError:
             pass
-    return 35.0
+    return None
+
+
+def embedding_retry_delay(err_str: str, failed_attempt: int) -> float:
+    """Use exponential backoff, while never retrying earlier than Gemini recommends."""
+    exponential_delay = EMBEDDING_RETRY_BASE_SECONDS * (2 ** max(0, failed_attempt - 1))
+    provider_delay = extract_provider_retry_delay(err_str) or 0.0
+    return min(EMBEDDING_RETRY_MAX_SECONDS, max(exponential_delay, provider_delay))
+
+
+def acquire_document_processing(document_id: str, processing_run_id: str) -> bool:
+    with DOCUMENT_PROCESSING_LOCK:
+        if document_id in ACTIVE_DOCUMENT_PROCESSING:
+            return False
+        ACTIVE_DOCUMENT_PROCESSING[document_id] = processing_run_id
+        return True
+
+
+def release_document_processing(document_id: str, processing_run_id: str) -> None:
+    with DOCUMENT_PROCESSING_LOCK:
+        if ACTIVE_DOCUMENT_PROCESSING.get(document_id) == processing_run_id:
+            ACTIVE_DOCUMENT_PROCESSING.pop(document_id, None)
+
+
+def document_processing_status(document_id: str) -> dict[str, Any]:
+    with DOCUMENT_PROCESSING_LOCK:
+        active_run_id = ACTIVE_DOCUMENT_PROCESSING.get(document_id)
+    return {
+        'document_id': int(document_id),
+        'active': active_run_id is not None,
+        'processing_run_id': int(active_run_id) if active_run_id is not None else None,
+    }
 
 
 def is_rate_limited(exception: Exception) -> bool:
@@ -130,7 +168,7 @@ def embed(contents: list[str], task_type: str) -> list[list[float]]:
                                 'embedding',
                                 429,
                             ) from exc
-                        delay = extract_retry_delay(err_str)
+                        delay = embedding_retry_delay(err_str, attempt + 1)
                         print(f'Rate limit reached on batch {batch_num} (attempt {attempt + 1}/{max_retries}). Waiting {delay:.1f}s...', flush=True)
                         time.sleep(delay)
                     else:
@@ -416,10 +454,10 @@ async def process_document(
     max_pages: Annotated[int | None, Form()] = None,
 ) -> dict[str, Any]:
     content = await file.read()
-    # Parsing, provider retries and Chroma writes are synchronous. Running them in FastAPI's
-    # worker pool keeps health checks and interactive quiz requests responsive.
+    # The lock lives inside the worker thread, not the request coroutine: a disconnected Laravel
+    # client cannot release it while synchronous provider work is still running.
     return await run_in_threadpool(
-        process_document_content,
+        process_locked_document_content,
         content,
         file.filename or 'document',
         document_id,
@@ -429,6 +467,36 @@ async def process_document(
         mime_type,
         max_pages,
     )
+
+
+@APP.get('/internal/v1/documents/{document_id}/processing-status', dependencies=[Depends(require_service_token)])
+def get_document_processing_status(document_id: int) -> dict[str, Any]:
+    return document_processing_status(str(document_id))
+
+
+def process_locked_document_content(
+    content: bytes,
+    filename: str,
+    document_id: str,
+    course_id: str,
+    processing_run_id: str,
+    extension: str,
+    mime_type: str,
+    max_pages: int | None = None,
+) -> dict[str, Any]:
+    if not acquire_document_processing(document_id, processing_run_id):
+        raise PipelineError(
+            'DOCUMENT_PROCESSING_IN_PROGRESS',
+            'This document already has an active AI processing request.',
+            'processing',
+            409,
+        )
+    try:
+        return process_document_content(
+            content, filename, document_id, course_id, processing_run_id, extension, mime_type, max_pages,
+        )
+    finally:
+        release_document_processing(document_id, processing_run_id)
 
 
 def process_document_content(

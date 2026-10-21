@@ -52,8 +52,31 @@ class SprintTwoRagApiTest extends TestCase
 
         $document->update(['processing_status' => 'failed']);
         DocumentProcessingRun::create(['teaching_document_id' => $document->id, 'requested_by' => $document->uploaded_by, 'attempt_number' => 1, 'status' => 'failed', 'stage' => 'failed']);
+        Http::fake(['*' => Http::response(['document_id' => $document->id, 'active' => false, 'processing_run_id' => null], 200)]);
         $this->withToken($token)->postJson("/api/courses/{$course->id}/documents/{$document->id}/processing-runs/retry")
             ->assertStatus(202)->assertJsonPath('run.attempt_number', 2);
+    }
+
+    public function test_retry_does_not_create_a_run_while_fastapi_still_owns_the_document_lock(): void
+    {
+        Queue::fake();
+        [, $course, $document, $token] = $this->ownedDocument();
+        $document->update(['processing_status' => 'failed']);
+        $existingRun = DocumentProcessingRun::create([
+            'teaching_document_id' => $document->id, 'requested_by' => $document->uploaded_by,
+            'attempt_number' => 1, 'status' => 'failed', 'stage' => 'failed',
+        ]);
+        Http::fake(['*' => Http::response([
+            'document_id' => $document->id, 'active' => true, 'processing_run_id' => $existingRun->id,
+        ], 200)]);
+
+        $this->withToken($token)
+            ->postJson("/api/courses/{$course->id}/documents/{$document->id}/processing-runs/retry")
+            ->assertStatus(409)
+            ->assertJsonPath('message', 'The previous AI processing request is still finishing. Please wait before retrying.');
+
+        $this->assertSame(1, $document->processingRuns()->count());
+        Queue::assertNothingPushed();
     }
 
     public function test_processing_job_persists_a_successful_fastapi_result_with_vector_model_metadata(): void

@@ -10,13 +10,17 @@ Trạng thái closeout có bằng chứng thực tế, giới hạn còn lại v
 
 ## Sprint 2 RAG vertical slice (05/10/2026)
 
-Sprint 2 is in implementation, not complete. The current branch adds a real Laravel database queue/worker, FastAPI PDF/DOC/DOCX parser, text cleaning/chunking, local ChromaDB, Gemini embedding/generation integration, and Lecturer-only retrieval/evidence APIs. The current runtime uses `gemini-embedding-2` with 768-dimensional vectors and `gemini-2.5-flash`; batching and bounded rate-limit retry are configured for document embedding. See [the execution-plan progress log](docs/SPRINT_2_EXECUTION_PLAN.md).
+Sprint 2 is in implementation, not complete. The current branch adds a real Laravel database queue/worker, FastAPI PDF/DOC/DOCX parser, text cleaning/chunking, local ChromaDB, Gemini embedding/generation integration, and Lecturer-only retrieval/evidence APIs. The current runtime uses `gemini-embedding-2` with 768-dimensional vectors and `gemini-3.5-flash-lite`; batching and bounded rate-limit retry are configured for document embedding. See [the execution-plan progress log](docs/SPRINT_2_EXECUTION_PLAN.md).
 
 For the Lecturer's evidence-backed response, the AI receives only the current course's retrieved chunks and returns validated source indexes; the service maps those indexes back to authoritative Chroma vector metadata. If Gemini temporarily rate-limits an interactive query, the UI receives a retryable message rather than waiting through long background-style retries. E-mail addresses found in retrieved source text are redacted from the browser-facing RAG result.
+
+`gemini-3.5-flash-lite` is the currently verified generation model for the active free-tier key. Moving to a higher-quality paid Gemini model is a future configuration decision: benchmark structured-output compatibility, grounded quality, latency, quota and cost before changing `GEMINI_GENERATION_MODEL`. Do not change the embedding model or vector dimension without a planned Chroma re-index.
 
 For the repeatable live-provider verification procedure and the record fields required at Sprint Review, use [the Sprint 2 E2E evidence runbook](docs/SPRINT_2_E2E_EVIDENCE.md).
 
 Document embedding now has a level-1 resumable ingestion reliability layer: each successful batch is checkpointed in a separate Chroma staging collection, retries embed only missing chunks, and incomplete documents never enter retrieval. This is a technical-backlog improvement, not a new Product Backlog/User Story commitment. See [the Vietnamese reliability design and limitations](docs/RAG_INGESTION_RELIABILITY.md).
+
+Embedding retries default to four attempts with bounded exponential backoff (`5s`, `10s`, `20s` when Gemini supplies no longer delay). FastAPI permits only one active request per document, and Laravel checks that lock before creating a manual retry run. These values can be overridden with `GEMINI_EMBEDDING_MAX_RETRIES`, `GEMINI_EMBEDDING_RETRY_BASE_SECONDS`, and `GEMINI_EMBEDDING_RETRY_MAX_SECONDS`; recreate `ai` after changing them.
 
 ## Sprint 3 Quiz learning objects (06/10/2026)
 
@@ -102,7 +106,7 @@ Sau reset, chạy lại `docker compose up --build -d`; migration và seeder s�
 
 - Upload giới hạn 10 MB mặc định (`DOCUMENT_MAX_KB=10240` trong `.env`), chỉ chấp nhận phần mở rộng PDF/DOC/DOCX.
 - Trạng thái `uploaded_pending_processing` nghĩa là tệp đã lưu nhưng **chưa** được trích xuất, chunk, embedding hoặc RAG xử lý.
-- Sprint 2 dùng Google Gemini (`gemini-embedding-2`, vector 768 chiều; `gemini-2.5-flash`) và ChromaDB local. Một `GEMINI_API_KEY` hợp lệ cùng `AI_SERVICE_TOKEN` riêng chỉ được đặt trong `.env` bị Git ignore. Không commit hoặc chia sẻ lại secret; nếu key từng được gửi qua chat, hãy rotate nó trong Google AI Studio.
+- Sprint 2 dùng Google Gemini (`gemini-embedding-2`, vector 768 chiều; `gemini-3.5-flash-lite`) và ChromaDB local. Một `GEMINI_API_KEY` hợp lệ cùng `AI_SERVICE_TOKEN` riêng chỉ được đặt trong `.env` bị Git ignore. Không commit hoặc chia sẻ lại secret; nếu key từng được gửi qua chat, hãy rotate nó trong Google AI Studio.
 - API dùng bearer token có hiệu lực đến đăng xuất hoặc lần đăng nhập mới của cùng tài khoản. Đây là lựa chọn tối thiểu cho demo, không phải cơ chế production.
 - Xóa khóa học là thao tác vĩnh viễn, yêu cầu Lecturer sở hữu khóa học nhập đúng mã khóa học. Backend chặn xóa khi còn tác vụ đang chạy và chỉ xóa database/file sau khi dọn vector thành công.
 

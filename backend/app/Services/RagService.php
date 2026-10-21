@@ -38,6 +38,15 @@ class RagService
         return $this->unwrap($response, 'document processing');
     }
 
+    public function documentProcessingStatus(TeachingDocument $document): array
+    {
+        // A failed Laravel HTTP request does not necessarily cancel synchronous work already running in FastAPI.
+        return $this->unwrap(
+            $this->client(10)->get('/internal/v1/documents/'.$document->id.'/processing-status'),
+            'document processing status'
+        );
+    }
+
     public function search(Course $course, string $query, int $topK, array $documentIds = []): array
     {
         return $this->unwrap($this->client()->asJson()->post('/internal/v1/retrieval/search', [

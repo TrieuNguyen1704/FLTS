@@ -209,9 +209,11 @@ Các bảng mới cần hiểu là `document_processing_runs` (mỗi lần thử
 
 ## 14. Bổ sung: batching và rate limit Gemini (05/10/2026)
 
-Trong `ai-service/main.py`, hàm `embed()` không gửi toàn bộ document trong một request: nó chia chunk theo `GEMINI_EMBEDDING_BATCH_SIZE` (mặc định 40), tạo một `types.Content` cho mỗi chunk, rồi gọi Gemini theo từng batch. Nếu provider trả `429`/`RESOURCE_EXHAUSTED`, `extract_retry_delay()` đọc gợi ý thời gian chờ, giới hạn trong 15–60 giây và thử lại tối đa `GEMINI_EMBEDDING_MAX_RETRIES` lần (mặc định 15). Việc này nhằm tránh payload quá lớn và không biến rate limit tạm thời thành `processed` giả.
+Trong `ai-service/main.py`, hàm `embed()` không gửi toàn bộ document trong một request: nó chia chunk theo `GEMINI_EMBEDDING_BATCH_SIZE` (mặc định 40), tạo một `types.Content` cho mỗi chunk, rồi gọi Gemini theo từng batch. Nếu provider trả `429`/`RESOURCE_EXHAUSTED`, `embedding_retry_delay()` dùng exponential backoff từ 5 giây, tôn trọng gợi ý `Retry-After` dài hơn và chặn tối đa 60 giây. Document embedding thử tối đa `GEMINI_EMBEDDING_MAX_RETRIES=4`; query tương tác vẫn fail-fast với một lần gọi. Giới hạn này do FLTS cấu hình, không phải số lần bắt buộc của Google.
 
 Lớp reliability mức 1 dùng collection `CHROMA_STAGING_COLLECTION` làm checkpoint bền vững theo batch. `process_document_content()` tính fingerprint ổn định, bỏ qua staging chunks đã có khi retry và chỉ promote sang `CHROMA_COLLECTION` sau khi đủ toàn bộ chunks. `ProcessTeachingDocument` commit artifacts MySQL trước khi gọi finalize; nếu persistence thất bại, nó chỉ bù trừ vectors của run mới để bảo toàn bản active trước đó. Đây là technical backlog, không phải Product Backlog/User Story mới. Chi tiết tại `docs/RAG_INGESTION_RELIABILITY.md`.
+
+FastAPI còn giữ khóa in-process theo `document_id`. Laravel gọi `RagService::documentProcessingStatus()` trước manual retry; nếu request cũ vẫn sống sau khi HTTP caller ngắt, controller trả 409 mà không tạo processing run mới. Khóa này chỉ bao phủ deployment một FastAPI process hiện tại, chưa phải distributed lock cho mô hình nhiều replica.
 
 `ProcessTeachingDocument::$timeout`, queue-worker `--timeout` và HTTP client đều đang là 600 giây để phù hợp với retry. Đây là thông số demo, không phải SLA production; file rất lớn vẫn có thể cần hàng đợi/timeout policy riêng. Khi lỗi provider xảy ra, FastAPI log chi tiết nội bộ nhưng trả Laravel một thông điệp an toàn, nhờ vậy UI không hiển thị raw provider diagnostics.
 

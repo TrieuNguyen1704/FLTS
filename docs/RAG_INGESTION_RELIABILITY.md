@@ -40,7 +40,7 @@ Không có migration MySQL mới. Dữ liệu MySQL, file upload và vectors act
 - Trích xuất và chunking vẫn chạy lại khi retry; mức 1 chỉ tiết kiệm các lời gọi embedding tốn quota.
 - Staging dùng thêm dung lượng ChromaDB tạm thời.
 - Nếu bước finalize hiếm khi thất bại sau khi MySQL đã commit, run vẫn được coi là processed và được đánh dấu `ingestion_cleanup_pending`; dữ liệu mới vẫn dùng được nhưng có thể còn vectors/checkpoint cũ cho đến lần bảo trì hoặc xóa document.
-- Chưa có màn hình quản trị checkpoint, lịch dọn staging định kỳ, distributed lock hoặc workflow engine. Các mục đó chỉ nên bổ sung khi tải production chứng minh là cần thiết.
+- Chưa có màn hình quản trị checkpoint, lịch dọn staging định kỳ hoặc workflow engine. Khóa chống xử lý trùng hiện là khóa in-process phù hợp deployment một FastAPI worker; nếu scale nhiều worker/container thì phải thay bằng distributed lock như Redis/database lease.
 - Không tuyên bố cơ chế này là Product Backlog/User Story đã hoàn thành nếu tài liệu nghiệp vụ chưa có acceptance criteria tương ứng.
 
 ## 5. Cấu hình
@@ -48,9 +48,12 @@ Không có migration MySQL mới. Dữ liệu MySQL, file upload và vectors act
 ```env
 CHROMA_COLLECTION=flts_document_chunks
 CHROMA_STAGING_COLLECTION=flts_document_chunks_staging
+GEMINI_EMBEDDING_MAX_RETRIES=4
+GEMINI_EMBEDDING_RETRY_BASE_SECONDS=5
+GEMINI_EMBEDDING_RETRY_MAX_SECONDS=60
 ```
 
-Không dùng cùng một tên cho hai collection. Thay đổi `.env` cần recreate service `ai` để container nhận biến môi trường mới.
+Không dùng cùng một tên cho hai collection. Retry dùng exponential backoff `5 → 10 → 20` giây khi provider không trả thời gian chờ; nếu Gemini trả `Retry-After` dài hơn thì FLTS tôn trọng gợi ý, nhưng chặn tối đa 60 giây. Bốn lần gọi có tối đa ba khoảng chờ, nhờ vậy lỗi quota cố định kết thúc trước timeout HTTP 600 giây của Laravel. Thay đổi `.env` cần recreate service `ai` để container nhận biến môi trường mới.
 
 ## 6. Kết quả kiểm chứng ngày 21/10/2026
 
@@ -60,3 +63,12 @@ Không dùng cùng một tên cho hai collection. Thay đổi `.env` cần recre
 - Docker Compose: đủ 8 services running; `api`, `ai`, `mysql`, `chroma`, `mailpit` healthy.
 - Sau test, active collection `flts_document_chunks` có **1477 vectors** và staging collection có **0 vector**. Test dùng document ID cô lập và đã cleanup; không chạy reset hoặc xóa volume.
 - Chưa gọi Gemini thật trong đợt kiểm chứng này; hành vi tiết kiệm quota được kiểm tra bằng provider giả lập xác định, còn Chroma lifecycle dùng container thật.
+
+## 7. Hardening retry và chống xử lý trùng — 21/10/2026
+
+- FastAPI giữ một khóa in-flight theo `document_id`. Request thứ hai cho cùng tài liệu nhận `409 DOCUMENT_PROCESSING_IN_PROGRESS`; tài liệu khác vẫn có thể xử lý độc lập.
+- Endpoint nội bộ `GET /internal/v1/documents/{document_id}/processing-status` cho phép Laravel kiểm tra khóa trước khi tạo manual retry run. Nếu request cũ còn chạy, API công khai trả 409 và không tạo row/queue job mới.
+- Khóa luôn được giải phóng trong `finally`, kể cả khi parser, Gemini hoặc Chroma phát sinh lỗi. Recreate/crash service cũng xóa khóa in-memory; checkpoint Chroma vẫn bền vững.
+- Runtime đã xác nhận `max_retries=4`, base `5s`, cap `60s`; 8 Compose services running, `api`/`ai`/`mysql`/`chroma`/`mailpit` healthy.
+- Regression: Pytest **42 passed**; PHPUnit **65 tests / 482 assertions**; nhóm `SprintTwoRagApiTest` **10 tests / 39 assertions**; Vite build **116 modules**.
+- Không gọi Gemini thật trong regression. Dữ liệu người dùng không bị reset: active Chroma vẫn **1477 vectors**, checkpoint thật của document 12 vẫn giữ **40 staging vectors**.
