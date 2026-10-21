@@ -38,6 +38,15 @@ class RagService
         return $this->unwrap($response, 'document processing');
     }
 
+    public function documentProcessingStatus(TeachingDocument $document): array
+    {
+        // A failed Laravel HTTP request does not necessarily cancel synchronous work already running in FastAPI.
+        return $this->unwrap(
+            $this->client(10)->get('/internal/v1/documents/'.$document->id.'/processing-status'),
+            'document processing status'
+        );
+    }
+
     public function search(Course $course, string $query, int $topK, array $documentIds = []): array
     {
         return $this->unwrap($this->client()->asJson()->post('/internal/v1/retrieval/search', [
@@ -124,6 +133,24 @@ class RagService
     public function deleteDocumentVectors(TeachingDocument $document): void
     {
         $this->unwrap($this->client()->delete('/internal/v1/documents/'.$document->id.'/vectors'), 'vector cleanup');
+    }
+
+    public function deleteProcessingRunVectors(TeachingDocument $document, int $runId): void
+    {
+        $this->unwrap(
+            $this->client()->delete('/internal/v1/documents/'.$document->id.'/processing-runs/'.$runId.'/vectors'),
+            'processing-run vector cleanup'
+        );
+    }
+
+    public function finalizeDocumentIngestion(TeachingDocument $document, int $runId, string $checkpointId): void
+    {
+        $this->unwrap(
+            $this->client()->delete(
+                '/internal/v1/documents/'.$document->id.'/processing-runs/'.$runId.'/finalize/'.rawurlencode($checkpointId)
+            ),
+            'document ingestion finalization'
+        );
     }
 
     public function deleteCourseVectors(Course $course): void

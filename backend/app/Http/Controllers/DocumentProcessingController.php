@@ -29,10 +29,24 @@ class DocumentProcessingController
         return response()->json(['run' => $this->runSummary($run), 'message' => 'Document processing queued.'], 202);
     }
 
-    public function retry(Request $request, Course $course, TeachingDocument $document): JsonResponse
+    public function retry(Request $request, Course $course, TeachingDocument $document, RagService $rag): JsonResponse
     {
         $this->ensureOwner($request, $course, $document);
         abort_unless($document->processing_status === 'failed', 422, 'Only a failed document can be retried.');
+
+        try {
+            $processingStatus = $rag->documentProcessingStatus($document);
+        } catch (RagServiceException) {
+            // Do not enqueue a duplicate when the lock owner cannot be verified safely.
+            return response()->json([
+                'message' => 'The AI processing service is temporarily unavailable. Please retry shortly.',
+            ], 503);
+        }
+        if (($processingStatus['active'] ?? false) === true) {
+            return response()->json([
+                'message' => 'The previous AI processing request is still finishing. Please wait before retrying.',
+            ], 409);
+        }
 
         $data = $request->validate([
             'max_pages' => ['nullable', 'integer', 'min:1', 'max:500'],
@@ -140,6 +154,11 @@ class DocumentProcessingController
             'started_at' => $run->started_at, 'finished_at' => $run->finished_at,
             'created_at' => $run->created_at,
         ];
+        if (isset($run->pipeline_config['ingestion_checkpoint'])) {
+            // Expose quota-saving evidence without leaking internal collection or provider details.
+            $summary['ingestion_checkpoint'] = $run->pipeline_config['ingestion_checkpoint'];
+            $summary['ingestion_cleanup_pending'] = (bool) ($run->pipeline_config['ingestion_cleanup_pending'] ?? false);
+        }
         if ($includeCounts) {
             $summary['extraction'] = $run->extraction ? [
                 'character_count' => $run->extraction->character_count,

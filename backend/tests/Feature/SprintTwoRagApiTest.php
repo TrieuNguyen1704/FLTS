@@ -52,8 +52,31 @@ class SprintTwoRagApiTest extends TestCase
 
         $document->update(['processing_status' => 'failed']);
         DocumentProcessingRun::create(['teaching_document_id' => $document->id, 'requested_by' => $document->uploaded_by, 'attempt_number' => 1, 'status' => 'failed', 'stage' => 'failed']);
+        Http::fake(['*' => Http::response(['document_id' => $document->id, 'active' => false, 'processing_run_id' => null], 200)]);
         $this->withToken($token)->postJson("/api/courses/{$course->id}/documents/{$document->id}/processing-runs/retry")
             ->assertStatus(202)->assertJsonPath('run.attempt_number', 2);
+    }
+
+    public function test_retry_does_not_create_a_run_while_fastapi_still_owns_the_document_lock(): void
+    {
+        Queue::fake();
+        [, $course, $document, $token] = $this->ownedDocument();
+        $document->update(['processing_status' => 'failed']);
+        $existingRun = DocumentProcessingRun::create([
+            'teaching_document_id' => $document->id, 'requested_by' => $document->uploaded_by,
+            'attempt_number' => 1, 'status' => 'failed', 'stage' => 'failed',
+        ]);
+        Http::fake(['*' => Http::response([
+            'document_id' => $document->id, 'active' => true, 'processing_run_id' => $existingRun->id,
+        ], 200)]);
+
+        $this->withToken($token)
+            ->postJson("/api/courses/{$course->id}/documents/{$document->id}/processing-runs/retry")
+            ->assertStatus(409)
+            ->assertJsonPath('message', 'The previous AI processing request is still finishing. Please wait before retrying.');
+
+        $this->assertSame(1, $document->processingRuns()->count());
+        Queue::assertNothingPushed();
     }
 
     public function test_processing_job_persists_a_successful_fastapi_result_with_vector_model_metadata(): void
@@ -79,6 +102,10 @@ class SprintTwoRagApiTest extends TestCase
                     'token_estimate' => 4, 'content_hash' => str_repeat('a', 64), 'vector_id' => '1:1:0', 'dimensions' => 768,
                 ]],
                 'vector_store' => ['provider' => 'chromadb', 'collection' => 'flts_document_chunks'],
+                'ingestion' => [
+                    'checkpoint_id' => str_repeat('b', 64), 'staging_collection' => 'flts_document_chunks_staging',
+                    'total_chunks' => 1, 'reused_chunks' => 0, 'embedded_chunks' => 1,
+                ],
             ], 200),
         ]);
 
@@ -92,6 +119,7 @@ class SprintTwoRagApiTest extends TestCase
         $this->assertDatabaseHas('document_extractions', ['document_processing_run_id' => $run->id, 'character_count' => 22]);
         $this->assertDatabaseHas('document_chunks', ['document_processing_run_id' => $run->id, 'source_locator' => 'page 1']);
         $this->assertDatabaseHas('document_vector_references', ['vector_id' => '1:1:0', 'embedding_model' => 'text-embedding-004', 'dimensions' => 768]);
+        $this->assertSame(1, $run->fresh()->pipeline_config['ingestion_checkpoint']['embedded_chunks']);
         Http::assertSent(function ($request) {
             $contentType = $request->header('Content-Type');
             return $request->method() === 'POST'
@@ -100,6 +128,8 @@ class SprintTwoRagApiTest extends TestCase
                 && isset($contentType[0])
                 && str_starts_with($contentType[0], 'multipart/form-data;');
         });
+        Http::assertSent(fn ($request) => $request->method() === 'DELETE'
+            && str_ends_with($request->url(), '/internal/v1/documents/'.$document->id.'/processing-runs/'.$run->id.'/finalize/'.str_repeat('b', 64)));
     }
 
     public function test_terminal_job_failure_marks_the_latest_document_run_as_retryable(): void

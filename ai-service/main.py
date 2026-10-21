@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import os
 import re
+import threading
 import time
 from datetime import datetime, timezone
 from typing import Annotated, Any, Literal
@@ -25,12 +27,19 @@ app = APP
 # Uvicorn configures this logger in the container, so provider failures are retained for operators without reaching browsers.
 LOGGER = logging.getLogger('uvicorn.error')
 COLLECTION_NAME = os.getenv('CHROMA_COLLECTION', 'flts_document_chunks')
+STAGING_COLLECTION_NAME = os.getenv('CHROMA_STAGING_COLLECTION', f'{COLLECTION_NAME}_staging')
 EMBEDDING_MODEL = os.getenv('GEMINI_EMBEDDING_MODEL', 'gemini-embedding-2')
-GENERATION_MODEL = os.getenv('GEMINI_GENERATION_MODEL', 'gemini-2.5-flash')
+GENERATION_MODEL = os.getenv('GEMINI_GENERATION_MODEL', 'gemini-3.5-flash-lite')
 EMBEDDING_BATCH_SIZE = int(os.getenv('GEMINI_EMBEDDING_BATCH_SIZE', '40'))
-EMBEDDING_MAX_RETRIES = int(os.getenv('GEMINI_EMBEDDING_MAX_RETRIES', '15'))
+EMBEDDING_MAX_RETRIES = int(os.getenv('GEMINI_EMBEDDING_MAX_RETRIES', '4'))
+EMBEDDING_RETRY_BASE_SECONDS = float(os.getenv('GEMINI_EMBEDDING_RETRY_BASE_SECONDS', '5'))
+EMBEDDING_RETRY_MAX_SECONDS = float(os.getenv('GEMINI_EMBEDDING_RETRY_MAX_SECONDS', '60'))
 # Interactive retrieval/evidence must respond promptly. Long retries are reserved for the queue worker.
 EMBEDDING_QUERY_MAX_RETRIES = int(os.getenv('GEMINI_QUERY_MAX_RETRIES', '1'))
+# This process-local registry prevents a disconnected Laravel request and a manual retry from
+# embedding the same document concurrently. The current deployment intentionally runs one AI worker.
+DOCUMENT_PROCESSING_LOCK = threading.Lock()
+ACTIVE_DOCUMENT_PROCESSING: dict[str, str] = {}
 
 
 @APP.exception_handler(PipelineError)
@@ -60,20 +69,60 @@ def chroma_collection():
         raise PipelineError('VECTOR_STORE_UNAVAILABLE', 'ChromaDB is not available.', 'vectorizing', 503) from exc
 
 
-def extract_retry_delay(err_str: str) -> float:
+def chroma_staging_collection():
+    """Keep incomplete embedding batches outside the collection used by retrieval."""
+    try:
+        client = chromadb.HttpClient(host=os.getenv('CHROMA_HOST', 'chroma'), port=int(os.getenv('CHROMA_PORT', '8000')))
+        return client.get_or_create_collection(name=STAGING_COLLECTION_NAME, metadata={'hnsw:space': 'cosine'})
+    except Exception as exc:
+        raise PipelineError('VECTOR_STORE_UNAVAILABLE', 'ChromaDB staging is not available.', 'vectorizing', 503) from exc
+
+
+def extract_provider_retry_delay(err_str: str) -> float | None:
     match = re.search(r'retry in\s+([0-9.]+)\s*s', err_str, re.IGNORECASE)
     if match:
         try:
-            return min(60.0, max(15.0, float(match.group(1)) + 2.0))
+            return float(match.group(1)) + 2.0
         except ValueError:
             pass
     match_delay = re.search(r'retryDelay[\'":\s]+([0-9.]+)', err_str, re.IGNORECASE)
     if match_delay:
         try:
-            return min(60.0, max(15.0, float(match_delay.group(1)) + 2.0))
+            return float(match_delay.group(1)) + 2.0
         except ValueError:
             pass
-    return 35.0
+    return None
+
+
+def embedding_retry_delay(err_str: str, failed_attempt: int) -> float:
+    """Use exponential backoff, while never retrying earlier than Gemini recommends."""
+    exponential_delay = EMBEDDING_RETRY_BASE_SECONDS * (2 ** max(0, failed_attempt - 1))
+    provider_delay = extract_provider_retry_delay(err_str) or 0.0
+    return min(EMBEDDING_RETRY_MAX_SECONDS, max(exponential_delay, provider_delay))
+
+
+def acquire_document_processing(document_id: str, processing_run_id: str) -> bool:
+    with DOCUMENT_PROCESSING_LOCK:
+        if document_id in ACTIVE_DOCUMENT_PROCESSING:
+            return False
+        ACTIVE_DOCUMENT_PROCESSING[document_id] = processing_run_id
+        return True
+
+
+def release_document_processing(document_id: str, processing_run_id: str) -> None:
+    with DOCUMENT_PROCESSING_LOCK:
+        if ACTIVE_DOCUMENT_PROCESSING.get(document_id) == processing_run_id:
+            ACTIVE_DOCUMENT_PROCESSING.pop(document_id, None)
+
+
+def document_processing_status(document_id: str) -> dict[str, Any]:
+    with DOCUMENT_PROCESSING_LOCK:
+        active_run_id = ACTIVE_DOCUMENT_PROCESSING.get(document_id)
+    return {
+        'document_id': int(document_id),
+        'active': active_run_id is not None,
+        'processing_run_id': int(active_run_id) if active_run_id is not None else None,
+    }
 
 
 def is_rate_limited(exception: Exception) -> bool:
@@ -119,7 +168,7 @@ def embed(contents: list[str], task_type: str) -> list[list[float]]:
                                 'embedding',
                                 429,
                             ) from exc
-                        delay = extract_retry_delay(err_str)
+                        delay = embedding_retry_delay(err_str, attempt + 1)
                         print(f'Rate limit reached on batch {batch_num} (attempt {attempt + 1}/{max_retries}). Waiting {delay:.1f}s...', flush=True)
                         time.sleep(delay)
                     else:
@@ -405,10 +454,10 @@ async def process_document(
     max_pages: Annotated[int | None, Form()] = None,
 ) -> dict[str, Any]:
     content = await file.read()
-    # Parsing, provider retries and Chroma writes are synchronous. Running them in FastAPI's
-    # worker pool keeps health checks and interactive quiz requests responsive.
+    # The lock lives inside the worker thread, not the request coroutine: a disconnected Laravel
+    # client cannot release it while synchronous provider work is still running.
     return await run_in_threadpool(
-        process_document_content,
+        process_locked_document_content,
         content,
         file.filename or 'document',
         document_id,
@@ -418,6 +467,36 @@ async def process_document(
         mime_type,
         max_pages,
     )
+
+
+@APP.get('/internal/v1/documents/{document_id}/processing-status', dependencies=[Depends(require_service_token)])
+def get_document_processing_status(document_id: int) -> dict[str, Any]:
+    return document_processing_status(str(document_id))
+
+
+def process_locked_document_content(
+    content: bytes,
+    filename: str,
+    document_id: str,
+    course_id: str,
+    processing_run_id: str,
+    extension: str,
+    mime_type: str,
+    max_pages: int | None = None,
+) -> dict[str, Any]:
+    if not acquire_document_processing(document_id, processing_run_id):
+        raise PipelineError(
+            'DOCUMENT_PROCESSING_IN_PROGRESS',
+            'This document already has an active AI processing request.',
+            'processing',
+            409,
+        )
+    try:
+        return process_document_content(
+            content, filename, document_id, course_id, processing_run_id, extension, mime_type, max_pages,
+        )
+    finally:
+        release_document_processing(document_id, processing_run_id)
 
 
 def process_document_content(
@@ -434,17 +513,82 @@ def process_document_content(
     chunks = chunk_text(extracted.text)
     if not chunks:
         raise PipelineError('NO_CHUNKS_CREATED', 'No chunks could be created from the extracted text.', 'chunking')
-    vectors = embed([chunk['content'] for chunk in chunks], 'RETRIEVAL_DOCUMENT')
-    collection = chroma_collection()
-    # Reprocessing a document replaces its searchable representation rather than mixing old and new chunks.
+
+    # The checkpoint is stable across manual retries but changes when source text, chunking output,
+    # page scope or embedding model changes. Completed batches can therefore be reused safely.
+    checkpoint_material = json.dumps({
+        'document_id': str(document_id),
+        'embedding_model': EMBEDDING_MODEL,
+        'max_pages': max_pages,
+        'chunk_hashes': [chunk['content_hash'] for chunk in chunks],
+    }, sort_keys=True, separators=(',', ':'))
+    checkpoint_id = hashlib.sha256(checkpoint_material.encode('utf-8')).hexdigest()
+    staging_ids = [f'stage:{document_id}:{checkpoint_id[:20]}:{chunk["chunk_index"]}' for chunk in chunks]
+    vector_ids = [f'{document_id}:{processing_run_id}:{chunk["chunk_index"]}' for chunk in chunks]
+    staging = chroma_staging_collection()
+
     try:
-        collection.delete(where={'document_id': str(document_id)})
-        vector_ids = [f'{document_id}:{processing_run_id}:{chunk["chunk_index"]}' for chunk in chunks]
+        # Remove checkpoints produced from an obsolete source/config while preserving this retry's batches.
+        staged_for_document = staging.get(where={'document_id': str(document_id)}, include=['metadatas'])
+        expected_staging_ids = set(staging_ids)
+        stale_ids = [value for value in staged_for_document.get('ids', []) if value not in expected_staging_ids]
+        if stale_ids:
+            staging.delete(ids=stale_ids)
+
+        staged_result = staging.get(ids=staging_ids, include=['metadatas'])
+        existing_staging_ids = set(staged_result.get('ids', []))
+        reused_chunks = len(existing_staging_ids)
+        embedded_chunks = 0
+        for offset in range(0, len(chunks), EMBEDDING_BATCH_SIZE):
+            batch_chunks = chunks[offset:offset + EMBEDDING_BATCH_SIZE]
+            batch_staging_ids = staging_ids[offset:offset + EMBEDDING_BATCH_SIZE]
+            missing = [
+                (chunk, staging_id)
+                for chunk, staging_id in zip(batch_chunks, batch_staging_ids)
+                if staging_id not in existing_staging_ids
+            ]
+            if not missing:
+                continue
+            missing_vectors = embed([chunk['content'] for chunk, _ in missing], 'RETRIEVAL_DOCUMENT')
+            missing_chunks = [chunk for chunk, _ in missing]
+            missing_ids = [staging_id for _, staging_id in missing]
+            staging.upsert(
+                ids=missing_ids,
+                documents=[chunk['content'] for chunk in missing_chunks],
+                embeddings=missing_vectors,
+                metadatas=[{
+                    'course_id': str(course_id), 'document_id': str(document_id),
+                    'checkpoint_id': checkpoint_id, 'chunk_index': chunk['chunk_index'],
+                    'document_name': filename, 'source_locator': chunk['source_locator'] or '',
+                    'mime_type': mime_type,
+                } for chunk in missing_chunks],
+            )
+            existing_staging_ids.update(missing_ids)
+            embedded_chunks += len(missing_ids)
+
+        completed = staging.get(ids=staging_ids, include=['documents', 'metadatas', 'embeddings'])
+        completed_ids = completed.get('ids', [])
+        if len(completed_ids) != len(chunks):
+            raise PipelineError('STAGING_INCOMPLETE', 'Not all document chunks reached the staging checkpoint.', 'embedding', 503)
+        staged_by_id = {
+            value: {
+                'document': completed['documents'][index],
+                'embedding': completed['embeddings'][index],
+            }
+            for index, value in enumerate(completed_ids)
+        }
+        ordered_documents = [staged_by_id[value]['document'] for value in staging_ids]
+        ordered_embeddings = [staged_by_id[value]['embedding'] for value in staging_ids]
         metadatas = [{
             'course_id': str(course_id), 'document_id': str(document_id), 'document_name': filename,
             'source_locator': chunk['source_locator'] or '', 'chunk_index': chunk['chunk_index'], 'mime_type': mime_type,
+            'processing_run_id': str(processing_run_id), 'checkpoint_id': checkpoint_id,
         } for chunk in chunks]
-        collection.upsert(ids=vector_ids, documents=[chunk['content'] for chunk in chunks], embeddings=vectors, metadatas=metadatas)
+        # Active vectors are written only after every staged chunk exists. Older active vectors stay
+        # searchable until Laravel commits MySQL artifacts and calls the finalize endpoint.
+        chroma_collection().upsert(ids=vector_ids, documents=ordered_documents, embeddings=ordered_embeddings, metadatas=metadatas)
+    except PipelineError:
+        raise
     except Exception as exc:
         raise PipelineError('VECTOR_UPSERT_FAILED', 'ChromaDB could not store the document chunks.', 'vectorizing', 503) from exc
 
@@ -456,6 +600,13 @@ def process_document_content(
         'chunks': response_chunks,
         'embedding_model': EMBEDDING_MODEL,
         'vector_store': {'provider': 'chromadb', 'collection': COLLECTION_NAME},
+        'ingestion': {
+            'checkpoint_id': checkpoint_id,
+            'staging_collection': STAGING_COLLECTION_NAME,
+            'total_chunks': len(chunks),
+            'reused_chunks': reused_chunks,
+            'embedded_chunks': embedded_chunks,
+        },
     }
 
 
@@ -909,6 +1060,7 @@ def generate_slides(request: SlideGenerationRequest) -> dict[str, Any]:
 def delete_document_vectors(document_id: int) -> dict[str, Any]:
     try:
         chroma_collection().delete(where={'document_id': str(document_id)})
+        chroma_staging_collection().delete(where={'document_id': str(document_id)})
     except PipelineError:
         raise
     except Exception as exc:
@@ -920,8 +1072,54 @@ def delete_document_vectors(document_id: int) -> dict[str, Any]:
 def delete_course_vectors(course_id: int) -> dict[str, Any]:
     try:
         chroma_collection().delete(where={'course_id': str(course_id)})
+        chroma_staging_collection().delete(where={'course_id': str(course_id)})
     except PipelineError:
         raise
     except Exception as exc:
         raise PipelineError('VECTOR_DELETE_FAILED', 'ChromaDB could not remove the course vectors.', 'cleanup', 503) from exc
     return {'deleted': True, 'course_id': course_id}
+
+
+@APP.delete('/internal/v1/documents/{document_id}/processing-runs/{processing_run_id}/vectors', dependencies=[Depends(require_service_token)])
+def delete_processing_run_vectors(document_id: int, processing_run_id: int) -> dict[str, Any]:
+    """Compensate a Laravel persistence failure without deleting the last known-good run."""
+    try:
+        chroma_collection().delete(where={'$and': [
+            {'document_id': str(document_id)},
+            {'processing_run_id': str(processing_run_id)},
+        ]})
+    except PipelineError:
+        raise
+    except Exception as exc:
+        raise PipelineError('VECTOR_DELETE_FAILED', 'ChromaDB could not remove the processing-run vectors.', 'cleanup', 503) from exc
+    return {'deleted': True, 'document_id': document_id, 'processing_run_id': processing_run_id}
+
+
+@APP.delete('/internal/v1/documents/{document_id}/processing-runs/{processing_run_id}/finalize/{checkpoint_id}', dependencies=[Depends(require_service_token)])
+def finalize_document_ingestion(document_id: int, processing_run_id: int, checkpoint_id: str) -> dict[str, Any]:
+    """Retire prior active versions only after Laravel has committed the new run."""
+    try:
+        active = chroma_collection()
+        current_ids = set(active.get(where={'$and': [
+            {'document_id': str(document_id)},
+            {'processing_run_id': str(processing_run_id)},
+        ]}, include=['metadatas']).get('ids', []))
+        all_document_ids = active.get(where={'document_id': str(document_id)}, include=['metadatas']).get('ids', [])
+        stale_active_ids = [value for value in all_document_ids if value not in current_ids]
+        if stale_active_ids:
+            active.delete(ids=stale_active_ids)
+        chroma_staging_collection().delete(where={'$and': [
+            {'document_id': str(document_id)},
+            {'checkpoint_id': checkpoint_id},
+        ]})
+    except PipelineError:
+        raise
+    except Exception as exc:
+        raise PipelineError('INGESTION_FINALIZE_FAILED', 'ChromaDB could not finalize the document ingestion.', 'cleanup', 503) from exc
+    return {
+        'finalized': True,
+        'document_id': document_id,
+        'processing_run_id': processing_run_id,
+        'checkpoint_id': checkpoint_id,
+        'retired_vector_count': len(stale_active_ids),
+    }

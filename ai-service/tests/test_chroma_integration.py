@@ -71,11 +71,58 @@ def test_document_processing_does_not_block_health_requests(monkeypatch) -> None
     assert response_holder[0].status_code == 200
 
 
-def test_retry_delay_parses_and_bounds_provider_hints() -> None:
-    assert main.extract_retry_delay('retry in 4.5s') == 15.0
-    assert main.extract_retry_delay('retryDelay: 42') == 44.0
-    assert main.extract_retry_delay('retry in 120s') == 60.0
-    assert main.extract_retry_delay('no provider hint') == 35.0
+def test_parallel_processing_of_the_same_document_is_rejected(monkeypatch) -> None:
+    started = threading.Event()
+    release = threading.Event()
+
+    def slow_processing(*_: object) -> dict:
+        started.set()
+        release.wait(timeout=3)
+        return {'extraction': {}, 'chunks': [], 'embedding_model': 'test', 'vector_store': {}}
+
+    monkeypatch.setattr(main, 'process_document_content', slow_processing)
+    client = TestClient(main.app)
+    auth_headers = headers(monkeypatch)
+    response_holder: list[object] = []
+    first = threading.Thread(target=lambda: response_holder.append(client.post(
+        '/internal/v1/documents/process', headers=auth_headers,
+        data={'document_id': '7', 'course_id': '1', 'processing_run_id': '10', 'extension': 'pdf', 'mime_type': 'application/pdf'},
+        files={'file': ('chapter.pdf', b'content', 'application/pdf')},
+    )))
+    first.start()
+    try:
+        assert started.wait(timeout=1)
+        status = client.get('/internal/v1/documents/7/processing-status', headers=auth_headers)
+        assert status.status_code == 200
+        assert status.json() == {'document_id': 7, 'active': True, 'processing_run_id': 10}
+
+        duplicate = client.post(
+            '/internal/v1/documents/process', headers=auth_headers,
+            data={'document_id': '7', 'course_id': '1', 'processing_run_id': '11', 'extension': 'pdf', 'mime_type': 'application/pdf'},
+            files={'file': ('chapter.pdf', b'content', 'application/pdf')},
+        )
+        assert duplicate.status_code == 409
+        assert duplicate.json()['detail']['code'] == 'DOCUMENT_PROCESSING_IN_PROGRESS'
+    finally:
+        release.set()
+        first.join(timeout=2)
+
+    assert response_holder[0].status_code == 200
+    assert client.get('/internal/v1/documents/7/processing-status', headers=auth_headers).json()['active'] is False
+
+
+def test_retry_delay_uses_exponential_backoff_and_provider_hints(monkeypatch) -> None:
+    monkeypatch.setattr(main, 'EMBEDDING_RETRY_BASE_SECONDS', 5.0)
+    monkeypatch.setattr(main, 'EMBEDDING_RETRY_MAX_SECONDS', 60.0)
+
+    assert main.extract_provider_retry_delay('retry in 4.5s') == 6.5
+    assert main.extract_provider_retry_delay('retryDelay: 42') == 44.0
+    assert main.extract_provider_retry_delay('no provider hint') is None
+    assert main.embedding_retry_delay('no provider hint', 1) == 5.0
+    assert main.embedding_retry_delay('no provider hint', 2) == 10.0
+    assert main.embedding_retry_delay('no provider hint', 3) == 20.0
+    assert main.embedding_retry_delay('retryDelay: 42', 1) == 44.0
+    assert main.embedding_retry_delay('retry in 120s', 1) == 60.0
 
 
 class FakeEmbeddingModels:
@@ -123,13 +170,15 @@ def test_embed_retries_a_rate_limited_batch_without_leaking_provider_message(mon
     monkeypatch.setattr(main, 'gemini_client', lambda: FakeEmbeddingClient(models))
     monkeypatch.setattr(main, 'EMBEDDING_BATCH_SIZE', 40)
     monkeypatch.setattr(main, 'EMBEDDING_QUERY_MAX_RETRIES', 2)
+    monkeypatch.setattr(main, 'EMBEDDING_RETRY_BASE_SECONDS', 5.0)
+    monkeypatch.setattr(main, 'EMBEDDING_RETRY_MAX_SECONDS', 60.0)
     monkeypatch.setattr(main.time, 'sleep', sleep_calls.append)
 
     vectors = main.embed(['one chunk'], 'RETRIEVAL_QUERY')
 
     assert len(models.calls) == 2
     assert len(vectors) == 1
-    assert sleep_calls == [15.0, 1.0]
+    assert sleep_calls == [5.0, 1.0]
 
 
 def test_interactive_query_fails_fast_when_gemini_is_rate_limited(monkeypatch) -> None:
@@ -184,13 +233,14 @@ class FakeGeminiClient:
     models = FakeGeminiModels()
 
 
-def process(client: TestClient, auth_headers: dict[str, str], document_id: int, course_id: int, text: str) -> None:
+def process(client: TestClient, auth_headers: dict[str, str], document_id: int, course_id: int, text: str) -> dict:
     response = client.post(
         '/internal/v1/documents/process', headers=auth_headers,
         data={'document_id': str(document_id), 'course_id': str(course_id), 'processing_run_id': '1', 'extension': 'pdf', 'mime_type': 'application/pdf'},
         files={'file': ('chapter.pdf', text_pdf(text), 'application/pdf')},
     )
     assert response.status_code == 200, response.text
+    return response.json()
 
 
 def test_process_retrieve_filter_and_delete_use_real_chromadb(monkeypatch) -> None:
@@ -199,8 +249,17 @@ def test_process_retrieve_filter_and_delete_use_real_chromadb(monkeypatch) -> No
     client = TestClient(main.app)
     auth_headers = headers(monkeypatch)
 
-    process(client, auth_headers, document_id=990101, course_id=9901, text='Course one RAG source owner@flts.test')
-    process(client, auth_headers, document_id=990201, course_id=9902, text='Course two private source')
+    first = process(client, auth_headers, document_id=990101, course_id=9901, text='Course one RAG source owner@flts.test')
+    second = process(client, auth_headers, document_id=990201, course_id=9902, text='Course two private source')
+
+    # Laravel calls this only after its relational artifacts commit. Exercise the real Chroma
+    # metadata filters used to retire prior vectors and remove the staging checkpoint.
+    for document_id, payload in [(990101, first), (990201, second)]:
+        finalized = client.delete(
+            f'/internal/v1/documents/{document_id}/processing-runs/1/finalize/{payload["ingestion"]["checkpoint_id"]}',
+            headers=auth_headers,
+        )
+        assert finalized.status_code == 200, finalized.text
 
     response = client.post('/internal/v1/retrieval/search', headers=auth_headers, json={'course_id': 9901, 'query': 'RAG source', 'top_k': 5})
     assert response.status_code == 200, response.text

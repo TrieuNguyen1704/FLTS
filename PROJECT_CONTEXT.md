@@ -1326,3 +1326,32 @@ This records implementation and local runtime evidence on branch `feature/sprint
 - Không reset MySQL/Chroma và không thêm chức năng giả. Chi tiết phạm vi, đường đọc và giới hạn ở `docs/ADMIN_CONTROL_CENTER_STATUS.md`.
 - Verification thực tế: PHPUnit **64 tests / 476 assertions**, Pytest **39 passed**, Vite production build **116 modules**; migration `000029` Ran; 8 Compose services running/healthy; Browser E2E ba màn hình Admin không có console error/warning. ChromaDB giữ nguyên **645 vectors**.
 
+## 46. RAG ingestion reliability technical backlog — 2026-10-21
+
+- Hạng mục này được phân loại là **technical backlog về reliability**, không tự tạo Product Backlog ID/User Story và không được tính là cam kết nghiệp vụ mới nếu tài liệu Product Backlog chưa yêu cầu.
+- Pipeline bổ sung checkpoint theo từng embedding batch trong collection staging riêng `flts_document_chunks_staging`. Retrieval hiện hữu tiếp tục chỉ đọc `flts_document_chunks`, vì vậy chunks chưa hoàn chỉnh không xuất hiện trong RAG.
+- Fingerprint ổn định theo document, embedding model, phạm vi trang và content hashes cho phép retry cùng input bỏ qua chunks đã embedding, chỉ tiêu thụ quota cho phần còn thiếu.
+- Bản active cũ được giữ cho tới khi staging hoàn chỉnh và MySQL commit run mới. Persistence failure chỉ xóa vectors của run mới; xóa document/course dọn cả active và staging.
+- Không có migration/reset MySQL hoặc Chroma volume. Dữ liệu active lịch sử được giữ nguyên và tương thích ngược.
+- Đánh đổi: extraction/chunking vẫn chạy lại, staging dùng thêm dung lượng tạm thời, chưa có scheduled cleanup/dashboard/distributed lock. Chi tiết và bằng chứng kiểm tra ở `docs/RAG_INGESTION_RELIABILITY.md`.
+- Verification thực tế: build `api`/`ai`/`queue-worker` pass; Pytest **41 passed**; PHPUnit **64 passed / 478 assertions**; 8 Compose services running, active Chroma có **1477 vectors**, staging có **0 vector** sau cleanup. Không gọi Gemini thật và không reset/xóa volume trong đợt kiểm tra này.
+
+## 47. RAG retry/backoff and duplicate-processing hardening — 2026-10-21
+
+- Đây tiếp tục là **technical backlog về reliability**, không phải Product Backlog/User Story mới và không thay đổi tuyên bố hoàn thành Sprint.
+- Quan sát runtime trên tài liệu Kinh Tế Vi Mô cho thấy Laravel timeout sau 600 giây trong khi FastAPI có thể tiếp tục vòng 15 retry, khiến người dùng tạo manual retry thứ hai và hai request cùng tiêu thụ quota. Checkpoint đã bảo toàn 40/259 chunks nhưng cấu hình timeout/retry không đồng bộ.
+- Document embedding giảm mặc định từ 15 xuống 4 attempts. Backoff tăng theo cơ số 5 giây (`5 → 10 → 20`) khi provider không đưa gợi ý; gợi ý chờ dài hơn của Gemini được tôn trọng nhưng cap 60 giây. Interactive query vẫn chỉ gọi một lần để không giữ UI.
+- FastAPI thêm khóa in-process theo `document_id` và endpoint trạng thái nội bộ. Laravel kiểm tra trạng thái trước manual retry; nếu request cũ còn hoạt động thì trả HTTP 409, không tạo processing run hoặc queue job mới. Khóa phù hợp một AI worker hiện tại; scale nhiều process/container vẫn cần distributed lock.
+- Resumable staging/finalize giữ nguyên. Không migration, không reset MySQL/Chroma và không xóa checkpoint thật. Sau recreate, active Chroma vẫn **1477 vectors**, document 12 vẫn có **40 staging vectors**, và runtime xác nhận retry `4`, base `5s`, cap `60s`.
+- Verification: build `api`/`ai`/`queue-worker` pass; Pytest **42 passed**; PHPUnit **65 tests / 482 assertions**; nhóm RAG **10 tests / 39 assertions**; Vite production build **116 modules**; 8 Compose services running và các healthcheck bắt buộc healthy.
+
+## 48. Gemini generation compatibility with new free-tier keys — 2026-10-21
+
+- Container `ai` was verified to load the same `GEMINI_API_KEY` fingerprint as local `.env`; the key itself is not logged or committed. Query embedding with `gemini-embedding-2` and course-scoped Chroma retrieval continued to work.
+- Real provider evidence showed that `gemini-2.5-flash` returns HTTP 404 for a newly created user/project even though it can still appear in the model catalogue. Google reports that this model is no longer available to new users. The earlier `gemini-2.5-flash` records remain valid historical evidence, not the current default.
+- `gemini-3.8-flash`, `gemini-3.7-flash` and `gemini-3.1-flash-lite` answered minimal probes but returned HTTP 503 high-demand responses during some longer structured Flashcard requests. `gemini-3.5-flash-lite` passed the actual FLTS Flashcard JSON-schema probe and completed real grounded Mindmap and Slide generation from Course 8 / Document 11.
+- The verified free-tier runtime/default is therefore `gemini-3.5-flash-lite`. This is an operational compatibility choice, not a permanent product commitment or a claim that it is Google's highest-quality model.
+- When billing is enabled later, evaluate a stronger Gemini generation model using the same Quiz/Flashcard/Mindmap/Slide structured-output tests and compare grounding quality, schema success rate, latency, quota and cost before updating `GEMINI_GENERATION_MODEL`.
+- Keep `gemini-embedding-2` and its 768-dimensional Chroma index unchanged during a generation-only upgrade. Changing the embedding model or vector dimension requires an explicit re-index/migration plan; merely upgrading the generation model does not require re-embedding documents.
+- Live evidence in this check: Quiz learning object 23 completed with 5 questions, Mindmap 25 completed with 5 nodes, and Slide 26 completed with 5 slides. Flashcard 24 retained its failed runs after provider 503 responses; failed history was not deleted or misreported as completed.
+
