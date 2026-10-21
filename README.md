@@ -32,6 +32,8 @@ Lecturer mở thư viện học liệu của một course có document đã proc
 
 Chi tiết triển khai, contract, migration và bằng chứng kiểm thử ngày 17/10/2026: [docs/LEARNING_EXPERIENCE_STATUS_2026-10-17.md](docs/LEARNING_EXPERIENCE_STATUS_2026-10-17.md).
 
+Admin Control Center cung cấp dashboard vận hành, quản lý tài khoản có kiểm tra ảnh hưởng và audit trail cho thay đổi quyền truy cập. Xem [trạng thái Package B](docs/ADMIN_CONTROL_CENTER_STATUS.md).
+
 Mindmap và Interactive Slides đã có vertical slice thật: Lecturer tạo bất đồng bộ từ tài liệu processed, review/edit/publish; Student đã enrolled xem bản published bằng sơ đồ tương tác hoặc trình chiếu. Xem [bằng chứng Sprint 4 Mindmap/Slides](docs/SPRINT_4_MINDMAP_SLIDES_EVIDENCE.md). Generation phụ thuộc Gemini nên có thể gặp tải cao; dùng trạng thái tác vụ và nút thử lại, không chờ giữ request trình duyệt.
 
 After `Copy-Item .env.example .env`, edit the ignored `.env` and set a newly generated `GEMINI_API_KEY`; the key must never be committed. Also set a different high-entropy `AI_SERVICE_TOKEN` for this local stack. Without either value, containers still start, but internal RAG requests intentionally fail instead of using a predictable default or pretending they succeeded.

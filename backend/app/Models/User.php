@@ -36,4 +36,24 @@ class User extends Model
     {
         return $this->hasMany(QuizAttempt::class, 'student_id');
     }
+
+    public function uploadedDocuments(): HasMany
+    {
+        return $this->hasMany(TeachingDocument::class, 'uploaded_by');
+    }
+
+    public function learningEvents(): HasMany
+    {
+        return $this->hasMany(LearningEvent::class);
+    }
+
+    public function adminAuditLogs(): HasMany
+    {
+        return $this->hasMany(AdminAuditLog::class, 'admin_id');
+    }
+
+    public function accountAuditLogs(): HasMany
+    {
+        return $this->hasMany(AdminAuditLog::class, 'target_user_id');
+    }
 }

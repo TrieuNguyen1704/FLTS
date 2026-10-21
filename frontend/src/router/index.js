@@ -4,6 +4,8 @@ import LoginView from '../views/LoginView.vue'
 import RegisterView from '../views/RegisterView.vue'
 import PasswordRecoveryView from '../views/PasswordRecoveryView.vue'
 import AdminDashboardView from '../views/AdminDashboardView.vue'
+import AdminUsersView from '../views/AdminUsersView.vue'
+import AdminAuditLogView from '../views/AdminAuditLogView.vue'
 import LecturerDashboardView from '../views/LecturerDashboardView.vue'
 import CourseManagementView from '../views/CourseManagementView.vue'
 import CourseDetailView from '../views/CourseDetailView.vue'
@@ -48,6 +50,8 @@ const routes = [
   { path: '/student/courses/:courseId/mindmaps/:objectId', name: 'student-mindmap', component: StudentMindmapView, meta: { requiresAuth: true, roles: ['student'] } },
   { path: '/student/courses/:courseId/slides/:objectId', name: 'student-slides', component: StudentSlideView, meta: { requiresAuth: true, roles: ['student'] } },
   { path: '/admin/dashboard', name: 'admin-dashboard', component: AdminDashboardView, meta: { requiresAuth: true, roles: ['admin'] } },
+  { path: '/admin/users', name: 'admin-users', component: AdminUsersView, meta: { requiresAuth: true, roles: ['admin'] } },
+  { path: '/admin/audit-logs', name: 'admin-audit-logs', component: AdminAuditLogView, meta: { requiresAuth: true, roles: ['admin'] } },
   { path: '/access-unavailable', name: 'access-unavailable', component: AccessUnavailableView, meta: { requiresAuth: true } },
   { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFoundView },
 ]
