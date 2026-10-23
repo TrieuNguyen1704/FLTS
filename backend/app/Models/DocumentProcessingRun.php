@@ -38,4 +38,9 @@ class DocumentProcessingRun extends Model
     {
         return $this->hasMany(DocumentChunk::class);
     }
+
+    public function sections(): HasMany
+    {
+        return $this->hasMany(DocumentSection::class)->orderBy('order_index');
+    }
 }

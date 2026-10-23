@@ -30,6 +30,108 @@ class ExtractedDocument:
     metadata: dict[str, Any]
 
 
+def _normalized_heading(value: str) -> str:
+    value = unicodedata.normalize('NFKC', value)
+    value = re.sub(r'\.{2,}\s*\d+\s*$', '', value)
+    return re.sub(r'\s+', ' ', value).strip(' .\t')
+
+
+def _section_key(order_index: int) -> str:
+    return f'section-{order_index:04d}'
+
+
+def _complete_section_paths(sections: list[dict[str, Any]], final_page: int | None = None) -> list[dict[str, Any]]:
+    """Resolve parent paths and source ranges without asking the LLM to invent document structure."""
+    by_key = {section['section_key']: section for section in sections}
+    for section in sections:
+        path: list[str] = []
+        cursor: dict[str, Any] | None = section
+        while cursor:
+            path.insert(0, cursor['title'])
+            cursor = by_key.get(cursor.get('parent_key'))
+        section['heading_path'] = path
+
+    for index, section in enumerate(sections):
+        if section.get('page_start') is None:
+            section['page_end'] = None
+            continue
+        next_boundary = next((
+            candidate.get('page_start')
+            for candidate in sections[index + 1:]
+            if candidate.get('page_start') is not None and candidate['level'] <= section['level']
+        ), None)
+        section['page_end'] = max(section['page_start'], next_boundary - 1) if next_boundary else final_page
+    return sections
+
+
+def _pdf_native_outline(reader: PdfReader, page_limit: int) -> list[dict[str, Any]]:
+    sections: list[dict[str, Any]] = []
+
+    def visit(entries: list[Any], level: int = 1, parent_key: str | None = None) -> None:
+        last_key = parent_key
+        for entry in entries:
+            if isinstance(entry, list):
+                visit(entry, min(5, level + 1), last_key)
+                continue
+            title = _normalized_heading(str(getattr(entry, 'title', '') or ''))
+            if not title:
+                continue
+            try:
+                page_start = reader.get_destination_page_number(entry) + 1
+            except Exception:
+                page_start = None
+            if page_start is not None and page_start > page_limit:
+                continue
+            key = _section_key(len(sections) + 1)
+            sections.append({
+                'section_key': key,
+                'parent_key': parent_key,
+                'level': level,
+                'order_index': len(sections) + 1,
+                'title': title,
+                'source_locator': f'page {page_start}' if page_start else None,
+                'page_start': page_start,
+                'detection_source': 'pdf_bookmark',
+                'confidence': 0.98,
+            })
+            last_key = key
+
+    try:
+        visit(list(reader.outline or []))
+    except Exception:
+        # Broken bookmark trees must not make an otherwise readable PDF fail ingestion.
+        return []
+    return _complete_section_paths(sections, page_limit)
+
+
+def _docx_native_outline(document: DocxDocument) -> list[dict[str, Any]]:
+    sections: list[dict[str, Any]] = []
+    parents: dict[int, str] = {}
+    for paragraph_index, paragraph in enumerate(document.paragraphs, start=1):
+        title = _normalized_heading(paragraph.text)
+        style_name = str(getattr(paragraph.style, 'name', '') or '')
+        match = re.search(r'(?:heading|tiêu đề)\s*(\d+)', style_name, re.IGNORECASE)
+        if not title or not match:
+            continue
+        level = min(5, max(1, int(match.group(1))))
+        parent_key = parents.get(level - 1)
+        key = _section_key(len(sections) + 1)
+        sections.append({
+            'section_key': key,
+            'parent_key': parent_key,
+            'level': level,
+            'order_index': len(sections) + 1,
+            'title': title,
+            'source_locator': f'paragraph {paragraph_index}',
+            'page_start': None,
+            'detection_source': 'docx_style',
+            'confidence': 0.98,
+        })
+        parents[level] = key
+        parents = {key_level: value for key_level, value in parents.items() if key_level <= level}
+    return _complete_section_paths(sections)
+
+
 def extract_document(content: bytes, extension: str, max_pages: int | None = None) -> ExtractedDocument:
     extension = extension.lower().lstrip('.')
     if extension == 'pdf':
@@ -62,10 +164,18 @@ def _extract_pdf(content: bytes, max_pages: int | None = None) -> ExtractedDocum
     text = clean_text('\n\n'.join(pages))
     if not text:
         raise PipelineError('NO_EXTRACTABLE_TEXT', 'No extractable text was found. Scanned PDFs need OCR, which is not included in Sprint 2.', 'extracting')
+    sections = _pdf_native_outline(reader, limit)
+    structure_source = 'pdf_bookmark'
+    if len(sections) < 2:
+        sections = infer_document_outline(text, final_page=limit)
+        structure_source = 'inferred_heading' if sections else 'unstructured'
     return ExtractedDocument(
         text=text,
         page_count=limit,
-        metadata={'parser': 'pypdf', 'extracted_pages': limit, 'total_pages': total_pages}
+        metadata={
+            'parser': 'pypdf', 'extracted_pages': limit, 'total_pages': total_pages,
+            'structure_source': structure_source, 'outline': sections,
+        }
     )
 
 
@@ -84,7 +194,19 @@ def _extract_docx(content: bytes) -> ExtractedDocument:
     text = clean_text('\n\n'.join(parts))
     if not text:
         raise PipelineError('NO_EXTRACTABLE_TEXT', 'No extractable text was found in this DOCX document.', 'extracting')
-    return ExtractedDocument(text=text, page_count=None, metadata={'parser': 'python-docx', 'table_count': len(document.tables)})
+    sections = _docx_native_outline(document)
+    structure_source = 'docx_style'
+    if len(sections) < 2:
+        sections = infer_document_outline(text)
+        structure_source = 'inferred_heading' if sections else 'unstructured'
+    return ExtractedDocument(
+        text=text,
+        page_count=None,
+        metadata={
+            'parser': 'python-docx', 'table_count': len(document.tables),
+            'structure_source': structure_source, 'outline': sections,
+        },
+    )
 
 
 def _extract_doc(content: bytes) -> ExtractedDocument:
@@ -106,7 +228,12 @@ def _extract_doc(content: bytes) -> ExtractedDocument:
     text = clean_text(result.stdout)
     if not text:
         raise PipelineError('NO_EXTRACTABLE_TEXT', 'No extractable text was found in this DOC document.', 'extracting')
-    return ExtractedDocument(text=text, page_count=None, metadata={'parser': 'antiword'})
+    sections = infer_document_outline(text)
+    return ExtractedDocument(text=text, page_count=None, metadata={
+        'parser': 'antiword',
+        'structure_source': 'inferred_heading' if sections else 'unstructured',
+        'outline': sections,
+    })
 
 
 def clean_text(value: str) -> str:
@@ -127,41 +254,229 @@ def clean_text(value: str) -> str:
     return re.sub(r'\n{3,}', '\n\n', normalized).strip()
 
 
-def chunk_text(text: str, target_words: int = 220, overlap_words: int = 30) -> list[dict[str, Any]]:
-    """Chunk by paragraph windows so sources stay readable while a small word overlap protects context."""
-    paragraphs = [part.strip() for part in re.split(r'\n{2,}', text) if part.strip()]
+SOURCE_MARKER = re.compile(r'^\[(Page|Paragraph|Table) (\d+)\]\s*', re.IGNORECASE)
+NUMBERED_HEADING = re.compile(r'^(?:\d+(?:\.\d+){0,4}|[IVXLCDM]+)[.)]?\s+\S+', re.IGNORECASE)
+NAMED_HEADING = re.compile(r'^(?:chương|chapter|phần|part|mục|section|bài)\s+[\wIVXLCDM.-]+', re.IGNORECASE)
+
+
+def _heading_level(value: str) -> int:
+    normalized = value.strip()
+    if re.match(r'^(?:chương|chapter|phần|part)\b', normalized, re.IGNORECASE):
+        return 1
+    numbered = re.match(r'^(\d+(?:\.\d+)*)', normalized)
+    if numbered:
+        # A numbered section such as 1.1 is normally directly below "Chapter 1".
+        return min(5, max(2, numbered.group(1).count('.') + 1))
+    return 2
+
+
+def _looks_like_heading(value: str) -> bool:
+    candidate = re.sub(r'\s+', ' ', value).strip()
+    words = candidate.split()
+    if not candidate or len(candidate) > 160 or len(words) > 18:
+        return False
+    if NAMED_HEADING.match(candidate) or NUMBERED_HEADING.match(candidate):
+        return True
+    letters = [character for character in candidate if character.isalpha()]
+    uppercase_ratio = (sum(character.isupper() for character in letters) / len(letters)) if letters else 0
+    return len(words) >= 2 and uppercase_ratio >= 0.75 and not re.search(r'[.!?…:]$', candidate)
+
+
+def infer_document_outline(text: str, final_page: int | None = None) -> list[dict[str, Any]]:
+    """Build a deterministic best-effort hierarchy when the file has no native outline.
+
+    Duplicate headings commonly occur once in a printed table of contents and again at the real
+    section. The later occurrence wins so ranges point at instructional content, not the TOC.
+    """
+    sections: list[dict[str, Any]] = []
+    by_title: dict[str, int] = {}
+    parents: dict[int, str] = {}
+    for block in [part.strip() for part in re.split(r'\n{2,}', text) if part.strip()]:
+        marker = SOURCE_MARKER.match(block)
+        locator = f'{marker.group(1).lower()} {marker.group(2)}' if marker else None
+        page_start = _page_number(locator)
+        body = block[marker.end():].strip() if marker else block
+        for raw_line in body.split('\n'):
+            title = _normalized_heading(raw_line)
+            if not _looks_like_heading(title):
+                continue
+            normalized = re.sub(r'\W+', ' ', title, flags=re.UNICODE).strip().casefold()
+            if normalized in by_title:
+                existing = sections[by_title[normalized]]
+                existing['source_locator'] = locator or existing.get('source_locator')
+                existing['page_start'] = page_start if page_start is not None else existing.get('page_start')
+                continue
+            level = _heading_level(title)
+            parent_key = parents.get(level - 1)
+            key = _section_key(len(sections) + 1)
+            sections.append({
+                'section_key': key,
+                'parent_key': parent_key,
+                'level': level,
+                'order_index': len(sections) + 1,
+                'title': title,
+                'source_locator': locator,
+                'page_start': page_start,
+                'detection_source': 'inferred_heading',
+                'confidence': 0.72 if NAMED_HEADING.match(title) or NUMBERED_HEADING.match(title) else 0.58,
+            })
+            by_title[normalized] = len(sections) - 1
+            parents[level] = key
+            parents = {key_level: value for key_level, value in parents.items() if key_level <= level}
+    return _complete_section_paths(sections, final_page)
+
+
+def _sentences(value: str) -> list[str]:
+    """Keep sentence boundaries when possible; fall back to a complete source line."""
+    normalized = re.sub(r'\s+', ' ', value).strip()
+    if not normalized:
+        return []
+    parts = [part.strip() for part in re.split(r'(?<=[.!?…])\s+(?=[A-ZÀ-Ỹ0-9])', normalized) if part.strip()]
+    return parts or [normalized]
+
+
+def _page_number(locator: str | None) -> int | None:
+    if not locator:
+        return None
+    match = re.match(r'page\s+(\d+)', locator, re.IGNORECASE)
+    return int(match.group(1)) if match else None
+
+
+def _locator_number(locator: str | None) -> tuple[str | None, int | None]:
+    if not locator:
+        return None, None
+    match = re.match(r'(page|paragraph|table)\s+(\d+)', locator, re.IGNORECASE)
+    return (match.group(1).lower(), int(match.group(2))) if match else (None, None)
+
+
+def attach_document_sections(chunks: list[dict[str, Any]], sections: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Attach each chunk to the deepest preceding canonical section.
+
+    This association is deterministic and survives provider changes. Topic retrieval can later
+    restore section ancestors, while whole-document generation can preserve source order.
+    """
+    if not sections:
+        return chunks
+    by_title = {
+        re.sub(r'\W+', ' ', section['title'], flags=re.UNICODE).strip().casefold(): section
+        for section in sections
+    }
+    for chunk in chunks:
+        selected = None
+        for title in reversed(chunk.get('heading_path') or []):
+            normalized = re.sub(r'\W+', ' ', title, flags=re.UNICODE).strip().casefold()
+            if normalized in by_title:
+                selected = by_title[normalized]
+                break
+        if selected is None:
+            locator_type, locator_number = _locator_number(chunk.get('source_start') or chunk.get('source_locator'))
+            candidates = []
+            for section in sections:
+                section_type, section_number = _locator_number(section.get('source_locator'))
+                if locator_number is None or section_number is None or locator_type != section_type:
+                    continue
+                if section_number <= locator_number:
+                    end = section.get('page_end') if locator_type == 'page' else None
+                    if end is None or locator_number <= end:
+                        candidates.append(section)
+            if candidates:
+                selected = max(candidates, key=lambda item: (item['level'], item['order_index']))
+        if selected:
+            chunk['section_key'] = selected['section_key']
+            chunk['section_title'] = selected['title']
+            chunk['heading_path'] = selected.get('heading_path') or [selected['title']]
+            chunk['chunking_strategy'] = 'sentence-outline-v3'
+        else:
+            chunk['section_key'] = None
+    return chunks
+
+
+def chunk_text(text: str, target_words: int = 420, overlap_words: int = 60) -> list[dict[str, Any]]:
+    """Create sentence-aware chunks enriched with source spans and a best-effort heading path.
+
+    The old paragraph-window data remains readable, while newly processed documents gain enough
+    structure for neighbour expansion and hierarchical whole-document synthesis.
+    """
+    blocks = [part.strip() for part in re.split(r'\n{2,}', text) if part.strip()]
+    units: list[dict[str, Any]] = []
+    heading_path: list[str] = []
+
+    for block in blocks:
+        marker = SOURCE_MARKER.match(block)
+        locator = f'{marker.group(1).lower()} {marker.group(2)}' if marker else None
+        body = block[marker.end():].strip() if marker else block
+        for line in [line.strip() for line in body.split('\n') if line.strip()]:
+            if _looks_like_heading(line):
+                level = _heading_level(line)
+                heading_path = heading_path[:max(0, level - 1)]
+                heading_path.append(re.sub(r'\s+', ' ', line).strip())
+                continue
+            for sentence in _sentences(line):
+                units.append({'text': sentence, 'locator': locator, 'heading_path': list(heading_path)})
+
     chunks: list[dict[str, Any]] = []
-    current: list[str] = []
+    current: list[dict[str, Any]] = []
     current_words = 0
 
     def append_current() -> None:
         nonlocal current, current_words
         if not current:
             return
-        content = '\n\n'.join(current).strip()
-        # Overlap can put ordinary text before a source marker; search the whole chunk so citations remain useful.
-        source = re.search(r'\[(Page|Paragraph|Table) (\d+)\]', content)
+        active_path = next((unit['heading_path'] for unit in reversed(current) if unit['heading_path']), [])
+        body = ' '.join(unit['text'] for unit in current).strip()
+        heading_prefix = f"Section: {' > '.join(active_path)}\n\n" if active_path else ''
+        content = f'{heading_prefix}{body}'.strip()
+        locators = list(dict.fromkeys(unit['locator'] for unit in current if unit['locator']))
+        first_locator = locators[0] if locators else None
+        last_locator = locators[-1] if locators else None
+        first_page, last_page = _page_number(first_locator), _page_number(last_locator)
+        source_locator = first_locator
+        if first_page is not None and last_page is not None and first_page != last_page:
+            source_locator = f'page {first_page}-{last_page}'
         chunks.append({
             'chunk_index': len(chunks),
             'content': content,
-            'source_locator': f'{source.group(1).lower()} {source.group(2)}' if source else None,
+            'source_locator': source_locator,
+            'source_start': first_locator,
+            'source_end': last_locator,
+            'page_start': first_page,
+            'page_end': last_page,
+            'section_title': active_path[-1] if active_path else None,
+            'heading_path': active_path,
+            'chunking_strategy': 'sentence-structure-v2',
             'token_estimate': max(1, round(len(content.split()) * 1.3)),
             'content_hash': hashlib.sha256(content.encode('utf-8')).hexdigest(),
         })
-        tail = content.split()[-overlap_words:] if overlap_words else []
-        current = [' '.join(tail)] if tail else []
-        current_words = len(tail)
 
-    for paragraph in paragraphs:
-        words = paragraph.split()
+        if overlap_words <= 0:
+            current, current_words = [], 0
+            return
+        overlap: list[dict[str, Any]] = []
+        overlap_count = 0
+        for unit in reversed(current):
+            overlap.insert(0, unit)
+            overlap_count += len(unit['text'].split())
+            if overlap_count >= overlap_words:
+                break
+        current, current_words = overlap, overlap_count
+
+    for unit in units:
+        words = unit['text'].split()
         if current and current_words + len(words) > target_words:
             append_current()
-        # Very long source paragraphs are split only as a last resort, keeping the algorithm deterministic.
-        while len(words) > target_words:
-            segment, words = words[:target_words], words[target_words - overlap_words:]
-            current.append(' '.join(segment))
-            append_current()
-        current.append(' '.join(words))
+        if len(words) > target_words:
+            step = max(1, target_words - overlap_words)
+            for offset in range(0, len(words), step):
+                segment = words[offset:offset + target_words]
+                if not segment:
+                    break
+                current = [{**unit, 'text': ' '.join(segment)}]
+                current_words = len(segment)
+                append_current()
+                if offset + target_words >= len(words):
+                    break
+            continue
+        current.append(unit)
         current_words += len(words)
     append_current()
     return chunks
