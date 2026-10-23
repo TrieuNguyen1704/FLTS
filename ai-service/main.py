@@ -5,10 +5,11 @@ import json
 import logging
 import os
 import re
+import sqlite3
 import threading
 import time
 from datetime import datetime, timezone
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Callable, Literal
 
 import chromadb
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
@@ -19,7 +20,7 @@ from fsrs import Card as FsrsCard, Rating as FsrsRating, Scheduler as FsrsSchedu
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
-from rag_pipeline import PipelineError, chunk_text, extract_document
+from rag_pipeline import PipelineError, attach_document_sections, chunk_text, extract_document
 
 APP = FastAPI(title='FLTS AI Service', version='0.2.0')
 # Keep the conventional ASGI export expected by the Docker uvicorn command.
@@ -34,12 +35,16 @@ EMBEDDING_BATCH_SIZE = int(os.getenv('GEMINI_EMBEDDING_BATCH_SIZE', '40'))
 EMBEDDING_MAX_RETRIES = int(os.getenv('GEMINI_EMBEDDING_MAX_RETRIES', '4'))
 EMBEDDING_RETRY_BASE_SECONDS = float(os.getenv('GEMINI_EMBEDDING_RETRY_BASE_SECONDS', '5'))
 EMBEDDING_RETRY_MAX_SECONDS = float(os.getenv('GEMINI_EMBEDDING_RETRY_MAX_SECONDS', '60'))
+GENERATION_MAX_RETRIES = int(os.getenv('GEMINI_GENERATION_MAX_RETRIES', '3'))
+GENERATION_RETRY_BASE_SECONDS = float(os.getenv('GEMINI_GENERATION_RETRY_BASE_SECONDS', '3'))
 # Interactive retrieval/evidence must respond promptly. Long retries are reserved for the queue worker.
 EMBEDDING_QUERY_MAX_RETRIES = int(os.getenv('GEMINI_QUERY_MAX_RETRIES', '1'))
 # This process-local registry prevents a disconnected Laravel request and a manual retry from
 # embedding the same document concurrently. The current deployment intentionally runs one AI worker.
 DOCUMENT_PROCESSING_LOCK = threading.Lock()
 ACTIVE_DOCUMENT_PROCESSING: dict[str, str] = {}
+HIERARCHICAL_CACHE_PATH = os.getenv('AI_CACHE_PATH', '/data/hierarchical-cache.sqlite3')
+HIERARCHICAL_PROMPT_VERSION = 'document-outline-v3'
 
 
 @APP.exception_handler(PipelineError)
@@ -130,6 +135,37 @@ def is_rate_limited(exception: Exception) -> bool:
     return 'RESOURCE_EXHAUSTED' in message or '429' in message
 
 
+def is_provider_unavailable(exception: Exception) -> bool:
+    message = str(exception)
+    return any(marker in message for marker in ('503', 'UNAVAILABLE', 'high demand', 'INTERNAL'))
+
+
+def generate_structured_content(instruction: str, schema: type[BaseModel], stage: str):
+    """Retry short-lived provider 5xx failures without hiding quota or validation errors."""
+    attempts = max(1, GENERATION_MAX_RETRIES)
+    client = gemini_client()
+    for attempt in range(attempts):
+        try:
+            return client.models.generate_content(
+                model=GENERATION_MODEL,
+                contents=instruction,
+                config=types.GenerateContentConfig(
+                    response_mime_type='application/json',
+                    response_json_schema=schema.model_json_schema(),
+                ),
+            )
+        except Exception as exc:
+            if not is_provider_unavailable(exc) or attempt + 1 >= attempts:
+                raise
+            delay = GENERATION_RETRY_BASE_SECONDS * (2 ** attempt)
+            LOGGER.warning(
+                'Gemini generation temporarily unavailable stage=%s attempt=%s/%s; retrying in %.1fs',
+                stage, attempt + 1, attempts, delay,
+            )
+            time.sleep(delay)
+    raise RuntimeError('Structured generation retry loop exhausted unexpectedly.')
+
+
 def embed(contents: list[str], task_type: str) -> list[list[float]]:
     if not contents:
         return []
@@ -201,6 +237,7 @@ class SourcePreviewRequest(BaseModel):
     document_ids: list[int] = Field(default_factory=list)
     top_k: int = Field(default=8, ge=3, le=15)
     max_pages: int | None = Field(default=None, ge=1, le=10)
+    scope_mode: Literal['topic', 'whole_document'] = 'topic'
 
 
 class EvidenceRequest(BaseModel):
@@ -233,6 +270,7 @@ class QuizGenerationRequest(BaseModel):
     question_count: int = Field(default=5, ge=3, le=20)
     document_ids: list[int] = Field(default_factory=list)
     top_k: int = Field(default=8, ge=3, le=15)
+    scope_mode: Literal['topic', 'whole_document'] = 'topic'
 
 
 class QuizQuestionDraft(BaseModel):
@@ -278,6 +316,7 @@ class FlashcardGenerationRequest(BaseModel):
     document_ids: list[int] = Field(default_factory=list)
     top_k: int = Field(default=10, ge=3, le=15)
     max_pages: int = Field(default=5, ge=1, le=10)
+    scope_mode: Literal['topic', 'whole_document'] = 'topic'
 
 
 class FlashcardDraftCard(BaseModel):
@@ -311,22 +350,41 @@ class MindmapGenerationRequest(BaseModel):
     course_id: int
     topic: str = Field(min_length=3, max_length=500)
     difficulty: Literal['easy', 'medium', 'hard'] = 'medium'
-    depth: int = Field(default=3, ge=2, le=4)
+    depth: int = Field(default=3, ge=2, le=5)
     document_ids: list[int] = Field(default_factory=list)
     top_k: int = Field(default=10, ge=3, le=15)
     max_pages: int = Field(default=5, ge=1, le=10)
+    scope_mode: Literal['topic', 'whole_document'] = 'topic'
+    target_node_count: int = Field(default=30, ge=10, le=120)
 
 
 class MindmapDraftNode(BaseModel):
     label: str = Field(min_length=1, max_length=500)
     citation_indexes: list[int] = Field(min_length=1)
-    children: list['MindmapDraftNode'] = Field(default_factory=list, max_length=8)
+    # Internal trees are validated by the adaptive quality gate. Keeping an old provider-facing
+    # eight-child cap here would raise an unhandled validation error before that gate can regroup
+    # an overly flat whole-document outline.
+    children: list['MindmapDraftNode'] = Field(default_factory=list)
 
 
 class MindmapDraft(BaseModel):
     title: str = Field(min_length=3, max_length=255)
     description: str = Field(default='', max_length=2000)
     root: MindmapDraftNode
+
+
+class MindmapPathItem(BaseModel):
+    """Provider-friendly hierarchy representation without a recursive JSON schema."""
+    path: list[str] = Field(min_length=1, max_length=5)
+    citation_indexes: list[int] = Field(min_length=1)
+
+
+class MindmapPathDraft(BaseModel):
+    title: str = Field(min_length=3, max_length=255)
+    description: str = Field(default='', max_length=2000)
+    # A large maxItems combined with the nested path array makes Gemini's constrained-decoding
+    # grammar exceed its complexity budget. The server enforces the upper bound after parsing.
+    items: list[MindmapPathItem] = Field(min_length=2)
 
 
 class MindmapNode(BaseModel):
@@ -351,6 +409,7 @@ class SlideGenerationRequest(BaseModel):
     document_ids: list[int] = Field(default_factory=list)
     top_k: int = Field(default=10, ge=3, le=15)
     max_pages: int = Field(default=5, ge=1, le=10)
+    scope_mode: Literal['topic', 'whole_document'] = 'topic'
 
 
 class SlideDraftItem(BaseModel):
@@ -412,25 +471,128 @@ def redact_sensitive_text(value: str) -> str:
     return re.sub(r'(?i)\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b', '[redacted-email]', value)
 
 
+def chunk_metadata(chunk: dict[str, Any], *, course_id: str, document_id: str, filename: str,
+                   mime_type: str, processing_run_id: str = '', checkpoint_id: str = '') -> dict[str, Any]:
+    """Serialize structure metadata using only scalar values accepted by ChromaDB."""
+    return {
+        'course_id': str(course_id),
+        'document_id': str(document_id),
+        'document_name': filename,
+        'source_locator': chunk.get('source_locator') or '',
+        'source_start': chunk.get('source_start') or '',
+        'source_end': chunk.get('source_end') or '',
+        'page_start': int(chunk.get('page_start') or -1),
+        'page_end': int(chunk.get('page_end') or -1),
+        'section_title': chunk.get('section_title') or '',
+        'section_key': chunk.get('section_key') or '',
+        'heading_path': json.dumps(chunk.get('heading_path') or [], ensure_ascii=False),
+        'chunking_strategy': chunk.get('chunking_strategy') or 'paragraph-window-v1',
+        'content_hash': chunk.get('content_hash') or '',
+        'chunk_index': int(chunk['chunk_index']),
+        'mime_type': mime_type,
+        'processing_run_id': str(processing_run_id),
+        'checkpoint_id': checkpoint_id,
+    }
+
+
+def match_from_chroma(vector_id: str, content: str, metadata: dict[str, Any], score: float) -> dict[str, Any]:
+    page_start = int(metadata.get('page_start') or -1)
+    page_end = int(metadata.get('page_end') or -1)
+    locator = metadata.get('source_locator') or None
+    # Chunks ingested before structure-v2 do not have page metadata. Their extracted
+    # text still contains page markers, so keep citations useful without reprocessing
+    # or mutating the existing vector collection.
+    if not locator:
+        page_markers = [int(value) for value in re.findall(r'\[Page\s+(\d+)\]', content, flags=re.IGNORECASE)]
+        if page_markers:
+            page_start = page_markers[0]
+            page_end = page_markers[-1]
+            locator = f'page {page_start}' if page_start == page_end else f'pages {page_start}-{page_end}'
+    try:
+        heading_path = json.loads(metadata.get('heading_path') or '[]')
+    except (TypeError, ValueError, json.JSONDecodeError):
+        heading_path = []
+    return {
+        'vector_id': vector_id,
+        'content': redact_sensitive_text(content),
+        'score': round(score, 4),
+        'document_id': int(metadata['document_id']),
+        'document_name': metadata.get('document_name') or 'document',
+        'source_locator': locator,
+        'source_start': metadata.get('source_start') or locator,
+        'source_end': metadata.get('source_end') or locator,
+        'page_start': None if page_start < 0 else page_start,
+        'page_end': None if page_end < 0 else page_end,
+        'section_title': metadata.get('section_title') or None,
+        'section_key': metadata.get('section_key') or None,
+        'heading_path': heading_path if isinstance(heading_path, list) else [],
+        'chunk_index': int(metadata.get('chunk_index', str(vector_id).rsplit(':', 1)[-1])),
+        'processing_run_id': str(metadata.get('processing_run_id') or ''),
+    }
+
+
+def neighbouring_vector_ids(matches: list[dict[str, Any]], radius: int = 1) -> list[str]:
+    ids: list[str] = []
+    for match in matches:
+        parts = str(match['vector_id']).split(':')
+        if len(parts) != 3 or not parts[2].isdigit():
+            continue
+        for offset in range(-radius, radius + 1):
+            index = int(parts[2]) + offset
+            if index >= 0:
+                ids.append(f'{parts[0]}:{parts[1]}:{index}')
+    return list(dict.fromkeys(ids))
+
+
 def search_collection(request: SearchRequest) -> dict[str, Any]:
     vector = embed([request.query], 'RETRIEVAL_QUERY')[0]
     where: dict[str, Any] = {'course_id': str(request.course_id)}
     if request.document_ids:
         where = {'$and': [where, {'document_id': {'$in': [str(value) for value in request.document_ids]}}]}
     try:
-        result = chroma_collection().query(query_embeddings=[vector], n_results=request.top_k, where=where, include=['documents', 'metadatas', 'distances'])
+        collection = chroma_collection()
+        # Retrieve a larger semantic candidate pool, then add adjacent chunks so a sentence at a
+        # chunk boundary is not presented to generation without its surrounding explanation.
+        result = collection.query(query_embeddings=[vector], n_results=min(45, request.top_k * 3), where=where, include=['documents', 'metadatas', 'distances'])
     except PipelineError:
         raise
     except Exception as exc:
         raise PipelineError('RETRIEVAL_FAILED', 'ChromaDB could not search the processed chunks.', 'retrieval', 503) from exc
     ids, documents, metadatas, distances = (result.get('ids', [[]])[0], result.get('documents', [[]])[0], result.get('metadatas', [[]])[0], result.get('distances', [[]])[0])
-    matches = []
+    semantic_matches = []
     for vector_id, content, metadata, distance in zip(ids, documents, metadatas, distances):
-        matches.append({
-            'vector_id': vector_id, 'content': redact_sensitive_text(content), 'score': round(1 / (1 + float(distance)), 4),
-            'document_id': int(metadata['document_id']), 'document_name': metadata['document_name'],
-            'source_locator': metadata.get('source_locator') or None,
-        })
+        semantic_matches.append(match_from_chroma(vector_id, content, metadata, 1 / (1 + float(distance))))
+
+    seeds: list[dict[str, Any]] = []
+    seen_sections: set[tuple[int, str]] = set()
+    for match in semantic_matches:
+        section_key = (match['document_id'], match.get('section_title') or match.get('source_locator') or match['vector_id'])
+        if section_key in seen_sections and len(seeds) < max(2, request.top_k // 2):
+            continue
+        seen_sections.add(section_key)
+        seeds.append(match)
+        if len(seeds) >= request.top_k:
+            break
+
+    neighbour_ids = neighbouring_vector_ids(seeds)
+    neighbours_by_id: dict[str, dict[str, Any]] = {}
+    if neighbour_ids:
+        neighbour_result = collection.get(ids=neighbour_ids, include=['documents', 'metadatas'])
+        for vector_id, content, metadata in zip(
+            neighbour_result.get('ids', []), neighbour_result.get('documents', []), neighbour_result.get('metadatas', [])
+        ):
+            neighbours_by_id[vector_id] = match_from_chroma(vector_id, content, metadata, 0.5)
+
+    matches: list[dict[str, Any]] = []
+    semantic_scores = {match['vector_id']: match['score'] for match in semantic_matches}
+    for vector_id in neighbouring_vector_ids(seeds):
+        match = neighbours_by_id.get(vector_id)
+        if not match:
+            continue
+        match['score'] = semantic_scores.get(vector_id, match['score'])
+        matches.append(match)
+        if len(matches) >= request.top_k:
+            break
     return {'query': request.query, 'matches': matches, 'embedding_model': EMBEDDING_MODEL, 'collection': COLLECTION_NAME}
 
 
@@ -510,7 +672,8 @@ def process_document_content(
     max_pages: int | None = None,
 ) -> dict[str, Any]:
     extracted = extract_document(content, extension, max_pages=max_pages)
-    chunks = chunk_text(extracted.text)
+    sections = extracted.metadata.get('outline') or []
+    chunks = attach_document_sections(chunk_text(extracted.text), sections)
     if not chunks:
         raise PipelineError('NO_CHUNKS_CREATED', 'No chunks could be created from the extracted text.', 'chunking')
 
@@ -556,12 +719,10 @@ def process_document_content(
                 ids=missing_ids,
                 documents=[chunk['content'] for chunk in missing_chunks],
                 embeddings=missing_vectors,
-                metadatas=[{
-                    'course_id': str(course_id), 'document_id': str(document_id),
-                    'checkpoint_id': checkpoint_id, 'chunk_index': chunk['chunk_index'],
-                    'document_name': filename, 'source_locator': chunk['source_locator'] or '',
-                    'mime_type': mime_type,
-                } for chunk in missing_chunks],
+                metadatas=[chunk_metadata(
+                    chunk, course_id=course_id, document_id=document_id,
+                    filename=filename, mime_type=mime_type, checkpoint_id=checkpoint_id,
+                ) for chunk in missing_chunks],
             )
             existing_staging_ids.update(missing_ids)
             embedded_chunks += len(missing_ids)
@@ -579,11 +740,10 @@ def process_document_content(
         }
         ordered_documents = [staged_by_id[value]['document'] for value in staging_ids]
         ordered_embeddings = [staged_by_id[value]['embedding'] for value in staging_ids]
-        metadatas = [{
-            'course_id': str(course_id), 'document_id': str(document_id), 'document_name': filename,
-            'source_locator': chunk['source_locator'] or '', 'chunk_index': chunk['chunk_index'], 'mime_type': mime_type,
-            'processing_run_id': str(processing_run_id), 'checkpoint_id': checkpoint_id,
-        } for chunk in chunks]
+        metadatas = [chunk_metadata(
+            chunk, course_id=course_id, document_id=document_id, filename=filename,
+            mime_type=mime_type, processing_run_id=processing_run_id, checkpoint_id=checkpoint_id,
+        ) for chunk in chunks]
         # Active vectors are written only after every staged chunk exists. Older active vectors stay
         # searchable until Laravel commits MySQL artifacts and calls the finalize endpoint.
         chroma_collection().upsert(ids=vector_ids, documents=ordered_documents, embeddings=ordered_embeddings, metadatas=metadatas)
@@ -597,6 +757,7 @@ def process_document_content(
         response_chunks.append({**chunk, 'vector_id': vector_id, 'dimensions': 768})
     return {
         'extraction': {'normalized_text': extracted.text, 'character_count': len(extracted.text), 'page_count': extracted.page_count, 'metadata': extracted.metadata},
+        'sections': sections,
         'chunks': response_chunks,
         'embedding_model': EMBEDDING_MODEL,
         'vector_store': {'provider': 'chromadb', 'collection': COLLECTION_NAME},
@@ -617,6 +778,19 @@ def retrieval_search(request: SearchRequest) -> dict[str, Any]:
 
 @APP.post('/internal/v1/retrieval/source-preview', dependencies=[Depends(require_service_token)])
 def source_preview(request: SourcePreviewRequest) -> dict[str, Any]:
+    if request.scope_mode == 'whole_document':
+        all_matches = document_collection_matches(request.course_id, request.document_ids)
+        if not all_matches:
+            raise PipelineError('NO_GROUNDED_CONTEXT', 'The selected documents do not contain processed chunks.', 'retrieval', 422)
+        representative = representative_document_matches(all_matches, request.top_k)
+        retrieved = {
+            'query': request.topic,
+            'matches': representative,
+            'embedding_model': EMBEDDING_MODEL,
+            'collection': COLLECTION_NAME,
+            'total_scope_chunks': len(all_matches),
+        }
+        return build_source_preview(request, retrieved)
     retrieved = search_collection(SearchRequest(
         course_id=request.course_id,
         query=request.topic,
@@ -632,7 +806,10 @@ def generate_evidence(request: EvidenceRequest) -> dict[str, Any]:
     matches = retrieved['matches']
     if not matches:
         raise PipelineError('NO_GROUNDED_CONTEXT', 'No processed chunks matched this request.', 'generation', 422)
-    context = '\n\n'.join(f'[Source {index}] {match["content"]}' for index, match in enumerate(matches, start=1))
+    context = '\n\n'.join(
+        f'[Source {index}] [Hierarchy] {" > ".join(match.get("heading_path") or []) or "not detected"}\n{match["content"]}'
+        for index, match in enumerate(matches, start=1)
+    )
     instruction = (
         'Answer only from the source chunks below. Return Vietnamese JSON following the schema. '
         'citation_indexes must contain one or more supplied Source numbers and must not invent any number. '\
@@ -643,8 +820,7 @@ def generate_evidence(request: EvidenceRequest) -> dict[str, Any]:
         response = client.models.generate_content(
             model=GENERATION_MODEL,
             contents=instruction,
-            # google-genai 2.x calls this response_schema; it constrains the provider output before validation below.
-            config=types.GenerateContentConfig(response_mime_type='application/json', response_schema=EvidenceDraft.model_json_schema()),
+            config=types.GenerateContentConfig(response_mime_type='application/json', response_json_schema=EvidenceDraft.model_json_schema()),
         )
         draft = EvidenceDraft.model_validate(json.loads(response.text))
     except PipelineError:
@@ -668,6 +844,8 @@ def generate_evidence(request: EvidenceRequest) -> dict[str, Any]:
 
 @APP.post('/internal/v1/generation/quiz', dependencies=[Depends(require_service_token)])
 def generate_quiz(request: QuizGenerationRequest) -> dict[str, Any]:
+    if request.scope_mode == 'whole_document':
+        return generate_whole_document_quiz(request)
     retrieved = search_collection(SearchRequest(
         course_id=request.course_id,
         query=request.topic,
@@ -677,7 +855,10 @@ def generate_quiz(request: QuizGenerationRequest) -> dict[str, Any]:
     matches = retrieved['matches']
     if not matches:
         raise PipelineError('NO_GROUNDED_CONTEXT', 'No processed chunks matched this quiz topic.', 'generation', 422)
-    context = '\n\n'.join(f'[Source {index}] {match["content"]}' for index, match in enumerate(matches, start=1))
+    context = '\n\n'.join(
+        f'[Source {index}] [Hierarchy] {" > ".join(match.get("heading_path") or []) or "not detected"}\n{match["content"]}'
+        for index, match in enumerate(matches, start=1)
+    )
     instruction = (
         'Create a Vietnamese single-choice educational quiz using only the numbered source chunks below.\n'
         f'- Topic: {request.topic}\n'
@@ -688,26 +869,24 @@ def generate_quiz(request: QuizGenerationRequest) -> dict[str, Any]:
         '3. LaTeX Formatting: Enclose all mathematical notations, equations, variables, set operations, and expressions in standard LaTeX using $...$ (or $$...$$ for block display) in question text, options, and explanations.\n'
         '4. Natural Presentation: Use clear, unambiguous, high-quality Vietnamese. Ensure questions and options are pedagogically sound and logically consistent.\n'
         '5. Strict Structure: Each question must have exactly four distinct options, one zero-based correct_index (0-3), and an evidence-backed explanation.\n\n'
+        '6. Coverage: Questions must assess distinct supported concepts or reasoning skills; do not paraphrase the same fact repeatedly.\n\n'
         f'Source chunks:\n{context}'
     )
-    try:
-        client = gemini_client()
-        response = client.models.generate_content(
-            model=GENERATION_MODEL,
-            contents=instruction,
-            config=types.GenerateContentConfig(response_mime_type='application/json', response_schema=QuizDraft.model_json_schema()),
-        )
-        draft = QuizDraft.model_validate(json.loads(response.text))
-    except PipelineError:
-        raise
-    except Exception as exc:
-        LOGGER.exception('Gemini quiz-generation request failed')
-        if is_rate_limited(exc):
-            raise PipelineError('GEMINI_RATE_LIMITED', 'Gemini is temporarily rate limited. Please retry shortly.', 'generation', 429) from exc
-        raise PipelineError('QUIZ_GENERATION_FAILED', 'Gemini could not generate a valid quiz.', 'generation', 502) from exc
+    raw_draft, citation_repaired = grounded_generation_direct(
+        instruction,
+        QuizDraft,
+        len(matches),
+        'topic quiz',
+        'QUIZ_GENERATION_FAILED',
+        'Gemini could not generate a valid quiz.',
+    )
+    draft = QuizDraft.model_validate(raw_draft)
 
     if len(draft.questions) != request.question_count:
         raise PipelineError('QUIZ_SCHEMA_INVALID', 'Gemini returned a different number of questions than requested.', 'generation', 502)
+    normalized_questions = [re.sub(r'\W+', ' ', item.question, flags=re.UNICODE).strip().casefold() for item in draft.questions]
+    if len(set(normalized_questions)) != len(normalized_questions):
+        raise PipelineError('QUIZ_SCHEMA_INVALID', 'Gemini returned duplicate quiz questions.', 'generation', 502)
     output_questions: list[QuizQuestionOutput] = []
     for question in draft.questions:
         if len({option.strip().casefold() for option in question.options}) != 4 or any(not option.strip() for option in question.options):
@@ -734,6 +913,7 @@ def generate_quiz(request: QuizGenerationRequest) -> dict[str, Any]:
         'retrieval': {
             'query': retrieved['query'],
             'match_count': len(matches),
+            'citation_repair_applied': citation_repaired,
             'embedding_model': retrieved['embedding_model'],
             'collection': retrieved['collection'],
         },
@@ -756,6 +936,59 @@ def limit_matches_to_source_pages(matches: list[dict[str, Any]], max_pages: int)
     return selected
 
 
+def truncate_at_word(value: str, limit: int = 700) -> str:
+    compact = re.sub(r'\s+', ' ', value).strip()
+    if len(compact) <= limit:
+        return compact
+    boundary = compact.rfind(' ', 0, limit)
+    return compact[:boundary if boundary > limit // 2 else limit].rstrip(' ,;:-') + '…'
+
+
+def document_collection_matches(course_id: int, document_ids: list[int]) -> list[dict[str, Any]]:
+    if not document_ids:
+        raise PipelineError(
+            'DOCUMENT_SCOPE_REQUIRED',
+            'Whole-document synthesis requires at least one explicitly selected processed document.',
+            'retrieval',
+            422,
+        )
+    where: dict[str, Any] = {'$and': [
+        {'course_id': str(course_id)},
+        {'document_id': {'$in': [str(value) for value in document_ids]}},
+    ]}
+    try:
+        result = chroma_collection().get(where=where, include=['documents', 'metadatas'])
+    except PipelineError:
+        raise
+    except Exception as exc:
+        raise PipelineError('RETRIEVAL_FAILED', 'ChromaDB could not read the selected documents.', 'retrieval', 503) from exc
+
+    matches = [
+        match_from_chroma(vector_id, content, metadata, 1.0)
+        for vector_id, content, metadata in zip(
+            result.get('ids', []), result.get('documents', []), result.get('metadatas', [])
+        )
+    ]
+    # A finalized ingestion normally leaves one run. Selecting the newest run here also prevents
+    # duplicate coverage if an older deployment left stale vectors behind.
+    newest_run: dict[int, int] = {}
+    for match in matches:
+        run_id = int(match['processing_run_id']) if str(match['processing_run_id']).isdigit() else 0
+        newest_run[match['document_id']] = max(newest_run.get(match['document_id'], 0), run_id)
+    selected = [
+        match for match in matches
+        if (int(match['processing_run_id']) if str(match['processing_run_id']).isdigit() else 0) == newest_run[match['document_id']]
+    ]
+    return sorted(selected, key=lambda item: (item['document_id'], item['chunk_index']))
+
+
+def representative_document_matches(matches: list[dict[str, Any]], limit: int = 15) -> list[dict[str, Any]]:
+    if len(matches) <= limit:
+        return matches
+    indexes = {round(index * (len(matches) - 1) / (limit - 1)) for index in range(limit)}
+    return [matches[index] for index in sorted(indexes)]
+
+
 def recommended_output_limit(object_type: str, usable_match_count: int) -> int:
     """Return a conservative UX recommendation, not a promise about generation quality."""
     if usable_match_count <= 0:
@@ -771,16 +1004,27 @@ def recommended_output_limit(object_type: str, usable_match_count: int) -> int:
 
 def build_source_preview(request: SourcePreviewRequest, retrieved: dict[str, Any]) -> dict[str, Any]:
     matches = list(retrieved.get('matches', []))
-    if request.max_pages is not None:
+    if request.scope_mode == 'topic' and request.max_pages is not None:
         matches = limit_matches_to_source_pages(matches, request.max_pages)
 
     usable_matches = [match for match in matches if float(match.get('score', 0)) >= 0.5]
     suggested_max = recommended_output_limit(request.learning_object_type, len(usable_matches))
+    total_scope_chunks = int(retrieved.get('total_scope_chunks', len(matches)))
+    if request.scope_mode == 'whole_document':
+        # The representative matches are a UI sample. Generation consumes every chunk
+        # through map-reduce, so topic-mode output heuristics do not apply here.
+        suggested_max = request.requested_count
     best_score = max((float(match.get('score', 0)) for match in matches), default=0)
 
     if not matches or best_score < 0.45:
         assessment = 'insufficient'
         message = 'Không tìm thấy nguồn đủ liên quan. Hãy điều chỉnh chủ đề hoặc chọn tài liệu khác.'
+    elif request.scope_mode == 'whole_document':
+        assessment = 'sufficient'
+        message = (
+            f'Hệ thống đã xác nhận {total_scope_chunks} đoạn trong toàn bộ tài liệu được chọn. '
+            'Các đoạn bên dưới chỉ là mẫu đại diện; khi tạo học liệu, toàn bộ phạm vi sẽ được phân tích theo từng lô.'
+        )
     elif suggested_max >= request.requested_count and len(usable_matches) >= 2:
         assessment = 'sufficient'
         message = f'Nguồn phù hợp với yêu cầu hiện tại và hỗ trợ khoảng tối đa {suggested_max} mục.'
@@ -793,7 +1037,7 @@ def build_source_preview(request: SourcePreviewRequest, retrieved: dict[str, Any
         score = float(match.get('score', 0))
         preview_matches.append({
             'vector_id': match['vector_id'],
-            'excerpt': str(match.get('content', ''))[:700],
+            'excerpt': truncate_at_word(str(match.get('content', ''))),
             'score': score,
             'relevance': 'high' if score >= 0.7 else 'medium' if score >= 0.55 else 'low',
             'document_id': match['document_id'],
@@ -821,6 +1065,8 @@ def build_source_preview(request: SourcePreviewRequest, retrieved: dict[str, Any
             'max_pages': request.max_pages,
             'embedding_model': retrieved['embedding_model'],
             'collection': retrieved['collection'],
+            'scope_mode': request.scope_mode,
+            'total_scope_chunks': total_scope_chunks,
         },
     }
 
@@ -838,7 +1084,7 @@ def authoritative_citations(indexes: list[int], matches: list[dict[str, Any]], o
 
 
 def normalize_mindmap_node(node: MindmapDraftNode, matches: list[dict[str, Any]], path: list[int], max_depth: int) -> MindmapNode:
-    if len(path) > max_depth:
+    if len(path) + 1 > max_depth:
         raise PipelineError('MINDMAP_SCHEMA_INVALID', 'Gemini returned a mindmap deeper than requested.', 'generation', 502)
     node_id = 'root' if not path else 'node_' + '_'.join(str(value) for value in path)
     return MindmapNode(
@@ -864,8 +1110,965 @@ def clean_mindmap_draft_node(node: dict[str, Any]) -> dict[str, Any]:
     return cleaned
 
 
+def mindmap_path_draft_to_tree(draft: MindmapPathDraft) -> MindmapDraft:
+    """Build a deterministic tree from provider-generated hierarchy paths.
+
+    Recursive response schemas are legal JSON, but lightweight generation models often satisfy
+    them with empty ``children`` arrays. Full paths keep provider output non-recursive while the
+    server remains responsible for tree shape, prefix merging and citation propagation.
+    """
+    if len(draft.items) > 120:
+        LOGGER.warning('Mindmap hierarchy rejected because provider returned %s paths', len(draft.items))
+        raise PipelineError(
+            'MINDMAP_HIERARCHY_INVALID',
+            'Gemini returned more than 120 mindmap paths.',
+            'hierarchy_validation',
+            502,
+        )
+
+    prepared_items: list[tuple[list[str], list[int]]] = []
+    for item in draft.items:
+        segments = [re.sub(r'\s+', ' ', value).strip() for value in item.path if value.strip()]
+        if segments:
+            prepared_items.append((segments, item.citation_indexes))
+    if len(prepared_items) != len(draft.items):
+        raise PipelineError(
+            'MINDMAP_HIERARCHY_INVALID',
+            'Gemini returned a mindmap path without a meaningful child node.',
+            'hierarchy_validation',
+            502,
+        )
+
+    root_label = draft.title.strip()
+    first_segments = {segments[0].casefold() for segments, _ in prepared_items}
+    if len(first_segments) == 1 and all(len(segments) > 1 for segments, _ in prepared_items):
+        # Providers commonly repeat a course/topic wrapper in every path. Promote that shared
+        # prefix to the actual root so the meaningful chapters become first-level branches.
+        root_label = prepared_items[0][0][0]
+        prepared_items = [(segments[1:], citations) for segments, citations in prepared_items]
+
+    root: dict[str, Any] = {
+        'label': root_label,
+        'citation_indexes': [],
+        'children': [],
+        '_children_by_label': {},
+    }
+
+    for segments, item_citations in prepared_items:
+        if segments and segments[0].casefold() == root_label.casefold():
+            segments = segments[1:]
+        if not segments:
+            raise PipelineError(
+                'MINDMAP_HIERARCHY_INVALID',
+                'Gemini returned a mindmap path without a meaningful child node.',
+                'hierarchy_validation',
+                502,
+            )
+
+        node = root
+        for segment in segments:
+            normalized = re.sub(r'\W+', ' ', segment, flags=re.UNICODE).strip().casefold()
+            if not normalized:
+                raise PipelineError(
+                    'MINDMAP_HIERARCHY_INVALID',
+                    'Gemini returned an empty mindmap path segment.',
+                    'hierarchy_validation',
+                    502,
+                )
+            child = node['_children_by_label'].get(normalized)
+            if child is None:
+                child = {
+                    'label': segment,
+                    'citation_indexes': [],
+                    'children': [],
+                    '_children_by_label': {},
+                }
+                node['_children_by_label'][normalized] = child
+                node['children'].append(child)
+            child['citation_indexes'] = list(dict.fromkeys([*child['citation_indexes'], *item_citations]))
+            node['citation_indexes'] = list(dict.fromkeys([*node['citation_indexes'], *item_citations]))
+            node = child
+
+    def strip_indexes(node: dict[str, Any]) -> dict[str, Any]:
+        citations = list(dict.fromkeys(node['citation_indexes']))
+        if not citations:
+            citations = [index for child in node['children'] for index in child['citation_indexes']]
+            citations = list(dict.fromkeys(citations))
+        return {
+            'label': node['label'],
+            'citation_indexes': citations,
+            'children': [strip_indexes(child) for child in node['children']],
+        }
+
+    return MindmapDraft(
+        title=draft.title,
+        description=draft.description,
+        root=MindmapDraftNode.model_validate(strip_indexes(root)),
+    )
+
+
+def hierarchical_cache_connection() -> sqlite3.Connection:
+    directory = os.path.dirname(HIERARCHICAL_CACHE_PATH)
+    if directory:
+        os.makedirs(directory, exist_ok=True)
+    connection = sqlite3.connect(HIERARCHICAL_CACHE_PATH, timeout=30)
+    connection.execute(
+        'CREATE TABLE IF NOT EXISTS generation_cache ('
+        'cache_key TEXT PRIMARY KEY, payload_json TEXT NOT NULL, created_at TEXT NOT NULL)'
+    )
+    return connection
+
+
+def structured_generation_cache_key(instruction: str, schema: type[BaseModel], stage: str) -> str:
+    """Keep cache identity deterministic across retries without exposing source text in logs."""
+    return hashlib.sha256(json.dumps({
+        'model': GENERATION_MODEL,
+        'prompt_version': HIERARCHICAL_PROMPT_VERSION,
+        'stage': stage,
+        'schema': schema.__name__,
+        'instruction': instruction,
+    }, sort_keys=True, ensure_ascii=False).encode('utf-8')).hexdigest()
+
+
+def validated_structured_payload(
+    payload: dict[str, Any],
+    schema: type[BaseModel],
+    semantic_validator: Callable[[BaseModel], None] | None = None,
+) -> dict[str, Any]:
+    """Validate both JSON shape and domain invariants before a provider result becomes reusable."""
+    if schema is MindmapDraft:
+        payload = dict(payload)
+        payload['root'] = clean_mindmap_draft_node(payload['root'])
+    model = schema.model_validate(payload)
+    if semantic_validator is not None:
+        semantic_validator(model)
+    return model.model_dump()
+
+
+def structured_generation_cached(
+    instruction: str,
+    schema: type[BaseModel],
+    stage: str,
+    semantic_validator: Callable[[BaseModel], None] | None = None,
+) -> tuple[dict[str, Any], bool]:
+    """Return only schema- and domain-valid cache entries; evict a poisoned entry in isolation."""
+    cache_key = structured_generation_cache_key(instruction, schema, stage)
+    with hierarchical_cache_connection() as connection:
+        cached = connection.execute(
+            'SELECT payload_json FROM generation_cache WHERE cache_key = ?', (cache_key,)
+        ).fetchone()
+        if cached:
+            try:
+                validated = validated_structured_payload(json.loads(cached[0]), schema, semantic_validator)
+                return validated, True
+            except (PipelineError, ValueError, TypeError, KeyError) as exc:
+                # Schema-valid JSON can still be unsafe for the current evidence set. Delete only
+                # this fingerprint so other completed map batches remain resumable.
+                connection.execute('DELETE FROM generation_cache WHERE cache_key = ?', (cache_key,))
+                LOGGER.warning(
+                    'Evicted invalid hierarchical cache entry stage=%s key=%s reason=%s',
+                    stage, cache_key[:12], exc,
+                )
+
+    try:
+        # Keep the owning Client alive for the complete SDK call. Accessing `.models` on a
+        # temporary Client lets its destructor close the shared HTTP transport before an
+        # internal retry can send the request (observed as "client has been closed").
+        response = generate_structured_content(instruction, schema, stage)
+        payload = json.loads(response.text)
+        # Domain validation deliberately runs before INSERT. This prevents a structurally valid
+        # but ungroundable Gemini response from poisoning every later retry.
+        validated = validated_structured_payload(payload, schema, semantic_validator)
+    except PipelineError:
+        raise
+    except Exception as exc:
+        LOGGER.exception('Gemini hierarchical %s generation failed', stage)
+        if is_rate_limited(exc):
+            raise PipelineError(
+                'GEMINI_RATE_LIMITED',
+                'Gemini is temporarily rate limited. Completed hierarchy batches are cached; retry later to continue.',
+                'generation',
+                429,
+            ) from exc
+        if is_provider_unavailable(exc):
+            raise PipelineError(
+                'GEMINI_UNAVAILABLE',
+                'Gemini is temporarily unavailable. Completed hierarchy batches are cached; retry later to continue.',
+                'generation',
+                503,
+            ) from exc
+        raise PipelineError('MINDMAP_GENERATION_FAILED', 'Gemini could not generate a valid hierarchy.', 'generation', 502) from exc
+
+    with hierarchical_cache_connection() as connection:
+        connection.execute(
+            'INSERT OR REPLACE INTO generation_cache(cache_key, payload_json, created_at) VALUES (?, ?, ?)',
+            (cache_key, json.dumps(validated, ensure_ascii=False), datetime.now(timezone.utc).isoformat()),
+        )
+    return validated, False
+
+
+def structured_citation_groups(draft: BaseModel) -> list[list[int]]:
+    if isinstance(draft, MindmapPathDraft):
+        return [item.citation_indexes for item in draft.items]
+    if isinstance(draft, MindmapDraft):
+        groups: list[list[int]] = []
+
+        def visit(node: MindmapDraftNode) -> None:
+            groups.append(node.citation_indexes)
+            for child in node.children:
+                visit(child)
+
+        visit(draft.root)
+        return groups
+    if isinstance(draft, QuizDraft):
+        return [item.citation_indexes for item in draft.questions]
+    if isinstance(draft, FlashcardDraft):
+        return [item.citation_indexes for item in draft.cards]
+    if isinstance(draft, SlideDraft):
+        return [item.citation_indexes for item in draft.slides]
+    raise TypeError(f'Citation validation is not implemented for {type(draft).__name__}.')
+
+
+def grounded_citation_validator(available_sources: int, object_name: str) -> Callable[[BaseModel], None]:
+    """Bind a structured draft to the exact numbered evidence set used in its prompt."""
+    def validate(draft: BaseModel) -> None:
+        invalid = sorted({
+            index
+            for indexes in structured_citation_groups(draft)
+            for index in indexes
+            if index < 1 or index > available_sources
+        })
+        if invalid:
+            preview = ', '.join(str(index) for index in invalid[:8])
+            raise PipelineError(
+                'UNGROUNDABLE_CITATION',
+                f'Gemini returned {object_name} citation indexes outside 1-{available_sources}: {preview}.',
+                'grounding_validation',
+                502,
+            )
+
+    return validate
+
+
+def grounded_generation_cached(
+    instruction: str,
+    schema: type[BaseModel],
+    stage: str,
+    available_sources: int,
+    object_name: str,
+    semantic_validator: Callable[[BaseModel], None] | None = None,
+) -> tuple[dict[str, Any], bool, bool]:
+    """Generate grounded JSON with one bounded regeneration when citation numbers are invalid."""
+    citation_validator = grounded_citation_validator(available_sources, object_name)
+
+    def validator(draft: BaseModel) -> None:
+        citation_validator(draft)
+        if semantic_validator is not None:
+            semantic_validator(draft)
+
+    try:
+        payload, cache_hit = structured_generation_cached(instruction, schema, stage, validator)
+        return payload, cache_hit, False
+    except PipelineError as exc:
+        if exc.code != 'UNGROUNDABLE_CITATION':
+            raise
+
+    LOGGER.warning(
+        'Regenerating %s stage=%s after provider returned an out-of-range citation (allowed=1-%s)',
+        object_name, stage, available_sources,
+    )
+    strict_instruction = (
+        f'{instruction}\n\nGROUNDING CORRECTION REQUIRED:\n'
+        f'- citation_indexes may contain only integers from 1 through {available_sources}.\n'
+        '- Check every nested item before returning JSON. Do not copy section, page, vector, or outline numbers into citation_indexes.\n'
+        '- If a statement cannot cite one of these numbered sources, remove that statement rather than inventing a citation.'
+    )
+    payload, cache_hit = structured_generation_cached(
+        strict_instruction,
+        schema,
+        f'{stage}-citation-repair',
+        validator,
+    )
+    return payload, cache_hit, True
+
+
+def grounded_generation_direct(
+    instruction: str,
+    schema: type[BaseModel],
+    available_sources: int,
+    object_name: str,
+    failure_code: str,
+    failure_message: str,
+    semantic_validator: Callable[[BaseModel], None] | None = None,
+) -> tuple[dict[str, Any], bool]:
+    """Apply the same bounded grounding correction to non-cached topic generation."""
+    citation_validator = grounded_citation_validator(available_sources, object_name)
+
+    def validator(draft: BaseModel) -> None:
+        citation_validator(draft)
+        if semantic_validator is not None:
+            semantic_validator(draft)
+
+    current_instruction = instruction
+    for attempt in range(2):
+        try:
+            response = generate_structured_content(current_instruction, schema, f'topic-{object_name}')
+            payload = validated_structured_payload(json.loads(response.text), schema, validator)
+            return payload, attempt == 1
+        except PipelineError as exc:
+            if exc.code != 'UNGROUNDABLE_CITATION' or attempt == 1:
+                raise
+            LOGGER.warning(
+                'Regenerating topic %s after provider returned an out-of-range citation (allowed=1-%s)',
+                object_name, available_sources,
+            )
+            current_instruction = (
+                f'{instruction}\n\nGROUNDING CORRECTION REQUIRED:\n'
+                f'- citation_indexes may contain only integers from 1 through {available_sources}.\n'
+                '- Check every item and nested node before returning JSON. Remove unsupported content instead of inventing a citation.'
+            )
+        except Exception as exc:
+            LOGGER.exception('Gemini %s generation request failed', object_name)
+            if is_rate_limited(exc):
+                raise PipelineError(
+                    'GEMINI_RATE_LIMITED',
+                    'Gemini is temporarily rate limited. Please retry shortly.',
+                    'generation',
+                    429,
+                ) from exc
+            if is_provider_unavailable(exc):
+                raise PipelineError(
+                    'GEMINI_UNAVAILABLE',
+                    'Gemini is temporarily unavailable. Please retry shortly.',
+                    'generation',
+                    503,
+                ) from exc
+            raise PipelineError(failure_code, failure_message, 'generation', 502) from exc
+
+    raise PipelineError(failure_code, failure_message, 'generation', 502)
+
+
+def context_batches(matches: list[dict[str, Any]], max_characters: int = 60000) -> list[list[dict[str, Any]]]:
+    batches: list[list[dict[str, Any]]] = []
+    current: list[dict[str, Any]] = []
+    current_size = 0
+    for match in matches:
+        size = len(match['content']) + 120
+        if current and current_size + size > max_characters:
+            batches.append(current)
+            current = []
+            current_size = 0
+        current.append(match)
+        current_size += size
+    if current:
+        batches.append(current)
+    return batches
+
+
+def canonical_document_outline(matches: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], str]:
+    """Return the persisted source hierarchy in document order, without LLM inference."""
+    sections: list[dict[str, Any]] = []
+    seen: set[tuple[int, str]] = set()
+    for match in matches:
+        path = [str(value).strip() for value in match.get('heading_path') or [] if str(value).strip()]
+        section_key = str(match.get('section_key') or '')
+        if not path or not section_key:
+            continue
+        identity = (match['document_id'], section_key)
+        if identity in seen:
+            continue
+        seen.add(identity)
+        sections.append({
+            'document_id': match['document_id'],
+            'document_name': match['document_name'],
+            'section_key': section_key,
+            'path': path,
+            'source_locator': match.get('source_locator'),
+        })
+    lines = [
+        f'- {section["document_name"]}: {" > ".join(section["path"])}'
+        + (f' ({section["source_locator"]})' if section.get('source_locator') else '')
+        for section in sections
+    ]
+    return sections, '\n'.join(lines)
+
+
+def structure_aware_context_batches(matches: list[dict[str, Any]], max_characters: int = 60000) -> list[list[dict[str, Any]]]:
+    """Prefer section boundaries while retaining the bounded provider context size."""
+    if not any(match.get('section_key') for match in matches):
+        return context_batches(matches) if max_characters == 60000 else context_batches(matches, max_characters)
+    batches: list[list[dict[str, Any]]] = []
+    current: list[dict[str, Any]] = []
+    current_size = 0
+    current_section = None
+    for match in matches:
+        size = len(match['content']) + 160
+        section = (match['document_id'], match.get('section_key'))
+        section_changed = current_section is not None and section != current_section
+        if current and current_size + size > max_characters and section_changed:
+            batches.append(current)
+            current, current_size = [], 0
+        elif current and current_size + size > max_characters * 1.25:
+            batches.append(current)
+            current, current_size = [], 0
+        current.append(match)
+        current_size += size
+        current_section = section
+    if current:
+        batches.append(current)
+    return batches
+
+
+def mindmap_draft_stats(node: MindmapDraftNode) -> tuple[int, int, list[str]]:
+    """Return total nodes, maximum depth and normalized labels for quality checks."""
+    child_stats = [mindmap_draft_stats(child) for child in node.children]
+    count = 1 + sum(item[0] for item in child_stats)
+    depth = 1 + max((item[1] for item in child_stats), default=0)
+    labels = [re.sub(r'\W+', ' ', node.label, flags=re.UNICODE).strip().casefold()]
+    for _, _, child_labels in child_stats:
+        labels.extend(child_labels)
+    return count, depth, labels
+
+
+def mindmap_path_contract(max_depth: int) -> str:
+    """Describe the flat path contract used to obtain reliable multi-level provider output."""
+    return (
+        '\nHIERARCHY OUTPUT CONTRACT:\n'
+        '- Return a flat items array, not nested children. Each item.path is the full hierarchy from a main branch '
+        'to one supported subtopic, for example ["Chapter II", "Dialectics", "Quantity and quality"].\n'
+        f'- Use paths of 1-{max(1, max_depth - 1)} segments so the final tree, including its root, has at most '
+        f'{max_depth} levels.\n'
+        '- Reuse exactly the same spelling for shared path prefixes so the server can merge them into one branch.\n'
+        '- Include separate paths for meaningful definitions, relationships, examples, formulas and conclusions; '
+        'do not return only chapter-heading paths when supporting detail exists.\n'
+        '- Every item must contain citation_indexes supporting that complete path. The server constructs the nested tree.'
+    )
+
+
+def mindmap_has_duplicate_siblings(node: MindmapDraftNode) -> bool:
+    """Treat duplicate labels as ambiguous only within the same parent branch."""
+    labels = [re.sub(r'\W+', ' ', child.label, flags=re.UNICODE).strip().casefold() for child in node.children]
+    if len(labels) != len(set(labels)):
+        return True
+    return any(mindmap_has_duplicate_siblings(child) for child in node.children)
+
+
+def mindmap_quality_issues(
+    draft: MindmapDraft,
+    request: MindmapGenerationRequest,
+    evidence_count: int,
+    outline_node_count: int | None = None,
+    expected_branches: list[str] | None = None,
+) -> list[str]:
+    """Evaluate useful coverage without treating the requested node count as an exact quota."""
+    node_count, actual_depth, labels = mindmap_draft_stats(draft.root)
+    if request.scope_mode == 'whole_document':
+        evidence_goal = max(12, min(request.target_node_count, outline_node_count or request.target_node_count))
+        minimum_nodes = max(8, round(evidence_goal * .6))
+    else:
+        evidence_goal = max(4, min(request.target_node_count, 1 + evidence_count * 2))
+        minimum_nodes = max(4, round(evidence_goal * .5))
+
+    issues: list[str] = []
+    if len(draft.root.children) < 2:
+        issues.append('the root has fewer than two meaningful main branches')
+    if node_count < minimum_nodes:
+        issues.append(f'the map has only {node_count} nodes; the available evidence supports at least about {minimum_nodes}')
+    expected_depth = min(request.depth, 3) if evidence_goal >= 8 else 2
+    if actual_depth < expected_depth:
+        issues.append(f'the map depth is {actual_depth}; the evidence supports at least {expected_depth} levels')
+    detailed_branches = sum(bool(child.children) for child in draft.root.children)
+    if len(draft.root.children) >= 2 and evidence_goal >= 8 and detailed_branches < min(2, len(draft.root.children)):
+        issues.append('major branches only name headings and do not contain supporting subtopics')
+    if mindmap_has_duplicate_siblings(draft.root):
+        issues.append('the hierarchy contains duplicate labels under the same parent branch')
+    if expected_branches:
+        normalize = lambda value: re.sub(r'\W+', ' ', value, flags=re.UNICODE).strip().casefold()
+        actual = {normalize(child.label) for child in draft.root.children}
+        expected = [normalize(value) for value in expected_branches]
+        covered = sum(value in actual for value in expected)
+        required = len(expected) if len(expected) <= 12 else max(1, round(len(expected) * .8))
+        if covered < required:
+            issues.append(
+                f'the root preserves only {covered}/{len(expected)} canonical top-level document sections; '
+                f'at least {required} are required in source order'
+            )
+    return issues
+
+
+def build_whole_document_outline(
+    *, topic: str, difficulty: str, depth: int, matches: list[dict[str, Any]], cache_namespace: str = 'document-outline',
+) -> tuple[str, list[dict[str, Any]], dict[str, Any]]:
+    """Map every consecutive source batch into a grounded reusable document outline."""
+    canonical_sections, canonical_outline = canonical_document_outline(matches)
+    batches = structure_aware_context_batches(matches)
+    outline_sections: list[str] = []
+    evidence_matches: list[dict[str, Any]] = []
+    evidence_indexes: dict[str, int] = {}
+    cached_batches = 0
+    citation_repair_batches = 0
+    outline_node_count = 0
+
+    for batch_number, batch in enumerate(batches, start=1):
+        context = '\n\n'.join(
+            f'[Source {index}] {match["document_name"]} — {match.get("source_locator") or "unknown location"}'
+            f'\n[Hierarchy] {" > ".join(match.get("heading_path") or []) or "not detected"}\n{match["content"]}'
+            for index, match in enumerate(batch, start=1)
+        )
+        instruction = (
+            'Analyze this consecutive section of a teaching document and create a detailed Vietnamese knowledge outline. '
+            'This outline will be reused to produce several learning-object types; it is not the final output.\n'
+            f'- Requested theme: {topic} | Difficulty: {difficulty}.\n'
+            f'- Batch {batch_number}/{len(batches)}; use up to {min(max(depth, 3), 4)} hierarchy levels.\n'
+            '- Preserve every supported chapter/section heading and expand it with definitions, arguments, relationships, '
+            'formulas, examples, and conclusions found in this batch.\n'
+            '- Do not merely list chapter names. When the source is substantive, produce a useful multi-level outline '
+            'with roughly 6-16 nodes; use fewer only when the batch truly contains little instructional content.\n'
+            '- Every node must cite supplied Source numbers only. Do not invent facts or omit a major heading.\n\n'
+            + (f'Canonical source outline (preserve these paths and order):\n{canonical_outline}\n\n' if canonical_outline else '')
+            + f'{mindmap_path_contract(min(max(depth, 3), 4))}\n\nSource chunks:\n{context}'
+        )
+        raw_path_draft, was_cached, citation_repaired = grounded_generation_cached(
+            instruction,
+            MindmapPathDraft,
+            f'{cache_namespace}-map-{batch_number}',
+            len(batch),
+            f'mindmap outline batch {batch_number}',
+        )
+        cached_batches += int(was_cached)
+        citation_repair_batches += int(citation_repaired)
+        draft = mindmap_path_draft_to_tree(MindmapPathDraft.model_validate(raw_path_draft))
+        outline_node_count += mindmap_draft_stats(draft.root)[0]
+        lines: list[str] = []
+        for child in draft.root.children or [draft.root]:
+            lines.extend(draft_node_evidence_lines(child, batch, evidence_matches, evidence_indexes))
+        outline_sections.append(f'[Batch outline {batch_number}]\n' + '\n'.join(lines))
+
+    return '\n\n'.join(outline_sections), evidence_matches, {
+        'batch_count': len(batches),
+        'cached_batch_count': cached_batches,
+        'citation_repair_batch_count': citation_repair_batches,
+        'outline_node_count': outline_node_count,
+        'canonical_section_count': len(canonical_sections),
+        'canonical_outline': canonical_outline,
+        'canonical_branches': list(dict.fromkeys(
+            section['path'][0] for section in canonical_sections if section.get('path')
+        )),
+        'structure_source': 'persisted_outline' if canonical_sections else 'provider_inferred',
+    }
+
+
+def repair_mindmap_if_needed(
+    draft: MindmapDraft,
+    request: MindmapGenerationRequest,
+    matches: list[dict[str, Any]],
+    grounded_context: str,
+    stage: str,
+    outline_node_count: int | None = None,
+    expected_branches: list[str] | None = None,
+) -> tuple[MindmapDraft, bool]:
+    issues = mindmap_quality_issues(draft, request, len(matches), outline_node_count, expected_branches)
+    if not issues:
+        return draft, False
+    LOGGER.warning('Mindmap quality repair requested stage=%s issues=%s', stage, '; '.join(issues))
+
+    current_node_count, current_depth, _ = mindmap_draft_stats(draft.root)
+    maximum_path_items = min(120, max(16, round(request.target_node_count * 1.5)))
+    repair_instruction = (
+        'Repair the Vietnamese mindmap below using only the grounded evidence. Preserve correct content and citations, '
+        'but expand missing instructional detail and remove duplicates. The requested node count is a planning guide, '
+        'not an exact quota: include as many nodes as the evidence genuinely needs.\n'
+        f'- Theme: {request.topic} | Difficulty: {request.difficulty} | Maximum depth: {request.depth}.\n'
+        f'- Quality problems detected by the server: {"; ".join(issues)}.\n'
+        f'- The current draft has {current_node_count} nodes at depth {current_depth}. Primarily regroup and enrich that '
+        f'evidence-backed structure; return no more than {maximum_path_items} hierarchy paths. This is a usability '
+        'guardrail, not a demand to produce exactly that many items.\n'
+        '- Every major branch must contain its supported subtopics, and every node must use valid citation_indexes from '
+        'the numbered evidence. Never invent filler merely to increase the count.\n\n'
+        + (f'- Preserve these canonical root branches exactly and in source order: {json.dumps(expected_branches, ensure_ascii=False)}.\n\n' if expected_branches else '')
+        + f'Current mindmap JSON:\n{json.dumps(draft.model_dump(), ensure_ascii=False)}\n\n'
+        + f'{mindmap_path_contract(request.depth)}\n\nGrounded evidence:\n{grounded_context}'
+    )
+
+    def quality_validator(model: BaseModel) -> None:
+        if not isinstance(model, MindmapPathDraft):
+            raise TypeError('Mindmap quality validation requires MindmapPathDraft.')
+        candidate = mindmap_path_draft_to_tree(model)
+        remaining = mindmap_quality_issues(candidate, request, len(matches), outline_node_count, expected_branches)
+        if remaining:
+            LOGGER.warning('Mindmap quality repair rejected stage=%s issues=%s', stage, '; '.join(remaining))
+            raise PipelineError(
+                'LEARNING_OBJECT_QUALITY_INSUFFICIENT',
+                'Gemini returned a mindmap that does not adequately cover the available source structure.',
+                'quality_validation',
+                502,
+            )
+
+    repaired_raw, _, _ = grounded_generation_cached(
+        repair_instruction,
+        MindmapPathDraft,
+        f'{stage}-quality-repair',
+        len(matches),
+        'mindmap quality repair',
+        quality_validator,
+    )
+    repaired = mindmap_path_draft_to_tree(MindmapPathDraft.model_validate(repaired_raw))
+    remaining = mindmap_quality_issues(repaired, request, len(matches), outline_node_count)
+    if remaining:
+        LOGGER.warning('Mindmap quality repair failed post-validation stage=%s issues=%s', stage, '; '.join(remaining))
+        raise PipelineError(
+            'LEARNING_OBJECT_QUALITY_INSUFFICIENT',
+            'Gemini returned a mindmap that does not adequately cover the available source structure.',
+            'quality_validation',
+            502,
+        )
+    return repaired, True
+
+
+def whole_document_generation_context(
+    *, course_id: int, document_ids: list[int], topic: str, difficulty: str, object_type: str,
+) -> tuple[list[dict[str, Any]], str, dict[str, Any]]:
+    all_matches = document_collection_matches(course_id, document_ids)
+    if not all_matches:
+        raise PipelineError('NO_GROUNDED_CONTEXT', 'The selected documents do not contain processed chunks.', 'generation', 422)
+    outline, evidence_matches, outline_meta = build_whole_document_outline(
+        topic=topic,
+        difficulty=difficulty,
+        depth=4,
+        matches=all_matches,
+        cache_namespace='shared-document-outline',
+    )
+    if not evidence_matches:
+        raise PipelineError('NO_GROUNDED_CONTEXT', 'The document outline contains no grounded evidence.', 'generation', 422)
+    return evidence_matches, outline, {
+        'query': topic,
+        'scope_mode': 'whole_document',
+        'match_count': len(all_matches),
+        'evidence_count': len(evidence_matches),
+        'document_count': len({match['document_id'] for match in all_matches}),
+        'batch_count': outline_meta['batch_count'],
+        'cached_batch_count': outline_meta['cached_batch_count'],
+        'citation_repair_batch_count': outline_meta['citation_repair_batch_count'],
+        'outline_node_count': outline_meta['outline_node_count'],
+        'canonical_section_count': outline_meta['canonical_section_count'],
+        'canonical_branches': outline_meta['canonical_branches'],
+        'structure_source': outline_meta['structure_source'],
+        'embedding_model': EMBEDDING_MODEL,
+        'collection': COLLECTION_NAME,
+        'learning_object_type': object_type,
+    }
+
+
+def generated_item_quality_issues(
+    labels: list[str], citation_groups: list[list[int]], requested_count: int, available_evidence: int,
+) -> list[str]:
+    """Check semantic breadth without requiring every available source to be cited."""
+    normalized = [re.sub(r'\W+', ' ', label, flags=re.UNICODE).strip().casefold() for label in labels]
+    issues: list[str] = []
+    if len(labels) != requested_count:
+        issues.append(f'expected {requested_count} items but received {len(labels)}')
+    if len(set(normalized)) != len(normalized):
+        issues.append('items contain duplicate or near-identical titles/prompts')
+    cited = {index for group in citation_groups for index in group}
+    minimum_sources = min(max(1, available_evidence), max(2, min(requested_count, 4)))
+    if len(cited) < minimum_sources:
+        issues.append(f'items rely on only {len(cited)} evidence locations; use at least {minimum_sources} when supported')
+    return issues
+
+
+def repair_structured_items_if_needed(
+    *, draft: BaseModel, schema: type[BaseModel], issues: list[str], instruction: str, stage: str,
+    quality_check: Any, available_sources: int, object_name: str,
+) -> tuple[BaseModel, bool]:
+    if not issues:
+        return draft, False
+    repair_instruction = (
+        f'{instruction}\n\nThe server rejected the first draft for these quality reasons: {"; ".join(issues)}.\n'
+        'Repair the draft while staying strictly grounded. Preserve useful items, remove repetition, and broaden evidence '
+        'coverage across the supplied sections. Return the required JSON schema only.\n\n'
+        f'First draft JSON:\n{json.dumps(draft.model_dump(), ensure_ascii=False)}'
+    )
+    raw, _, _ = grounded_generation_cached(
+        repair_instruction,
+        schema,
+        f'{stage}-quality-repair',
+        available_sources,
+        f'{object_name} quality repair',
+    )
+    repaired = schema.model_validate(raw)
+    if quality_check(repaired):
+        raise PipelineError(
+            'LEARNING_OBJECT_QUALITY_INSUFFICIENT',
+            'Gemini returned learning material that does not adequately cover the available evidence.',
+            'quality_validation',
+            502,
+        )
+    return repaired, True
+
+
+def draft_node_evidence_lines(
+    node: MindmapDraftNode,
+    batch: list[dict[str, Any]],
+    evidence_matches: list[dict[str, Any]],
+    evidence_indexes: dict[str, int],
+    depth: int = 0,
+) -> list[str]:
+    """Render map output while preserving an authoritative source index for every node."""
+    node_evidence: list[int] = []
+    for source_index in dict.fromkeys(node.citation_indexes):
+        if source_index < 1 or source_index > len(batch):
+            raise PipelineError(
+                'UNGROUNDABLE_CITATION',
+                'Gemini returned a map-stage citation outside its source batch.',
+                'generation',
+                502,
+            )
+        match = batch[source_index - 1]
+        vector_id = str(match['vector_id'])
+        if vector_id not in evidence_indexes:
+            evidence_matches.append(match)
+            evidence_indexes[vector_id] = len(evidence_matches)
+        node_evidence.append(evidence_indexes[vector_id])
+
+    evidence_label = ','.join(str(value) for value in node_evidence)
+    lines = [f'{"  " * depth}- [Evidence {evidence_label}] {node.label}']
+    for child in node.children:
+        lines.extend(draft_node_evidence_lines(
+            child, batch, evidence_matches, evidence_indexes, depth + 1,
+        ))
+    return lines
+
+
+def generate_whole_document_mindmap(request: MindmapGenerationRequest) -> dict[str, Any]:
+    matches = document_collection_matches(request.course_id, request.document_ids)
+    if not matches:
+        raise PipelineError('NO_GROUNDED_CONTEXT', 'The selected documents do not contain processed chunks.', 'generation', 422)
+
+    outline_context, evidence_matches, outline_meta = build_whole_document_outline(
+        topic=request.topic, difficulty=request.difficulty, depth=request.depth, matches=matches,
+        cache_namespace='shared-document-outline',
+    )
+    canonical_requirement = (
+        '- The following persisted hierarchy is authoritative. Use its top-level headings verbatim as root branches, '
+        'in the same order; enrich below them rather than replacing them with conceptual categories:\n'
+        f'{outline_meta["canonical_outline"]}\n'
+    ) if outline_meta['canonical_outline'] else ''
+    reduce_instruction = (
+        'Create the final Vietnamese whole-document mindmap by merging all numbered section outlines below.\n'
+        f'- Theme: {request.topic} | Difficulty: {request.difficulty} | Maximum depth: {request.depth}.\n'
+        f'- Use approximately {request.target_node_count} nodes only as a planning guide. The real requirement is to '
+        'represent every supported major chapter and the meaningful subtopics needed to understand it.\n'
+        '- Preserve the document hierarchy and order where pedagogically meaningful. Merge duplicates, but retain every major chapter.\n'
+        + canonical_requirement
+        + '- Each node must cite one or more valid Evidence numbers shown in brackets as citation_indexes. Never invent an index.\n'
+        '- Do not stop at a flat list of chapter names. Expand major branches with supported definitions, arguments, '
+        'relationships, examples, formulas, and conclusions.\n'
+        '- Labels must be concise but specific. Do not invent filler to reach a numeric target.\n'
+        '- Do not add knowledge absent from the outlines.\n\n'
+        f'{mindmap_path_contract(request.depth)}\n\nSection outlines:\n{outline_context}'
+    )
+    raw_final_paths, final_cached, final_citation_repaired = grounded_generation_cached(
+        reduce_instruction,
+        MindmapPathDraft,
+        'mindmap-reduce',
+        len(evidence_matches),
+        'whole-document mindmap',
+    )
+    final_draft = mindmap_path_draft_to_tree(MindmapPathDraft.model_validate(raw_final_paths))
+    final_draft, repaired = repair_mindmap_if_needed(
+        final_draft, request, evidence_matches, outline_context, 'whole-document-mindmap',
+        outline_meta['outline_node_count'], outline_meta['canonical_branches'],
+    )
+    root = normalize_mindmap_node(final_draft.root, evidence_matches, [], request.depth)
+    payload = MindmapPayload(
+        title=final_draft.title,
+        description=final_draft.description,
+        root=root,
+        markdown='\n'.join(mindmap_markdown(root)),
+    )
+    return {
+        'mindmap': payload.model_dump(),
+        'retrieval': {
+            'query': request.topic,
+            'scope_mode': 'whole_document',
+            'match_count': len(matches),
+            'document_count': len({match['document_id'] for match in matches}),
+            'batch_count': outline_meta['batch_count'],
+            'cached_batch_count': outline_meta['cached_batch_count'],
+            'citation_repair_batch_count': outline_meta['citation_repair_batch_count'],
+            'reduce_cache_hit': final_cached,
+            'citation_repair_applied': final_citation_repaired or outline_meta['citation_repair_batch_count'] > 0,
+            'quality_repair_applied': repaired,
+            'outline_node_count': outline_meta['outline_node_count'],
+            'canonical_section_count': outline_meta['canonical_section_count'],
+            'structure_source': outline_meta['structure_source'],
+            'embedding_model': EMBEDDING_MODEL,
+            'collection': COLLECTION_NAME,
+        },
+        'generation_model': GENERATION_MODEL,
+    }
+
+
+def generate_whole_document_quiz(request: QuizGenerationRequest) -> dict[str, Any]:
+    matches, outline, retrieval = whole_document_generation_context(
+        course_id=request.course_id, document_ids=request.document_ids, topic=request.topic,
+        difficulty=request.difficulty, object_type='quiz',
+    )
+    instruction = (
+        'Create a Vietnamese single-choice quiz from the complete grounded document outline below.\n'
+        f'- Topic: {request.topic} | Difficulty: {request.difficulty} | Questions: {request.question_count}.\n'
+        '- Distribute questions across distinct major sections instead of repeatedly testing one definition. Difficulty must '
+        'change the cognitive work: easy recalls, medium applies/explains, hard compares or reasons across supported ideas.\n'
+        '- Each question has exactly four distinct options, one correct_index, an evidence-backed explanation, and valid '
+        'citation_indexes referencing [Evidence] numbers. Do not invent knowledge or citations.\n'
+        '- Return exactly the requested number of questions, but prioritize meaningful curricular coverage over superficial wording variation.\n\n'
+        f'Complete document outline:\n{outline}'
+    )
+    raw, cache_hit, citation_repaired = grounded_generation_cached(
+        instruction, QuizDraft, 'whole-document-quiz', len(matches), 'whole-document quiz',
+    )
+    draft = QuizDraft.model_validate(raw)
+
+    def quality(candidate: QuizDraft) -> list[str]:
+        issues = generated_item_quality_issues(
+            [item.question for item in candidate.questions],
+            [item.citation_indexes for item in candidate.questions],
+            request.question_count,
+            len(matches),
+        )
+        if any(index < 1 or index > len(matches) for item in candidate.questions for index in item.citation_indexes):
+            issues.append('one or more citations are outside the grounded evidence set')
+        if any(len({option.strip().casefold() for option in item.options}) != 4 for item in candidate.questions):
+            issues.append('one or more questions do not have four distinct options')
+        return issues
+
+    draft, repaired = repair_structured_items_if_needed(
+        draft=draft, schema=QuizDraft, issues=quality(draft), instruction=instruction,
+        stage='whole-document-quiz', quality_check=quality,
+        available_sources=len(matches), object_name='quiz',
+    )
+    output = QuizOutput(
+        title=draft.title,
+        description=draft.description,
+        questions=[QuizQuestionOutput(
+            question=item.question.strip(), options=[option.strip() for option in item.options],
+            correct_index=item.correct_index, explanation=item.explanation.strip(),
+            citations=authoritative_citations(item.citation_indexes, matches, 'quiz'),
+        ) for item in draft.questions],
+    )
+    retrieval.update({
+        'final_cache_hit': cache_hit,
+        'citation_repair_applied': citation_repaired,
+        'quality_repair_applied': repaired,
+    })
+    return {'quiz': output.model_dump(), 'retrieval': retrieval, 'generation_model': GENERATION_MODEL}
+
+
+def generate_whole_document_flashcards(request: FlashcardGenerationRequest) -> dict[str, Any]:
+    matches, outline, retrieval = whole_document_generation_context(
+        course_id=request.course_id, document_ids=request.document_ids, topic=request.topic,
+        difficulty=request.difficulty, object_type='flashcard',
+    )
+    instruction = (
+        'Create Vietnamese retrieval-practice flashcards from the complete grounded document outline below.\n'
+        f'- Topic: {request.topic} | Difficulty: {request.difficulty} | Cards: {request.card_count}.\n'
+        '- Cover distinct major sections and a balanced mix of concepts, relationships, formulas, and applications. '
+        'Do not create several cards that test the same fact with different wording.\n'
+        '- front is a concise recall prompt, back is a complete answer, hint aids recall without revealing the answer, '
+        'and citation_indexes must reference valid [Evidence] numbers only.\n'
+        '- Return exactly the requested card count and remain strictly grounded.\n\n'
+        f'Complete document outline:\n{outline}'
+    )
+    raw, cache_hit, citation_repaired = grounded_generation_cached(
+        instruction, FlashcardDraft, 'whole-document-flashcard', len(matches), 'whole-document flashcard',
+    )
+    draft = FlashcardDraft.model_validate(raw)
+
+    def quality(candidate: FlashcardDraft) -> list[str]:
+        issues = generated_item_quality_issues(
+            [item.front for item in candidate.cards], [item.citation_indexes for item in candidate.cards],
+            request.card_count, len(matches),
+        )
+        if any(index < 1 or index > len(matches) for item in candidate.cards for index in item.citation_indexes):
+            issues.append('one or more citations are outside the grounded evidence set')
+        return issues
+
+    draft, repaired = repair_structured_items_if_needed(
+        draft=draft, schema=FlashcardDraft, issues=quality(draft), instruction=instruction,
+        stage='whole-document-flashcard', quality_check=quality,
+        available_sources=len(matches), object_name='flashcard',
+    )
+    cards = [FlashcardCardOutput(
+        id=index, front=item.front.strip(), back=item.back.strip(), hint=item.hint.strip(),
+        citations=authoritative_citations(item.citation_indexes, matches, 'flashcard'),
+    ) for index, item in enumerate(draft.cards, start=1)]
+    retrieval.update({
+        'final_cache_hit': cache_hit,
+        'citation_repair_applied': citation_repaired,
+        'quality_repair_applied': repaired,
+    })
+    return {
+        'flashcards': FlashcardOutput(title=draft.title, description=draft.description, cards=cards).model_dump(),
+        'retrieval': retrieval,
+        'generation_model': GENERATION_MODEL,
+    }
+
+
+def generate_whole_document_slides(request: SlideGenerationRequest) -> dict[str, Any]:
+    matches, outline, retrieval = whole_document_generation_context(
+        course_id=request.course_id, document_ids=request.document_ids, topic=request.topic,
+        difficulty=request.difficulty, object_type='slide',
+    )
+    instruction = (
+        'Create a coherent Vietnamese lecture slide deck from the complete grounded document outline below.\n'
+        f'- Topic: {request.topic} | Difficulty: {request.difficulty} | Slides: {request.slide_count}.\n'
+        '- Build a teaching sequence that covers distinct major sections: orientation, key concepts and relationships, '
+        'supported applications/examples, then synthesis. Do not repeat one concept across multiple slides.\n'
+        '- Every slide needs 3-5 concise bullet_points, useful speaker_notes, and valid citation_indexes referencing '
+        '[Evidence] numbers. Use title layout first, summary last, and bullet_points between them.\n'
+        '- Return exactly the requested slide count and remain strictly grounded.\n\n'
+        f'Complete document outline:\n{outline}'
+    )
+    raw, cache_hit, citation_repaired = grounded_generation_cached(
+        instruction, SlideDraft, 'whole-document-slides', len(matches), 'whole-document slides',
+    )
+    draft = SlideDraft.model_validate(raw)
+
+    def quality(candidate: SlideDraft) -> list[str]:
+        issues = generated_item_quality_issues(
+            [item.title for item in candidate.slides], [item.citation_indexes for item in candidate.slides],
+            request.slide_count, len(matches),
+        )
+        if any(index < 1 or index > len(matches) for item in candidate.slides for index in item.citation_indexes):
+            issues.append('one or more citations are outside the grounded evidence set')
+        return issues
+
+    draft, repaired = repair_structured_items_if_needed(
+        draft=draft, schema=SlideDraft, issues=quality(draft), instruction=instruction,
+        stage='whole-document-slides', quality_check=quality,
+        available_sources=len(matches), object_name='slide',
+    )
+    slides = [SlideItem(
+        slide_number=index, title=item.title.strip(), layout=item.layout,
+        bullet_points=[point.strip() for point in item.bullet_points], speaker_notes=item.speaker_notes.strip(),
+        citations=authoritative_citations(item.citation_indexes, matches, 'slide'),
+    ) for index, item in enumerate(draft.slides, start=1)]
+    retrieval.update({
+        'final_cache_hit': cache_hit,
+        'citation_repair_applied': citation_repaired,
+        'quality_repair_applied': repaired,
+    })
+    return {
+        'slides': SlidePayload(title=draft.title, description=draft.description, slides=slides).model_dump(),
+        'retrieval': retrieval,
+        'generation_model': GENERATION_MODEL,
+    }
+
+
 @APP.post('/internal/v1/learning-objects/generate-flashcards', dependencies=[Depends(require_service_token)])
 def generate_flashcards(request: FlashcardGenerationRequest) -> dict[str, Any]:
+    if request.scope_mode == 'whole_document':
+        return generate_whole_document_flashcards(request)
     retrieved = search_collection(SearchRequest(
         course_id=request.course_id,
         query=request.topic,
@@ -888,24 +2091,18 @@ def generate_flashcards(request: FlashcardGenerationRequest) -> dict[str, Any]:
         '3. hint must help recall without revealing the full answer.\n'
         '4. Every card must contain valid citation_indexes referencing the supporting [Source] numbers; never invent a source number.\n'
         '5. Correct malformed technical notation and wrap every mathematical expression in standard LaTeX $...$ or $$...$$.\n'
-        '6. Avoid duplicate cards and return exactly the requested number of cards.\n\n'
+        '6. Avoid duplicate cards, distribute cards across distinct supported concepts, and return exactly the requested number of cards.\n\n'
         f'Source chunks:\n{context}'
     )
-    try:
-        client = gemini_client()
-        response = client.models.generate_content(
-            model=GENERATION_MODEL,
-            contents=instruction,
-            config=types.GenerateContentConfig(response_mime_type='application/json', response_schema=FlashcardDraft.model_json_schema()),
-        )
-        draft = FlashcardDraft.model_validate(json.loads(response.text))
-    except PipelineError:
-        raise
-    except Exception as exc:
-        LOGGER.exception('Gemini flashcard-generation request failed')
-        if is_rate_limited(exc):
-            raise PipelineError('GEMINI_RATE_LIMITED', 'Gemini is temporarily rate limited. Please retry shortly.', 'generation', 429) from exc
-        raise PipelineError('FLASHCARD_GENERATION_FAILED', 'Gemini could not generate valid flashcards.', 'generation', 502) from exc
+    raw_draft, citation_repaired = grounded_generation_direct(
+        instruction,
+        FlashcardDraft,
+        len(matches),
+        'topic flashcard',
+        'FLASHCARD_GENERATION_FAILED',
+        'Gemini could not generate valid flashcards.',
+    )
+    draft = FlashcardDraft.model_validate(raw_draft)
 
     if len(draft.cards) != request.card_count:
         raise PipelineError('FLASHCARD_SCHEMA_INVALID', 'Gemini returned a different number of cards than requested.', 'generation', 502)
@@ -939,6 +2136,7 @@ def generate_flashcards(request: FlashcardGenerationRequest) -> dict[str, Any]:
             'query': retrieved['query'],
             'match_count': len(matches),
             'max_pages': request.max_pages,
+            'citation_repair_applied': citation_repaired,
             'embedding_model': retrieved['embedding_model'],
             'collection': retrieved['collection'],
         },
@@ -948,53 +2146,63 @@ def generate_flashcards(request: FlashcardGenerationRequest) -> dict[str, Any]:
 
 @APP.post('/internal/v1/learning-objects/generate-mindmap', dependencies=[Depends(require_service_token)])
 def generate_mindmap(request: MindmapGenerationRequest) -> dict[str, Any]:
+    if request.scope_mode == 'whole_document':
+        return generate_whole_document_mindmap(request)
     retrieved = search_collection(SearchRequest(
         course_id=request.course_id, query=request.topic, top_k=request.top_k, document_ids=request.document_ids,
     ))
     matches = limit_matches_to_source_pages(retrieved['matches'], request.max_pages)
     if not matches:
         raise PipelineError('NO_GROUNDED_CONTEXT', 'No processed chunks matched this mindmap topic.', 'generation', 422)
-    context = '\n\n'.join(f'[Source {index}] {match["content"]}' for index, match in enumerate(matches, start=1))
+    context = '\n\n'.join(
+        f'[Source {index}] [Hierarchy] {" > ".join(match.get("heading_path") or []) or "not detected"}\n{match["content"]}'
+        for index, match in enumerate(matches, start=1)
+    )
+    topic_branches = list(dict.fromkeys(
+        match['heading_path'][0] for match in matches if match.get('heading_path')
+    ))
+    structure_requirement = (
+        '6. Preserve these relevant source hierarchy branches verbatim and in source order: '
+        f'{json.dumps(topic_branches, ensure_ascii=False)}. Add concepts below them.\n\n'
+    ) if topic_branches else ''
     instruction = (
         'Create a Vietnamese hierarchical knowledge mindmap using only the numbered source chunks below.\n'
         f'- Topic: {request.topic} | Difficulty: {request.difficulty} | Maximum tree depth: {request.depth}\n'
         f'- Context is limited to at most {request.max_pages} distinct source pages or locators.\n\n'
         'REQUIREMENTS:\n'
-        '1. Return one meaningful root, 2-6 main branches, and concise child nodes. Never exceed the requested depth.\n'
+        '1. Return one meaningful root and 2-6 main branches. Expand each supported main branch with the definitions, '
+        'relationships, examples, formulas, or implications required to understand it; never stop at a flat heading list when details exist. Never exceed the requested depth.\n'
         '2. Every node must include valid citation_indexes referencing its supporting [Source] numbers.\n'
         '3. Do not return node IDs or source metadata; the server assigns authoritative IDs and citations.\n'
         '4. Correct malformed notation and wrap mathematical expressions in standard LaTeX $...$ or $$...$$.\n'
         '5. Avoid duplicate branches and do not add facts absent from the context.\n\n'
-        f'Source chunks:\n{context}'
+        + structure_requirement
+        + f'{mindmap_path_contract(request.depth)}\n\nSource chunks:\n{context}'
     )
-    try:
-        client = gemini_client()
-        response = client.models.generate_content(
-            model=GENERATION_MODEL,
-            contents=instruction,
-            config=types.GenerateContentConfig(response_mime_type='application/json', response_schema=MindmapDraft.model_json_schema()),
-        )
-        raw_draft = json.loads(response.text)
-        raw_draft['root'] = clean_mindmap_draft_node(raw_draft['root'])
-        draft = MindmapDraft.model_validate(raw_draft)
-    except PipelineError:
-        raise
-    except Exception as exc:
-        LOGGER.exception('Gemini mindmap-generation request failed')
-        if is_rate_limited(exc):
-            raise PipelineError('GEMINI_RATE_LIMITED', 'Gemini is temporarily rate limited. Please retry shortly.', 'generation', 429) from exc
-        raise PipelineError('MINDMAP_GENERATION_FAILED', 'Gemini could not generate a valid mindmap.', 'generation', 502) from exc
+    raw_draft, citation_repaired = grounded_generation_direct(
+        instruction,
+        MindmapPathDraft,
+        len(matches),
+        'topic mindmap',
+        'MINDMAP_GENERATION_FAILED',
+        'Gemini could not generate a valid mindmap.',
+    )
+    draft = mindmap_path_draft_to_tree(MindmapPathDraft.model_validate(raw_draft))
 
+    draft, repaired = repair_mindmap_if_needed(
+        draft, request, matches, context, 'topic-mindmap', None, topic_branches,
+    )
     root = normalize_mindmap_node(draft.root, matches, [], request.depth)
-    if len(root.children) < 2:
-        raise PipelineError('MINDMAP_SCHEMA_INVALID', 'Gemini returned too few main mindmap branches.', 'generation', 502)
     payload = MindmapPayload(
         title=draft.title, description=draft.description, root=root,
         markdown='\n'.join(mindmap_markdown(root)),
     )
     return {
         'mindmap': payload.model_dump(),
-        'retrieval': {'query': retrieved['query'], 'match_count': len(matches), 'max_pages': request.max_pages,
+        'retrieval': {'query': retrieved['query'], 'scope_mode': 'topic', 'match_count': len(matches), 'max_pages': request.max_pages,
+                      'citation_repair_applied': citation_repaired,
+                      'quality_repair_applied': repaired,
+                      'structure_source': 'persisted_outline' if topic_branches else 'provider_inferred',
                       'embedding_model': retrieved['embedding_model'], 'collection': retrieved['collection']},
         'generation_model': GENERATION_MODEL,
     }
@@ -1002,6 +2210,8 @@ def generate_mindmap(request: MindmapGenerationRequest) -> dict[str, Any]:
 
 @APP.post('/internal/v1/learning-objects/generate-slides', dependencies=[Depends(require_service_token)])
 def generate_slides(request: SlideGenerationRequest) -> dict[str, Any]:
+    if request.scope_mode == 'whole_document':
+        return generate_whole_document_slides(request)
     retrieved = search_collection(SearchRequest(
         course_id=request.course_id, query=request.topic, top_k=request.top_k, document_ids=request.document_ids,
     ))
@@ -1019,27 +2229,24 @@ def generate_slides(request: SlideGenerationRequest) -> dict[str, Any]:
         '3. Use title for the opening slide, summary for the final slide, and bullet_points for the remaining slides.\n'
         '4. Do not return source metadata; the server maps citation_indexes to authoritative retrieval metadata.\n'
         '5. Correct malformed notation and wrap mathematical expressions in standard LaTeX $...$ or $$...$$.\n'
-        '6. Do not add facts absent from the context.\n\n'
+        '6. Do not add facts absent from the context, and do not repeat the same concept across several slides.\n\n'
         f'Source chunks:\n{context}'
     )
-    try:
-        client = gemini_client()
-        response = client.models.generate_content(
-            model=GENERATION_MODEL,
-            contents=instruction,
-            config=types.GenerateContentConfig(response_mime_type='application/json', response_schema=SlideDraft.model_json_schema()),
-        )
-        draft = SlideDraft.model_validate(json.loads(response.text))
-    except PipelineError:
-        raise
-    except Exception as exc:
-        LOGGER.exception('Gemini slide-generation request failed')
-        if is_rate_limited(exc):
-            raise PipelineError('GEMINI_RATE_LIMITED', 'Gemini is temporarily rate limited. Please retry shortly.', 'generation', 429) from exc
-        raise PipelineError('SLIDE_GENERATION_FAILED', 'Gemini could not generate valid slides.', 'generation', 502) from exc
+    raw_draft, citation_repaired = grounded_generation_direct(
+        instruction,
+        SlideDraft,
+        len(matches),
+        'topic slide',
+        'SLIDE_GENERATION_FAILED',
+        'Gemini could not generate valid slides.',
+    )
+    draft = SlideDraft.model_validate(raw_draft)
 
     if len(draft.slides) != request.slide_count:
         raise PipelineError('SLIDE_SCHEMA_INVALID', 'Gemini returned a different number of slides than requested.', 'generation', 502)
+    normalized_titles = [re.sub(r'\W+', ' ', item.title, flags=re.UNICODE).strip().casefold() for item in draft.slides]
+    if len(set(normalized_titles)) != len(normalized_titles):
+        raise PipelineError('SLIDE_SCHEMA_INVALID', 'Gemini returned duplicate slide topics.', 'generation', 502)
     slides = [SlideItem(
         slide_number=index,
         title=slide.title.strip(), layout=slide.layout,
@@ -1051,6 +2258,7 @@ def generate_slides(request: SlideGenerationRequest) -> dict[str, Any]:
     return {
         'slides': payload.model_dump(),
         'retrieval': {'query': retrieved['query'], 'match_count': len(matches), 'max_pages': request.max_pages,
+                      'citation_repair_applied': citation_repaired,
                       'embedding_model': retrieved['embedding_model'], 'collection': retrieved['collection']},
         'generation_model': GENERATION_MODEL,
     }

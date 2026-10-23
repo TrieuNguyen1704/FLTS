@@ -42,11 +42,15 @@ class LearningObjectController
             'document_ids' => ['nullable', 'array', 'max:50'],
             'document_ids.*' => ['integer'],
             'top_k' => ['nullable', 'integer', 'min:3', 'max:15'],
+            'scope_mode' => ['nullable', 'in:topic,whole_document'],
             'time_limit_minutes' => ['nullable', 'integer', 'min:1', 'max:480'],
             'passing_score' => ['nullable', 'integer', 'min:0', 'max:100'],
             'request_id' => ['required', 'uuid'],
         ]);
         $documentIds = array_values(array_unique($data['document_ids'] ?? []));
+        if (($data['scope_mode'] ?? 'topic') === 'whole_document' && $documentIds === []) {
+            return response()->json(['message' => 'Select at least one processed document for whole-document synthesis.'], 422);
+        }
         if ($documentIds !== [] && $course->documents()->whereIn('id', $documentIds)->where('processing_status', 'processed')->count() !== count($documentIds)) {
             return response()->json(['message' => 'Every selected document must belong to this course and be processed.'], 422);
         }
@@ -63,6 +67,7 @@ class LearningObjectController
             'question_count' => $data['question_count'],
             'document_ids' => $documentIds,
             'top_k' => $data['top_k'] ?? 8,
+            'scope_mode' => $data['scope_mode'] ?? 'topic',
             'requested_title' => $data['title'] ?? null,
             'requested_description' => $data['description'] ?? null,
             'time_limit_minutes' => $data['time_limit_minutes'] ?? null,
@@ -104,9 +109,13 @@ class LearningObjectController
             'document_ids.*' => ['integer'],
             'top_k' => ['nullable', 'integer', 'min:3', 'max:15'],
             'max_pages' => ['nullable', 'integer', 'min:1', 'max:10'],
+            'scope_mode' => ['nullable', 'in:topic,whole_document'],
             'request_id' => ['required', 'uuid'],
         ]);
         $documentIds = array_values(array_unique($data['document_ids'] ?? []));
+        if (($data['scope_mode'] ?? 'topic') === 'whole_document' && $documentIds === []) {
+            return response()->json(['message' => 'Select at least one processed document for whole-document synthesis.'], 422);
+        }
         if ($documentIds !== [] && $course->documents()->whereIn('id', $documentIds)->where('processing_status', 'processed')->count() !== count($documentIds)) {
             return response()->json(['message' => 'Every selected document must belong to this course and be processed.'], 422);
         }
@@ -124,6 +133,7 @@ class LearningObjectController
             'document_ids' => $documentIds,
             'top_k' => $data['top_k'] ?? 10,
             'max_pages' => $data['max_pages'] ?? 5,
+            'scope_mode' => $data['scope_mode'] ?? 'topic',
             'requested_title' => $data['title'] ?? null,
             'requested_description' => $data['description'] ?? null,
         ];
@@ -614,8 +624,15 @@ class LearningObjectController
     {
         $this->ensureOwner($request, $course);
         $typeRules = $type === 'mindmap'
-            ? ['depth' => ['required', 'integer', 'min:2', 'max:4']]
-            : ['slide_count' => ['required', 'integer', 'min:5', 'max:10']];
+            ? [
+                'depth' => ['required', 'integer', 'min:2', 'max:5'],
+                'scope_mode' => ['nullable', 'in:topic,whole_document'],
+                'target_node_count' => ['nullable', 'integer', 'min:10', 'max:120'],
+            ]
+            : [
+                'slide_count' => ['required', 'integer', 'min:5', 'max:10'],
+                'scope_mode' => ['nullable', 'in:topic,whole_document'],
+            ];
         $data = $request->validate(array_merge([
             'title' => ['nullable', 'string', 'max:255'], 'description' => ['nullable', 'string', 'max:2000'],
             'topic' => ['required', 'string', 'min:3', 'max:500'], 'difficulty' => ['required', 'in:easy,medium,hard'],
@@ -624,6 +641,9 @@ class LearningObjectController
             'request_id' => ['required', 'uuid'],
         ], $typeRules));
         $documentIds = array_values(array_unique($data['document_ids'] ?? []));
+        if (($data['scope_mode'] ?? 'topic') === 'whole_document' && $documentIds === []) {
+            return response()->json(['message' => 'Select at least one processed document for whole-document synthesis.'], 422);
+        }
         if ($documentIds !== [] && $course->documents()->whereIn('id', $documentIds)->where('processing_status', 'processed')->count() !== count($documentIds)) {
             return response()->json(['message' => 'Every selected document must belong to this course and be processed.'], 422);
         }
@@ -638,6 +658,10 @@ class LearningObjectController
             'requested_title' => $data['title'] ?? null, 'requested_description' => $data['description'] ?? null,
         ];
         $parameters[$type === 'mindmap' ? 'depth' : 'slide_count'] = $data[$type === 'mindmap' ? 'depth' : 'slide_count'];
+        $parameters['scope_mode'] = $data['scope_mode'] ?? 'topic';
+        if ($type === 'mindmap') {
+            $parameters['target_node_count'] = $data['target_node_count'] ?? 30;
+        }
         [$object, $run] = DB::transaction(function () use ($request, $course, $data, $parameters, $type) {
             $label = $type === 'mindmap' ? 'Mindmap' : 'Slides';
             $object = LearningObject::create([

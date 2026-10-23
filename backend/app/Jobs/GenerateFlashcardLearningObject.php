@@ -19,7 +19,8 @@ class GenerateFlashcardLearningObject implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public int $tries = 1;
-    public int $timeout = 180;
+    // Whole-document synthesis may span multiple cached map calls before final generation.
+    public int $timeout = 1800;
     public bool $failOnTimeout = true;
 
     public function __construct(public int $runId)
@@ -45,15 +46,7 @@ class GenerateFlashcardLearningObject implements ShouldQueue
             $generated = $rag->generateFlashcards($run->learningObject->course, $run->generation_params);
             $this->persistResult($run, $generated);
         } catch (RagServiceException $exception) {
-            $this->markFailed(
-                $run,
-                $exception->getCode() === 429 ? 'RATE_LIMITED' : ($exception->getCode() === 422 ? 'NO_CONTEXT' : 'SERVICE_UNAVAILABLE'),
-                $exception->getCode() === 429
-                    ? 'Dịch vụ tạo Flashcard đang bận. Vui lòng thử lại sau ít phút.'
-                    : ($exception->getCode() === 422
-                        ? 'Không tìm thấy đủ nội dung phù hợp trong tài liệu đã chọn.'
-                        : 'Chưa thể tạo Flashcard lúc này. Vui lòng thử lại sau.')
-            );
+            $this->markFailed($run, $exception->generationRunCode(), $exception->generationUserMessage('Flashcard'));
         } catch (Throwable $exception) {
             report($exception);
             $this->markFailed($run, 'GENERATION_FAILED', 'Chưa thể tạo Flashcard lúc này. Vui lòng thử lại sau.');

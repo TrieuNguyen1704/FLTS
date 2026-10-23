@@ -61,6 +61,99 @@ class SprintFourMindmapSlideApiTest extends TestCase
         Http::assertSent(fn ($request) => str_ends_with($request->url(), '/generate-slides') && $request['slide_count'] === 5);
     }
 
+    public function test_generation_job_preserves_grounding_failure_as_an_actionable_safe_error(): void
+    {
+        [, , $course, $lecturerToken] = $this->courseActors();
+        Queue::fake();
+        Http::fake([
+            '*/generate-mindmap' => Http::response([
+                'detail' => [
+                    'code' => 'UNGROUNDABLE_CITATION',
+                    'message' => 'Provider returned citation 84 outside source batch 1-55.',
+                    'stage' => 'grounding_validation',
+                ],
+            ], 502),
+        ]);
+
+        $response = $this->withToken($lecturerToken)
+            ->postJson("/api/courses/{$course->id}/learning-objects/mindmaps", $this->mindmapPayload((string) Str::uuid()))
+            ->assertAccepted();
+        $runId = $response->json('learning_object.generation.id');
+
+        (new GenerateMindmapLearningObject($runId))->handle(app(RagService::class));
+
+        $this->assertDatabaseHas('learning_object_generation_runs', [
+            'id' => $runId,
+            'status' => 'failed',
+            'error_code' => 'GROUNDING_VALIDATION_FAILED',
+        ]);
+        $run = LearningObject::findOrFail($response->json('learning_object.id'))->generationRuns()->findOrFail($runId);
+        $this->assertStringContainsString('dẫn chứng hợp lệ', $run->error_message);
+        $this->assertStringNotContainsString('citation 84', $run->error_message);
+    }
+
+    public function test_whole_document_learning_objects_require_an_explicit_processed_document_and_forward_scope(): void
+    {
+        [$lecturer, , $course, $lecturerToken] = $this->courseActors();
+        Queue::fake();
+        $payload = [
+            ...$this->mindmapPayload((string) Str::uuid()),
+            'scope_mode' => 'whole_document',
+            'target_node_count' => 45,
+            'depth' => 5,
+        ];
+        $this->withToken($lecturerToken)
+            ->postJson("/api/courses/{$course->id}/learning-objects/mindmaps", $payload)
+            ->assertUnprocessable();
+
+        $document = $course->documents()->create([
+            'uploaded_by' => $lecturer->id,
+            'original_name' => 'complete-textbook.pdf',
+            'stored_path' => 'documents/complete-textbook.pdf',
+            'mime_type' => 'application/pdf',
+            'extension' => 'pdf',
+            'size_bytes' => 1024,
+            'processing_status' => 'processed',
+            'processed_at' => now(),
+        ]);
+        $payload['document_ids'] = [$document->id];
+        $response = $this->withToken($lecturerToken)
+            ->postJson("/api/courses/{$course->id}/learning-objects/mindmaps", $payload)
+            ->assertAccepted();
+        $run = LearningObject::findOrFail($response->json('learning_object.id'))->generationRuns()->firstOrFail();
+        $this->assertSame('whole_document', $run->generation_params['scope_mode']);
+        $this->assertSame(45, $run->generation_params['target_node_count']);
+        $this->assertSame([$document->id], $run->generation_params['document_ids']);
+
+        $slidePayload = [
+            ...$this->slidePayload((string) Str::uuid()),
+            'scope_mode' => 'whole_document',
+            'document_ids' => [$document->id],
+        ];
+        $slideResponse = $this->withToken($lecturerToken)
+            ->postJson("/api/courses/{$course->id}/learning-objects/slides", $slidePayload)
+            ->assertAccepted();
+        $slideRun = LearningObject::findOrFail($slideResponse->json('learning_object.id'))->generationRuns()->firstOrFail();
+        $this->assertSame('whole_document', $slideRun->generation_params['scope_mode']);
+        $this->assertSame([$document->id], $slideRun->generation_params['document_ids']);
+
+        $quizResponse = $this->withToken($lecturerToken)->postJson("/api/courses/{$course->id}/learning-objects/quizzes", [
+            'topic' => 'Toàn bộ giáo trình', 'difficulty' => 'medium', 'question_count' => 3,
+            'top_k' => 8, 'scope_mode' => 'whole_document', 'document_ids' => [$document->id],
+            'request_id' => (string) Str::uuid(),
+        ])->assertAccepted();
+        $quizRun = LearningObject::findOrFail($quizResponse->json('learning_object.id'))->generationRuns()->firstOrFail();
+        $this->assertSame('whole_document', $quizRun->generation_params['scope_mode']);
+
+        $flashcardResponse = $this->withToken($lecturerToken)->postJson("/api/courses/{$course->id}/learning-objects/flashcards", [
+            'topic' => 'Toàn bộ giáo trình', 'difficulty' => 'medium', 'card_count' => 5,
+            'top_k' => 8, 'max_pages' => 5, 'scope_mode' => 'whole_document', 'document_ids' => [$document->id],
+            'request_id' => (string) Str::uuid(),
+        ])->assertAccepted();
+        $flashcardRun = LearningObject::findOrFail($flashcardResponse->json('learning_object.id'))->generationRuns()->firstOrFail();
+        $this->assertSame('whole_document', $flashcardRun->generation_params['scope_mode']);
+    }
+
     public function test_owner_edits_versions_and_students_only_see_published_content(): void
     {
         [, , $course, $lecturerToken, $studentToken] = $this->courseActors();

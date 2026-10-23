@@ -96,9 +96,15 @@ class SprintTwoRagApiTest extends TestCase
         Http::fake([
             '*' => Http::response([
                 'embedding_model' => 'text-embedding-004',
-                'extraction' => ['normalized_text' => 'Extracted chapter text', 'character_count' => 22, 'page_count' => 1, 'metadata' => ['parser' => 'pypdf']],
+                'extraction' => ['normalized_text' => 'Extracted chapter text', 'character_count' => 22, 'page_count' => 1, 'metadata' => ['parser' => 'pypdf', 'structure_source' => 'pdf_bookmark']],
+                'sections' => [[
+                    'section_key' => 'section-0001', 'parent_key' => null, 'level' => 1,
+                    'order_index' => 1, 'title' => 'Chapter one', 'source_locator' => 'page 1',
+                    'page_start' => 1, 'page_end' => 1, 'detection_source' => 'pdf_bookmark', 'confidence' => .98,
+                ]],
                 'chunks' => [[
                     'chunk_index' => 0, 'content' => 'Extracted chapter text', 'source_locator' => 'page 1',
+                    'section_key' => 'section-0001', 'section_title' => 'Chapter one', 'heading_path' => ['Chapter one'],
                     'token_estimate' => 4, 'content_hash' => str_repeat('a', 64), 'vector_id' => '1:1:0', 'dimensions' => 768,
                 ]],
                 'vector_store' => ['provider' => 'chromadb', 'collection' => 'flts_document_chunks'],
@@ -117,9 +123,12 @@ class SprintTwoRagApiTest extends TestCase
 
         $this->assertDatabaseHas('document_processing_runs', ['id' => $run->id, 'status' => 'processed', 'stage' => 'completed']);
         $this->assertDatabaseHas('document_extractions', ['document_processing_run_id' => $run->id, 'character_count' => 22]);
+        $this->assertDatabaseHas('document_sections', ['document_processing_run_id' => $run->id, 'title' => 'Chapter one']);
         $this->assertDatabaseHas('document_chunks', ['document_processing_run_id' => $run->id, 'source_locator' => 'page 1']);
+        $this->assertNotNull($run->fresh()->chunks()->firstOrFail()->document_section_id);
         $this->assertDatabaseHas('document_vector_references', ['vector_id' => '1:1:0', 'embedding_model' => 'text-embedding-004', 'dimensions' => 768]);
         $this->assertSame(1, $run->fresh()->pipeline_config['ingestion_checkpoint']['embedded_chunks']);
+        $this->assertSame('pdf_bookmark', $run->fresh()->pipeline_config['document_structure']['source']);
         Http::assertSent(function ($request) {
             $contentType = $request->header('Content-Type');
             return $request->method() === 'POST'

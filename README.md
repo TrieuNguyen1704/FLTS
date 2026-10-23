@@ -4,6 +4,10 @@ Repository hiện có các vertical slice đã kiểm chứng cho tài khoản/R
 
 Xem [hướng dẫn đọc toàn bộ codebase bằng tiếng Việt](docs/CODEBASE_GUIDE_VI.md) để phân biệt code framework/dependency với code Sprint 1, và để lần theo các luồng login, phân quyền, course và upload.
 
+Thiết kế chunk có cấu trúc, retrieval mở rộng ngữ cảnh và chế độ Mindmap tổng hợp toàn tài liệu được mô tả tại [kiến trúc chất lượng RAG cho Learning Object](docs/LEARNING_OBJECT_RAG_QUALITY_ARCHITECTURE.md). Chế độ toàn tài liệu là tác vụ nền nhiều giai đoạn có cache tiếp tục; không nên đánh đồng với Top-K theo chủ đề.
+
+Tài liệu xử lý mới (hoặc được xử lý lại có chủ đích) còn lưu outline chương/mục chuẩn hóa từ PDF bookmark, DOCX Heading style hoặc heading được suy luận. Mindmap dùng outline này làm xương sống và trình xem progressive thay vì co toàn bộ cây vào một màn hình. Migration không tự reprocess tài liệu cũ để tránh thay đổi vector và tiêu thụ quota; Learning Object cũ vẫn giữ nguyên cho tới khi Lecturer tạo version mới.
+
 Trải nghiệm Student hiện có Dashboard tổng hợp, Course Workspace có lọc học liệu và trang tiến độ lấy từ dữ liệu học thật. Phạm vi, API và bằng chứng kiểm thử được ghi tại [docs/STUDENT_PROGRESS_EXPERIENCE_STATUS.md](docs/STUDENT_PROGRESS_EXPERIENCE_STATUS.md).
 
 Trạng thái closeout có bằng chứng thực tế, giới hạn còn lại và điểm bắt đầu Sprint 2: [docs/SPRINT_1_CLOSEOUT_STATUS.md](docs/SPRINT_1_CLOSEOUT_STATUS.md).

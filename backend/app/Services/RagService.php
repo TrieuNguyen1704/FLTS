@@ -67,6 +67,7 @@ class RagService
             'document_ids' => array_values($parameters['document_ids'] ?? []),
             'top_k' => $parameters['top_k'],
             'max_pages' => $parameters['max_pages'] ?? null,
+            'scope_mode' => $parameters['scope_mode'] ?? 'topic',
         ]), 'source preview');
     }
 
@@ -81,19 +82,22 @@ class RagService
 
     public function generateQuiz(Course $course, array $parameters): array
     {
-        return $this->unwrap($this->client(120)->asJson()->post('/internal/v1/generation/quiz', [
+        $wholeDocument = ($parameters['scope_mode'] ?? 'topic') === 'whole_document';
+        return $this->unwrap($this->client($wholeDocument ? 1500 : 120)->asJson()->post('/internal/v1/generation/quiz', [
             'course_id' => $course->id,
             'topic' => $parameters['topic'],
             'difficulty' => $parameters['difficulty'],
             'question_count' => $parameters['question_count'],
             'document_ids' => array_values($parameters['document_ids'] ?? []),
             'top_k' => $parameters['top_k'],
+            'scope_mode' => $parameters['scope_mode'] ?? 'topic',
         ]), 'quiz generation');
     }
 
     public function generateFlashcards(Course $course, array $parameters): array
     {
-        return $this->unwrap($this->client(120)->asJson()->post('/internal/v1/learning-objects/generate-flashcards', [
+        $wholeDocument = ($parameters['scope_mode'] ?? 'topic') === 'whole_document';
+        return $this->unwrap($this->client($wholeDocument ? 1500 : 120)->asJson()->post('/internal/v1/learning-objects/generate-flashcards', [
             'course_id' => $course->id,
             'topic' => $parameters['topic'],
             'difficulty' => $parameters['difficulty'],
@@ -101,12 +105,14 @@ class RagService
             'document_ids' => array_values($parameters['document_ids'] ?? []),
             'top_k' => $parameters['top_k'],
             'max_pages' => $parameters['max_pages'],
+            'scope_mode' => $parameters['scope_mode'] ?? 'topic',
         ]), 'flashcard generation');
     }
 
     public function generateMindmap(Course $course, array $parameters): array
     {
-        return $this->unwrap($this->client(120)->asJson()->post('/internal/v1/learning-objects/generate-mindmap', [
+        $wholeDocument = ($parameters['scope_mode'] ?? 'topic') === 'whole_document';
+        return $this->unwrap($this->client($wholeDocument ? 1500 : 120)->asJson()->post('/internal/v1/learning-objects/generate-mindmap', [
             'course_id' => $course->id,
             'topic' => $parameters['topic'],
             'difficulty' => $parameters['difficulty'],
@@ -114,12 +120,15 @@ class RagService
             'document_ids' => array_values($parameters['document_ids'] ?? []),
             'top_k' => $parameters['top_k'],
             'max_pages' => $parameters['max_pages'],
+            'scope_mode' => $parameters['scope_mode'] ?? 'topic',
+            'target_node_count' => $parameters['target_node_count'] ?? 30,
         ]), 'mindmap generation');
     }
 
     public function generateSlides(Course $course, array $parameters): array
     {
-        return $this->unwrap($this->client(120)->asJson()->post('/internal/v1/learning-objects/generate-slides', [
+        $wholeDocument = ($parameters['scope_mode'] ?? 'topic') === 'whole_document';
+        return $this->unwrap($this->client($wholeDocument ? 1500 : 120)->asJson()->post('/internal/v1/learning-objects/generate-slides', [
             'course_id' => $course->id,
             'topic' => $parameters['topic'],
             'difficulty' => $parameters['difficulty'],
@@ -127,6 +136,7 @@ class RagService
             'document_ids' => array_values($parameters['document_ids'] ?? []),
             'top_k' => $parameters['top_k'],
             'max_pages' => $parameters['max_pages'],
+            'scope_mode' => $parameters['scope_mode'] ?? 'topic',
         ]), 'slide generation');
     }
 
@@ -176,13 +186,18 @@ class RagService
         $error = $response->json('detail');
         $code = is_array($error) ? ($error['code'] ?? null) : null;
         if ($response->status() === 429 || $code === 'GEMINI_RATE_LIMITED') {
-            throw new RagServiceException('Gemini is temporarily rate limited. Please retry shortly.', 429);
+            throw new RagServiceException('Gemini is temporarily rate limited. Please retry shortly.', 429, 'GEMINI_RATE_LIMITED');
         }
         if ($response->status() === 422 && $code === 'NO_GROUNDED_CONTEXT') {
-            throw new RagServiceException('No processed source chunks matched this request.', 422);
+            throw new RagServiceException('No processed source chunks matched this request.', 422, 'NO_GROUNDED_CONTEXT');
+        }
+        if (in_array($code, ['UNGROUNDABLE_CITATION', 'LEARNING_OBJECT_QUALITY_INSUFFICIENT'], true)) {
+            // Preserve a browser-safe category so queued jobs can report grounded rejection
+            // without exposing the provider response, prompt, or source contents.
+            throw new RagServiceException('AI output failed grounded quality validation.', 502, $code);
         }
 
         // Do not pass FastAPI/provider diagnostics through the public Laravel API.
-        throw new RagServiceException("AI service {$operation} is temporarily unavailable.", 503);
+        throw new RagServiceException("AI service {$operation} is temporarily unavailable.", 503, $code);
     }
 }

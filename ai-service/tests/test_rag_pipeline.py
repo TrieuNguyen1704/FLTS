@@ -2,7 +2,7 @@ from io import BytesIO
 
 from docx import Document
 
-from rag_pipeline import PipelineError, chunk_text, clean_text, extract_document
+from rag_pipeline import PipelineError, attach_document_sections, chunk_text, clean_text, extract_document
 
 
 def text_pdf(value: str) -> bytes:
@@ -51,6 +51,20 @@ def test_chunk_text_is_deterministic_and_keeps_overlap() -> None:
 def test_chunk_locator_survives_overlap_prefix() -> None:
     chunks = chunk_text('Dòng mở đầu.\n\n[Page 5]\nNội dung thuộc trang năm.', target_words=50, overlap_words=5)
     assert chunks[0]['source_locator'] == 'page 5'
+
+
+def test_chunk_text_preserves_sentence_and_section_metadata() -> None:
+    chunks = chunk_text(
+        '[Page 8]\nCHAPTER 2 VECTOR SPACES\nA vector space has addition. It also has scalar multiplication.',
+        target_words=20,
+        overlap_words=0,
+    )
+    assert len(chunks) == 1
+    assert chunks[0]['source_start'] == 'page 8'
+    assert chunks[0]['page_start'] == 8
+    assert chunks[0]['section_title'] == 'CHAPTER 2 VECTOR SPACES'
+    assert chunks[0]['heading_path'] == ['CHAPTER 2 VECTOR SPACES']
+    assert chunks[0]['chunking_strategy'] == 'sentence-structure-v2'
 
 
 def test_legacy_doc_uses_the_selected_parser(monkeypatch) -> None:
@@ -116,3 +130,43 @@ def test_extracts_docx_paragraphs_and_tables() -> None:
     assert 'Topic | RAG' in result.text
     assert '[Paragraph 1]' in result.text
     assert result.metadata['table_count'] == 1
+
+
+def test_docx_heading_styles_create_a_canonical_outline_and_chunk_links() -> None:
+    document = Document()
+    document.add_heading('Chương 1: Nền tảng', level=1)
+    document.add_paragraph('Nội dung khái quát của chương thứ nhất.')
+    document.add_heading('1.1 Khái niệm', level=2)
+    document.add_paragraph('Khái niệm được giải thích đầy đủ trong phần này.')
+    document.add_heading('Chương 2: Ứng dụng', level=1)
+    document.add_paragraph('Nội dung ứng dụng của chương thứ hai.')
+    buffer = BytesIO()
+    document.save(buffer)
+
+    extracted = extract_document(buffer.getvalue(), 'docx')
+    outline = extracted.metadata['outline']
+    chunks = attach_document_sections(chunk_text(extracted.text, target_words=12, overlap_words=0), outline)
+
+    assert extracted.metadata['structure_source'] == 'docx_style'
+    assert [section['title'] for section in outline] == [
+        'Chương 1: Nền tảng', '1.1 Khái niệm', 'Chương 2: Ứng dụng',
+    ]
+    assert outline[1]['parent_key'] == outline[0]['section_key']
+    assert any(chunk['section_key'] == outline[1]['section_key'] for chunk in chunks)
+    assert all(chunk['chunking_strategy'] == 'sentence-outline-v3' for chunk in chunks if chunk['section_key'])
+
+
+def test_inferred_outline_preserves_numbered_heading_hierarchy() -> None:
+    extracted_text = (
+        '[Page 1]\nCHƯƠNG 1 CƠ SỞ LÝ LUẬN\nNội dung mở đầu.\n\n'
+        '[Page 2]\n1.1 Khái niệm nền tảng\nNội dung khái niệm.\n\n'
+        '[Page 3]\nCHƯƠNG 2 VẬN DỤNG\nNội dung vận dụng.'
+    )
+    from rag_pipeline import infer_document_outline
+
+    outline = infer_document_outline(extracted_text, final_page=3)
+
+    assert [section['level'] for section in outline] == [1, 2, 1]
+    assert outline[1]['parent_key'] == outline[0]['section_key']
+    assert outline[0]['page_end'] == 2
+    assert outline[2]['page_end'] == 3

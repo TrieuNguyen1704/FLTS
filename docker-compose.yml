@@ -80,11 +80,15 @@ services:
       CHROMA_COLLECTION: ${CHROMA_COLLECTION:-flts_document_chunks}
       # Incomplete batches are isolated here and never queried by the product RAG flow.
       CHROMA_STAGING_COLLECTION: ${CHROMA_STAGING_COLLECTION:-flts_document_chunks_staging}
+      # Map-stage outputs survive image rebuilds, so a quota failure can resume without repeating successful calls.
+      AI_CACHE_PATH: /data/hierarchical-cache.sqlite3
     ports:
       - "${AI_PORT:-8001}:8001"
     depends_on:
       chroma:
         condition: service_healthy
+    volumes:
+      - ai_cache:/data
     healthcheck:
       # This is a liveness check. Gemini configuration failures are reported by processing, not hidden at container start.
       test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health')\""]
@@ -122,7 +126,7 @@ services:
 
   generation-worker:
     build: ./backend
-    command: ["php", "artisan", "queue:work", "database", "--queue=generation", "--sleep=1", "--tries=1", "--timeout=180"]
+    command: ["php", "artisan", "queue:work", "database", "--queue=generation", "--sleep=1", "--tries=1", "--timeout=1800"]
     environment:
       APP_ENV: local
       APP_DEBUG: "true"
@@ -173,3 +177,4 @@ volumes:
   mysql_data:
   document_storage:
   chroma_data:
+  ai_cache:

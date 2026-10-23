@@ -1355,3 +1355,50 @@ This records implementation and local runtime evidence on branch `feature/sprint
 - Keep `gemini-embedding-2` and its 768-dimensional Chroma index unchanged during a generation-only upgrade. Changing the embedding model or vector dimension requires an explicit re-index/migration plan; merely upgrading the generation model does not require re-embedding documents.
 - Live evidence in this check: Quiz learning object 23 completed with 5 questions, Mindmap 25 completed with 5 nodes, and Slide 26 completed with 5 slides. Flashcard 24 retained its failed runs after provider 503 responses; failed history was not deleted or misreported as completed.
 
+## 49. Structured retrieval and hierarchical Learning Object synthesis — 2026-10-22
+
+- Hạng mục này là technical backlog về chất lượng RAG, không tự tạo PB/US mới và không được dùng để tuyên bố toàn bộ Learning Object đã tối ưu hoàn tất.
+- Nguyên nhân Mindmap cũ thiếu độ phủ đã được xác minh từ code: paragraph window nhỏ, dense retrieval chỉ lấy tối đa 15 chunk, giới hạn tối đa 10 locator/page và một lần gọi generation. Một giáo trình hàng trăm chunk vì vậy chỉ cung cấp một lát nội dung cho model.
+- Chunk mới chuyển sang sentence/structure-aware window, giữ source span, page span và heading path trong MySQL/ChromaDB. Migration tăng dần `000030` chỉ thêm trường nullable; không reset hoặc tự re-embed dữ liệu cũ.
+- Topic RAG lấy candidate pool rộng hơn, đa dạng theo section và mở rộng chunk hàng xóm. Quiz/Flashcard/Slide/Mindmap theo chủ đề dùng đường này; preview không còn cắt giữa từ.
+- Mindmap có hai mode. `topic` giữ luồng nhanh. `whole_document` bắt buộc chọn tài liệu, đọc toàn bộ active chunks theo thứ tự, chạy map–reduce phân cấp và cache từng map batch trong volume `ai_cache` để retry không lặp lại phần đã thành công.
+- Timeout generation worker và Laravel-to-FastAPI được nới riêng cho whole-document background task. UI không giữ request trình duyệt và cho phép người dùng chuyển trang.
+- Giới hạn: tài liệu cũ chưa có metadata cấu trúc cho tới khi reprocess; PDF scan chưa OCR vẫn ngoài phạm vi; hierarchical whole-document hiện triển khai đầy đủ trước cho Mindmap. Chi tiết ở `docs/LEARNING_OBJECT_RAG_QUALITY_ARCHITECTURE.md`.
+- Verification hiện tại: Pytest **48 passed**; PHPUnit **66 tests / 487 assertions**; Vite production build **116 modules**; browser E2E Course 8 xác nhận **926 chunks** trong phạm vi toàn tài liệu và không có console error/warning. Không gọi Gemini generation thật, nên chưa tuyên bố chất lượng đầu ra whole-document đã được nghiệm thu với provider.
+- Ngày 23/10/2026, generation runs 48–49 của Mindmap whole-document phơi bày lỗi vòng đời SDK client tại map stage (`Cannot send a request, as the client has been closed`). Hàm hierarchical generation đã được sửa để giữ `genai.Client` trong biến cục bộ xuyên suốt provider call, đồng nhất với các đường Quiz/Flashcard/Mindmap topic/Slide; regression test mới xác nhận lỗi không tái diễn. Các run thất bại được giữ làm audit evidence.
+
+## 50. Coverage-aware generation cho toàn bộ Learning Object — 2026-10-23
+
+- Runtime evidence của Learning Object 31 xác nhận request `whole_document`, `hard`, depth 5 và target 30 đã hoàn thành nhưng JSON chỉ có 4 nút/2 tầng. Đây không phải lỗi viewer: ba nhánh chương đều có mảng `children` rỗng. 18 map cache và một reduce cache cho thấy model đã đọc qua các batch nhưng tóm lược quá mạnh.
+- `target_node_count` tiếp tục là mục tiêu định hướng, không phải quota phải điền đúng. FastAPI bổ sung quality gate thích ứng theo lượng evidence: kiểm tra độ phủ tương đối, độ sâu, nhánh có chủ đề con và nhãn trùng; draft yếu được repair có căn cứ một lần và bị từ chối nếu vẫn không đạt.
+- Map prompt toàn tài liệu yêu cầu đề cương nhiều tầng có định nghĩa, quan hệ, ví dụ/công thức/kết luận thay vì chỉ liệt kê heading. Prompt version được tăng để cache kết quả nông cũ không được tái sử dụng như kết quả hợp lệ.
+- `whole_document` được mở rộng cho Quiz, Flashcard và Slide. Cả bốn loại dùng đề cương tuần tự có citation từ toàn bộ active chunks; output cuối tiếp tục map citation index về vector ID/locator phía server. Quiz/Flashcard/Slide giữ số item Lecturer yêu cầu nhưng còn được kiểm tra trùng lặp và độ phân bố evidence.
+- UI dùng cùng lựa chọn **Theo chủ đề / Toàn tài liệu** cho bốn loại. Whole-document bắt buộc chỉ định tài liệu đã xử lý; Top-K/max-pages chỉ áp dụng cho topic mode. Các tác vụ toàn tài liệu chạy nền với timeout dài và cache batch.
+- Đây là technical backlog về chất lượng/reliability, không tự tạo PB/US mới và chưa được coi là provider E2E hoàn tất cho tới khi chạy test tự động, build và một lần generation thật có kiểm soát.
+- Bằng chứng tự động ngày 23/10/2026: Pytest **51 passed**; PHPUnit **66 tests / 494 assertions**; Vite production build **116 modules**; cả 8 Compose services đang chạy và các service có healthcheck đều `healthy`. Đợt xác minh này không gọi Gemini thật và không tạo Learning Object mới, nên nghiệm thu chất lượng nội dung với provider thật vẫn là bước riêng cần thực hiện có kiểm soát quota.
+- Hai lần chạy Learning Object 32 (`Tổng Quan 4`) xác minh một lỗi grounding cụ thể: batch 6 chỉ có 55 nguồn nhưng Gemini trả citation index 84. Run 52 thất bại sau 23 giây; run 53 thất bại tức thì vì draft chỉ đúng JSON schema đã bị cache trước khi domain validation. Cache layer hiện kiểm tra cả schema và phạm vi citation trước khi insert, tự loại đúng fingerprint cache bị nhiễm, rồi cho phép đúng một lần tái sinh có ràng buộc; cơ chế này dùng chung cho Quiz/Flashcard/Mindmap/Slide ở topic và whole-document mode. Laravel giữ category an toàn `GROUNDING_VALIDATION_FAILED`/`QUALITY_INSUFFICIENT` thay vì đánh đồng với lỗi dịch vụ. Regression hiện tại: Pytest **54 passed**, PHPUnit **67 tests / 498 assertions**. Chưa tự retry run thật để không tiêu tốn quota hoặc tạo version ngoài ý muốn.
+
+## 51. Mindmap hierarchy contract và kiểm chứng provider — 2026-10-23
+
+- Run 54 (`Tổng Quan 3`) thất bại `QUALITY_INSUFFICIENT` sau khi recursive provider schema trả 5 nút/2 tầng ở cả reduce và repair. Đây là output quá nông bị quality gate từ chối, không phải timeout, quota hay lỗi viewer.
+- Provider contract của Mindmap chuyển sang danh sách path không đệ quy; FastAPI ghép path thành cây và tiếp tục trả cùng payload `root/children` cho Laravel/Vue. Shared prefix được gộp, wrapper môn học chung được nâng thành root và duplicate chỉ bị coi là lỗi trong cùng parent.
+- Giới hạn số node vẫn thích ứng với evidence; `target_node_count` là định hướng. Không có trần cứng số nhánh cấp một vì toàn giáo trình có thể cần nhiều nhánh hợp lệ. Có guardrail tối đa 120 provider paths và quality gate về độ phủ, độ sâu, nhánh chi tiết, sibling duplicate và citation.
+- Generation retry tối đa ba lần với backoff ngắn cho lỗi Gemini 503/high demand; 429 vẫn là rate limit riêng. Batch cache hợp lệ được giữ để resume, cache không đạt semantic validation không được lưu.
+- Provider E2E thật trên Course 8 / Document 11 đọc 926 chunks/18 batch và trả Mindmap **59 nodes, 4 levels, 9 detailed root branches**, HTTP 200. Phép kiểm chứng gọi FastAPI trực tiếp nên không tạo Learning Object/version MySQL mới và không thay đổi ChromaDB.
+- Verification: Pytest **57 passed** (một warning Starlette dependency), PHPUnit **67 tests / 498 assertions**, build `ai`/`api`/`generation-worker`/`web` pass, 8 Compose services running; các service có healthcheck đều healthy.
+
+## 52. Canonical document outline và Mindmap progressive viewer — 2026-10-23
+
+- Phân tích runtime xác nhận hai nguyên nhân độc lập: generation cũ chỉ suy luận cấu trúc qua các map batch nên có thể tạo nhiều nhánh cấp một thiếu trật tự chương; viewer cũ auto-fit toàn bộ cây vào chiều cao cố định nên sơ đồ lớn bị thu nhỏ không đọc được.
+- Migration tăng dần `000031` tạo bảng `document_sections` và liên kết nullable từ `document_chunks`. Không reset, không backfill giả và không xóa dữ liệu/vector cũ. Tài liệu cũ chỉ có outline chuẩn sau khi Lecturer chủ động reprocess.
+- Ingestion ưu tiên PDF bookmark hoặc DOCX Heading styles, rồi mới suy luận heading đánh số/Chương/Phần. Section giữ parent, level, thứ tự, locator, page span, detection source và confidence; chunk/Chroma giữ `section_key` cùng `heading_path`.
+- Whole-document generation chia batch theo section và dùng outline persist làm xương sống; topic generation đưa các heading path liên quan vào context. Khi chưa có metadata mới, fallback `provider_inferred` vẫn hoạt động để tương thích ngược nhưng không được gọi là mục lục gốc.
+- Viewer Vue chuyển sang progressive disclosure: node có kích thước cố định, mặc định chỉ hiện root/chương, hỗ trợ mở/đóng nhánh, tập trung nhánh, tìm kiếm, pan/zoom và fullscreen. Không còn tự co toàn bộ cây lớn vào một viewport khiến chữ mất khả năng đọc.
+- Verification: PHPUnit **67 tests / 501 assertions**, Pytest **61 passed**, migration `000031` Ran, Vite/Docker build pass và tám service running. Browser E2E trên Mindmap 75 node xác nhận progressive rendering/search/expand; không gọi Gemini, không reprocess và không thay đổi vector cũ trong checkpoint này.
+
+## 53. Chặn phát lại thông báo lỗi tác vụ lịch sử — 2026-10-23
+
+- Đã xác minh toast lỗi xuất hiện sau khi xóa Learning Object không phải xung đột delete: API tác vụ nền trả danh sách giới hạn, nên việc xóa một Learning Object có thể làm một generation run thất bại cũ lần đầu lọt lại vào danh sách.
+- Frontend trước đây coi mọi terminal task chưa có trong Map là một chuyển trạng thái mới. Store hiện lưu trạng thái của mọi task đã quan sát và chỉ phát toast khi chính trình duyệt đã thấy task chuyển từ `pending/queued/processing/generating` sang `completed/processed/failed`.
+- Task lịch sử lần đầu xuất hiện ở trạng thái kết thúc được đăng ký im lặng. Lịch sử/audit vẫn giữ nguyên; không xóa generation run và không thay đổi API hay dữ liệu.
+

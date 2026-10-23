@@ -1,29 +1,110 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import MathText from './MathText.vue'
 
 const props = defineProps({ root: { type: Object, required: true } })
+
+const NODE_WIDTH = 250
+const NODE_HEIGHT = 76
+const LEVEL_GAP = 92
+const ROW_GAP = 34
+const MIN_SCALE = 0.45
+const MAX_SCALE = 2.4
+
+const viewer = ref(null)
+const canvas = ref(null)
 const collapsed = ref(new Set())
 const scale = ref(1)
-const offset = ref({ x: 30, y: 30 })
+const offset = ref({ x: 32, y: 32 })
 const dragging = ref(false)
+const dragMoved = ref(false)
 const dragStart = ref({ x: 0, y: 0 })
-const selected = ref(null)
+const selectedId = ref(null)
+const focusedRootId = ref(null)
+const search = ref('')
+const isFullscreen = ref(false)
+
+function walk(node, callback, depth = 0) {
+  callback(node, depth)
+  ;(node.children || []).forEach((child) => walk(child, callback, depth + 1))
+}
+
+const allNodes = computed(() => {
+  const values = []
+  walk(props.root, (node, depth) => values.push({ node, depth }))
+  return values
+})
+
+function findNode(id) {
+  return allNodes.value.find((item) => item.node.id === id)?.node || null
+}
+
+const displayRoot = computed(() => findNode(focusedRootId.value) || props.root)
+const selected = computed(() => findNode(selectedId.value))
+
+const searchResults = computed(() => {
+  const query = search.value.trim().toLocaleLowerCase('vi')
+  if (query.length < 2) return []
+  return allNodes.value
+    .filter(({ node }) => String(node.label || '').toLocaleLowerCase('vi').includes(query))
+    .slice(0, 8)
+})
 
 const layout = computed(() => {
   const nodes = []
   const edges = []
-  let row = 0
-  function visit(node, depth = 0, parent = null) {
-    const item = { ...node, x: depth * 260, y: row * 112 }
+  let nextLeafY = 24
+
+  function place(node, depth = 0, parent = null) {
+    const visibleChildren = collapsed.value.has(node.id) ? [] : (node.children || [])
+    const childItems = visibleChildren.map((child) => place(child, depth + 1))
+    let y
+    if (childItems.length) {
+      y = (childItems[0].y + childItems[childItems.length - 1].y) / 2
+    } else {
+      y = nextLeafY
+      nextLeafY += NODE_HEIGHT + ROW_GAP
+    }
+    const item = { ...node, x: 24 + depth * (NODE_WIDTH + LEVEL_GAP), y, depth }
     nodes.push(item)
     if (parent) edges.push({ from: parent, to: item })
-    row += 1
-    if (!collapsed.value.has(node.id)) (node.children || []).forEach((child) => visit(child, depth + 1, item))
+    childItems.forEach((child) => edges.push({ from: item, to: child }))
+    return item
   }
-  visit(props.root)
-  return { nodes, edges, width: Math.max(900, ...nodes.map((n) => n.x + 240)), height: Math.max(520, row * 112 + 40) }
+
+  // Edges are added after children are positioned; the root has no synthetic parent.
+  const rootItem = place(displayRoot.value)
+  const deduplicatedEdges = edges.filter((edge, index, values) =>
+    index === values.findIndex((candidate) => candidate.from.id === edge.from.id && candidate.to.id === edge.to.id),
+  )
+  return {
+    nodes,
+    edges: deduplicatedEdges,
+    rootItem,
+    width: Math.max(920, ...nodes.map((node) => node.x + NODE_WIDTH + 80)),
+    height: Math.max(560, ...nodes.map((node) => node.y + NODE_HEIGHT + 40)),
+  }
 })
+
+function initialCollapsed(root) {
+  const values = new Set()
+  walk(root, (node, depth) => {
+    // Show the document root and chapter level first; deeper knowledge is opened on demand.
+    if (depth >= 1 && node.children?.length) values.add(node.id)
+  })
+  return values
+}
+
+function resetView() {
+  focusedRootId.value = null
+  selectedId.value = null
+  collapsed.value = initialCollapsed(props.root)
+  scale.value = 1
+  offset.value = { x: 32, y: 32 }
+  nextTick(() => centerNode(props.root.id))
+}
+
+watch(() => props.root, resetView, { immediate: true, deep: false })
 
 function toggle(node) {
   if (!node.children?.length) return
@@ -31,57 +112,265 @@ function toggle(node) {
   next.has(node.id) ? next.delete(node.id) : next.add(node.id)
   collapsed.value = next
 }
-function zoom(delta) { scale.value = Math.min(1.8, Math.max(.55, scale.value + delta)) }
-function reset() { scale.value = 1; offset.value = { x: 30, y: 30 }; collapsed.value = new Set() }
-function startPan(event) { dragging.value = true; dragStart.value = { x: event.clientX - offset.value.x, y: event.clientY - offset.value.y } }
-function pan(event) { if (dragging.value) offset.value = { x: event.clientX - dragStart.value.x, y: event.clientY - dragStart.value.y } }
-function stopPan() { dragging.value = false }
+
+function expandAll() {
+  collapsed.value = new Set()
+}
+
+function collapseToChapters() {
+  collapsed.value = initialCollapsed(displayRoot.value)
+}
+
+function setScale(nextScale, clientX = null, clientY = null) {
+  const bounded = Math.min(MAX_SCALE, Math.max(MIN_SCALE, nextScale))
+  const rect = canvas.value?.getBoundingClientRect()
+  if (!rect || clientX === null || clientY === null) {
+    scale.value = bounded
+    return
+  }
+  const pointerX = clientX - rect.left
+  const pointerY = clientY - rect.top
+  const worldX = (pointerX - offset.value.x) / scale.value
+  const worldY = (pointerY - offset.value.y) / scale.value
+  offset.value = { x: pointerX - worldX * bounded, y: pointerY - worldY * bounded }
+  scale.value = bounded
+}
+
+function zoom(delta) {
+  const rect = canvas.value?.getBoundingClientRect()
+  setScale(scale.value + delta, rect ? rect.left + rect.width / 2 : null, rect ? rect.top + rect.height / 2 : null)
+}
+
+function wheelZoom(event) {
+  event.preventDefault()
+  setScale(scale.value * (event.deltaY < 0 ? 1.12 : 0.89), event.clientX, event.clientY)
+}
+
+function startPan(event) {
+  if (event.button !== 0 || event.target.closest?.('.mindmap-node')) return
+  dragging.value = true
+  dragMoved.value = false
+  dragStart.value = { x: event.clientX - offset.value.x, y: event.clientY - offset.value.y }
+  canvas.value?.setPointerCapture?.(event.pointerId)
+}
+
+function pan(event) {
+  if (!dragging.value) return
+  const next = { x: event.clientX - dragStart.value.x, y: event.clientY - dragStart.value.y }
+  if (Math.abs(next.x - offset.value.x) > 2 || Math.abs(next.y - offset.value.y) > 2) dragMoved.value = true
+  offset.value = next
+}
+
+function stopPan(event) {
+  dragging.value = false
+  canvas.value?.releasePointerCapture?.(event.pointerId)
+}
+
+function selectNode(node) {
+  if (!dragMoved.value) selectedId.value = node.id
+}
+
+async function centerNode(nodeId) {
+  const node = layout.value.nodes.find((item) => item.id === nodeId)
+  const rect = canvas.value?.getBoundingClientRect()
+  if (!node || !rect) return
+  offset.value = {
+    x: rect.width / 2 - (node.x + NODE_WIDTH / 2) * scale.value,
+    y: rect.height / 2 - (node.y + NODE_HEIGHT / 2) * scale.value,
+  }
+  await nextTick()
+}
+
+function chooseSearchResult(node) {
+  focusedRootId.value = node.id
+  selectedId.value = node.id
+  search.value = ''
+  collapsed.value = initialCollapsed(node)
+  scale.value = 1
+  offset.value = { x: 32, y: 32 }
+}
+
+function focusSelected() {
+  if (!selected.value) return
+  focusedRootId.value = selected.value.id
+  collapsed.value = initialCollapsed(selected.value)
+  scale.value = 1
+  offset.value = { x: 32, y: 32 }
+}
+
+function showWholeMap() {
+  focusedRootId.value = null
+  collapsed.value = initialCollapsed(props.root)
+  scale.value = 1
+  offset.value = { x: 32, y: 32 }
+  nextTick(() => centerNode(props.root.id))
+}
+
+async function toggleFullscreen() {
+  if (!document.fullscreenElement) await viewer.value?.requestFullscreen?.()
+  else await document.exitFullscreen?.()
+}
+
+function onFullscreenChange() {
+  isFullscreen.value = document.fullscreenElement === viewer.value
+}
+
+document.addEventListener('fullscreenchange', onFullscreenChange)
+onBeforeUnmount(() => document.removeEventListener('fullscreenchange', onFullscreenChange))
 </script>
 
 <template>
-  <section class="mindmap-viewer">
-    <div class="mindmap-toolbar">
-      <button type="button" @click="zoom(.15)">Phóng to</button>
-      <button type="button" @click="zoom(-.15)">Thu nhỏ</button>
-      <button type="button" @click="reset">Đặt lại</button>
-      <span>Kéo nền để di chuyển; chọn nút để xem nguồn.</span>
+  <section ref="viewer" class="mindmap-viewer">
+    <header class="mindmap-toolbar">
+      <div class="mindmap-toolbar__group">
+        <button type="button" @click="zoom(.15)">Phóng to</button>
+        <button type="button" @click="zoom(-.15)">Thu nhỏ</button>
+        <button type="button" @click="resetView">Đặt lại</button>
+        <button type="button" @click="collapseToChapters">Thu gọn theo chương</button>
+        <button type="button" @click="expandAll">Mở tất cả</button>
+      </div>
+      <div class="mindmap-toolbar__group mindmap-toolbar__group--right">
+        <button v-if="focusedRootId" type="button" @click="showWholeMap">Toàn bộ sơ đồ</button>
+        <button type="button" @click="toggleFullscreen">{{ isFullscreen ? 'Thoát toàn màn hình' : 'Toàn màn hình' }}</button>
+      </div>
+    </header>
+
+    <div class="mindmap-search">
+      <label for="mindmap-search-input">Tìm trong sơ đồ</label>
+      <input id="mindmap-search-input" v-model="search" type="search" placeholder="Nhập tên chương, mục hoặc khái niệm" />
+      <div v-if="searchResults.length" class="mindmap-search__results">
+        <button v-for="result in searchResults" :key="result.node.id" type="button" @click="chooseSearchResult(result.node)">
+          <span>{{ result.node.label }}</span><small>Cấp {{ result.depth + 1 }}</small>
+        </button>
+      </div>
     </div>
-    <div class="mindmap-canvas" @pointerdown.self="startPan" @pointermove="pan" @pointerup="stopPan" @pointerleave="stopPan">
-      <svg :viewBox="`0 0 ${layout.width} ${layout.height}`" :style="{ transform: `translate(${offset.x}px, ${offset.y}px) scale(${scale})` }">
-        <path v-for="edge in layout.edges" :key="`${edge.from.id}-${edge.to.id}`" :d="`M ${edge.from.x + 210} ${edge.from.y + 36} C ${edge.from.x + 235} ${edge.from.y + 36}, ${edge.to.x - 25} ${edge.to.y + 36}, ${edge.to.x} ${edge.to.y + 36}`" />
-        <g v-for="node in layout.nodes" :key="node.id" :transform="`translate(${node.x}, ${node.y})`" class="mindmap-node" @click.stop="selected = node">
-          <rect width="210" height="72" rx="10" />
-          <foreignObject x="12" y="10" width="178" height="52"><div class="mindmap-node__label"><MathText :text="node.label" /></div></foreignObject>
-          <g v-if="node.children?.length" class="mindmap-fold" transform="translate(198, 26)" @click.stop="toggle(node)">
-            <circle r="11" /><text text-anchor="middle" dominant-baseline="central">{{ collapsed.has(node.id) ? '+' : '−' }}</text>
+
+    <div class="mindmap-workspace" :class="{ 'mindmap-workspace--with-panel': selected }">
+      <div
+        ref="canvas"
+        class="mindmap-canvas"
+        :class="{ 'mindmap-canvas--dragging': dragging }"
+        @pointerdown="startPan"
+        @pointermove="pan"
+        @pointerup="stopPan"
+        @pointercancel="stopPan"
+        @wheel="wheelZoom"
+      >
+        <svg
+          class="mindmap-stage"
+          :width="layout.width"
+          :height="layout.height"
+          :style="{ transform: `translate(${offset.x}px, ${offset.y}px) scale(${scale})` }"
+        >
+          <path
+            v-for="edge in layout.edges"
+            :key="`${edge.from.id}-${edge.to.id}`"
+            :d="`M ${edge.from.x + NODE_WIDTH} ${edge.from.y + NODE_HEIGHT / 2} C ${edge.from.x + NODE_WIDTH + 42} ${edge.from.y + NODE_HEIGHT / 2}, ${edge.to.x - 42} ${edge.to.y + NODE_HEIGHT / 2}, ${edge.to.x} ${edge.to.y + NODE_HEIGHT / 2}`"
+          />
+          <g
+            v-for="node in layout.nodes"
+            :key="node.id"
+            :data-node-id="node.id"
+            :transform="`translate(${node.x}, ${node.y})`"
+            class="mindmap-node"
+            :class="{ 'mindmap-node--selected': selectedId === node.id }"
+            @click.stop="selectNode(node)"
+            @dblclick.stop="toggle(node)"
+          >
+            <rect :width="NODE_WIDTH" :height="NODE_HEIGHT" rx="8" />
+            <foreignObject x="14" y="10" :width="NODE_WIDTH - 42" :height="NODE_HEIGHT - 20">
+              <div class="mindmap-node__label"><MathText :text="node.label" /></div>
+            </foreignObject>
+            <g
+              v-if="node.children?.length"
+              class="mindmap-fold"
+              :transform="`translate(${NODE_WIDTH - 16}, ${NODE_HEIGHT / 2})`"
+              @click.stop="toggle(node)"
+            >
+              <circle r="12" />
+              <text text-anchor="middle" dominant-baseline="central">{{ collapsed.has(node.id) ? '+' : '−' }}</text>
+            </g>
           </g>
-        </g>
-      </svg>
+        </svg>
+        <div class="mindmap-zoom-status">{{ Math.round(scale * 100) }}%</div>
+      </div>
+
+      <aside v-if="selected" class="mindmap-source">
+        <header><strong>Chi tiết nút</strong><button type="button" @click="selectedId = null">Đóng</button></header>
+        <h3><MathText :text="selected.label" /></h3>
+        <div class="mindmap-source__actions">
+          <button v-if="selected.children?.length" type="button" @click="toggle(selected)">
+            {{ collapsed.has(selected.id) ? 'Mở nhánh' : 'Thu gọn nhánh' }}
+          </button>
+          <button v-if="selected.children?.length" type="button" @click="focusSelected">Tập trung nhánh này</button>
+          <button type="button" @click="centerNode(selected.id)">Đưa vào giữa</button>
+        </div>
+        <div class="mindmap-source__citations">
+          <strong>Nguồn học liệu</strong>
+          <p v-if="!selected.citations?.length">Nút này kế thừa cấu trúc từ nhánh cha.</p>
+          <ul v-else>
+            <li v-for="citation in selected.citations" :key="citation.vector_id">
+              <span>{{ citation.document_name }}</span>
+              <small>{{ citation.source_locator || citation.vector_id }}</small>
+            </li>
+          </ul>
+        </div>
+      </aside>
     </div>
-    <aside v-if="selected" class="mindmap-source">
-      <div><strong>Nguồn cho nút đã chọn</strong><button type="button" @click="selected = null">Đóng</button></div>
-      <MathText :text="selected.label" />
-      <ul><li v-for="citation in selected.citations" :key="citation.vector_id">{{ citation.document_name }} · {{ citation.source_locator || citation.vector_id }}</li></ul>
-    </aside>
   </section>
 </template>
 
 <style scoped>
-.mindmap-viewer { border: 1px solid var(--cds-border); background: #fff; box-shadow: var(--cds-shadow-sm); }
-.mindmap-toolbar { display: flex; gap: 8px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--cds-border); }
-.mindmap-toolbar button { border: 1px solid var(--cds-border); padding: 7px 12px; background: #fff; color: var(--cds-blue-primary); font-weight: 700; cursor: pointer; }
-.mindmap-toolbar span { margin-left: auto; color: var(--cds-text-secondary); font-size: .78rem; }
-.mindmap-canvas { height: 620px; overflow: hidden; background: radial-gradient(circle, #dce5f0 1px, transparent 1px); background-size: 22px 22px; cursor: grab; touch-action: none; }
-.mindmap-canvas:active { cursor: grabbing; }
-svg { width: 100%; height: 100%; overflow: visible; transform-origin: 0 0; transition: transform .12s ease; }
-path { fill: none; stroke: #94a3b8; stroke-width: 2; }
+.mindmap-viewer { border: 1px solid var(--cds-border); background: #fff; box-shadow: var(--cds-shadow-sm); min-width: 0; }
+.mindmap-viewer:fullscreen { display: flex; flex-direction: column; width: 100vw; height: 100vh; background: #fff; }
+.mindmap-viewer:fullscreen .mindmap-workspace { flex: 1; min-height: 0; }
+.mindmap-viewer:fullscreen .mindmap-canvas { height: 100%; }
+.mindmap-toolbar { display: flex; justify-content: space-between; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--cds-border); background: #fff; }
+.mindmap-toolbar__group { display: flex; flex-wrap: wrap; gap: 7px; }
+.mindmap-toolbar__group--right { justify-content: flex-end; }
+.mindmap-toolbar button, .mindmap-source button { border: 1px solid var(--cds-border); padding: 7px 11px; background: #fff; color: var(--cds-blue-primary); font-weight: 700; cursor: pointer; }
+.mindmap-toolbar button:hover, .mindmap-source button:hover { border-color: #0056d2; background: #f4f8ff; }
+.mindmap-search { position: relative; display: grid; grid-template-columns: auto minmax(220px, 420px); align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--cds-border); background: #f8fafc; }
+.mindmap-search label { color: var(--cds-text-secondary); font-size: .8rem; font-weight: 700; }
+.mindmap-search input { height: 38px; border: 1px solid #b8c3d1; padding: 0 11px; background: #fff; color: var(--cds-text-primary); font: inherit; }
+.mindmap-search input:focus { border-color: #0056d2; outline: 2px solid rgba(0, 86, 210, .14); }
+.mindmap-search__results { position: absolute; z-index: 8; top: 51px; left: 132px; width: min(520px, calc(100% - 150px)); border: 1px solid var(--cds-border); background: #fff; box-shadow: 0 12px 30px rgba(15, 23, 42, .14); }
+.mindmap-search__results button { display: flex; justify-content: space-between; width: 100%; border: 0; border-bottom: 1px solid #e7edf4; padding: 10px 12px; background: #fff; text-align: left; cursor: pointer; }
+.mindmap-search__results button:hover { background: #f4f8ff; }
+.mindmap-search__results small { color: var(--cds-text-secondary); }
+.mindmap-workspace { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 620px; }
+.mindmap-workspace--with-panel { grid-template-columns: minmax(0, 1fr) 310px; }
+.mindmap-canvas { position: relative; height: 620px; overflow: hidden; background: radial-gradient(circle, #d9e3ef 1px, transparent 1px); background-size: 22px 22px; cursor: grab; touch-action: none; user-select: none; }
+.mindmap-canvas--dragging { cursor: grabbing; }
+.mindmap-stage { position: absolute; top: 0; left: 0; overflow: visible; transform-origin: 0 0; will-change: transform; }
+path { fill: none; stroke: #8ca2bd; stroke-width: 2; }
 .mindmap-node { cursor: pointer; }
-.mindmap-node rect { fill: #fff; stroke: #b9c7d8; stroke-width: 1.5; filter: drop-shadow(0 2px 4px rgba(15, 23, 42, .08)); }
-.mindmap-node:hover rect { stroke: #0056d2; }
-.mindmap-node__label { height: 100%; display: flex; align-items: center; color: #0f172a; font-size: 13px; font-weight: 650; line-height: 1.3; overflow: hidden; }
-.mindmap-fold circle { fill: #0056d2; }.mindmap-fold text { fill: white; font-size: 16px; }
-.mindmap-source { padding: 16px; border-top: 1px solid var(--cds-border); background: var(--cds-bg-subtle); }
-.mindmap-source > div { display: flex; justify-content: space-between; }.mindmap-source button { border: 0; background: transparent; color: #0056d2; cursor: pointer; }
-.mindmap-source ul { margin-bottom: 0; color: var(--cds-text-secondary); font-size: .8rem; }
-@media (max-width: 700px) { .mindmap-toolbar span { display: none; }.mindmap-canvas { height: 480px; } }
+.mindmap-node rect { fill: #fff; stroke: #adbed1; stroke-width: 1.5; filter: drop-shadow(0 2px 4px rgba(15, 23, 42, .08)); }
+.mindmap-node:hover rect, .mindmap-node--selected rect { stroke: #0056d2; stroke-width: 2; }
+.mindmap-node--selected rect { fill: #f3f7ff; }
+.mindmap-node__label { height: 100%; display: flex; align-items: center; color: #0f172a; font-size: 13px; font-weight: 650; line-height: 1.32; overflow: hidden; }
+.mindmap-fold circle { fill: #0056d2; }
+.mindmap-fold text { fill: white; font-size: 16px; font-weight: 700; }
+.mindmap-zoom-status { position: absolute; right: 12px; bottom: 10px; min-width: 52px; border: 1px solid var(--cds-border); padding: 5px 8px; background: rgba(255,255,255,.94); color: var(--cds-text-secondary); font-size: .75rem; text-align: center; }
+.mindmap-source { overflow-y: auto; max-height: 620px; border-left: 1px solid var(--cds-border); padding: 16px; background: #fff; }
+.mindmap-source header { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.mindmap-source header button { border: 0; padding: 4px; }
+.mindmap-source h3 { margin: 18px 0; font-size: 1rem; line-height: 1.45; }
+.mindmap-source__actions { display: grid; gap: 8px; }
+.mindmap-source__citations { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--cds-border); }
+.mindmap-source__citations p { color: var(--cds-text-secondary); font-size: .82rem; }
+.mindmap-source ul { display: grid; gap: 9px; margin: 10px 0 0; padding: 0; list-style: none; }
+.mindmap-source li { display: grid; gap: 2px; border-left: 3px solid #c9dbf8; padding-left: 9px; }
+.mindmap-source li span { font-size: .82rem; font-weight: 650; overflow-wrap: anywhere; }
+.mindmap-source li small { color: var(--cds-text-secondary); }
+@media (max-width: 900px) {
+  .mindmap-toolbar { align-items: flex-start; flex-direction: column; }
+  .mindmap-workspace--with-panel { grid-template-columns: 1fr; }
+  .mindmap-source { max-height: none; border-top: 1px solid var(--cds-border); border-left: 0; }
+}
+@media (max-width: 700px) {
+  .mindmap-search { grid-template-columns: 1fr; }
+  .mindmap-search__results { top: 81px; left: 14px; width: calc(100% - 28px); }
+  .mindmap-canvas { height: 520px; }
+}
 </style>
