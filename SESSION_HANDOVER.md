@@ -1,0 +1,134 @@
+# FLTS — Project State & AI Agent Handover Master Document
+
+> **LƯU Ý DÀNH CHO CÁC AGENT AI (Antigravity, Codex, Claude, ChatGPT...):**
+> 1. Đọc kỹ tài liệu này trước khi thực hiện bất kỳ yêu cầu nào từ User.
+> 2. **Chế độ làm việc hiện tại:** Tập trung hoàn thiện hồ sơ tài liệu (Document Ver 1.0) cho buổi **Midterm Capstone 1**. Tuyệt đối **KHÔNG** tự ý chỉnh sửa, can thiệp mã nguồn, database hay cấu hình hệ thống đang hoạt động ổn định.
+> 3. **Quy trình xuất bản tài liệu:** Mọi tài liệu soạn thảo mới bắt buộc lưu trữ bản thảo (draft) tại thư mục `sample_document/`. Chỉ sau khi User (anh Trương Công Triều Nguyên) kiểm tra và xác nhận đồng ý chính thức, tài liệu mới được đưa vào thư mục `docs/`.
+> 4. **Cập nhật sau mỗi phiên làm việc:** Bất kỳ Agent AI nào kết thúc một phiên làm việc đều phải cập nhật lại mục **"Nhật ký phiên làm việc"** và **"Trạng thái tài liệu"** trong file này trước khi bàn giao.
+
+---
+
+## 1. Định danh Dự án (Project Identity)
+* **Đề tài:** **FLTS: A RAG-Based Learning Content Generation Platform for Flipped Learning** *(Hệ thống tạo học liệu hỗ trợ mô hình Lớp học đảo ngược dựa trên RAG)*.
+* **Mã lớp / Đồ án:** **C1SE.32** — Capstone Project 1, học phần **CMU-SE 450**, Viện Đào tạo Quốc tế (International School), **Đại học Duy Tân (DTU)**.
+* **Thời gian thực hiện:** 03/09/2026 – 05/12/2026.
+* **Mốc kiểm tra hiện tại:** **Midterm Evaluation (Bảo vệ giữa kỳ)**.
+* **Giảng viên hướng dẫn (Mentor):** ThS. Trương Đình Huy (*MSc Huy, Truong Dinh*).
+
+---
+
+## 2. Ma trận Phân vai Đội ngũ 4 thành viên (Team Role Matrix)
+
+Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng, có tính chuyên môn hóa và kiểm thử chéo giữa 4 kỹ sư:
+
+```
+                      ┌───────────────────────────────────────────────┐
+                      │          Trương Công Triều Nguyên             │
+                      │   Scrum Master & Lead Fullstack/AI Architect  │
+                      └───────┬───────────────────────────────┬───────┘
+                              │ Phối hợp Core BE              │ Phối hợp RAG/AI
+                              ▼                               ▼
+       ┌──────────────────────────────┐       ┌──────────────────────────────┐
+       │      Trà Văn Minh Khoa       │       │       Đặng Trung Vương       │
+       │    Backend & DB Engineer     │       │   AI & Data Engineer / QA    │
+       └──────────────────────────────┘       └──────────────────────────────┘
+                              │                               │
+                              │ API Contracts                 │ Test Specs & Outline
+                              └───────────────┬───────────────┘
+                                              ▼
+                              ┌──────────────────────────────┐
+                              │      Lê Thế Khánh Hưng       │
+                              │ Frontend Specialist (UI/UX)  │
+                              └──────────────────────────────┘
+```
+
+| Thành viên | Vai trò Scrum | Phân công chuyên môn chính | Trách nhiệm trên Jira / Codebase |
+| :--- | :--- | :--- | :--- |
+| **Trương Công Triều Nguyên** | **Scrum Master & Lead Architect** | - Điều phối Scrum, quản lý Jira, kiến trúc hệ thống Docker.<br>- **Core Backend (cùng Minh Khoa):** API Contracts, Middleware Auth (`AuthenticateToken`), RBAC (`EnsureRole`), Queue Worker orchestration.<br>- **Core AI (cùng Trung Vương):** Kiến trúc RAG, tích hợp Gemini API, Map-Reduce Hierarchical Synthesis, SQLite cache, Quality Gate. | Commit chính tại Docker Compose, FastAPI RAG Service, Core Laravel Middleware, Generation Workers. Gán sub-task `[BE]`, `[AI]`. |
+| **Trà Văn Minh Khoa** | **Backend & Database Engineer** | - **Cơ sở dữ liệu:** Thiết kế Schema MySQL, Migrations, Eloquent Models, Relationships, Indexing.<br>- **Backend Services:** Course/Document CRUD, mã Join Code 6 ký tự, background task processing.<br>- **Admin & Analytics:** Admin Control Center, User Suspension, Impact Analysis, Audit Logs, Learning Analytics Controllers. | Commit chính tại `backend/app/Http/Controllers/`, `backend/app/Models/`, `backend/database/migrations/`. Gán sub-task `[BE]`. |
+| **Lê Thế Khánh Hưng** | **Frontend Specialist (UI/UX)** | - **SPA Vue 3 + Vite:** Định tuyến Vue Router, Navigation Guards, Pinia Store (`auth`, `backgroundTasks`, `taskTransitions`, `toast`).<br>- **UI/UX Design:** CSS đồng nhất (`assets/main.css`), Components tái sử dụng, tích hợp KaTeX (`MathText.vue`).<br>- **Màn hình học liệu:** Quiz Editor & Player (Timer), Flashcard Player (FSRS), Mindmap Progressive Viewer, Slide Player. | Commit chính tại `frontend/src/views/`, `frontend/src/components/`, `frontend/src/stores/`. Gán sub-task `[FE]`. |
+| **Đặng Trung Vương** | **AI & Data Engineer, QA/QC Lead** | - **Tiền xử lý dữ liệu:** Bóc tách PDF (PyMuPDF) và DOCX (python-docx), trích xuất Canonical Outline, PII Redaction.<br>- **Vector Store:** ChromaDB Staging/Active Collections, Semantic Chunking, Neighbouring expansion.<br>- **Thuật toán sư phạm:** Triển khai thuật toán FSRS Spaced Repetition.<br>- **QA/QC:** Viết và bảo trì 66 PHPUnit tests và 51 Pytest test cases, lập báo cáo E2E evidence. | Commit chính tại `ai-service/rag_pipeline.py`, Chroma helpers, `FsrsService.php`, test suites (`tests/`). Gán sub-task `[AI]`, `[QA]`. |
+
+---
+
+## 3. Hệ thống Quản trị Dự án Jira Thực tế
+
+* **Project Name:** Flipped Learning Teaching System
+* **Project Key:** `FLTS`
+* **Scrum Board:** `FLTS Board`
+* **Quy chuẩn Định mức (Estimation & Capacity):**
+  * Dãy Fibonacci Story Points: `1, 2, 3, 5, 8, 13`.
+  * Tỷ lệ quy đổi: `1 SP ≈ 3 - 4 giờ công kỹ thuật`.
+  * Định mức Sprint: 4 thành viên $\times$ 16 giờ/tuần = 64 giờ/tuần $\Rightarrow$ **128 giờ / Sprint 2 tuần** $\approx$ **32 – 36 Story Points / Sprint**.
+* **Workflow chuẩn trên Jira:**
+  ```
+  [ Backlog ] ──► [ Selected for Development ] ──► [ In Progress ] ──► [ Code Review / PR ] ──► [ Testing / QA ] ──► [ Done ]
+  ```
+* **Danh mục 7 Epics chuẩn của dự án:**
+  1. `FLTS-EP01`: Core Infrastructure, Authentication & Course Management *(Triều Nguyên + Minh Khoa + Khánh Hưng)*
+  2. `FLTS-EP02`: Teaching Document Ingestion, Resumable Chunking & Vectorization *(Trung Vương + Triều Nguyên + Minh Khoa)*
+  3. `FLTS-EP03`: Grounded Quiz Generation & Timed Attempt System *(Triều Nguyên + Minh Khoa + Khánh Hưng + Trung Vương)*
+  4. `FLTS-EP04`: FSRS Flashcard Generation & Spaced Repetition Learning *(Trung Vương + Minh Khoa + Khánh Hưng)*
+  5. `FLTS-EP05`: Hierarchical Mindmap & Interactive Slide Generation *(Triều Nguyên + Trung Vương + Khánh Hưng)*
+  6. `FLTS-EP06`: Student Learning Workspace & Lecturer Analytics Drill-down *(Minh Khoa + Khánh Hưng + Trung Vương)*
+  7. `FLTS-EP07`: Admin Control Center, Audit Trail & System Reliability *(Minh Khoa + Triều Nguyên + Khánh Hưng)*
+* **Quy ước Sub-task Jira:** Gán đúng tiền tố `[BE]`, `[AI]`, `[FE]`, `[QA]` và đúng thành viên phụ trách.
+
+---
+
+## 4. Hiện trạng Kỹ thuật Codebase (Technical Snapshot)
+
+* **Kiến trúc:** 8 Docker Containers chạy đồng thời:
+  1. `mysql` (MySQL 8.4, port 3306)
+  2. `api` (Laravel 11, PHP 8.2+, port 8000)
+  3. `ai` (FastAPI, Python 3.12, port 8001)
+  4. `queue-worker` (Laravel database worker xử lý tài liệu, timeout 600s)
+  5. `generation-worker` (Laravel database worker xử lý sinh học liệu, timeout 1800s)
+  6. `chroma` (ChromaDB v0.5.23, port 8002/8000)
+  7. `mailpit` (Mailpit SMTP, port 8025/1025)
+  8. `web` (Vue 3 + Vite, Nginx reverse proxy, port 8080)
+* **Tính năng thực tế đã vận hành:**
+  * Ingestion 2 tầng tin cậy: Checkpoint qua Chroma staging collection, exponential backoff chống 429 rate limit.
+  * Sinh học liệu 2 chế độ: Topic RAG (Neighbouring expansion) và Whole-document (Map-Reduce mini-outlines, cache SQLite).
+  * 4 loại học liệu hoàn chỉnh: Quiz (hẹn giờ cưỡng chế backend), Flashcard (thuật toán FSRS, Test Mode trắc nghiệm), Mindmap (Progressive Viewer), Slides (Interactive Slide Player kèm Speaker notes).
+  * Quản trị & Đo lường: Admin Control Center, Audit Log, Student Learning Workspace & Lecturer Analytics Drill-down, KaTeX math normalization.
+* **Độ bao phủ kiểm thử:**
+  * Backend API: **66 PHPUnit tests / 494 assertions** (Pass 100%).
+  * AI Service: **51 Pytest test cases** (Pass 100%).
+
+---
+
+## 5. Quy trình Biên soạn Tài liệu Midterm (Documentation Protocol)
+
+1. **Thư mục mẫu chuẩn:** `sample_document/TemplateDocument.docx` chứa 13 mẫu tài liệu chuẩn của DTU Capstone CMU (KaizenStream reference).
+2. **Nguyên tắc tạo tài liệu mới:**
+   * Mọi tài liệu phục vụ buổi Midterm (Project Plan, Requirements, User Story, Product Backlog, Architecture Design, Database Design, Test Plan/Test Cases, Meeting Minutes...) phải được soạn thảo và lưu bản thảo tại:
+     `sample_document/<Tên_Tai_Lieu>.docx` (hoặc `.md`).
+   * Tuân thủ cấu trúc chuẩn: Cover Page, Project Information, Document Approvals, Revision History, Table of Contents, Bảng biểu và Đánh số thứ tự.
+3. **Phê duyệt & Xuất bản:**
+   * Chỉ khi anh Triều Nguyên kiểm tra, xác nhận đồng ý ("Approved"), tài liệu mới được sao chép/di chuyển vào thư mục `docs/`.
+4. **Quy chuẩn Git Commit:**
+   * Tuân thủ Conventional Commits:
+     * `docs: <mô tả>`: Khi tạo hoặc cập nhật tài liệu.
+     * `feat: <mô tả>`: Khi thêm tính năng mới.
+     * `fix: <mô tả>`: Khi sửa lỗi.
+     * `refactor: <mô tả>`: Khi tái cấu trúc code/tài liệu.
+     * `chore: <mô tả>`: Khi cấu hình hoặc việc phụ trợ.
+
+---
+
+## 6. Nhật ký Phiên làm việc (Session Logs)
+
+### Phiên làm việc 01 — Ngày 03/11/2026
+* **Người thực hiện:** Antigravity AI & Trương Công Triều Nguyên.
+* **Nội dung hoàn thành:**
+  * [x] Đọc và rà soát toàn bộ dự án FLTS (Codebase, CSDL, RAG Pipeline, Docs tham chiếu).
+  * [x] Thống nhất và thiết lập ma trận phân vai Team 4 người (Triều Nguyên - Minh Khoa - Khánh Hưng - Trung Vương).
+  * [x] Thiết kế hệ thống quản lý Jira chuẩn mực cho 4 người (7 Epics, quy tắc Story Points, Workflow, Sub-task).
+  * [x] Khởi tạo thư mục `sample_document/` và đưa `TemplateDocument.docx` vào lưu trữ.
+  * [x] Tạo file master handover `SESSION_HANDOVER.md` để đảm bảo ngữ cảnh cho mọi Agent AI tiếp theo.
+  * [x] Cập nhật `.gitignore` loại bỏ file Word lock tạm thời và file gốc trùng lặp.
+* **Trạng thái tài liệu:**
+  * Đang chuẩn bị triển khai bộ tài liệu Midterm theo yêu cầu tiếp theo của User.
+* **Kế hoạch phiên tiếp theo:**
+  * Lắng nghe chỉ đạo của anh Triều Nguyên để bắt đầu soạn thảo tài liệu cụ thể đầu tiên (ví dụ: Product Backlog, User Story Document Ver 1.0, Project Plan Ver 1.0, hoặc Architecture Design Document) vào thư mục `sample_document/`.
