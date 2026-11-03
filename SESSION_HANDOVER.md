@@ -4,7 +4,8 @@
 > 1. Đọc kỹ tài liệu này trước khi thực hiện bất kỳ yêu cầu nào từ User.
 > 2. **Chế độ làm việc hiện tại:** Tập trung hoàn thiện hồ sơ tài liệu (Document Ver 1.0) cho buổi **Midterm Capstone 1**. Tuyệt đối **KHÔNG** tự ý chỉnh sửa, can thiệp mã nguồn, database hay cấu hình hệ thống đang hoạt động ổn định.
 > 3. **Quy trình xuất bản tài liệu:** Mọi tài liệu soạn thảo mới bắt buộc lưu trữ bản thảo (draft) tại thư mục `sample_document/`. Chỉ sau khi User (anh Trương Công Triều Nguyên) kiểm tra và xác nhận đồng ý chính thức, tài liệu mới được đưa vào thư mục `docs/`.
-> 4. **Cập nhật sau mỗi phiên làm việc:** Bất kỳ Agent AI nào kết thúc một phiên làm việc đều phải cập nhật lại mục **"Nhật ký phiên làm việc"** và **"Trạng thái tài liệu"** trong file này trước khi bàn giao.
+> 4. **QUY TẮC NHÁNH VÀ PULL REQUEST (BẮT BUỘC):** Tuyệt đối **KHÔNG ĐƯỢC** tự ý push thẳng vào nhánh `main` và **KHÔNG ĐƯỢC** tự ý merge. Mọi công việc/thay đổi bắt buộc phải tạo một nhánh mới (ví dụ: `docs/<tên-nhiệm-vụ>`, `feat/<tên-tính-năng>`), commit rõ ràng theo Conventional Commits, và chỉ push nhánh đó lên GitHub (`git push -u origin <tên-nhánh>`). Sau đó thông báo để User (anh Triều Nguyên) tự tay tạo Pull Request, review và merge trên GitHub.
+> 5. **Cập nhật sau mỗi phiên làm việc:** Bất kỳ Agent AI nào kết thúc một phiên làm việc đều phải cập nhật lại mục **"Nhật ký phiên làm việc"** và **"Trạng thái tài liệu"** trong file này trước khi bàn giao.
 
 ---
 
@@ -107,13 +108,20 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
    * Tuân thủ cấu trúc chuẩn: Cover Page, Project Information, Document Approvals, Revision History, Table of Contents, Bảng biểu và Đánh số thứ tự.
 3. **Phê duyệt & Xuất bản:**
    * Chỉ khi anh Triều Nguyên kiểm tra, xác nhận đồng ý ("Approved"), tài liệu mới được sao chép/di chuyển vào thư mục `docs/`.
-4. **Quy chuẩn Git Commit:**
-   * Tuân thủ Conventional Commits:
+4. **Quy chuẩn Git, Branching & Pull Request (Bắt buộc):**
+   * **Chiến lược nhánh:** Tuyệt đối không làm việc hay push trực tiếp trên `main`.
+     * Tạo nhánh mới cho từng công việc: `git checkout -b <loại-nhánh>/<mô-tả-ngắn>`
+     * Ví dụ: `docs/product-backlog-v1`, `docs/architecture-design`, `feat/quiz-timer`...
+   * **Commit Convention:**
      * `docs: <mô tả>`: Khi tạo hoặc cập nhật tài liệu.
      * `feat: <mô tả>`: Khi thêm tính năng mới.
      * `fix: <mô tả>`: Khi sửa lỗi.
      * `refactor: <mô tả>`: Khi tái cấu trúc code/tài liệu.
      * `chore: <mô tả>`: Khi cấu hình hoặc việc phụ trợ.
+   * **Quy tắc Push & Merge:**
+     * Chỉ push nhánh làm việc lên remote: `git push -u origin <tên-nhánh>`
+     * Tuyệt đối không tự ý merge vào `main`.
+     * Báo cho anh Trương Công Triều Nguyên để anh tự tạo Pull Request và merge trên GitHub sau khi nghiệm thu.
 
 ---
 
