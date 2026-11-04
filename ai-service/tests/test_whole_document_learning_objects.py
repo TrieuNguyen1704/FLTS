@@ -1,6 +1,13 @@
 from __future__ import annotations
 
-import main
+from app.generators import document_outline
+from app.generators import flashcard as flashcard_generator
+from app.services import grounding
+from app.generators import quiz as quiz_generator
+from app.generators import slides as slide_generator
+from app.schemas.flashcard import FlashcardDraft, FlashcardGenerationRequest
+from app.schemas.quiz import QuizGenerationRequest
+from app.schemas.slide import SlideGenerationRequest
 
 
 def evidence_matches() -> list[dict]:
@@ -20,8 +27,8 @@ def context_result(*_args, **_kwargs):
 
 
 def test_whole_document_quiz_uses_distributed_grounded_evidence(monkeypatch) -> None:
-    monkeypatch.setattr(main, 'whole_document_generation_context', context_result)
-    monkeypatch.setattr(main, 'grounded_generation_cached', lambda *_args, **_kwargs: ({
+    monkeypatch.setattr(document_outline, 'whole_document_generation_context', context_result)
+    monkeypatch.setattr(grounding, 'grounded_generation_cached', lambda *_args, **_kwargs: ({
         'title': 'Course quiz', 'description': '',
         'questions': [{
             'question': f'Question {index + 1}?',
@@ -32,7 +39,7 @@ def test_whole_document_quiz_uses_distributed_grounded_evidence(monkeypatch) -> 
         } for index in range(3)],
     }, False, False))
 
-    result = main.generate_whole_document_quiz(main.QuizGenerationRequest(
+    result = quiz_generator.generate_whole_document_quiz(QuizGenerationRequest(
         course_id=4, topic='Entire course', question_count=3,
         document_ids=[11], scope_mode='whole_document',
     ))
@@ -44,10 +51,10 @@ def test_whole_document_quiz_uses_distributed_grounded_evidence(monkeypatch) -> 
 
 
 def test_whole_document_flashcards_and_slides_preserve_requested_shape(monkeypatch) -> None:
-    monkeypatch.setattr(main, 'whole_document_generation_context', context_result)
+    monkeypatch.setattr(document_outline, 'whole_document_generation_context', context_result)
 
     def generated(_instruction, schema, _stage, *_args, **_kwargs):
-        if schema is main.FlashcardDraft:
+        if schema is FlashcardDraft:
             return ({
                 'title': 'Course cards', 'description': '',
                 'cards': [{
@@ -66,11 +73,11 @@ def test_whole_document_flashcards_and_slides_preserve_requested_shape(monkeypat
             } for index in range(5)],
         }, False, False)
 
-    monkeypatch.setattr(main, 'grounded_generation_cached', generated)
-    flashcards = main.generate_whole_document_flashcards(main.FlashcardGenerationRequest(
+    monkeypatch.setattr(grounding, 'grounded_generation_cached', generated)
+    flashcards = flashcard_generator.generate_whole_document_flashcards(FlashcardGenerationRequest(
         course_id=4, topic='Entire course', card_count=5, document_ids=[11], scope_mode='whole_document',
     ))
-    slides = main.generate_whole_document_slides(main.SlideGenerationRequest(
+    slides = slide_generator.generate_whole_document_slides(SlideGenerationRequest(
         course_id=4, topic='Entire course', slide_count=5, document_ids=[11], scope_mode='whole_document',
     ))
 

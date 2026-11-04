@@ -6,6 +6,8 @@ from types import SimpleNamespace
 from fastapi.testclient import TestClient
 
 import main
+from app.services import gemini
+from app.services import retrieval
 
 
 def source_matches() -> dict:
@@ -46,8 +48,8 @@ class QuizModels:
 
 def test_quiz_generation_maps_source_indexes_to_authoritative_citations(monkeypatch) -> None:
     monkeypatch.setenv('AI_SERVICE_TOKEN', 'test-token')
-    monkeypatch.setattr(main, 'search_collection', lambda _: source_matches())
-    monkeypatch.setattr(main, 'gemini_client', lambda: SimpleNamespace(models=QuizModels()))
+    monkeypatch.setattr(retrieval, 'search_collection', lambda _: source_matches())
+    monkeypatch.setattr(gemini, 'gemini_client', lambda: SimpleNamespace(models=QuizModels()))
     response = TestClient(main.app).post(
         '/internal/v1/generation/quiz',
         headers={'Authorization': 'Bearer test-token'},
@@ -66,8 +68,8 @@ def test_quiz_generation_maps_source_indexes_to_authoritative_citations(monkeypa
 
 def test_quiz_generation_rejects_citation_outside_retrieved_context(monkeypatch) -> None:
     monkeypatch.setenv('AI_SERVICE_TOKEN', 'test-token')
-    monkeypatch.setattr(main, 'search_collection', lambda _: source_matches())
-    monkeypatch.setattr(main, 'gemini_client', lambda: SimpleNamespace(models=QuizModels(citation_index=2)))
+    monkeypatch.setattr(retrieval, 'search_collection', lambda _: source_matches())
+    monkeypatch.setattr(gemini, 'gemini_client', lambda: SimpleNamespace(models=QuizModels(citation_index=2)))
     response = TestClient(main.app).post(
         '/internal/v1/generation/quiz',
         headers={'Authorization': 'Bearer test-token'},

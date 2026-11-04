@@ -1,0 +1,46 @@
+"""Flashcard request, provider-draft and response models."""
+from __future__ import annotations
+
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+from app.schemas.common import QuizCitation
+
+
+class FlashcardGenerationRequest(BaseModel):
+    course_id: int
+    topic: str = Field(min_length=3, max_length=500)
+    difficulty: Literal['easy', 'medium', 'hard'] = 'medium'
+    card_count: int = Field(default=8, ge=5, le=15)
+    document_ids: list[int] = Field(default_factory=list)
+    top_k: int = Field(default=10, ge=3, le=15)
+    max_pages: int = Field(default=5, ge=1, le=10)
+    scope_mode: Literal['topic', 'whole_document'] = 'topic'
+
+
+class FlashcardDraftCard(BaseModel):
+    front: str = Field(min_length=1, max_length=2000)
+    back: str = Field(min_length=1, max_length=4000)
+    hint: str = Field(default='', max_length=2000)
+    citation_indexes: list[int] = Field(min_length=1)
+
+
+class FlashcardDraft(BaseModel):
+    title: str = Field(min_length=3, max_length=255)
+    description: str = Field(default='', max_length=2000)
+    cards: list[FlashcardDraftCard] = Field(min_length=5, max_length=15)
+
+
+class FlashcardCardOutput(BaseModel):
+    id: int
+    front: str
+    back: str
+    hint: str
+    citations: list[QuizCitation]
+
+
+class FlashcardOutput(BaseModel):
+    title: str
+    description: str
+    cards: list[FlashcardCardOutput]

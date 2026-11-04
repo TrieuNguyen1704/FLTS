@@ -6,6 +6,8 @@ from types import SimpleNamespace
 from fastapi.testclient import TestClient
 
 import main
+from app.services import gemini
+from app.services import retrieval
 
 
 def source_matches() -> dict:
@@ -52,8 +54,8 @@ class FlashcardModels:
 
 def test_flashcard_generation_maps_authoritative_citations_and_limits_pages(monkeypatch) -> None:
     monkeypatch.setenv('AI_SERVICE_TOKEN', 'test-token')
-    monkeypatch.setattr(main, 'search_collection', lambda _: source_matches())
-    monkeypatch.setattr(main, 'gemini_client', lambda: SimpleNamespace(models=FlashcardModels()))
+    monkeypatch.setattr(retrieval, 'search_collection', lambda _: source_matches())
+    monkeypatch.setattr(gemini, 'gemini_client', lambda: SimpleNamespace(models=FlashcardModels()))
     response = TestClient(main.app).post(
         '/internal/v1/learning-objects/generate-flashcards',
         headers={'Authorization': 'Bearer test-token'},
@@ -77,8 +79,8 @@ def test_flashcard_generation_maps_authoritative_citations_and_limits_pages(monk
 
 def test_flashcard_generation_rejects_citation_outside_limited_context(monkeypatch) -> None:
     monkeypatch.setenv('AI_SERVICE_TOKEN', 'test-token')
-    monkeypatch.setattr(main, 'search_collection', lambda _: source_matches())
-    monkeypatch.setattr(main, 'gemini_client', lambda: SimpleNamespace(models=FlashcardModels(citation_index=3)))
+    monkeypatch.setattr(retrieval, 'search_collection', lambda _: source_matches())
+    monkeypatch.setattr(gemini, 'gemini_client', lambda: SimpleNamespace(models=FlashcardModels(citation_index=3)))
     response = TestClient(main.app).post(
         '/internal/v1/learning-objects/generate-flashcards',
         headers={'Authorization': 'Bearer test-token'},
@@ -90,8 +92,8 @@ def test_flashcard_generation_rejects_citation_outside_limited_context(monkeypat
 
 def test_flashcard_generation_rejects_duplicate_cards(monkeypatch) -> None:
     monkeypatch.setenv('AI_SERVICE_TOKEN', 'test-token')
-    monkeypatch.setattr(main, 'search_collection', lambda _: source_matches())
-    monkeypatch.setattr(main, 'gemini_client', lambda: SimpleNamespace(models=FlashcardModels(duplicate_fronts=True)))
+    monkeypatch.setattr(retrieval, 'search_collection', lambda _: source_matches())
+    monkeypatch.setattr(gemini, 'gemini_client', lambda: SimpleNamespace(models=FlashcardModels(duplicate_fronts=True)))
     response = TestClient(main.app).post(
         '/internal/v1/learning-objects/generate-flashcards',
         headers={'Authorization': 'Bearer test-token'},

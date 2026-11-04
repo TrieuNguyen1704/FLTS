@@ -6,6 +6,16 @@ from types import SimpleNamespace
 from fastapi.testclient import TestClient
 
 import main
+from app import config
+from app.generators import document_outline
+from app.services import gemini
+from app.services import grounding
+from app.generators import mindmap as mindmap_generator
+from app.generators import mindmap_structure
+from app.services import retrieval
+from app.services import vector_store
+from app.schemas.mindmap import MindmapDraft, MindmapDraftNode, MindmapGenerationRequest, MindmapPathDraft
+from app.schemas.retrieval import SourcePreviewRequest
 
 
 def source_matches() -> dict:
@@ -40,8 +50,8 @@ class MindmapModels:
 
 def test_mindmap_maps_authoritative_citations_ids_and_limits_pages(monkeypatch) -> None:
     monkeypatch.setenv('AI_SERVICE_TOKEN', 'test-token')
-    monkeypatch.setattr(main, 'search_collection', lambda _: source_matches())
-    monkeypatch.setattr(main, 'gemini_client', lambda: SimpleNamespace(models=MindmapModels()))
+    monkeypatch.setattr(retrieval, 'search_collection', lambda _: source_matches())
+    monkeypatch.setattr(gemini, 'gemini_client', lambda: SimpleNamespace(models=MindmapModels()))
     response = TestClient(main.app).post(
         '/internal/v1/learning-objects/generate-mindmap',
         headers={'Authorization': 'Bearer test-token'},
@@ -63,8 +73,8 @@ def test_mindmap_maps_authoritative_citations_ids_and_limits_pages(monkeypatch) 
 
 def test_mindmap_rejects_untrusted_citation_and_excess_depth(monkeypatch) -> None:
     monkeypatch.setenv('AI_SERVICE_TOKEN', 'test-token')
-    monkeypatch.setattr(main, 'search_collection', lambda _: source_matches())
-    monkeypatch.setattr(main, 'gemini_client', lambda: SimpleNamespace(models=MindmapModels(citation_index=3)))
+    monkeypatch.setattr(retrieval, 'search_collection', lambda _: source_matches())
+    monkeypatch.setattr(gemini, 'gemini_client', lambda: SimpleNamespace(models=MindmapModels(citation_index=3)))
     client = TestClient(main.app)
     response = client.post('/internal/v1/learning-objects/generate-mindmap', headers={'Authorization': 'Bearer test-token'}, json={
         'course_id': 4, 'topic': 'Vector space', 'depth': 3, 'max_pages': 2,
@@ -72,7 +82,7 @@ def test_mindmap_rejects_untrusted_citation_and_excess_depth(monkeypatch) -> Non
     assert response.status_code == 502
     assert response.json()['detail']['code'] == 'UNGROUNDABLE_CITATION'
 
-    monkeypatch.setattr(main, 'gemini_client', lambda: SimpleNamespace(models=MindmapModels(too_deep=True)))
+    monkeypatch.setattr(gemini, 'gemini_client', lambda: SimpleNamespace(models=MindmapModels(too_deep=True)))
     response = client.post('/internal/v1/learning-objects/generate-mindmap', headers={'Authorization': 'Bearer test-token'}, json={
         'course_id': 4, 'topic': 'Vector space', 'depth': 2, 'max_pages': 3,
     })
@@ -90,7 +100,7 @@ def test_mindmap_validates_parameters_before_provider_call(monkeypatch) -> None:
 
 
 def test_mindmap_null_child_placeholders_are_removed_before_validation() -> None:
-    cleaned = main.clean_mindmap_draft_node({
+    cleaned = mindmap_structure.clean_mindmap_draft_node({
         'label': 'Root', 'citation_indexes': [1],
         'children': [None, {'label': 'Child', 'citation_indexes': [1], 'children': [None]}],
     })
@@ -101,8 +111,8 @@ def test_mindmap_null_child_placeholders_are_removed_before_validation() -> None
 def test_whole_document_mindmap_covers_all_chunks_and_reports_resume_metadata(monkeypatch) -> None:
     monkeypatch.setenv('AI_SERVICE_TOKEN', 'test-token')
     matches = source_matches()['matches']
-    monkeypatch.setattr(main, 'document_collection_matches', lambda _course, _documents: matches)
-    monkeypatch.setattr(main, 'context_batches', lambda values: [values[:2], values[2:]])
+    monkeypatch.setattr(retrieval, 'document_collection_matches', lambda _course, _documents: matches)
+    monkeypatch.setattr(document_outline, 'context_batches', lambda values: [values[:2], values[2:]])
 
     def generated(_instruction, _schema, stage, *_args, **_kwargs):
         if '-map-' in stage:
@@ -127,7 +137,7 @@ def test_whole_document_mindmap_covers_all_chunks_and_reports_resume_metadata(mo
             ],
         }, False, False)
 
-    monkeypatch.setattr(main, 'grounded_generation_cached', generated)
+    monkeypatch.setattr(grounding, 'grounded_generation_cached', generated)
     response = TestClient(main.app).post(
         '/internal/v1/learning-objects/generate-mindmap',
         headers={'Authorization': 'Bearer test-token'},
@@ -150,15 +160,15 @@ def test_whole_document_mindmap_covers_all_chunks_and_reports_resume_metadata(mo
 
 
 def test_mindmap_quality_repairs_a_flat_summary_without_forcing_exact_target(monkeypatch) -> None:
-    request = main.MindmapGenerationRequest(
+    request = MindmapGenerationRequest(
         course_id=4, topic='Complete course', difficulty='hard', depth=5,
         scope_mode='whole_document', target_node_count=30, document_ids=[7],
     )
-    shallow = main.MindmapDraft(
+    shallow = MindmapDraft(
         title='Too shallow', description='',
-        root=main.MindmapDraftNode(label='Course', citation_indexes=[1], children=[
-            main.MindmapDraftNode(label='Chapter one', citation_indexes=[1]),
-            main.MindmapDraftNode(label='Chapter two', citation_indexes=[2]),
+        root=MindmapDraftNode(label='Course', citation_indexes=[1], children=[
+            MindmapDraftNode(label='Chapter one', citation_indexes=[1]),
+            MindmapDraftNode(label='Chapter two', citation_indexes=[2]),
         ]),
     )
     repaired_payload = {
@@ -174,19 +184,19 @@ def test_mindmap_quality_repairs_a_flat_summary_without_forcing_exact_target(mon
             for suffix in ['A', 'B', 'C']
         ],
     }
-    monkeypatch.setattr(main, 'grounded_generation_cached', lambda *_args, **_kwargs: (repaired_payload, False, False))
+    monkeypatch.setattr(grounding, 'grounded_generation_cached', lambda *_args, **_kwargs: (repaired_payload, False, False))
 
-    repaired, changed = main.repair_mindmap_if_needed(
+    repaired, changed = mindmap_generator.repair_mindmap_if_needed(
         shallow, request, source_matches()['matches'], 'grounded outline', 'quality-test', 18,
     )
 
     assert changed is True
-    assert main.mindmap_draft_stats(repaired.root)[:2] == (13, 3)
+    assert mindmap_structure.mindmap_draft_stats(repaired.root)[:2] == (13, 3)
     assert len(repaired.root.children) == 3
 
 
 def test_whole_document_preview_reports_total_scope_instead_of_topic_cap() -> None:
-    request = main.SourcePreviewRequest(
+    request = SourcePreviewRequest(
         course_id=4,
         topic='Entire textbook',
         learning_object_type='mindmap',
@@ -197,7 +207,7 @@ def test_whole_document_preview_reports_total_scope_instead_of_topic_cap() -> No
     retrieved = source_matches()
     retrieved['total_scope_chunks'] = 83
 
-    preview = main.build_source_preview(request, retrieved)
+    preview = retrieval.build_source_preview(request, retrieved)
 
     assert preview['assessment'] == 'sufficient'
     assert preview['retrieval']['total_scope_chunks'] == 83
@@ -206,7 +216,7 @@ def test_whole_document_preview_reports_total_scope_instead_of_topic_cap() -> No
 
 
 def test_legacy_chunk_recovers_page_locator_from_extracted_text() -> None:
-    match = main.match_from_chroma(
+    match = vector_store.match_from_chroma(
         '7:14:3',
         '[Page 12] First section. [Page 13] Continued section.',
         {'document_id': '7', 'document_name': 'legacy.pdf', 'chunk_index': 3},
@@ -222,13 +232,13 @@ def test_map_reduce_preserves_evidence_for_each_nested_node() -> None:
     batch = source_matches()['matches'][:2]
     evidence_matches = []
     evidence_indexes = {}
-    node = main.MindmapDraftNode(
+    node = MindmapDraftNode(
         label='Parent',
         citation_indexes=[1],
-        children=[main.MindmapDraftNode(label='Nested detail', citation_indexes=[2])],
+        children=[MindmapDraftNode(label='Nested detail', citation_indexes=[2])],
     )
 
-    lines = main.draft_node_evidence_lines(node, batch, evidence_matches, evidence_indexes)
+    lines = mindmap_structure.draft_node_evidence_lines(node, batch, evidence_matches, evidence_indexes)
 
     assert lines == ['- [Evidence 1] Parent', '  - [Evidence 2] Nested detail']
     assert [match['vector_id'] for match in evidence_matches] == ['7:14:0', '7:14:1']
@@ -262,10 +272,10 @@ def test_hierarchical_generation_keeps_provider_client_alive(monkeypatch, tmp_pa
         def __del__(self) -> None:
             state['closed'] = True
 
-    monkeypatch.setattr(main, 'HIERARCHICAL_CACHE_PATH', str(tmp_path / 'generation-cache.sqlite3'))
-    monkeypatch.setattr(main, 'gemini_client', LifecycleSensitiveClient)
+    monkeypatch.setattr(config, 'HIERARCHICAL_CACHE_PATH', str(tmp_path / 'generation-cache.sqlite3'))
+    monkeypatch.setattr(gemini, 'gemini_client', LifecycleSensitiveClient)
 
-    payload, cache_hit = main.structured_generation_cached('grounded input', main.MindmapDraft, 'map-1')
+    payload, cache_hit = grounding.structured_generation_cached('grounded input', MindmapDraft, 'map-1')
 
     assert cache_hit is False
     assert payload['title'] == 'Stable hierarchy'
@@ -280,9 +290,9 @@ def test_grounded_cache_evicts_only_poisoned_entry_before_reusing_it(monkeypatch
         'title': 'Poisoned', 'description': '',
         'root': {'label': 'Root', 'citation_indexes': [84], 'children': []},
     }
-    monkeypatch.setattr(main, 'HIERARCHICAL_CACHE_PATH', str(cache_path))
-    key = main.structured_generation_cache_key(instruction, main.MindmapDraft, stage)
-    with main.hierarchical_cache_connection() as connection:
+    monkeypatch.setattr(config, 'HIERARCHICAL_CACHE_PATH', str(cache_path))
+    key = grounding.structured_generation_cache_key(instruction, MindmapDraft, stage)
+    with grounding.hierarchical_cache_connection() as connection:
         connection.execute(
             'INSERT INTO generation_cache(cache_key,payload_json,created_at) VALUES (?,?,?)',
             (key, json.dumps(poisoned), '2026-10-23T00:00:00+00:00'),
@@ -298,23 +308,23 @@ def test_grounded_cache_evicts_only_poisoned_entry_before_reusing_it(monkeypatch
                 'root': {'label': 'Root', 'citation_indexes': [2], 'children': []},
             }))
 
-    monkeypatch.setattr(main, 'gemini_client', lambda: SimpleNamespace(models=ValidModels()))
-    payload, cache_hit, repaired = main.grounded_generation_cached(
-        instruction, main.MindmapDraft, stage, 2, 'test map',
+    monkeypatch.setattr(gemini, 'gemini_client', lambda: SimpleNamespace(models=ValidModels()))
+    payload, cache_hit, repaired = grounding.grounded_generation_cached(
+        instruction, MindmapDraft, stage, 2, 'test map',
     )
 
     assert cache_hit is False
     assert repaired is False
     assert payload['root']['citation_indexes'] == [2]
     assert state['calls'] == 1
-    with main.hierarchical_cache_connection() as connection:
+    with grounding.hierarchical_cache_connection() as connection:
         rows = connection.execute('SELECT payload_json FROM generation_cache').fetchall()
     assert len(rows) == 1
     assert json.loads(rows[0][0])['root']['citation_indexes'] == [2]
 
 
 def test_grounded_generation_repairs_fresh_out_of_range_citation_once(monkeypatch, tmp_path) -> None:
-    monkeypatch.setattr(main, 'HIERARCHICAL_CACHE_PATH', str(tmp_path / 'generation-cache.sqlite3'))
+    monkeypatch.setattr(config, 'HIERARCHICAL_CACHE_PATH', str(tmp_path / 'generation-cache.sqlite3'))
     state = {'calls': 0}
 
     class RepairingModels:
@@ -326,16 +336,16 @@ def test_grounded_generation_repairs_fresh_out_of_range_citation_once(monkeypatc
                 'root': {'label': 'Root', 'citation_indexes': [citation], 'children': []},
             }))
 
-    monkeypatch.setattr(main, 'gemini_client', lambda: SimpleNamespace(models=RepairingModels()))
-    payload, cache_hit, repaired = main.grounded_generation_cached(
-        'Only source 1 exists', main.MindmapDraft, 'map-1', 1, 'test map',
+    monkeypatch.setattr(gemini, 'gemini_client', lambda: SimpleNamespace(models=RepairingModels()))
+    payload, cache_hit, repaired = grounding.grounded_generation_cached(
+        'Only source 1 exists', MindmapDraft, 'map-1', 1, 'test map',
     )
 
     assert cache_hit is False
     assert repaired is True
     assert payload['root']['citation_indexes'] == [1]
     assert state['calls'] == 2
-    with main.hierarchical_cache_connection() as connection:
+    with grounding.hierarchical_cache_connection() as connection:
         assert connection.execute('SELECT COUNT(*) FROM generation_cache').fetchone()[0] == 1
 
 
@@ -354,9 +364,9 @@ def test_topic_generation_uses_the_same_bounded_citation_repair(monkeypatch) -> 
                 ]},
             }))
 
-    monkeypatch.setattr(main, 'gemini_client', lambda: SimpleNamespace(models=TopicRepairModels()))
-    payload, repaired = main.grounded_generation_direct(
-        'Only two sources exist', main.MindmapDraft, 2, 'topic mindmap',
+    monkeypatch.setattr(gemini, 'gemini_client', lambda: SimpleNamespace(models=TopicRepairModels()))
+    payload, repaired = grounding.grounded_generation_direct(
+        'Only two sources exist', MindmapDraft, 2, 'topic mindmap',
         'MINDMAP_GENERATION_FAILED', 'Could not generate mindmap.',
     )
 
@@ -366,7 +376,7 @@ def test_topic_generation_uses_the_same_bounded_citation_repair(monkeypatch) -> 
 
 
 def test_path_draft_builds_a_deterministic_deep_tree_and_merges_prefixes() -> None:
-    draft = main.MindmapPathDraft(
+    draft = MindmapPathDraft(
         title='Course map',
         items=[
             {'path': ['Chapter one', 'Topic A', 'Definition'], 'citation_indexes': [1]},
@@ -375,16 +385,16 @@ def test_path_draft_builds_a_deterministic_deep_tree_and_merges_prefixes() -> No
         ],
     )
 
-    tree = main.mindmap_path_draft_to_tree(draft)
+    tree = mindmap_structure.mindmap_path_draft_to_tree(draft)
 
-    assert main.mindmap_draft_stats(tree.root)[:2] == (7, 4)
+    assert mindmap_structure.mindmap_draft_stats(tree.root)[:2] == (7, 4)
     assert [child.label for child in tree.root.children] == ['Chapter one', 'Chapter two']
     assert [child.label for child in tree.root.children[0].children[0].children] == ['Definition', 'Example']
     assert tree.root.children[0].citation_indexes == [1, 2]
 
 
 def test_path_draft_promotes_a_repeated_course_wrapper_and_allows_reused_labels_across_chapters() -> None:
-    request = main.MindmapGenerationRequest(
+    request = MindmapGenerationRequest(
         course_id=8,
         topic='Whole course',
         depth=5,
@@ -392,7 +402,7 @@ def test_path_draft_promotes_a_repeated_course_wrapper_and_allows_reused_labels_
         target_node_count=10,
         document_ids=[11],
     )
-    draft = main.MindmapPathDraft(
+    draft = MindmapPathDraft(
         title='Course overview',
         items=[
             {'path': ['Philosophy', 'Chapter one', 'Concept', 'Definition A'], 'citation_indexes': [1]},
@@ -402,11 +412,11 @@ def test_path_draft_promotes_a_repeated_course_wrapper_and_allows_reused_labels_
         ],
     )
 
-    tree = main.mindmap_path_draft_to_tree(draft)
+    tree = mindmap_structure.mindmap_path_draft_to_tree(draft)
 
     assert tree.root.label == 'Philosophy'
     assert [child.label for child in tree.root.children] == ['Chapter one', 'Chapter two']
-    assert main.mindmap_quality_issues(tree, request, evidence_count=4, outline_node_count=10) == []
+    assert mindmap_structure.mindmap_quality_issues(tree, request, evidence_count=4, outline_node_count=10) == []
 
 
 def test_provider_generation_retries_temporary_unavailable_errors(monkeypatch) -> None:
@@ -419,12 +429,12 @@ def test_provider_generation_retries_temporary_unavailable_errors(monkeypatch) -
                 raise RuntimeError('503 UNAVAILABLE: model is experiencing high demand')
             return SimpleNamespace(text='{}')
 
-    monkeypatch.setattr(main, 'GENERATION_MAX_RETRIES', 3)
-    monkeypatch.setattr(main, 'GENERATION_RETRY_BASE_SECONDS', 2)
-    monkeypatch.setattr(main, 'gemini_client', lambda: SimpleNamespace(models=TemporarilyUnavailableModels()))
-    monkeypatch.setattr(main.time, 'sleep', lambda delay: state['delays'].append(delay))
+    monkeypatch.setattr(config, 'GENERATION_MAX_RETRIES', 3)
+    monkeypatch.setattr(config, 'GENERATION_RETRY_BASE_SECONDS', 2)
+    monkeypatch.setattr(gemini, 'gemini_client', lambda: SimpleNamespace(models=TemporarilyUnavailableModels()))
+    monkeypatch.setattr(gemini.time, 'sleep', lambda delay: state['delays'].append(delay))
 
-    response = main.generate_structured_content('prompt', main.MindmapPathDraft, 'test-stage')
+    response = gemini.generate_structured_content('prompt', MindmapPathDraft, 'test-stage')
 
     assert response.text == '{}'
     assert state == {'calls': 3, 'delays': [2, 4]}
@@ -437,34 +447,34 @@ def test_canonical_outline_is_rebuilt_from_persisted_chunk_metadata_in_source_or
     matches[2].update({'section_key': 's2', 'heading_path': ['Chương II', 'Mục 2.1']})
     matches[3].update({'section_key': 's3', 'heading_path': ['Chương II', 'Mục 2.2']})
 
-    sections, outline = main.canonical_document_outline(matches)
+    sections, outline = document_outline.canonical_document_outline(matches)
 
     assert [section['section_key'] for section in sections] == ['s1', 's2', 's3']
     assert outline.index('Chương I > Mục 1.1') < outline.index('Chương II > Mục 2.1')
 
 
 def test_mindmap_quality_rejects_missing_canonical_chapter_branch() -> None:
-    request = main.MindmapGenerationRequest(
+    request = MindmapGenerationRequest(
         course_id=8, topic='Giáo trình', depth=4, scope_mode='whole_document',
         target_node_count=10, document_ids=[11],
     )
-    draft = main.MindmapDraft(
+    draft = MindmapDraft(
         title='Giáo trình',
-        root=main.MindmapDraftNode(label='Giáo trình', citation_indexes=[1], children=[
-            main.MindmapDraftNode(label='Chương I', citation_indexes=[1], children=[
-                main.MindmapDraftNode(label='Mục 1.1', citation_indexes=[1]),
-                main.MindmapDraftNode(label='Mục 1.2', citation_indexes=[1]),
-                main.MindmapDraftNode(label='Mục 1.3', citation_indexes=[1]),
+        root=MindmapDraftNode(label='Giáo trình', citation_indexes=[1], children=[
+            MindmapDraftNode(label='Chương I', citation_indexes=[1], children=[
+                MindmapDraftNode(label='Mục 1.1', citation_indexes=[1]),
+                MindmapDraftNode(label='Mục 1.2', citation_indexes=[1]),
+                MindmapDraftNode(label='Mục 1.3', citation_indexes=[1]),
             ]),
-            main.MindmapDraftNode(label='Chủ đề do AI tự nhóm', citation_indexes=[2], children=[
-                main.MindmapDraftNode(label='Khái niệm A', citation_indexes=[2]),
-                main.MindmapDraftNode(label='Khái niệm B', citation_indexes=[2]),
-                main.MindmapDraftNode(label='Khái niệm C', citation_indexes=[2]),
+            MindmapDraftNode(label='Chủ đề do AI tự nhóm', citation_indexes=[2], children=[
+                MindmapDraftNode(label='Khái niệm A', citation_indexes=[2]),
+                MindmapDraftNode(label='Khái niệm B', citation_indexes=[2]),
+                MindmapDraftNode(label='Khái niệm C', citation_indexes=[2]),
             ]),
         ]),
     )
 
-    issues = main.mindmap_quality_issues(
+    issues = mindmap_structure.mindmap_quality_issues(
         draft, request, evidence_count=4, outline_node_count=10,
         expected_branches=['Chương I', 'Chương II'],
     )

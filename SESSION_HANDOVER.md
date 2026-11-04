@@ -140,3 +140,14 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
   * Đang chuẩn bị triển khai bộ tài liệu Midterm theo yêu cầu tiếp theo của User.
 * **Kế hoạch phiên tiếp theo:**
   * Lắng nghe chỉ đạo của anh Triều Nguyên để bắt đầu soạn thảo tài liệu cụ thể đầu tiên (ví dụ: Product Backlog, User Story Document Ver 1.0, Project Plan Ver 1.0, hoặc Architecture Design Document) vào thư mục `sample_document/`.
+
+### Phiên làm việc 02 — Ngày 04/11/2026
+* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên (theo yêu cầu trực tiếp của anh Triều Nguyên).
+* **Nhánh:** `refactor/split-ai-service-modules` (chỉ push nhánh; anh Triều Nguyên tự tạo PR và merge).
+* **Nội dung hoàn thành:**
+  * [x] Tách `ai-service/main.py` (~2.300 dòng) thành package `ai-service/app/`: `config`, `security`, `schemas/`, `services/` (gemini, vector_store, retrieval, ingestion, grounding, citations, fsrs), `generators/` (evidence, quiz, flashcard, mindmap, slides, document_outline, mindmap_structure, quality), `routers/` (system, documents, retrieval, learning_objects, fsrs). `main.py` chỉ còn tạo app và gắn router; lệnh `uvicorn main:app` và Dockerfile giữ nguyên.
+  * [x] Không đổi hành vi: OpenAPI (15 endpoint, path/method/schema) khớp 100% với bản cũ; cache key SQLite giữ nguyên công thức nên cache Mindmap trong volume `ai_cache` vẫn dùng được; tên collection Chroma, model embedding/generation và đường dẫn cache không đổi; không có migration MySQL.
+  * [x] Cập nhật test để monkeypatch đúng module mới (không đổi assertion). Pytest: 61/61 pass (kể cả test tích hợp chạy với Chroma tạm, không dùng volume thật). Pyflakes sạch. Build image và smoke test `/health` + kiểm tra 401 khi thiếu token đều đạt.
+* **Trạng thái tài liệu:**
+  * Không thay đổi tài liệu trong `docs/`. `docs/CODEBASE_GUIDE_VI.md` còn hướng dẫn đọc `ai-service/main.py` như file chứa toàn bộ logic, nên cần cập nhật sang cấu trúc `app/` khi anh Triều Nguyên duyệt.
+* **Lưu ý triển khai:** Sau khi merge và pull, chỉ cần `docker compose up -d --build ai`. Không dùng `docker compose down -v` để tránh xóa volume dữ liệu.

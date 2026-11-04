@@ -1,0 +1,46 @@
+"""Quiz request, provider-draft and response models."""
+from __future__ import annotations
+
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+from app.schemas.common import QuizCitation
+
+
+class QuizGenerationRequest(BaseModel):
+    course_id: int
+    topic: str = Field(min_length=3, max_length=500)
+    difficulty: Literal['easy', 'medium', 'hard'] = 'medium'
+    question_count: int = Field(default=5, ge=3, le=20)
+    document_ids: list[int] = Field(default_factory=list)
+    top_k: int = Field(default=8, ge=3, le=15)
+    scope_mode: Literal['topic', 'whole_document'] = 'topic'
+
+
+class QuizQuestionDraft(BaseModel):
+    question: str = Field(min_length=3, max_length=2000)
+    options: list[str] = Field(min_length=4, max_length=4)
+    correct_index: int = Field(ge=0, le=3)
+    explanation: str = Field(min_length=3, max_length=4000)
+    citation_indexes: list[int] = Field(min_length=1)
+
+
+class QuizDraft(BaseModel):
+    title: str = Field(min_length=3, max_length=255)
+    description: str = Field(default='', max_length=2000)
+    questions: list[QuizQuestionDraft] = Field(min_length=3, max_length=20)
+
+
+class QuizQuestionOutput(BaseModel):
+    question: str
+    options: list[str]
+    correct_index: int
+    explanation: str
+    citations: list[QuizCitation]
+
+
+class QuizOutput(BaseModel):
+    title: str
+    description: str
+    questions: list[QuizQuestionOutput]

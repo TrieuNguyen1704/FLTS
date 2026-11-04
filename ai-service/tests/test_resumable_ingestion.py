@@ -4,7 +4,10 @@ from types import SimpleNamespace
 
 import pytest
 
-import main
+from app import config
+from app.services import gemini
+from app.services import ingestion
+from app.services import vector_store
 from rag_pipeline import PipelineError
 
 
@@ -70,13 +73,13 @@ def test_failed_embedding_resumes_from_staged_batches_and_keeps_old_active_vecto
         'metadata': {'course_id': '3', 'document_id': '7'},
     }
     source_chunks = chunks(81)
-    monkeypatch.setattr(main, 'extract_document', lambda *_args, **_kwargs: SimpleNamespace(
+    monkeypatch.setattr(ingestion, 'extract_document', lambda *_args, **_kwargs: SimpleNamespace(
         text='normalized source', page_count=81, metadata={'parser': 'test'},
     ))
-    monkeypatch.setattr(main, 'chunk_text', lambda _text: source_chunks)
-    monkeypatch.setattr(main, 'chroma_collection', lambda: active)
-    monkeypatch.setattr(main, 'chroma_staging_collection', lambda: staging)
-    monkeypatch.setattr(main, 'EMBEDDING_BATCH_SIZE', 40)
+    monkeypatch.setattr(ingestion, 'chunk_text', lambda _text: source_chunks)
+    monkeypatch.setattr(vector_store, 'chroma_collection', lambda: active)
+    monkeypatch.setattr(vector_store, 'chroma_staging_collection', lambda: staging)
+    monkeypatch.setattr(config, 'EMBEDDING_BATCH_SIZE', 40)
 
     first_attempt_calls: list[int] = []
 
@@ -86,9 +89,9 @@ def test_failed_embedding_resumes_from_staged_batches_and_keeps_old_active_vecto
             raise PipelineError('GEMINI_RATE_LIMITED', 'Rate limited.', 'embedding', 429)
         return [[float(index + 1)] + [0.0] * 767 for index in range(len(contents))]
 
-    monkeypatch.setattr(main, 'embed', fail_second_batch)
+    monkeypatch.setattr(gemini, 'embed', fail_second_batch)
     with pytest.raises(PipelineError) as error:
-        main.process_document_content(b'file', 'source.pdf', '7', '3', '10', 'pdf', 'application/pdf')
+        ingestion.process_document_content(b'file', 'source.pdf', '7', '3', '10', 'pdf', 'application/pdf')
 
     assert error.value.code == 'GEMINI_RATE_LIMITED'
     assert first_attempt_calls == [40, 40]
@@ -101,8 +104,8 @@ def test_failed_embedding_resumes_from_staged_batches_and_keeps_old_active_vecto
         resumed_calls.append(len(contents))
         return [[float(index + 1)] + [0.0] * 767 for index in range(len(contents))]
 
-    monkeypatch.setattr(main, 'embed', resume_embedding)
-    result = main.process_document_content(b'file', 'source.pdf', '7', '3', '11', 'pdf', 'application/pdf')
+    monkeypatch.setattr(gemini, 'embed', resume_embedding)
+    result = ingestion.process_document_content(b'file', 'source.pdf', '7', '3', '11', 'pdf', 'application/pdf')
 
     assert resumed_calls == [40, 1]
     assert result['ingestion']['reused_chunks'] == 40
@@ -110,7 +113,7 @@ def test_failed_embedding_resumes_from_staged_batches_and_keeps_old_active_vecto
     assert len([value for value in active.rows if value.startswith('7:11:')]) == 81
     assert '7:old:0' in active.rows
 
-    finalized = main.finalize_document_ingestion(7, 11, result['ingestion']['checkpoint_id'])
+    finalized = ingestion.finalize_document_ingestion(7, 11, result['ingestion']['checkpoint_id'])
     assert finalized['retired_vector_count'] == 1
     assert '7:old:0' not in active.rows
     assert len(staging.rows) == 0
@@ -124,9 +127,9 @@ def test_document_cleanup_removes_active_and_staging_vectors(monkeypatch) -> Non
             'document': 'content', 'embedding': [0.0] * 768,
             'metadata': {'course_id': '4', 'document_id': '8'},
         }
-    monkeypatch.setattr(main, 'chroma_collection', lambda: active)
-    monkeypatch.setattr(main, 'chroma_staging_collection', lambda: staging)
+    monkeypatch.setattr(vector_store, 'chroma_collection', lambda: active)
+    monkeypatch.setattr(vector_store, 'chroma_staging_collection', lambda: staging)
 
-    assert main.delete_document_vectors(8)['deleted'] is True
+    assert vector_store.delete_document_vectors(8)['deleted'] is True
     assert active.rows == {}
     assert staging.rows == {}
