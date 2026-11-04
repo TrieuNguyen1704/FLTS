@@ -151,3 +151,7 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
 * **Trạng thái tài liệu:**
   * Không thay đổi tài liệu trong `docs/`. `docs/CODEBASE_GUIDE_VI.md` còn hướng dẫn đọc `ai-service/main.py` như file chứa toàn bộ logic, nên cần cập nhật sang cấu trúc `app/` khi anh Triều Nguyên duyệt.
 * **Lưu ý triển khai:** Sau khi merge và pull, chỉ cần `docker compose up -d --build ai`. Không dùng `docker compose down -v` để tránh xóa volume dữ liệu.
+* **Bổ sung cùng ngày (sau khi PR #30 được merge):**
+  * [x] Đã pull `main` và chạy `docker compose up -d --build ai`; container `ai` healthy. Đối chiếu trước/sau: Chroma 1736 vector, cache 103 dòng, MySQL không đổi; Laravel gọi ai-service bằng token trả 200.
+  * [x] Theo cho phép của anh Triều Nguyên, cập nhật `docs/CODEBASE_GUIDE_VI.md` cho khớp source hiện tại (8 container, cây thư mục, bảng DB, danh sách "chưa có", FAQ, đường đọc code theo cấu trúc `ai-service/app/`, thêm mục 20). Nhánh `docs/update-codebase-guide`.
+  * Quy ước mới: commit/PR trên repo không gắn nhãn hay dòng `Co-Authored-By` của AI; chỉ hiển thị tác giả là user.
