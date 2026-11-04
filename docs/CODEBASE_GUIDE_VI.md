@@ -1,62 +1,82 @@
-# Hướng dẫn đọc codebase FLTS (Sprint 1)
+# Hướng dẫn đọc codebase FLTS
 
-> Cập nhật theo source hiện có ngày 26/09/2026. Đây là hướng dẫn cho **bản demo tiến độ Sprint 1**, không khẳng định MVP, RAG hay pipeline AI đã hoàn thành.
+> Bản đầu viết ngày 26/09/2026 cho demo Sprint 1. **Đối chiếu lại với source ngày 04/11/2026** (sau khi tách `ai-service` thành package `app/`). Các mục 12–19 giữ dạng nhật ký theo Sprint nhưng đường dẫn file đã được cập nhật theo cấu trúc hiện tại. Đây vẫn chưa phải tuyên bố MVP hoàn chỉnh; xem mục 9 cho phần chưa triển khai.
 
 ## 1. Bức tranh ngắn gọn
 
-FLTS gồm bốn service chạy bằng Docker Compose:
+FLTS gồm tám container chạy bằng Docker Compose:
 
 ```text
 Browser
-  -> web (Nginx, Vue 3 build) -- /api proxy --> api (Laravel/PHP)
-                                                    -> mysql (MySQL 8.4)
-  -> ai (FastAPI /health placeholder, chưa được Laravel hay Vue gọi)
+  -> web (Nginx + Vue 3 build, :8080) -- /api proxy --> api (Laravel 12/PHP 8.2, :8000) -> mysql (MySQL 8.4, :3306)
+                                                          |  queue-worker      (queue documents,default: xử lý tài liệu)
+                                                          |  generation-worker (queue generation: sinh học liệu)
+                                                          v
+                                                        ai (FastAPI, :8001, internal token) -> chroma (ChromaDB 0.5.23, :8002)
+                                                                                             -> Google Gemini API
+  mailpit (:8025) nhận email reset mật khẩu khi chạy local
 ```
 
-Luồng Sprint 1 thực tế là: Lecturer/Student đăng nhập, Vue lưu bearer token, Laravel xác thực token và role, Lecturer tạo course hoặc tải tệp PDF/DOC/DOCX. Tệp và metadata được lưu; `uploaded_pending_processing` **không** có nghĩa là tệp đã được extraction, chunking, embedding hay RAG xử lý.
+Luồng chính: Lecturer/Student đăng nhập bằng bearer token; Lecturer tạo course, upload PDF/DOC/DOCX rồi chủ động bấm xử lý. Laravel tạo processing run và đẩy job vào `queue-worker`; job gọi FastAPI để extraction → chunking → embedding (Gemini) → lưu vector (Chroma). Sau đó Lecturer sinh Quiz/Flashcard/Mindmap/Slides bất đồng bộ qua `generation-worker`, xem trước, sửa (tạo version mới) và publish; Student đã enroll học trên bản published.
+
+Lưu ý: upload vẫn chỉ ghi `uploaded_pending_processing`; tài liệu chỉ thành `processed` sau khi Lecturer bắt đầu xử lý và job hoàn tất.
 
 ## 2. Cây thư mục và file quan trọng
 
 ```text
 FLTS/
-├── .env.example                    # Mẫu port, MySQL và giới hạn upload
-├── docker-compose.yml              # Ghép mysql, api, ai, web và Docker volumes
-├── README.md                       # Hướng dẫn chạy demo nhanh
+├── .env.example                    # Mẫu port, MySQL, Gemini key, AI_SERVICE_TOKEN, giới hạn upload
+├── docker-compose.yml              # 8 service + volumes mysql_data, document_storage, chroma_data, ai_cache
+├── .github/workflows/ci.yml        # CI: php -l, PHPUnit, npm run build (chưa chạy pytest)
+├── README.md                       # Hướng dẫn chạy demo nhanh và trạng thái theo Sprint
 ├── PROJECT_CONTEXT.md              # Bối cảnh/ranh giới dự án đã được nhóm ghi nhận
+├── SESSION_HANDOVER.md             # Quy tắc làm việc (branch/PR) và nhật ký phiên cho AI agent
 ├── frontend/
 │   ├── Dockerfile                  # Build Vite rồi phục vụ dist bằng Nginx
 │   ├── nginx.conf                  # SPA fallback và proxy /api sang Laravel
-│   ├── package.json, vite.config.js
+│   ├── package.json, vite.config.js # Vue 3, Vue Router 4, KaTeX; không dùng Pinia/UI framework
 │   └── src/
 │       ├── main.js, App.vue        # Điểm khởi động Vue và chọn layout
-│       ├── router/index.js          # Route và navigation guard
-│       ├── stores/auth.js           # Token, user, role, khôi phục/đăng xuất session
-│       ├── services/                # api.js, authService.js, courseService.js, documentService.js
-│       ├── views/                   # Login, Lecturer/Student dashboard, course pages
-│       ├── components/              # Input/button/modal/toast/sidebar/dropzone/trạng thái dùng lại
+│       ├── router/index.js          # Route và navigation guard theo role
+│       ├── stores/                  # Store reactive tự viết: auth, backgroundTasks, taskTransitions, toast
+│       ├── services/                # api.js + auth/course/document/rag/learningObject/task/analytics/studentProgress/admin
+│       ├── views/                   # Login/Register/Recovery, dashboard 3 role, course, editor & player học liệu, analytics, admin
+│       ├── components/              # Base UI + FlashcardPlayer, MindmapViewer, SlidePlayer, MathText, BackgroundTaskCenter...
 │       ├── layouts/AppShell.vue     # Khung sidebar + topbar khi đã đăng nhập
-│       └── assets/main.css          # CSS giao diện tự viết cho demo
+│       ├── utils/formatters.js
+│       └── assets/main.css          # CSS giao diện tự viết
 ├── backend/
 │   ├── Dockerfile                   # PHP extensions, upload limit, migrate/seed khi start
-│   ├── routes/api.php               # Toàn bộ API Sprint 1
-│   ├── app/Http/Controllers/        # AuthController, CourseController, DocumentController
+│   ├── routes/api.php               # Toàn bộ REST API
+│   ├── app/Http/Controllers/        # Auth, Course, Document, DocumentProcessing, LearningObject(+SourcePreview),
+│   │                                #   QuizAttempt, LecturerQuizResult, FlashcardStudy, LearningEvent, LearningAnalytics,
+│   │                                #   StudentProgress, BackgroundTask, AdminDashboard/AdminUser/AdminAuditLog
 │   ├── app/Http/Middleware/         # AuthenticateToken, EnsureRole
-│   ├── app/Models/                  # User, Course, TeachingDocument và quan hệ Eloquent
-│   ├── database/migrations/         # Schema users, courses, course_enrollments, teaching_documents
-│   ├── database/seeders/DatabaseSeeder.php
-│   ├── tests/Feature/SprintOneApiTest.php
+│   ├── app/Jobs/                    # ProcessTeachingDocument, Generate{Quiz,Flashcard,Mindmap,Slide}LearningObject
+│   ├── app/Services/                # RagService (gọi FastAPI), FsrsService, LearningEventRecorder
+│   ├── app/Models/, app/Mail/       # Eloquent models; PasswordResetMail, WelcomeMail
+│   ├── database/migrations/, seeders/DatabaseSeeder.php
+│   ├── tests/Feature/               # 12 file feature test (Sprint 1–4, analytics, admin, progress...)
 │   ├── bootstrap/app.php            # Alias middleware và cấu hình exception API JSON
-│   ├── config/                      # Cấu hình Laravel phần lớn là framework scaffold
-│   └── composer.json, phpunit.xml   # Package/backend test config
-├── ai-service/
-│   ├── main.py                      # Chỉ có GET /health, trả rõ placeholder
+│   ├── config/rag.php               # URL, token gọi ai-service và tên embedding model; còn lại phần lớn là scaffold
+│   └── composer.json, phpunit.xml
+├── ai-service/                      # FastAPI, chạy bằng `uvicorn main:app`
+│   ├── main.py                      # Chỉ tạo FastAPI app, exception handler và gắn router
+│   ├── rag_pipeline.py              # Parse PDF/DOC/DOCX, làm sạch, outline, chunking (PipelineError)
+│   ├── app/
+│   │   ├── config.py, security.py   # Biến môi trường; kiểm tra internal service token
+│   │   ├── routers/                 # Endpoint mỏng: system, documents, retrieval, learning_objects, fsrs
+│   │   ├── schemas/                 # Pydantic model theo domain: retrieval, quiz, flashcard, mindmap, slide, fsrs
+│   │   ├── services/                # gemini, vector_store (Chroma), retrieval, ingestion, grounding (cache), citations, fsrs
+│   │   └── generators/              # evidence, quiz, flashcard, mindmap, slides, document_outline, mindmap_structure, quality
+│   ├── tests/                       # pytest (61 test)
 │   ├── requirements.txt
 │   └── Dockerfile
+├── sample_document/                 # Bản nháp tài liệu chờ duyệt trước khi đưa vào docs/
 └── docs/
-    ├── DEMO_2026-09-28.md           # Kịch bản demo và bằng chứng chạy
-    ├── DEVELOPMENT.md                # Ghi chú phát triển
     ├── CODEBASE_GUIDE_VI.md          # File hiện tại
-    └── reference/                    # Word/Excel nguồn tham chiếu: US v1.1, Sprint 1, plan/proposal
+    ├── *_STATUS.md, *_EVIDENCE.md, SPRINT_*_PLAN.md # Trạng thái, kế hoạch và bằng chứng theo Sprint
+    └── reference/                    # Word/Excel nguồn tham chiếu: US v1.1, Sprint backlog, plan/proposal
 ```
 
 `docs/reference/` là tài liệu nguồn, không phải source chạy. Khi chi tiết xung đột, ưu tiên User Story v1.1 và Sprint 1 mới nhất, nhưng không biến một mục TBD thành quyết định kỹ thuật đã chốt.
@@ -66,30 +86,30 @@ FLTS/
 | Nhóm | Ví dụ trong repo | Cách hiểu |
 |---|---|---|
 | Dependency/tự sinh, không sửa/comment | `frontend/node_modules/`, `backend/vendor/`, `frontend/dist/`, `package-lock.json`, `composer.lock` | Code package/build output. Tạo lại bằng install/build; không phải logic Sprint 1. |
-| Runtime cache/log/volume | `backend/storage/framework/`, `backend/storage/logs/`, `backend/bootstrap/cache/`, Docker volumes `mysql_data`, `document_storage` | Laravel/Docker tạo khi chạy. Không commit hoặc giải thích như code nghiệp vụ. Xóa volume sẽ mất dữ liệu demo. |
+| Runtime cache/log/volume | `backend/storage/framework/`, `backend/storage/logs/`, `backend/bootstrap/cache/`, Docker volumes `mysql_data`, `document_storage`, `chroma_data`, `ai_cache` | Laravel/Docker tạo khi chạy. Không commit hoặc giải thích như code nghiệp vụ. Xóa volume sẽ mất dữ liệu demo, vector đã embed (tốn quota Gemini để tạo lại) và cache sinh học liệu. |
 | Scaffold/boilerplate có thể cấu hình | `backend/artisan`, `backend/public/index.php`, phần lớn `backend/config/`, `frontend/index.html`, `frontend/main.js`, `vite.config.js`, Dockerfile khung base image | Do Laravel/Vite/Docker tạo hoặc theo convention. Cần hiểu mục đích và chỉ sửa khi cần cấu hình dự án. `bootstrap/app.php` là scaffold đã được nhóm chỉnh để đăng ký middleware. |
 | Manifest/cấu hình nhóm kiểm soát | `.env.example`, `docker-compose.yml`, `backend/.env.example`, `composer.json`, `frontend/package.json`, `frontend/nginx.conf`, Dockerfile | Quyết định cách chạy local/build, package trực tiếp và giới hạn upload/proxy. Không chứa business flow nhưng rất quan trọng để demo chạy. |
-| Code Sprint 1 nhóm cần đọc kỹ | `frontend/src/**`, Laravel route/controller/middleware/model/migration/seeder/test, `ai-service/main.py`, docs | Đây là nơi hiện thực login/RBAC/course/upload và ranh giới “chưa làm”. |
+| Code nghiệp vụ nhóm cần đọc kỹ | `frontend/src/**`, Laravel route/controller/middleware/job/service/model/migration/seeder/test, `ai-service/rag_pipeline.py`, `ai-service/app/**`, `ai-service/tests/`, docs | Đây là nơi hiện thực login/RBAC/course/upload, pipeline RAG, sinh học liệu, học tập và quản trị. |
 
 Lưu ý: “boilerplate” không đồng nghĩa “không quan trọng”. Ví dụ `frontend/nginx.conf` quyết định `/api` có tới API được hay không, và `phpunit.xml`/`CreatesApplication.php` quyết định test có cô lập dữ liệu Docker hay không.
 
 ## 4. Thứ tự đọc code cho người mới
 
-1. Đọc `README.md`, `PROJECT_CONTEXT.md`, `docs/DEMO_2026-09-28.md` để biết phạm vi thật và lệnh chạy.
-2. Đọc `.env.example`, `docker-compose.yml`, `frontend/nginx.conf`, hai Dockerfile để hiểu bốn service, port và volume.
-3. Bắt đầu UI ở `frontend/src/router/index.js`, rồi `stores/auth.js`, sau đó `services/api.js` và ba service nghiệp vụ.
+1. Đọc `README.md`, `PROJECT_CONTEXT.md`, `SESSION_HANDOVER.md` để biết phạm vi thật, quy tắc làm việc và lệnh chạy.
+2. Đọc `.env.example`, `docker-compose.yml`, `frontend/nginx.conf`, các Dockerfile để hiểu tám service, port, queue và volume.
+3. Bắt đầu UI ở `frontend/src/router/index.js`, rồi `stores/auth.js`, sau đó `services/api.js` và các service nghiệp vụ.
 4. Đọc view tương ứng (`LoginView.vue`, `CourseManagementView.vue`, `CourseDetailView.vue`, dashboard) và các component tái sử dụng, nhất là `FileDropzone.vue`.
 5. Đi theo request sang `backend/routes/api.php`, middleware, controller, model và migration.
-6. Đọc `DatabaseSeeder.php` để biết dữ liệu demo được bảo đảm bởi source, rồi `SprintOneApiTest.php` để thấy các acceptance behavior đã có kiểm tra.
-7. Sau cùng đọc `ai-service/main.py`: nó chỉ xác nhận service placeholder sống, không phải pipeline AI.
+6. Đọc `DatabaseSeeder.php` để biết dữ liệu demo được bảo đảm bởi source, rồi `SprintOneApiTest.php` để thấy các acceptance behavior cơ bản đã có kiểm tra.
+7. Đọc phần AI theo mục 20: `ai-service/main.py` → `app/routers/` → `app/services/` → `app/generators/`, rồi các đường đọc theo Sprint ở mục 13–19.
 
 ## 5. Frontend Vue 3 + Vite
 
 - `main.js` mount `App.vue`; `App.vue` dùng `RouterView` và chỉ bọc route cần đăng nhập trong `layouts/AppShell.vue`.
 - `router/index.js` khai báo các route Lecturer, Student, Login, 404. `beforeEach` gọi `authStore.initialize()` để xác minh token đã lưu qua `/auth/me`, redirect khách sang Login, và đưa role sai về dashboard thích hợp. Đây chỉ là điều hướng UI; quyền thật luôn được Laravel kiểm tra.
-- `stores/auth.js` là singleton reactive giữ `token`, `user`, `role`; token/user được lưu localStorage (`flts_token`, `flts_user`). `logout()` gọi API rồi luôn dọn local state để client không kẹt nếu token đã hết hạn.
-- `services/api.js` là một cổng `fetch` duy nhất: thêm `Authorization: Bearer ...`, chỉ đặt JSON content type khi body không phải `FormData`, chuẩn hóa lỗi thành `ApiError`. Các service khác không tự gọi URL rải rác: `authService.login`, `courseService.create/list/get`, `documentService.upload/list/remove` đều đi qua đây.
-- `components/` chứa phần dùng lại thay vì sao chép UI: `BaseButton`, `BaseInput`, `AppModal`, `AppToast`, `AppState`, `AppSidebar`, `AppTopbar`, `CourseCard`, `FileDropzone`, `StatusBadge`. CSS tự viết nằm ở `assets/main.css`; không có UI framework nặng.
+- `stores/` là các store `reactive()` tự viết (không dùng Pinia). `stores/auth.js` là singleton reactive giữ `token`, `user`, `role`; token/user được lưu localStorage (`flts_token`, `flts_user`). `logout()` gọi API rồi luôn dọn local state để client không kẹt nếu token đã hết hạn.
+- `services/api.js` là một cổng `fetch` duy nhất: thêm `Authorization: Bearer ...`, chỉ đặt JSON content type khi body không phải `FormData`, chuẩn hóa lỗi thành `ApiError`. Các service khác không tự gọi URL rải rác: `authService`, `courseService`, `documentService`, `ragService`, `learningObjectService`, `taskService`, `analyticsService`, `studentProgressService`, `adminService` đều đi qua đây.
+- `components/` chứa phần dùng lại thay vì sao chép UI: `BaseButton`, `BaseInput`, `AppModal`, `AppToast`, `AppState`, `AppSidebar`, `AppTopbar`, `CourseCard`, `FileDropzone`, `StatusBadge`, cùng các component học liệu `FlashcardPlayer`, `MindmapViewer`, `MindmapNodeEditor`, `SlidePlayer`, `MathText` (KaTeX), `LearningObjectVersionPanel` và `BackgroundTaskCenter`. CSS tự viết nằm ở `assets/main.css`; không có UI framework nặng.
 
 ## 6. Luồng dữ liệu thực tế
 
@@ -115,20 +135,25 @@ Lưu ý: “boilerplate” không đồng nghĩa “không quan trọng”. Ví 
 2. `documentService.upload()` tạo `FormData` với đúng field `document`; `apiRequest()` không gán JSON content type để browser tạo multipart boundary.
 3. Route `POST /api/courses/{course}/documents` yêu cầu token + Lecturer. `DocumentController@store` lại gọi `ensureOwner()`, lấy `DOCUMENT_MAX_KB` (mặc định 10240), Laravel validate `required|file|mimes:pdf,doc,docx|max:...`.
 4. Laravel sinh UUID, lưu binary vào local disk tại `storage/app/documents/{course_id}/...`; Docker volume `document_storage` giúp giữ file khi rebuild image. Bảng `teaching_documents` lưu original name, mime, extension, size, uploader và path.
-5. Status ghi cứng là `uploaded_pending_processing`. UI `StatusBadge.vue` hiện “Pending processing”; sau upload, `loadCourse()` lấy lại metadata thật từ API. Không worker nào gọi `ai-service` hoặc thay status sang `processing`/`processed` trong source Sprint 1.
+5. Upload ghi status `uploaded_pending_processing`; sau upload, `loadCourse()` lấy lại metadata thật từ API. Xử lý là bước riêng: Lecturer gọi `POST /courses/{course}/documents/{document}/processing-runs` → `DocumentProcessingController@start` tạo processing run và dispatch `ProcessTeachingDocument` lên queue `documents`; job gọi FastAPI rồi cập nhật `processing`/`processed`/`failed` (xem mục 13–14).
 
 ## 7. Database hiện có
 
 | Bảng | Cột/ý nghĩa chính | Quan hệ |
 |---|---|---|
-| `users` | name, email unique, password hash, role (`lecturer`/`student`/`admin`), `api_token_hash` nullable unique | Lecturer `hasMany` courses; Student `belongsToMany` courses qua enrollment; user upload document. |
-| `courses` | `lecturer_id`, name, code, description | `belongsTo` lecturer; `belongsToMany` students; `hasMany` documents. Xóa lecturer sẽ cascade course. |
+| `users` | name, email unique, password hash, role (`lecturer`/`student`/`admin`), `account_status`, `api_token_hash` nullable unique | Lecturer `hasMany` courses; Student `belongsToMany` courses qua enrollment; user upload document. |
+| `password_reset_tokens` | hash token, `expires_at` | Token một lần cho khôi phục mật khẩu. |
+| `courses` | `lecturer_id`, name, code, description, mã tham gia (enrollment code) và cờ bật/tắt tham gia | `belongsTo` lecturer; `belongsToMany` students; `hasMany` documents. Xóa lecturer sẽ cascade course. |
 | `course_enrollments` | course_id, student_id, timestamps, unique pair | Pivot cấp quyền Student xem course. Hai foreign key cascade. |
 | `teaching_documents` | course_id, uploaded_by, original/stored name, mime, extension, size, status, error | `belongsTo` course. Upload tạo pending; queue processing cập nhật processing/processed/failed. |
-| `document_processing_runs`, `document_extractions`, `document_chunks`, `document_vector_references` | Lịch sử xử lý, văn bản chuẩn hóa, chunks và ánh xạ vector Chroma | Cascade theo document/run/chunk; `latest_processing_run_id` giúp UI poll. |
+| `document_processing_runs`, `document_extractions`, `document_chunks`, `document_sections`, `document_vector_references` | Lịch sử xử lý, văn bản chuẩn hóa, chunks (kèm metadata cấu trúc), outline chương/mục và ánh xạ vector Chroma | Cascade theo document/run/chunk; `latest_processing_run_id` giúp UI poll. |
+| `jobs` | Hàng đợi database của Laravel | Dùng bởi `queue-worker` và `generation-worker`. |
 | `learning_objects`, `learning_object_versions`, `learning_object_generation_runs` | Học liệu, snapshot phiên bản và từng lần chạy generation nền | Course có nhiều learning object; run lưu params/status/error an toàn. |
 | `quizzes`, `quiz_questions`, `quiz_options` | Nội dung Quiz đã được Lecturer kiểm tra | Cascade từ learning object đến Quiz, câu hỏi và lựa chọn. |
-| `quiz_attempts`, `quiz_attempt_answers` | Mọi lượt làm và câu trả lời của Student | Cascade từ Quiz/attempt; giữ latest/best có thể tính lại. |
+| `quiz_attempts`, `quiz_attempt_answers` | Mọi lượt làm và câu trả lời của Student, thời hạn và bản nháp đã lưu | Cascade từ Quiz/attempt; giữ latest/best có thể tính lại. |
+| `flashcard_progress`, `flashcard_study_sessions`, `flashcard_review_logs`, `flashcard_test_attempts` | Trạng thái FSRS từng thẻ, phiên học, lịch sử rating, bài kiểm tra Flashcard | Xem mục 19. |
+| `learning_events` | Sự kiện học tập của Student | Nguồn cho analytics giảng viên và trang tiến độ Student. |
+| `admin_audit_logs` | Người thực hiện và giá trị trước/sau khi Admin đổi role/status | Audit trail của Admin Control Center. |
 
 ## 8. Lệnh vận hành và tác động dữ liệu
 
@@ -142,37 +167,40 @@ Lưu ý: “boilerplate” không đồng nghĩa “không quan trọng”. Ví 
 | `docker compose exec api php artisan migrate --force` | Chạy migration đang thiếu trong MySQL container. Bình thường API startup đã làm việc này. | Có thể tạo/đổi schema. |
 | `docker compose exec api php artisan db:seed --force` | Chạy `DatabaseSeeder`. | Bảo đảm ba account và FLIP-101 enrollment; `firstOrCreate`/`syncWithoutDetaching` không nhân bản seed. |
 | `docker compose build --no-cache` | Build lại image không dùng cache. | Không sửa DB/volume, nhưng tốn thời gian. |
-| `docker compose down` | Dừng/xóa container và network. | Giữ `mysql_data` và `document_storage`. |
-| `docker compose down -v` | Dừng và xóa cả volumes. | **Xóa không khôi phục** database và file upload demo. Chạy `up` sau đó sẽ seed lại dữ liệu cơ bản. |
+| `docker compose up -d --build ai` | Build lại và khởi động riêng FastAPI sau khi đổi code `ai-service`. | Không sửa DB/volume. |
+| `docker compose down` | Dừng/xóa container và network. | Giữ `mysql_data`, `document_storage`, `chroma_data`, `ai_cache`. |
+| `docker compose down -v` | Dừng và xóa cả volumes. | **Xóa không khôi phục** database, file upload, vector Chroma và cache sinh học liệu. Chạy `up` sau đó chỉ seed lại dữ liệu cơ bản; tài liệu phải xử lý (embed) lại. |
 | `Set-Location frontend; npm run build` | Kiểm tra Vite compile production tại local. | Tạo/ghi đè `frontend/dist/` (build artifact). |
 
 Tài khoản được source seeder đảm bảo: `lecturer@flts.test`, `student@flts.test`, `admin@flts.test`, đều có password `DemoPass123!`. Seeder cũng gán Student vào course `FLIP-101`. Course/tệp do người demo tạo có thể còn trong Docker volume từ lần chạy trước.
 
 ## 9. Chưa có trong repository hiện tại
 
-- OCR cho PDF ảnh, antivirus/file scanning và đánh giá chất lượng extraction tự động.
-- Flashcard generation, regenerate từng câu/Quiz và restore một version cũ.
-- Countdown cưỡng chế `time_limit_minutes`, randomization, anti-cheat và giới hạn số lần retake.
-- Push notification thời gian thực qua WebSocket (hệ thống hiện dùng polling thông minh 3.5s/15s theo tab visibility).
-- Analytics chuyên sâu đa chiều, learning-event tracking tổng thể, audit log đầy đủ và production-grade multi-device session.
-- Student xem/tải source document; document endpoint hiện vẫn Lecturer-only.
+Đối chiếu source ngày 04/11/2026:
 
-RAG PDF/DOC/DOCX, ChromaDB, Gemini, Quiz vertical slice, Background Task Center và Quản lý sinh viên (Enrollment Management) đã có code/test/evidence đầy đủ; không suy rộng chúng thành các mục chưa triển khai ở trên.
+- OCR cho PDF ảnh (PDF scan trả lỗi `NO_EXTRACTABLE_TEXT`), antivirus/file scanning và đánh giá chất lượng extraction tự động.
+- Xáo trộn câu hỏi/đáp án Quiz, anti-cheat và giới hạn số lần làm lại Quiz.
+- Push notification thời gian thực qua WebSocket (hệ thống dùng polling theo tab visibility).
+- Production-grade multi-device session: mỗi tài khoản chỉ có một `api_token_hash`, đăng nhập mới thay token cũ.
+- Student xem/tải source document; document endpoint vẫn Lecturer-only.
+- Export học liệu.
+
+Đã có code thật (không còn thuộc danh sách trên): RAG PDF/DOC/DOCX với ChromaDB + Gemini và ingestion có checkpoint; Quiz (timer cưỡng chế ở backend, báo cáo kết quả); Flashcard (FSRS, review/learn/test); Mindmap và Interactive Slides; regenerate learning object và restore version (`LearningObjectController@regenerate/restoreVersion`); learning events, Lecturer analytics và trang tiến độ Student; Admin Control Center với audit log; Background Task Center; Enrollment bằng mã tham gia. Xem các file `docs/*_STATUS.md`/`*_EVIDENCE.md` cho bằng chứng và giới hạn của từng phần.
 
 ## 10. Câu hỏi thường gặp khi demo
 
 | Câu hỏi | Trả lời trung thực dựa trên repo |
 |---|---|
-| “Đây có phải MVP hoàn chỉnh không?” | Không. Đây là demo tiến độ Sprint 1: account/RBAC, course và lưu file/metadata. RAG/Quiz/analytics chưa làm. |
-| “Khi upload PDF, hệ thống đã đọc nội dung chưa?” | Chưa. `DocumentController@store` lưu file + metadata với `uploaded_pending_processing`; không có extractor/worker nào được gọi. |
-| “AI service đang làm gì?” | `ai-service/main.py` chỉ expose `/health` và tự trả `placeholder only`; Laravel/Vue chưa gọi nó. |
+| “Đây có phải MVP hoàn chỉnh không?” | Chưa hoàn toàn. Đã có account/RBAC, course, RAG, 4 loại học liệu, học tập/analytics và quản trị; các mục ở phần 9 (OCR, export, WebSocket...) chưa làm. |
+| “Khi upload PDF, hệ thống đã đọc nội dung chưa?” | Chưa ngay lúc upload. `DocumentController@store` chỉ lưu file + metadata với `uploaded_pending_processing`; nội dung được đọc khi Lecturer bắt đầu xử lý và `ProcessTeachingDocument` chạy xong. |
+| “AI service đang làm gì?” | FastAPI nhận lệnh từ Laravel (`RagService`, có internal token): parse/chunk/embed tài liệu vào Chroma, truy xuất, sinh học liệu bằng Gemini có trích dẫn nguồn, và tính lịch FSRS. Vue không gọi trực tiếp AI service. |
 | “Student có thấy tất cả course không?” | Không. `CourseController@index` truy vấn `course_enrollments`, còn `ensureCanAccess()` chặn Student chưa được cấp quyền kể cả khi biết URL. |
 | “Chỉ ẩn nút upload có đủ bảo mật không?” | Không. Route có `auth.token`, `role:lecturer`; controller còn đối chiếu `course.lecturer_id` với user đang đăng nhập. |
 | “Tại sao dùng token chứ không dùng Laravel Sanctum?” | Source hiện dùng token random tự quản lý, hash trong `users`, một token/account cho demo. Đây là giới hạn đã ghi rõ, chưa phải giải pháp production. |
 | “File nằm ở đâu?” | Laravel local storage `storage/app/documents/{course_id}`; Compose mount volume `document_storage` để file tồn tại qua rebuild container. |
-| “Có test gì?” | `SprintOneApiTest.php` kiểm tra login/logout, Student bị cấm, Lecturer tạo/cấp quyền course, upload owner/định dạng/kích thước/delete. Chạy lệnh PHPUnit trước demo để có bằng chứng của máy hiện tại. |
-| “Vì sao status schema có processed mà UI luôn Pending?” | Schema dự phòng contract cho pipeline sau; Sprint 1 controller chỉ ghi `uploaded_pending_processing`, nên không được trình bày như đã xử lý. |
-| “Làm sao reset demo?” | `docker compose down -v` xóa dữ liệu; sau đó `docker compose up --build -d` chạy migration + seeder. Cần cảnh báo vì thao tác xóa tất cả upload/course local. |
+| “Có test gì?” | Backend có 12 file feature test trong `backend/tests/Feature/` (Sprint 1–4, analytics, admin, tiến độ Student). AI service có 61 test pytest trong `ai-service/tests/`. Chạy cả hai trước demo để có bằng chứng của máy hiện tại. |
+| “Vì sao tài liệu mới upload vẫn Pending?” | Upload chỉ lưu file; status chuyển `processing` → `processed`/`failed` sau khi Lecturer bấm xử lý và job nền chạy xong. |
+| “Làm sao reset demo?” | `docker compose down -v` xóa dữ liệu; sau đó `docker compose up --build -d` chạy migration + seeder. Cần cảnh báo vì thao tác xóa tất cả upload/course, vector Chroma và cache AI local; tài liệu phải embed lại (tốn quota Gemini). |
 
 ## 11. Điểm cần giữ khi phát triển tiếp
 
@@ -201,47 +229,47 @@ Tình trạng document vẫn phải trình bày chính xác: file được lưu 
 
 ## 13. Cập nhật đường đọc Sprint 2 (05/10/2026)
 
-Để đọc vertical slice RAG hiện tại, đi theo thứ tự: `docker-compose.yml` (worker/Chroma/env) → `backend/routes/api.php` → `DocumentProcessingController` → `ProcessTeachingDocument` → `RagService` → `ai-service/main.py` → `ai-service/rag_pipeline.py` → `frontend/src/services/ragService.js` → `CourseDetailView.vue`.
+Để đọc vertical slice RAG hiện tại, đi theo thứ tự: `docker-compose.yml` (worker/Chroma/env) → `backend/routes/api.php` → `DocumentProcessingController` → `ProcessTeachingDocument` → `RagService` → `ai-service/app/routers/documents.py` → `ai-service/app/services/ingestion.py` → `ai-service/rag_pipeline.py` → `frontend/src/services/ragService.js` → `CourseDetailView.vue`.
 
 Các bảng mới cần hiểu là `document_processing_runs` (mỗi lần thử), `document_extractions` (text đã chuẩn hóa), `document_chunks` (đoạn + hash/source), và `document_vector_references` (liên kết chunk MySQL với vector Chroma). `TeachingDocument.latest_processing_run_id` chỉ là con trỏ để UI poll nhanh, không thay thế lịch sử runs.
 
-Đây là implementation checkpoint, không phải tuyên bố RAG hoàn thành: local runtime đã xử lý thành công các PDF có thật bằng `gemini-embedding-2` (768 chiều) và `gemini-2.5-flash`, nhưng DOCX cần được chạy lại để lưu evidence độc lập; legacy DOC dùng `antiword` nhưng chưa có fixture DOC thật để xác minh fidelity; OCR/evaluation/quiz/publish/analytics vẫn chưa có. Xem `docs/SPRINT_2_EXECUTION_PLAN.md` và `docs/SPRINT_2_E2E_EVIDENCE.md` để biết evidence đã chạy và các blocker.
+Đây là implementation checkpoint, không phải tuyên bố RAG hoàn thành: local runtime đã xử lý thành công các PDF có thật bằng `gemini-embedding-2` (768 chiều) và `gemini-2.5-flash` (model sinh hiện tại là `gemini-3.5-flash-lite`, cấu hình qua `GEMINI_GENERATION_MODEL`), nhưng DOCX cần được chạy lại để lưu evidence độc lập; legacy DOC dùng `antiword` nhưng chưa có fixture DOC thật để xác minh fidelity; OCR/evaluation/quiz/publish/analytics vẫn chưa có. Xem `docs/SPRINT_2_EXECUTION_PLAN.md` và `docs/SPRINT_2_E2E_EVIDENCE.md` để biết evidence đã chạy và các blocker.
 
 ## 14. Bổ sung: batching và rate limit Gemini (05/10/2026)
 
-Trong `ai-service/main.py`, hàm `embed()` không gửi toàn bộ document trong một request: nó chia chunk theo `GEMINI_EMBEDDING_BATCH_SIZE` (mặc định 40), tạo một `types.Content` cho mỗi chunk, rồi gọi Gemini theo từng batch. Nếu provider trả `429`/`RESOURCE_EXHAUSTED`, `embedding_retry_delay()` dùng exponential backoff từ 5 giây, tôn trọng gợi ý `Retry-After` dài hơn và chặn tối đa 60 giây. Document embedding thử tối đa `GEMINI_EMBEDDING_MAX_RETRIES=4`; query tương tác vẫn fail-fast với một lần gọi. Giới hạn này do FLTS cấu hình, không phải số lần bắt buộc của Google.
+Trong `ai-service/app/services/gemini.py`, hàm `embed()` không gửi toàn bộ document trong một request: nó chia chunk theo `GEMINI_EMBEDDING_BATCH_SIZE` (mặc định 40), tạo một `types.Content` cho mỗi chunk, rồi gọi Gemini theo từng batch. Nếu provider trả `429`/`RESOURCE_EXHAUSTED`, `embedding_retry_delay()` dùng exponential backoff từ 5 giây, tôn trọng gợi ý `Retry-After` dài hơn và chặn tối đa 60 giây. Document embedding thử tối đa `GEMINI_EMBEDDING_MAX_RETRIES=4`; query tương tác vẫn fail-fast với một lần gọi. Giới hạn này do FLTS cấu hình, không phải số lần bắt buộc của Google.
 
-Lớp reliability mức 1 dùng collection `CHROMA_STAGING_COLLECTION` làm checkpoint bền vững theo batch. `process_document_content()` tính fingerprint ổn định, bỏ qua staging chunks đã có khi retry và chỉ promote sang `CHROMA_COLLECTION` sau khi đủ toàn bộ chunks. `ProcessTeachingDocument` commit artifacts MySQL trước khi gọi finalize; nếu persistence thất bại, nó chỉ bù trừ vectors của run mới để bảo toàn bản active trước đó. Đây là technical backlog, không phải Product Backlog/User Story mới. Chi tiết tại `docs/RAG_INGESTION_RELIABILITY.md`.
+Lớp reliability mức 1 dùng collection `CHROMA_STAGING_COLLECTION` làm checkpoint bền vững theo batch. `process_document_content()` (trong `app/services/ingestion.py`) tính fingerprint ổn định, bỏ qua staging chunks đã có khi retry và chỉ promote sang `CHROMA_COLLECTION` sau khi đủ toàn bộ chunks. `ProcessTeachingDocument` commit artifacts MySQL trước khi gọi finalize; nếu persistence thất bại, nó chỉ bù trừ vectors của run mới để bảo toàn bản active trước đó. Đây là technical backlog, không phải Product Backlog/User Story mới. Chi tiết tại `docs/RAG_INGESTION_RELIABILITY.md`.
 
-FastAPI còn giữ khóa in-process theo `document_id`. Laravel gọi `RagService::documentProcessingStatus()` trước manual retry; nếu request cũ vẫn sống sau khi HTTP caller ngắt, controller trả 409 mà không tạo processing run mới. Khóa này chỉ bao phủ deployment một FastAPI process hiện tại, chưa phải distributed lock cho mô hình nhiều replica.
+FastAPI còn giữ khóa in-process theo `document_id` (`ACTIVE_DOCUMENT_PROCESSING` trong `app/services/ingestion.py`). Laravel gọi `RagService::documentProcessingStatus()` trước manual retry; nếu request cũ vẫn sống sau khi HTTP caller ngắt, controller trả 409 mà không tạo processing run mới. Khóa này chỉ bao phủ deployment một FastAPI process hiện tại, chưa phải distributed lock cho mô hình nhiều replica.
 
 `ProcessTeachingDocument::$timeout`, queue-worker `--timeout` và HTTP client đều đang là 600 giây để phù hợp với retry. Đây là thông số demo, không phải SLA production; file rất lớn vẫn có thể cần hàng đợi/timeout policy riêng. Khi lỗi provider xảy ra, FastAPI log chi tiết nội bộ nhưng trả Laravel một thông điệp an toàn, nhờ vậy UI không hiển thị raw provider diagnostics.
 
 ## 15. Đường đọc code Sprint 3 — Quiz Learning Object (06/10/2026)
 
-Đọc theo chuỗi sau: `frontend/src/views/LearningObjectsView.vue` → `frontend/src/services/learningObjectService.js` → `backend/routes/api.php` → `LearningObjectController` → `RagService::generateQuiz()` → `ai-service/main.py::generate_quiz()` → các model/migration `LearningObject`, `Quiz*` → `QuizAttemptController` → `StudentCourseView.vue` và `QuizAttemptView.vue`.
+Đọc theo chuỗi sau: `frontend/src/views/LearningObjectsView.vue` → `frontend/src/services/learningObjectService.js` → `backend/routes/api.php` → `LearningObjectController` → `RagService::generateQuiz()` → `ai-service/app/routers/learning_objects.py::generate_quiz()` → `ai-service/app/generators/quiz.py` → các model/migration `LearningObject`, `Quiz*` → `QuizAttemptController` → `StudentCourseView.vue` và `QuizAttemptView.vue`.
 
 Điểm phân quyền quan trọng: Vue guard chỉ điều hướng giao diện. Laravel middleware/controller mới là authority: Lecturer phải sở hữu course; Student phải có enrollment; Student chỉ nhận object `published`. API Student không serialize `is_correct`, explanation hoặc citations trước khi nộp. Khi submit, controller còn kiểm tra option được chọn thuộc đúng question để tránh giả mạo ID.
 
 Phiên bản không phải bản copy rời để Student chọn: nội dung hiện hành nằm trong `quizzes/quiz_questions/quiz_options`, còn `learning_object_versions.content_payload` là snapshot audit sau mỗi lần Lecturer sửa draft. API trả `current_version`; published quiz không còn được edit. Mọi attempt được lưu độc lập, nên latest/best có thể tính lại từ dữ liệu thật.
 
-Chi tiết test và evidence xem `docs/SPRINT_3_EXECUTION_STATUS.md`. Flashcards, Regenerate, restore version, timer cưỡng chế, analytics và learning-event tracking chưa có.
+Chi tiết test và evidence xem `docs/SPRINT_3_EXECUTION_STATUS.md`. Tại thời điểm Sprint 3, Flashcards, Regenerate, restore version, timer cưỡng chế, analytics và learning-event tracking chưa có; các phần này đã được bổ sung ở các Sprint sau (mục 17–19 và mục 9).
 
 ## 16. Quiz background generation và xóa khóa học (06/10/2026)
 
 Luồng tạo Quiz hiện tại: `LearningObjectsView.generateQuiz()` gửi UUID `request_id` → `LearningObjectController@storeQuiz` validate owner/document rồi tạo `LearningObject` + `LearningObjectGenerationRun` → trả HTTP 202 → `GenerateQuizLearningObject` chạy trên queue `generation` → gọi `RagService::generateQuiz()` → FastAPI retrieval/generation → transaction lưu Quiz/question/option/version → Vue gọi `LearningObjectController@show` mỗi 3 giây đến khi `completed` hoặc `failed`. Bảng `learning_object_generation_runs` giữ attempt, tham số, trạng thái và lỗi an toàn; retry tạo attempt mới, không ghi đè lịch sử.
 
-Document ingestion dùng queue `documents`; Quiz dùng queue `generation`. Đây là lý do Compose có hai worker. Trong `ai-service/main.py`, endpoint document đọc upload bất đồng bộ rồi đưa phần extraction/embedding đồng bộ vào `run_in_threadpool()`, tránh retry Gemini dài khóa health check và request Quiz.
+Document ingestion dùng queue `documents`; Quiz dùng queue `generation`. Đây là lý do Compose có hai worker. Trong `ai-service/app/routers/documents.py`, endpoint document đọc upload bất đồng bộ rồi đưa phần extraction/embedding đồng bộ vào `run_in_threadpool()`, tránh retry Gemini dài khóa health check và request Quiz.
 
 Luồng xóa course: `CourseManagementView` yêu cầu nhập đúng code → `courseService.destroy()` → `CourseController@destroy` xác minh Lecturer owner, confirmation và không có processing/generating task → `RagService::deleteCourseVectors()` → xóa file local → xóa course trong transaction. Foreign keys cascade enrollment, document run/chunk/reference, learning object/version/Quiz/question/option/attempt/answer. Nếu Chroma không xóa được, controller trả 503 an toàn trước khi đụng file/database.
 
 ## 17. Đường đọc code Sprint 4 Phase 1 — Flashcard (16/10/2026)
 
-Đọc theo chuỗi: `LearningObjectsView.vue#generate()` → `learningObjectService.generateFlashcards()` → route `POST /courses/{course}/learning-objects/flashcards` → `LearningObjectController@storeFlashcards` → `GenerateFlashcardLearningObject` → `RagService::generateFlashcards()` → FastAPI `generate_flashcards()` → Chroma retrieval → Gemini structured JSON → Laravel lưu `learning_object_versions.content_payload`.
+Đọc theo chuỗi: `LearningObjectsView.vue#generate()` → `learningObjectService.generateFlashcards()` → route `POST /courses/{course}/learning-objects/flashcards` → `LearningObjectController@storeFlashcards` → `GenerateFlashcardLearningObject` → `RagService::generateFlashcards()` → FastAPI `generate_flashcards()` (`app/routers/learning_objects.py` → `app/generators/flashcard.py`) → Chroma retrieval → Gemini structured JSON → Laravel lưu `learning_object_versions.content_payload`.
 
 Không có bảng `flashcards` riêng. Mỗi phiên bản lưu snapshot JSON `{ cards: [...] }` trong `learning_object_versions`; `LearningObject::latestVersion()` lấy bản hiện hành. Khi giảng viên sửa draft, controller validate front/back/citations rồi tạo version mới. Publish yêu cầu tối thiểu 3 thẻ và mỗi thẻ có front, back, citation. Student chỉ lấy được object published của course đã enroll.
 
-Frontend giảng viên dùng `FlashcardEditorView.vue`; phía Student dùng `StudentFlashcardView.vue`; cả hai tái sử dụng `FlashcardPlayer.vue` và `MathText.vue`. Player giữ “đã hiểu/cần ôn lại” trong memory của component; refresh trang sẽ mất state vì chưa có bảng learning events/spaced repetition.
+Frontend giảng viên dùng `FlashcardEditorView.vue`; phía Student dùng `StudentFlashcardView.vue`; cả hai tái sử dụng `FlashcardPlayer.vue` và `MathText.vue`. Ở Phase 1, Player chỉ giữ “đã hiểu/cần ôn lại” trong memory của component. Từ 17/10/2026, tiến độ ôn tập được lưu trên server qua `FlashcardStudyController` và lịch FSRS (xem mục 19).
 
 `max_pages` không cắt file gốc hay xóa vector. FastAPI retrieve Top-K, sau đó giới hạn context theo số source locator/page duy nhất trước khi gửi Gemini để giảm latency/quota. Citation từ model chỉ là index; server mới map index đó về `vector_id`, `document_id`, `document_name`, `source_locator`, tránh model tự bịa nguồn.
 
@@ -249,9 +277,9 @@ Test trọng tâm: `SprintFourFlashcardApiTest.php` và `test_flashcard_generati
 
 ## 18. Đường đọc code Sprint 4 — Mindmap và Interactive Slides (16/10/2026)
 
-Đọc luồng tạo theo thứ tự: `LearningObjectsView.vue` → `learningObjectService.js` → `routes/api.php` → `LearningObjectController@storeMindmap/storeSlides` → `GenerateMindmapLearningObject` hoặc `GenerateSlideLearningObject` → `RagService::generateMindmap/generateSlides` → FastAPI `generate_mindmap/generate_slides` → Chroma retrieval → Gemini structured JSON → `learning_object_versions.content_payload`.
+Đọc luồng tạo theo thứ tự: `LearningObjectsView.vue` → `learningObjectService.js` → `routes/api.php` → `LearningObjectController@storeMindmap/storeSlides` → `GenerateMindmapLearningObject` hoặc `GenerateSlideLearningObject` → `RagService::generateMindmap/generateSlides` → FastAPI `generate_mindmap/generate_slides` (`app/generators/mindmap.py`, `app/generators/slides.py`) → Chroma retrieval → Gemini structured JSON → `learning_object_versions.content_payload`.
 
-Mindmap không có bảng riêng: snapshot JSON chứa `root` và `markdown`. FastAPI tạo ID ổn định (`root`, `node_1`, `node_1_1`) và map citation index sang metadata Chroma. `MindmapEditorView.vue` dùng `MindmapNodeEditor.vue` để sửa label; backend `mergeMindmapLabels()` giữ cấu trúc và citation của snapshot cũ. `MindmapViewer.vue` tự bố trí cây SVG, dùng `foreignObject` + `MathText.vue`, hỗ trợ zoom/pan/fold và xem nguồn nút.
+Mindmap không có bảng riêng: snapshot JSON chứa `root` và `markdown`. FastAPI tạo ID ổn định (`root`, `node_1`, `node_1_1`) và map citation index sang metadata Chroma (`normalize_mindmap_node()` trong `app/generators/mindmap_structure.py`). `MindmapEditorView.vue` dùng `MindmapNodeEditor.vue` để sửa label; backend `mergeMindmapLabels()` giữ cấu trúc và citation của snapshot cũ. `MindmapViewer.vue` tự bố trí cây SVG, dùng `foreignObject` + `MathText.vue`, hỗ trợ zoom/pan/fold và xem nguồn nút.
 
 Slide cũng không có bảng riêng: snapshot JSON chứa mảng `slides`. `SlideEditorView.vue` cho sửa title, layout, bullets và speaker notes; controller giữ citation cũ. `SlidePlayer.vue` hỗ trợ nút/phím mũi tên, tiến trình, fullscreen và notes. `detail(..., studentView: true)` xóa `speaker_notes` khỏi response, nên đây là kiểm soát backend chứ không phải ẩn UI.
 
@@ -263,8 +291,27 @@ Luồng giảng viên xem điểm: `CourseDetailView.vue` → `QuizResultsView.v
 
 Luồng Quiz có thời gian: `QuizAttemptView.vue` lấy `server_time` và `expires_at`, tự lưu qua route PATCH attempt → `QuizAttemptController@saveDraft` → cột JSON `quiz_attempts.draft_answers`. Khi submit hoặc request draft đến sau hạn, backend chỉ chấm snapshot đã lưu trước hạn, ghi `auto_submitted` và tạo `quiz_attempt_answers`. Vì vậy đổi đồng hồ máy hoặc sửa payload cuối giờ không kéo dài hạn nộp.
 
-Luồng ôn Flashcard: `StudentFlashcardView.vue` → `FlashcardPlayer.vue` → `learningObjectService` → `FlashcardStudyController`. Với mỗi rating 1–4, Laravel gọi `FsrsService` → FastAPI `/internal/v1/fsrs/schedule` → package `fsrs`, sau đó lưu card state/due/review log trong transaction. Endpoint này dùng internal token nhưng không dùng Gemini hay Chroma.
+Luồng ôn Flashcard: `StudentFlashcardView.vue` → `FlashcardPlayer.vue` → `learningObjectService` → `FlashcardStudyController`. Với mỗi rating 1–4, Laravel gọi `FsrsService` → FastAPI `/internal/v1/fsrs/schedule` (`app/routers/fsrs.py` → `app/services/fsrs.py`) → package `fsrs`, sau đó lưu card state/due/review log trong transaction. Endpoint này dùng internal token nhưng không dùng Gemini hay Chroma.
 
 Bảng mới: `flashcard_progress` (trạng thái FSRS của một student/card), `flashcard_study_sessions` (phiên browse/review/learn), `flashcard_review_logs` (lịch sử rating idempotent bằng request UUID), `flashcard_test_attempts` (snapshot đề, câu trả lời và điểm). Quiz Test và FSRS tách nhau có chủ đích: làm bài kiểm tra không tự thay đổi lịch ôn.
 
 Đọc test theo thứ tự `LearningExperienceApiTest.php` rồi `test_fsrs_schedule.py`. Bằng chứng runtime và giới hạn còn lại ở `docs/LEARNING_EXPERIENCE_STATUS_2026-10-17.md`.
+
+## 20. Cấu trúc ai-service sau khi tách module (04/11/2026)
+
+`ai-service/main.py` trước đây chứa toàn bộ logic (~2.300 dòng). Hiện nó chỉ tạo FastAPI app, đăng ký handler cho `PipelineError` và gắn các router; lệnh `uvicorn main:app`, URL endpoint và payload không đổi nên Laravel `RagService` không phải sửa.
+
+| Thư mục/file | Vai trò | Nên mở khi |
+|---|---|---|
+| `app/config.py` | Đọc biến môi trường: tên collection Chroma, model Gemini, batch/retry, đường dẫn cache | Đổi cấu hình hoặc tìm giá trị mặc định |
+| `app/security.py` | `require_service_token`: chặn mọi endpoint nội bộ thiếu `AI_SERVICE_TOKEN` | Lỗi 401 giữa Laravel và FastAPI |
+| `app/routers/` | Endpoint mỏng: `system` (`/health`), `documents` (process, status, xóa vector, finalize), `retrieval` (search, source-preview, evidence), `learning_objects` (quiz/flashcard/mindmap/slides), `fsrs` | Lần theo một URL mà Laravel gọi |
+| `app/schemas/` | Model Pydantic theo domain: request, bản nháp Gemini trả về, response | Đổi field/validation của một loại học liệu |
+| `app/services/gemini.py` | Gemini client, phân loại lỗi 429/503, retry, `generate_structured_content`, `embed` | Lỗi quota, timeout, embedding |
+| `app/services/vector_store.py` | Kết nối Chroma (active + staging), metadata chunk, xóa vector | Vấn đề lưu/xóa vector |
+| `app/services/ingestion.py` | Khóa theo document, embed vào staging theo batch, promote, finalize | Xử lý tài liệu bị lỗi/treo, retry |
+| `app/services/retrieval.py` | Tìm kiếm ngữ nghĩa + mở rộng chunk lân cận, đọc toàn tài liệu, source preview | Kết quả truy xuất sai/thiếu |
+| `app/services/grounding.py` | Cache SQLite (`ai_cache`), kiểm tra citation index, sinh lại khi citation sai | Học liệu bị trích dẫn sai, cache |
+| `app/generators/` | Prompt và ánh xạ output cho từng loại: `quiz`, `flashcard`, `mindmap`, `slides`, `evidence`; `document_outline` (map-reduce toàn tài liệu), `mindmap_structure` (dựng/kiểm tra cây), `quality` (kiểm tra độ phủ, sửa bản nháp) | Chỉnh prompt hoặc chất lượng một loại học liệu |
+
+Quy ước: module gọi chéo nhau qua tên module (ví dụ `gemini.embed(...)`, `config.EMBEDDING_BATCH_SIZE`) để test chỉ cần `monkeypatch` một chỗ. Test nằm ở `ai-service/tests/`, patch đúng module sở hữu hàm (ví dụ `monkeypatch.setattr(gemini, 'gemini_client', ...)`).
