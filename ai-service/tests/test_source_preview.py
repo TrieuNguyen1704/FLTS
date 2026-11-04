@@ -3,6 +3,7 @@ from __future__ import annotations
 from fastapi.testclient import TestClient
 
 import main
+from app.services import retrieval
 
 
 def retrieval_matches() -> dict:
@@ -41,7 +42,7 @@ def retrieval_matches() -> dict:
 
 def test_source_preview_limits_pages_and_returns_deterministic_assessment(monkeypatch) -> None:
     monkeypatch.setenv('AI_SERVICE_TOKEN', 'test-token')
-    monkeypatch.setattr(main, 'search_collection', lambda request: retrieval_matches())
+    monkeypatch.setattr(retrieval, 'search_collection', lambda request: retrieval_matches())
 
     response = TestClient(main.app).post(
         '/internal/v1/retrieval/source-preview',
@@ -73,7 +74,7 @@ def test_source_preview_marks_unrelated_results_insufficient(monkeypatch) -> Non
     monkeypatch.setenv('AI_SERVICE_TOKEN', 'test-token')
     result = retrieval_matches()
     result['matches'] = [{**result['matches'][0], 'score': 0.31}]
-    monkeypatch.setattr(main, 'search_collection', lambda request: result)
+    monkeypatch.setattr(retrieval, 'search_collection', lambda request: result)
 
     response = TestClient(main.app).post(
         '/internal/v1/retrieval/source-preview',

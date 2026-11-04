@@ -1,0 +1,48 @@
+"""Interactive slide request, provider-draft and response models."""
+from __future__ import annotations
+
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+from app.schemas.common import QuizCitation
+
+
+class SlideGenerationRequest(BaseModel):
+    course_id: int
+    topic: str = Field(min_length=3, max_length=500)
+    difficulty: Literal['easy', 'medium', 'hard'] = 'medium'
+    slide_count: int = Field(default=6, ge=5, le=10)
+    document_ids: list[int] = Field(default_factory=list)
+    top_k: int = Field(default=10, ge=3, le=15)
+    max_pages: int = Field(default=5, ge=1, le=10)
+    scope_mode: Literal['topic', 'whole_document'] = 'topic'
+
+
+class SlideDraftItem(BaseModel):
+    title: str = Field(min_length=1, max_length=500)
+    layout: Literal['title', 'bullet_points', 'summary'] = 'bullet_points'
+    bullet_points: list[str] = Field(min_length=3, max_length=5)
+    speaker_notes: str = Field(min_length=1, max_length=4000)
+    citation_indexes: list[int] = Field(min_length=1)
+
+
+class SlideDraft(BaseModel):
+    title: str = Field(min_length=3, max_length=255)
+    description: str = Field(default='', max_length=2000)
+    slides: list[SlideDraftItem] = Field(min_length=5, max_length=10)
+
+
+class SlideItem(BaseModel):
+    slide_number: int
+    title: str
+    layout: Literal['title', 'bullet_points', 'summary']
+    bullet_points: list[str]
+    speaker_notes: str
+    citations: list[QuizCitation]
+
+
+class SlidePayload(BaseModel):
+    title: str
+    description: str
+    slides: list[SlideItem]

@@ -9,6 +9,10 @@ from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 import main
+from app import config
+from app.services import gemini
+from app.services import ingestion
+from app import security
 from rag_pipeline import PipelineError
 
 
@@ -40,7 +44,7 @@ def headers(monkeypatch) -> dict[str, str]:
 def test_missing_service_token_never_falls_back_to_a_predictable_default(monkeypatch) -> None:
     monkeypatch.delenv('AI_SERVICE_TOKEN', raising=False)
     with pytest.raises(HTTPException) as error:
-        main.require_service_token('Bearer guessed-example-token')
+        security.require_service_token('Bearer guessed-example-token')
     assert error.value.status_code == 401
 
 
@@ -53,7 +57,7 @@ def test_document_processing_does_not_block_health_requests(monkeypatch) -> None
         release.wait(timeout=3)
         return {'extraction': {}, 'chunks': [], 'embedding_model': 'test', 'vector_store': {}}
 
-    monkeypatch.setattr(main, 'process_document_content', slow_processing)
+    monkeypatch.setattr(ingestion, 'process_document_content', slow_processing)
     client = TestClient(main.app)
     auth_headers = headers(monkeypatch)
     response_holder: list[object] = []
@@ -80,7 +84,7 @@ def test_parallel_processing_of_the_same_document_is_rejected(monkeypatch) -> No
         release.wait(timeout=3)
         return {'extraction': {}, 'chunks': [], 'embedding_model': 'test', 'vector_store': {}}
 
-    monkeypatch.setattr(main, 'process_document_content', slow_processing)
+    monkeypatch.setattr(ingestion, 'process_document_content', slow_processing)
     client = TestClient(main.app)
     auth_headers = headers(monkeypatch)
     response_holder: list[object] = []
@@ -112,17 +116,17 @@ def test_parallel_processing_of_the_same_document_is_rejected(monkeypatch) -> No
 
 
 def test_retry_delay_uses_exponential_backoff_and_provider_hints(monkeypatch) -> None:
-    monkeypatch.setattr(main, 'EMBEDDING_RETRY_BASE_SECONDS', 5.0)
-    monkeypatch.setattr(main, 'EMBEDDING_RETRY_MAX_SECONDS', 60.0)
+    monkeypatch.setattr(config, 'EMBEDDING_RETRY_BASE_SECONDS', 5.0)
+    monkeypatch.setattr(config, 'EMBEDDING_RETRY_MAX_SECONDS', 60.0)
 
-    assert main.extract_provider_retry_delay('retry in 4.5s') == 6.5
-    assert main.extract_provider_retry_delay('retryDelay: 42') == 44.0
-    assert main.extract_provider_retry_delay('no provider hint') is None
-    assert main.embedding_retry_delay('no provider hint', 1) == 5.0
-    assert main.embedding_retry_delay('no provider hint', 2) == 10.0
-    assert main.embedding_retry_delay('no provider hint', 3) == 20.0
-    assert main.embedding_retry_delay('retryDelay: 42', 1) == 44.0
-    assert main.embedding_retry_delay('retry in 120s', 1) == 60.0
+    assert gemini.extract_provider_retry_delay('retry in 4.5s') == 6.5
+    assert gemini.extract_provider_retry_delay('retryDelay: 42') == 44.0
+    assert gemini.extract_provider_retry_delay('no provider hint') is None
+    assert gemini.embedding_retry_delay('no provider hint', 1) == 5.0
+    assert gemini.embedding_retry_delay('no provider hint', 2) == 10.0
+    assert gemini.embedding_retry_delay('no provider hint', 3) == 20.0
+    assert gemini.embedding_retry_delay('retryDelay: 42', 1) == 44.0
+    assert gemini.embedding_retry_delay('retry in 120s', 1) == 60.0
 
 
 class FakeEmbeddingModels:
@@ -150,13 +154,13 @@ class FakeEmbeddingClient:
 def test_embed_batches_contents_and_preserves_vector_order(monkeypatch) -> None:
     models = FakeEmbeddingModels()
     sleep_calls: list[float] = []
-    monkeypatch.setattr(main, 'gemini_client', lambda: FakeEmbeddingClient(models))
-    monkeypatch.setattr(main, 'EMBEDDING_MODEL', 'gemini-embedding-2')
-    monkeypatch.setattr(main, 'EMBEDDING_BATCH_SIZE', 40)
-    monkeypatch.setattr(main, 'EMBEDDING_MAX_RETRIES', 2)
-    monkeypatch.setattr(main.time, 'sleep', sleep_calls.append)
+    monkeypatch.setattr(gemini, 'gemini_client', lambda: FakeEmbeddingClient(models))
+    monkeypatch.setattr(config, 'EMBEDDING_MODEL', 'gemini-embedding-2')
+    monkeypatch.setattr(config, 'EMBEDDING_BATCH_SIZE', 40)
+    monkeypatch.setattr(config, 'EMBEDDING_MAX_RETRIES', 2)
+    monkeypatch.setattr(gemini.time, 'sleep', sleep_calls.append)
 
-    vectors = main.embed([f'chunk {index}' for index in range(81)], 'RETRIEVAL_DOCUMENT')
+    vectors = gemini.embed([f'chunk {index}' for index in range(81)], 'RETRIEVAL_DOCUMENT')
 
     assert [len(batch) for batch in models.calls] == [40, 40, 1]
     assert len(vectors) == 81
@@ -167,14 +171,14 @@ def test_embed_batches_contents_and_preserves_vector_order(monkeypatch) -> None:
 def test_embed_retries_a_rate_limited_batch_without_leaking_provider_message(monkeypatch) -> None:
     models = FakeEmbeddingModels(fail_first=True)
     sleep_calls: list[float] = []
-    monkeypatch.setattr(main, 'gemini_client', lambda: FakeEmbeddingClient(models))
-    monkeypatch.setattr(main, 'EMBEDDING_BATCH_SIZE', 40)
-    monkeypatch.setattr(main, 'EMBEDDING_QUERY_MAX_RETRIES', 2)
-    monkeypatch.setattr(main, 'EMBEDDING_RETRY_BASE_SECONDS', 5.0)
-    monkeypatch.setattr(main, 'EMBEDDING_RETRY_MAX_SECONDS', 60.0)
-    monkeypatch.setattr(main.time, 'sleep', sleep_calls.append)
+    monkeypatch.setattr(gemini, 'gemini_client', lambda: FakeEmbeddingClient(models))
+    monkeypatch.setattr(config, 'EMBEDDING_BATCH_SIZE', 40)
+    monkeypatch.setattr(config, 'EMBEDDING_QUERY_MAX_RETRIES', 2)
+    monkeypatch.setattr(config, 'EMBEDDING_RETRY_BASE_SECONDS', 5.0)
+    monkeypatch.setattr(config, 'EMBEDDING_RETRY_MAX_SECONDS', 60.0)
+    monkeypatch.setattr(gemini.time, 'sleep', sleep_calls.append)
 
-    vectors = main.embed(['one chunk'], 'RETRIEVAL_QUERY')
+    vectors = gemini.embed(['one chunk'], 'RETRIEVAL_QUERY')
 
     assert len(models.calls) == 2
     assert len(vectors) == 1
@@ -184,12 +188,12 @@ def test_embed_retries_a_rate_limited_batch_without_leaking_provider_message(mon
 def test_interactive_query_fails_fast_when_gemini_is_rate_limited(monkeypatch) -> None:
     models = FakeEmbeddingModels(fail_first=True)
     sleep_calls: list[float] = []
-    monkeypatch.setattr(main, 'gemini_client', lambda: FakeEmbeddingClient(models))
-    monkeypatch.setattr(main, 'EMBEDDING_QUERY_MAX_RETRIES', 1)
-    monkeypatch.setattr(main.time, 'sleep', sleep_calls.append)
+    monkeypatch.setattr(gemini, 'gemini_client', lambda: FakeEmbeddingClient(models))
+    monkeypatch.setattr(config, 'EMBEDDING_QUERY_MAX_RETRIES', 1)
+    monkeypatch.setattr(gemini.time, 'sleep', sleep_calls.append)
 
     with pytest.raises(PipelineError) as error:
-        main.embed(['one query'], 'RETRIEVAL_QUERY')
+        gemini.embed(['one query'], 'RETRIEVAL_QUERY')
 
     assert error.value.code == 'GEMINI_RATE_LIMITED'
     assert error.value.status_code == 429
@@ -201,10 +205,10 @@ def test_embed_hides_unexpected_provider_diagnostics(monkeypatch) -> None:
         def embed_content(self, **_: object) -> object:
             raise RuntimeError('provider diagnostic that must not leave the AI service')
 
-    monkeypatch.setattr(main, 'gemini_client', lambda: SimpleNamespace(models=BrokenModels()))
-    monkeypatch.setattr(main, 'EMBEDDING_MAX_RETRIES', 1)
+    monkeypatch.setattr(gemini, 'gemini_client', lambda: SimpleNamespace(models=BrokenModels()))
+    monkeypatch.setattr(config, 'EMBEDDING_MAX_RETRIES', 1)
     with pytest.raises(PipelineError) as error:
-        main.embed(['one chunk'], 'RETRIEVAL_QUERY')
+        gemini.embed(['one chunk'], 'RETRIEVAL_QUERY')
 
     assert error.value.code == 'EMBEDDING_FAILED'
     assert 'provider diagnostic' not in str(error.value)
@@ -244,8 +248,8 @@ def process(client: TestClient, auth_headers: dict[str, str], document_id: int, 
 
 
 def test_process_retrieve_filter_and_delete_use_real_chromadb(monkeypatch) -> None:
-    monkeypatch.setattr(main, 'embed', fake_embeddings)
-    monkeypatch.setattr(main, 'gemini_client', FakeGeminiClient)
+    monkeypatch.setattr(gemini, 'embed', fake_embeddings)
+    monkeypatch.setattr(gemini, 'gemini_client', FakeGeminiClient)
     client = TestClient(main.app)
     auth_headers = headers(monkeypatch)
 

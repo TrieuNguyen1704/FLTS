@@ -1,0 +1,265 @@
+"""Grounded structured generation: SQLite result cache, citation validation and bounded repair.
+
+The cache key formula is unchanged from the original single-file service, so entries already
+stored in the ``ai_cache`` volume remain valid.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import sqlite3
+from datetime import datetime, timezone
+from typing import Any, Callable
+
+from pydantic import BaseModel
+
+from app import config
+from app.generators.mindmap_structure import clean_mindmap_draft_node
+from app.schemas.flashcard import FlashcardDraft
+from app.schemas.mindmap import MindmapDraft, MindmapDraftNode, MindmapPathDraft
+from app.schemas.quiz import QuizDraft
+from app.schemas.slide import SlideDraft
+from app.services import gemini
+from rag_pipeline import PipelineError
+
+
+def hierarchical_cache_connection() -> sqlite3.Connection:
+    directory = os.path.dirname(config.HIERARCHICAL_CACHE_PATH)
+    if directory:
+        os.makedirs(directory, exist_ok=True)
+    connection = sqlite3.connect(config.HIERARCHICAL_CACHE_PATH, timeout=30)
+    connection.execute(
+        'CREATE TABLE IF NOT EXISTS generation_cache ('
+        'cache_key TEXT PRIMARY KEY, payload_json TEXT NOT NULL, created_at TEXT NOT NULL)'
+    )
+    return connection
+
+
+def structured_generation_cache_key(instruction: str, schema: type[BaseModel], stage: str) -> str:
+    """Keep cache identity deterministic across retries without exposing source text in logs."""
+    return hashlib.sha256(json.dumps({
+        'model': config.GENERATION_MODEL,
+        'prompt_version': config.HIERARCHICAL_PROMPT_VERSION,
+        'stage': stage,
+        'schema': schema.__name__,
+        'instruction': instruction,
+    }, sort_keys=True, ensure_ascii=False).encode('utf-8')).hexdigest()
+
+
+def validated_structured_payload(
+    payload: dict[str, Any],
+    schema: type[BaseModel],
+    semantic_validator: Callable[[BaseModel], None] | None = None,
+) -> dict[str, Any]:
+    """Validate both JSON shape and domain invariants before a provider result becomes reusable."""
+    if schema is MindmapDraft:
+        payload = dict(payload)
+        payload['root'] = clean_mindmap_draft_node(payload['root'])
+    model = schema.model_validate(payload)
+    if semantic_validator is not None:
+        semantic_validator(model)
+    return model.model_dump()
+
+
+def structured_generation_cached(
+    instruction: str,
+    schema: type[BaseModel],
+    stage: str,
+    semantic_validator: Callable[[BaseModel], None] | None = None,
+) -> tuple[dict[str, Any], bool]:
+    """Return only schema- and domain-valid cache entries; evict a poisoned entry in isolation."""
+    cache_key = structured_generation_cache_key(instruction, schema, stage)
+    with hierarchical_cache_connection() as connection:
+        cached = connection.execute(
+            'SELECT payload_json FROM generation_cache WHERE cache_key = ?', (cache_key,)
+        ).fetchone()
+        if cached:
+            try:
+                validated = validated_structured_payload(json.loads(cached[0]), schema, semantic_validator)
+                return validated, True
+            except (PipelineError, ValueError, TypeError, KeyError) as exc:
+                # Schema-valid JSON can still be unsafe for the current evidence set. Delete only
+                # this fingerprint so other completed map batches remain resumable.
+                connection.execute('DELETE FROM generation_cache WHERE cache_key = ?', (cache_key,))
+                config.LOGGER.warning(
+                    'Evicted invalid hierarchical cache entry stage=%s key=%s reason=%s',
+                    stage, cache_key[:12], exc,
+                )
+
+    try:
+        # Keep the owning Client alive for the complete SDK call. Accessing `.models` on a
+        # temporary Client lets its destructor close the shared HTTP transport before an
+        # internal retry can send the request (observed as "client has been closed").
+        response = gemini.generate_structured_content(instruction, schema, stage)
+        payload = json.loads(response.text)
+        # Domain validation deliberately runs before INSERT. This prevents a structurally valid
+        # but ungroundable Gemini response from poisoning every later retry.
+        validated = validated_structured_payload(payload, schema, semantic_validator)
+    except PipelineError:
+        raise
+    except Exception as exc:
+        config.LOGGER.exception('Gemini hierarchical %s generation failed', stage)
+        if gemini.is_rate_limited(exc):
+            raise PipelineError(
+                'GEMINI_RATE_LIMITED',
+                'Gemini is temporarily rate limited. Completed hierarchy batches are cached; retry later to continue.',
+                'generation',
+                429,
+            ) from exc
+        if gemini.is_provider_unavailable(exc):
+            raise PipelineError(
+                'GEMINI_UNAVAILABLE',
+                'Gemini is temporarily unavailable. Completed hierarchy batches are cached; retry later to continue.',
+                'generation',
+                503,
+            ) from exc
+        raise PipelineError('MINDMAP_GENERATION_FAILED', 'Gemini could not generate a valid hierarchy.', 'generation', 502) from exc
+
+    with hierarchical_cache_connection() as connection:
+        connection.execute(
+            'INSERT OR REPLACE INTO generation_cache(cache_key, payload_json, created_at) VALUES (?, ?, ?)',
+            (cache_key, json.dumps(validated, ensure_ascii=False), datetime.now(timezone.utc).isoformat()),
+        )
+    return validated, False
+
+
+def structured_citation_groups(draft: BaseModel) -> list[list[int]]:
+    if isinstance(draft, MindmapPathDraft):
+        return [item.citation_indexes for item in draft.items]
+    if isinstance(draft, MindmapDraft):
+        groups: list[list[int]] = []
+
+        def visit(node: MindmapDraftNode) -> None:
+            groups.append(node.citation_indexes)
+            for child in node.children:
+                visit(child)
+
+        visit(draft.root)
+        return groups
+    if isinstance(draft, QuizDraft):
+        return [item.citation_indexes for item in draft.questions]
+    if isinstance(draft, FlashcardDraft):
+        return [item.citation_indexes for item in draft.cards]
+    if isinstance(draft, SlideDraft):
+        return [item.citation_indexes for item in draft.slides]
+    raise TypeError(f'Citation validation is not implemented for {type(draft).__name__}.')
+
+
+def grounded_citation_validator(available_sources: int, object_name: str) -> Callable[[BaseModel], None]:
+    """Bind a structured draft to the exact numbered evidence set used in its prompt."""
+    def validate(draft: BaseModel) -> None:
+        invalid = sorted({
+            index
+            for indexes in structured_citation_groups(draft)
+            for index in indexes
+            if index < 1 or index > available_sources
+        })
+        if invalid:
+            preview = ', '.join(str(index) for index in invalid[:8])
+            raise PipelineError(
+                'UNGROUNDABLE_CITATION',
+                f'Gemini returned {object_name} citation indexes outside 1-{available_sources}: {preview}.',
+                'grounding_validation',
+                502,
+            )
+
+    return validate
+
+
+def grounded_generation_cached(
+    instruction: str,
+    schema: type[BaseModel],
+    stage: str,
+    available_sources: int,
+    object_name: str,
+    semantic_validator: Callable[[BaseModel], None] | None = None,
+) -> tuple[dict[str, Any], bool, bool]:
+    """Generate grounded JSON with one bounded regeneration when citation numbers are invalid."""
+    citation_validator = grounded_citation_validator(available_sources, object_name)
+
+    def validator(draft: BaseModel) -> None:
+        citation_validator(draft)
+        if semantic_validator is not None:
+            semantic_validator(draft)
+
+    try:
+        payload, cache_hit = structured_generation_cached(instruction, schema, stage, validator)
+        return payload, cache_hit, False
+    except PipelineError as exc:
+        if exc.code != 'UNGROUNDABLE_CITATION':
+            raise
+
+    config.LOGGER.warning(
+        'Regenerating %s stage=%s after provider returned an out-of-range citation (allowed=1-%s)',
+        object_name, stage, available_sources,
+    )
+    strict_instruction = (
+        f'{instruction}\n\nGROUNDING CORRECTION REQUIRED:\n'
+        f'- citation_indexes may contain only integers from 1 through {available_sources}.\n'
+        '- Check every nested item before returning JSON. Do not copy section, page, vector, or outline numbers into citation_indexes.\n'
+        '- If a statement cannot cite one of these numbered sources, remove that statement rather than inventing a citation.'
+    )
+    payload, cache_hit = structured_generation_cached(
+        strict_instruction,
+        schema,
+        f'{stage}-citation-repair',
+        validator,
+    )
+    return payload, cache_hit, True
+
+
+def grounded_generation_direct(
+    instruction: str,
+    schema: type[BaseModel],
+    available_sources: int,
+    object_name: str,
+    failure_code: str,
+    failure_message: str,
+    semantic_validator: Callable[[BaseModel], None] | None = None,
+) -> tuple[dict[str, Any], bool]:
+    """Apply the same bounded grounding correction to non-cached topic generation."""
+    citation_validator = grounded_citation_validator(available_sources, object_name)
+
+    def validator(draft: BaseModel) -> None:
+        citation_validator(draft)
+        if semantic_validator is not None:
+            semantic_validator(draft)
+
+    current_instruction = instruction
+    for attempt in range(2):
+        try:
+            response = gemini.generate_structured_content(current_instruction, schema, f'topic-{object_name}')
+            payload = validated_structured_payload(json.loads(response.text), schema, validator)
+            return payload, attempt == 1
+        except PipelineError as exc:
+            if exc.code != 'UNGROUNDABLE_CITATION' or attempt == 1:
+                raise
+            config.LOGGER.warning(
+                'Regenerating topic %s after provider returned an out-of-range citation (allowed=1-%s)',
+                object_name, available_sources,
+            )
+            current_instruction = (
+                f'{instruction}\n\nGROUNDING CORRECTION REQUIRED:\n'
+                f'- citation_indexes may contain only integers from 1 through {available_sources}.\n'
+                '- Check every item and nested node before returning JSON. Remove unsupported content instead of inventing a citation.'
+            )
+        except Exception as exc:
+            config.LOGGER.exception('Gemini %s generation request failed', object_name)
+            if gemini.is_rate_limited(exc):
+                raise PipelineError(
+                    'GEMINI_RATE_LIMITED',
+                    'Gemini is temporarily rate limited. Please retry shortly.',
+                    'generation',
+                    429,
+                ) from exc
+            if gemini.is_provider_unavailable(exc):
+                raise PipelineError(
+                    'GEMINI_UNAVAILABLE',
+                    'Gemini is temporarily unavailable. Please retry shortly.',
+                    'generation',
+                    503,
+                ) from exc
+            raise PipelineError(failure_code, failure_message, 'generation', 502) from exc
+
+    raise PipelineError(failure_code, failure_message, 'generation', 502)

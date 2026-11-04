@@ -6,6 +6,8 @@ from types import SimpleNamespace
 from fastapi.testclient import TestClient
 
 import main
+from app.services import gemini
+from app.services import retrieval
 
 
 def source_matches() -> dict:
@@ -38,8 +40,8 @@ class SlideModels:
 
 def test_slides_map_authoritative_citations_and_limit_pages(monkeypatch) -> None:
     monkeypatch.setenv('AI_SERVICE_TOKEN', 'test-token')
-    monkeypatch.setattr(main, 'search_collection', lambda _: source_matches())
-    monkeypatch.setattr(main, 'gemini_client', lambda: SimpleNamespace(models=SlideModels()))
+    monkeypatch.setattr(retrieval, 'search_collection', lambda _: source_matches())
+    monkeypatch.setattr(gemini, 'gemini_client', lambda: SimpleNamespace(models=SlideModels()))
     response = TestClient(main.app).post(
         '/internal/v1/learning-objects/generate-slides', headers={'Authorization': 'Bearer test-token'},
         json={'course_id': 4, 'topic': 'Không gian vector', 'slide_count': 5, 'top_k': 8, 'max_pages': 2},
@@ -54,16 +56,16 @@ def test_slides_map_authoritative_citations_and_limit_pages(monkeypatch) -> None
 
 def test_slides_reject_invalid_citation_and_count(monkeypatch) -> None:
     monkeypatch.setenv('AI_SERVICE_TOKEN', 'test-token')
-    monkeypatch.setattr(main, 'search_collection', lambda _: source_matches())
+    monkeypatch.setattr(retrieval, 'search_collection', lambda _: source_matches())
     client = TestClient(main.app)
-    monkeypatch.setattr(main, 'gemini_client', lambda: SimpleNamespace(models=SlideModels(citation_index=3)))
+    monkeypatch.setattr(gemini, 'gemini_client', lambda: SimpleNamespace(models=SlideModels(citation_index=3)))
     response = client.post('/internal/v1/learning-objects/generate-slides', headers={'Authorization': 'Bearer test-token'}, json={
         'course_id': 4, 'topic': 'Vector space', 'slide_count': 5, 'max_pages': 2,
     })
     assert response.status_code == 502
     assert response.json()['detail']['code'] == 'UNGROUNDABLE_CITATION'
 
-    monkeypatch.setattr(main, 'gemini_client', lambda: SimpleNamespace(models=SlideModels(slide_count=6)))
+    monkeypatch.setattr(gemini, 'gemini_client', lambda: SimpleNamespace(models=SlideModels(slide_count=6)))
     response = client.post('/internal/v1/learning-objects/generate-slides', headers={'Authorization': 'Bearer test-token'}, json={
         'course_id': 4, 'topic': 'Vector space', 'slide_count': 5, 'max_pages': 3,
     })
