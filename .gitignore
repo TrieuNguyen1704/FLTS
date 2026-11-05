@@ -10,3 +10,6 @@ docs/reference/~$*.xlsx
 ~$*.docx
 ~$*.xlsx
 /TemplateDocument.docx
+__pycache__/
+# Illustrative (synthetic) examples, local reference only
+sample_document/examples/

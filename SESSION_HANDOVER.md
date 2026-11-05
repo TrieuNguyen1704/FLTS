@@ -155,3 +155,24 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
   * [x] Đã pull `main` và chạy `docker compose up -d --build ai`; container `ai` healthy. Đối chiếu trước/sau: Chroma 1736 vector, cache 103 dòng, MySQL không đổi; Laravel gọi ai-service bằng token trả 200.
   * [x] Theo cho phép của anh Triều Nguyên, cập nhật `docs/CODEBASE_GUIDE_VI.md` cho khớp source hiện tại (8 container, cây thư mục, bảng DB, danh sách "chưa có", FAQ, đường đọc code theo cấu trúc `ai-service/app/`, thêm mục 20). Nhánh `docs/update-codebase-guide`.
   * Quy ước mới: commit/PR trên repo không gắn nhãn hay dòng `Co-Authored-By` của AI; chỉ hiển thị tác giả là user.
+
+### Phiên làm việc 03 — Ngày 05/11/2026
+* **Người thực hiện:** Claude Code & User.
+* **Nhánh:** `docs/jira-product-backlog` (chưa push; chờ anh Triều Nguyên duyệt các quyết định).
+* **Nội dung hoàn thành:**
+  * [x] Rà soát Proposal v1.1, Project Plan v1.0, User Story v1.1, Sprint 1/2 xlsx và đối chiếu với git và các file evidence để xác định trạng thái thật của PB01–PB42. PB22 (Re-ranking) và PB40–PB42 (Research) chưa làm; các PB còn lại đã có code.
+  * [x] Đề xuất cách xử lý 6 điểm lệch: sprint theo kế hoạch kèm ngày thực tế; 9 Epic (thêm EP08 Research, EP09 QA/Docs/Release); SP cho Story và giờ cho Sub-task; assignee lấy theo xlsx và ma trận vai trò (nhóm cần rà lại); phạm vi bổ sung PB43–PB61; sub-task S3/S4 dựng từ Project Plan 8.1.
+  * [x] Tạo bản nháp import Jira tại `sample_document/jira/`: `FLTS_Jira_Import.csv` (309 issue), `FLTS_Jira_Import_TEST.csv`, `FLTS_Jira_Backlog_Review.xlsx`, `JIRA_IMPORT_GUIDE.md`, và script sinh lại `build_jira_import.py`.
+* **Trạng thái tài liệu:**
+  * Bản nháp Jira chờ duyệt; chưa đưa vào `docs/`. Product Backlog / User Story cần bản v1.2 để bổ sung PB43–PB61 và cập nhật PB22.
+  * [x] Jira site `shellingofficial.atlassian.net`, space key `FLTS`; đã import thử, sau đó import bản 309 issue (bản cũ, sẽ được thay bằng bản mới).
+  * [x] Tạo bản nháp `sample_document/C1SE32_FLTS_Sprint3_Capstone.xlsx` và `..._Sprint4_Capstone.xlsx` theo mẫu Sprint 2, bám Project Plan 8.1 (mỗi sprint 128h), sheet Actual để trống.
+  * [x] Sinh lại CSV (288 issue): sub-task Sprint 1–4 lấy từ 4 Sprint xlsx; thêm Start/Due date theo lịch kế hoạch; việc ngoài Plan 8.1 (PB22, Midterm docs…) chuyển về Backlog với label `out-of-plan`.
+  * [x] Phân rã chi tiết Sprint 3 (48 task) và Sprint 4 (44 task), giữ tổng giờ từng nhóm của Plan 8.1; sửa vị trí ô vàng On Time (ngày đầu tiên giờ còn lại = 0). Phát hiện bản gốc Sprint 2 trong `docs/reference/` lệch màu 28/35 dòng → bản sửa màu ở `sample_document/C1SE32_FLTS_Sprint2_Capstone.xlsx`, chờ duyệt. CSV hiện 329 issue.
+  * [x] Cân tải thành viên cho cả 4 sprint (Nguyên khoảng 35h, các bạn khoảng 31h): đổi người phụ trách 16 task đúng vai trò; Sprint 2 thay cột Estimate ghi cứng 32h bằng công thức. Bản Sprint 1/2 điều chỉnh nằm ở `sample_document/` (chưa sửa `docs/reference/`); CSV Jira đọc từ các bản này. Sửa công thức Actual theo thành viên của Sprint 3/4.
+  * [x] Đối chiếu 4 Sprint xlsx (do anh Triều Nguyên đưa vào `docs/reference/C1SE32_FLTS_Sprint{1..4}.xlsx`) với Project Plan v1.0 và xử lý các điểm lệch: PB22 → Sprint 4, PB29 và PB42 có task, demo Midterm trước 27/10, phân bổ 35/31/31/31h; tạo bản nháp `sample_document/C1SE32-Project Plan_FLTS_ver1.1.docx`. Bản Sprint 3/4 mới (Actual để trống) nằm trong `sample_document/`, cần anh chép vào `docs/reference/`. Lưu ý: sheet Actual hiện có trong `docs/reference` trùng với dữ liệu giả lập minh họa, cần thay bằng số liệu thật.
+  * [x] Anh Triều Nguyên cập nhật thủ công 4 file `docs/reference/C1SE32_FLTS_Sprint{1..4}.xlsx` (có carry-over: PB14 từ S1 sang S2, PB42 từ S4 sang QA). Theo cho phép trong phiên, đã phát hành **`docs/reference/C1SE32-Project Plan_FLTS_ver1.1.docx`** (thay v1.0): bìa và Revision History v1.1; bảng 4.1 theo mapping US v1.1, PB22 → Sprint 4; bảng 4.2 liệt kê PB theo sprint; bảng 8.1 dựng lại task S1–S4 từ Sprint xlsx (PB, người phụ trách, giờ, ngày kế hoạch) kèm 2 dòng carry-over; tổng vẫn 860h (Nguyên 228h, Khoa 211h, Hưng 209h, Vương 212h); mục lục đã cập nhật. Script: `sample_document/jira/build_project_plan_v11.py`.
+  * Chưa làm Jira: chờ anh Triều Nguyên duyệt toàn bộ và trao đổi thêm thông tin trước khi import.
+* **Kế hoạch phiên tiếp theo:**
+  * Xóa 309 issue cũ trên Jira, import bản 329 issue (map thêm Start date / Due date), rồi Start/Complete các sprint theo `sample_document/jira/JIRA_IMPORT_GUIDE.md`.
+  * Push nhánh sau khi anh Triều Nguyên duyệt. Tiếp theo: Product Backlog / User Story v1.2 (bổ sung PB43–PB61, cập nhật PB22).
