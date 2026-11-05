@@ -1,4 +1,8 @@
-"""Sprint 3 / Sprint 4 backlog rows, detailed breakdown of Project Plan v1.0 section 8.1.
+"""NOTE (05/11/2026): docs/reference/C1SE32_FLTS_Sprint3.xlsx and ...Sprint4.xlsx are now the source of truth
+(updated by hand and by rewrite_sprint_rows.ps1: Review/Retro rows added). This module only documents how the
+first drafts were built.
+
+Sprint 3 / Sprint 4 backlog rows, detailed breakdown of Project Plan v1.0 section 8.1.
 
 Each Project Plan task is split into smaller tasks whose hours add up to the plan figure, so every
 plan group (and each sprint, 128 h) keeps its approved total.
