@@ -169,6 +169,7 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
   * [x] Tạo bản nháp `sample_document/C1SE32_FLTS_Sprint3_Capstone.xlsx` và `..._Sprint4_Capstone.xlsx` theo mẫu Sprint 2, bám Project Plan 8.1 (mỗi sprint 128h), sheet Actual để trống.
   * [x] Sinh lại CSV (288 issue): sub-task Sprint 1–4 lấy từ 4 Sprint xlsx; thêm Start/Due date theo lịch kế hoạch; việc ngoài Plan 8.1 (PB22, Midterm docs…) chuyển về Backlog với label `out-of-plan`.
   * [x] Phân rã chi tiết Sprint 3 (48 task) và Sprint 4 (44 task), giữ tổng giờ từng nhóm của Plan 8.1; sửa vị trí ô vàng On Time (ngày đầu tiên giờ còn lại = 0). Phát hiện bản gốc Sprint 2 trong `docs/reference/` lệch màu 28/35 dòng → bản sửa màu ở `sample_document/C1SE32_FLTS_Sprint2_Capstone.xlsx`, chờ duyệt. CSV hiện 329 issue.
+  * [x] Cân tải thành viên cho cả 4 sprint (Nguyên khoảng 35h, các bạn khoảng 31h): đổi người phụ trách 16 task đúng vai trò; Sprint 2 thay cột Estimate ghi cứng 32h bằng công thức. Bản Sprint 1/2 điều chỉnh nằm ở `sample_document/` (chưa sửa `docs/reference/`); CSV Jira đọc từ các bản này. Sửa công thức Actual theo thành viên của Sprint 3/4.
 * **Kế hoạch phiên tiếp theo:**
   * Xóa 309 issue cũ trên Jira, import bản 329 issue (map thêm Start date / Due date), rồi Start/Complete các sprint theo `sample_document/jira/JIRA_IMPORT_GUIDE.md`.
   * Push nhánh sau khi anh Triều Nguyên duyệt. Tiếp theo: Product Backlog / User Story v1.2 (bổ sung PB43–PB61, cập nhật PB22).

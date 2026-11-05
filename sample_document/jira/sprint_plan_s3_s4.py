@@ -17,7 +17,7 @@ SPRINTS = {
         ('PB24', 'Define Quiz JSON schema and Pydantic models', 'Nguyen', 4, 1, 1, 'AI'),
         ('PB24', 'Build Quiz RAG prompt with retrieved context', 'Nguyen', 3, 2, 2, 'AI'),
         ('PB24', 'Implement Quiz generation endpoint and queue job', 'Nguyen', 3, 3, 3, 'AI'),
-        ('PB24', 'Write Quiz generation unit and integration tests', 'Vuong', 4, 5, 6, 'QA'),
+        ('PB24', 'Write Quiz generation unit and integration tests', 'Nguyen', 4, 5, 6, 'QA'),
         # 3.2.3 question validation (4 h on PB28)
         ('PB28', 'Validate AI Quiz output against the schema', 'Nguyen', 2, 4, 4, 'AI'),
         ('PB28', 'Reject invalid output and record the generation error', 'Nguyen', 2, 4, 4, 'AI'),
@@ -62,7 +62,7 @@ SPRINTS = {
         ('PB35', 'List published learning objects by type', 'Hung', 3, 2, 2, 'FE'),
         ('PB35', 'Implement published-only access API', 'Nguyen', 2, 9, 9, 'BE'),
         ('PB35', 'Hide drafts from Student endpoints', 'Nguyen', 2, 9, 9, 'BE'),
-        ('PB35', 'Test Student access to permitted courses', 'Vuong', 2, 10, 10, 'QA'),
+        ('PB35', 'Test Student access to permitted courses', 'Khoa', 2, 10, 10, 'QA'),
         ('PB35', 'Test that Students cannot access drafts', 'Vuong', 2, 10, 10, 'QA'),
         # 3.6.3 Quiz player (6 h on PB36)
         ('PB36', 'Build Quiz player question flow', 'Hung', 3, 9, 9, 'FE'),
@@ -82,7 +82,7 @@ SPRINTS = {
         ('PB26', 'Implement Mindmap generation endpoint and queue job', 'Nguyen', 3, 3, 3, 'AI'),
         ('PB26', 'Render Mindmap tree with expand/collapse', 'Hung', 3, 3, 3, 'FE'),
         ('PB26', 'Add zoom, pan and node detail panel', 'Hung', 3, 4, 4, 'FE'),
-        ('PB26', 'Validate Mindmap hierarchy and node limits', 'Hung', 2, 5, 5, 'QA'),
+        ('PB26', 'Validate Mindmap hierarchy and node limits', 'Khoa', 2, 5, 5, 'QA'),
         ('PB26', 'Test Mindmap rendering with large outlines', 'Hung', 2, 5, 5, 'QA'),
         # 4.3 Interactive Slides 4+2+8+2 = 16 h on PB27
         ('PB27', 'Define Slide deck JSON schema', 'Nguyen', 2, 4, 4, 'AI'),
@@ -120,9 +120,9 @@ SPRINTS = {
         ('PB41', 'Compute generation quality metrics', 'Vuong', 3, 11, 11, 'AI'),
         ('PB41', 'Analyse generation errors', 'Vuong', 3, 12, 12, 'AI'),
         # 4.7.1 full LO integration 6 + 4.7.2 research pipeline execution 10 = 16 h
-        ('SPR4', 'Integrate all four learning objects end-to-end', 'Khoa', 3, 8, 8, 'SPR4'),
+        ('SPR4', 'Integrate all four learning objects end-to-end', 'Hung', 3, 8, 8, 'SPR4'),
         ('SPR4', 'Fix learning-object integration defects', 'Khoa', 3, 9, 9, 'SPR4'),
-        ('SPR4', 'Execute research pipeline runs', 'Vuong', 5, 5, 6, 'SPR4'),
+        ('SPR4', 'Execute research pipeline runs', 'Nguyen', 5, 5, 6, 'SPR4'),
         ('SPR4', 'Fix research pipeline defects and log runs', 'Vuong', 5, 7, 9, 'SPR4'),
     ]),
 }

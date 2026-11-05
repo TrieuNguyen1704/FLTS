@@ -11,7 +11,8 @@
 | `jira/FLTS_Jira_Import_TEST.csv` | Import thử 5 dòng (EP01, PB01 và 3 sub-task). |
 | `jira/FLTS_Jira_Backlog_Review.xlsx` | Bản rà soát: sheet *All issues* có bộ lọc; sheet *Sprint summary* tổng hợp SP và giờ theo sprint/thành viên. |
 | `C1SE32_FLTS_Sprint3_Capstone.xlsx`, `C1SE32_FLTS_Sprint4_Capstone.xlsx` | Sprint Backlog Sprint 3 (48 task) và Sprint 4 (44 task). Cùng mẫu với Sprint 1/2 (Estimate, Actual, Chart burndown/burnup). Mỗi task của Project Plan 8.1 được tách nhỏ, giữ nguyên tổng giờ từng nhóm; mỗi sprint 128h, giờ nguyên theo ngày. Sheet Actual để trống. |
-| `C1SE32_FLTS_Sprint2_Capstone.xlsx` | Bản Sprint 2 **chỉ sửa vị trí ô vàng On Time** (bản gốc trong `docs/reference/` lệch 28/35 dòng và còn ô vàng ở 13 dòng trống). Giá trị ô giữ nguyên 100%. Chờ duyệt để thay bản trong `docs/reference/`. |
+| `C1SE32_FLTS_Sprint1_Capstone.xlsx` | Bản Sprint 1 điều chỉnh người phụ trách 4 task để cân tải. Chờ duyệt để thay bản trong `docs/reference/`. |
+| `C1SE32_FLTS_Sprint2_Capstone.xlsx` | Bản Sprint 2 sửa vị trí ô vàng On Time, thay cột Estimate theo thành viên (trước ghi cứng 32h) bằng công thức như Sprint 1, và điều chỉnh người phụ trách 7 task. (bản gốc lệch 28/35 dòng và còn ô vàng ở 13 dòng trống). Chờ duyệt để thay bản trong `docs/reference/`. |
 | `jira/build_jira_import.py` | Sinh lại CSV và file rà soát. Đọc User Story v1.1 và 4 Sprint xlsx. Chạy từ thư mục gốc repo: `python sample_document/jira/build_jira_import.py` |
 | `jira/sprint_plan_s3_s4.py`, `jira/fill_sprint_workbook.ps1` | Dữ liệu task Sprint 3/4 và script Excel dùng để dựng hai workbook trên từ mẫu Sprint 2 (cần máy có Excel). |
 
@@ -25,7 +26,8 @@
 5. **Start date / Due date = lịch kế hoạch.** Với sub-task và task trong sprint, lấy từ cột ngày của sheet Estimate: ngày đầu và ngày cuối có giờ giảm. Story và Epic lấy ngày sớm nhất và muộn nhất của các con. Task QA (20–29/11) và Release (30/11–05/12) được chia liên tiếp trong giai đoạn theo tỷ lệ giờ (phương án 2).
 6. **Phạm vi bổ sung PB43–PB61** (19 story, label `added-scope`, `retro-estimate`) không có kế hoạch, nên Start/Due bằng **ngày hoàn thành thực tế**.
 7. **Việc ngoài Project Plan 8.1 nằm ở Backlog** (label `out-of-plan`, không thuộc sprint, không có ngày): PB22 Re-ranking, tài liệu Midterm, Jira setup, Sprint Review/Retro S3/S4, Sprint 4 Test Plan, E2E regenerate, rotate Gemini key.
-8. **Assignee:** theo người phụ trách trong Sprint xlsx. Story giao cho người có nhiều giờ sub-task nhất; việc "All Members" giao cho Scrum Master.
+8. **Phân bổ theo thành viên** (tính bằng công thức của mẫu, đã gồm phần All Members): mỗi sprint Nguyên khoảng 35h, Khoa/Hưng/Vương khoảng 31h (S1 35/31/31/31, S2 36/31/30/31, S3 35/31/32/30, S4 35/31/31/31). Chỉ đổi người cho 16 task, đúng vai trò (FE: Hưng/Nguyên; BE: Khoa/Nguyên/Vương; AI: Vương/Nguyên/Khoa; QA: ai cũng được). Script: `jira/rebalance_members.py`.
+9. **Assignee:** theo người phụ trách trong Sprint xlsx. Story giao cho người có nhiều giờ sub-task nhất; việc "All Members" giao cho Scrum Master.
 
 ## 3. Import lại (thay bản 309 issue đã import trước đó)
 
@@ -87,7 +89,7 @@ Burndown trong Jira của Sprint 1–3 không phản ánh tiến độ vì dữ 
 3. **Label `retro-estimate`:** SP của PB43–PB61 là ước lượng hồi tố, cả nhóm cần xác nhận.
 4. **PB40 / PB41:** giờ sub-task theo Project Plan 8.1 (24h mỗi PB) lớn hơn ước lượng PB (12h, 16h). Cần ước lượng lại ở Sprint 4 Planning.
 5. **PB29, PB37, PB42** không có sub-task vì Project Plan 8.1 không chia nhỏ; nên tách task ở buổi planning.
-6. Các Sprint 2 (sửa màu), 3, 4 xlsx là bản nháp trong `sample_document/`; đưa vào `docs/reference/` sau khi được duyệt.
+6. Các Sprint 1, 2 (đã điều chỉnh), 3, 4 xlsx là bản nháp trong `sample_document/`; đưa vào `docs/reference/` sau khi được duyệt.
 
 ## 5. Tổng hợp theo sprint
 
