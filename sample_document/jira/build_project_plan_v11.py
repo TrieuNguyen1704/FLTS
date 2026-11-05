@@ -4,26 +4,30 @@ v1.1 content
   * Cover and Revision History: version 1.1.
   * 4.1 Product Backlog: US IDs follow the User Story v1.1 traceability; PB22 moves to Sprint 4.
   * 4.2 Sprint Backlog: the "User Story" column lists the PBs actually planned in each Sprint.
-  * 8.1 Detailed Schedule: Sprint 1-4 task rows are rebuilt from the Sprint workbooks (PB, task, owner,
-    effort, planned start/finish). Carry-over rows are shown in the receiving Sprint/phase and are not
-    counted twice in the project total (860 h).
+  * 8.1 Detailed Schedule: Sprint 1-4 rows follow the template layout (TemplateDocument.docx, KaizenStream):
+    Sprint Planning Meeting, Create Sprint Backlog, Create Test Plan document, Required features (one row per
+    feature, effort and dates aggregated from the Sprint workbook tasks), Integration and testing, Release Sprint.
+    No PB codes or owners in this table; task-level detail lives in the Sprint Backlog workbooks. Carry-over work
+    is shown in the receiving Sprint/phase and is not counted twice in the project total (860 h).
   * 8.1 / 12: per-member effort from the Sprint workbooks.
-v1.0 was removed from docs/reference after v1.1 was approved; to rebuild, restore it first:
-  git show c8c00b2:"docs/reference/C1SE32-Project Plan_FLTS_ver1.0.docx" > "docs/reference/C1SE32-Project Plan_FLTS_ver1.0.docx"
-Run from the repository root: python sample_document/jira/build_project_plan_v11.py
+v1.0 was removed from docs/reference after v1.1 was approved; restore it from git and pass its path:
+  git show c8c00b2:"docs/reference/C1SE32-Project Plan_FLTS_ver1.0.docx" > /tmp/plan_v10.docx
+  python sample_document/jira/build_project_plan_v11.py /tmp/plan_v10.docx
 """
 import copy
 import datetime as dt
 import os
+import re
+import sys
 
 import docx
 import openpyxl
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 REF = os.path.join(ROOT, 'docs', 'reference')
-SRC = os.path.join(REF, 'C1SE32-Project Plan_FLTS_ver1.0.docx')
+SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(REF, 'C1SE32-Project Plan_FLTS_ver1.0.docx')
 US = os.path.join(REF, 'C1SE32_UserStory_FTLS_ver1.1.docx')
-OUT = os.path.join(REF, 'C1SE32-Project Plan_FLTS_ver1.1.docx')
+OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(REF, 'C1SE32-Project Plan_FLTS_ver1.1.docx')
 MEMBERS = ['Nguyen', 'Khoa', 'Hung', 'Vuong']
 FULL = {'Nguyen': 'Truong Cong Trieu Nguyen', 'Khoa': 'Tra Van Minh Khoa', 'Hung': 'Le The Khanh Hung',
         'Vuong': 'Dang Trung Vuong'}
@@ -31,9 +35,9 @@ SPRINT_PBS = {1: 'PB01–PB14',
               2: 'PB15–PB21, PB23; carry-over PB04, PB13 and PB14',
               3: 'PB24, PB25, PB28–PB36',
               4: 'PB22 (carried over from Sprint 2), PB26, PB27, PB37–PB42'}
-QA_CARRY = ('5.11', 'Carry-over from Sprint 4: [PB42] Run ablation experiments (Vuong)', 2, '20/11/2026', '20/11/2026')
+QA_CARRY = ('5.11', 'Ablation & Reproducibility (carry-over from Sprint 4)', 2, '20/11/2026', '20/11/2026')
 REVISION = ('1.1', 'November 5th, 2026',
-            'Rebuilt the Sprint 1–4 detailed schedule from the Sprint Backlog workbooks (tasks, owners, effort, planned '
+            'Rebuilt the Sprint 1–4 detailed schedule from the Sprint Backlog workbooks (features, effort, planned '
             'dates, carry-over); aligned the Product Backlog table with the User Story v1.1 traceability; moved PB22 to '
             'Sprint 4; added tasks for PB29 (Sprint 3) and PB42 (Sprint 4); prepared the midterm demo before the 27/10 '
             'milestone; updated per-member effort (Scrum Master slightly higher), keeping 128 h per Sprint and 860 h in total.',
@@ -52,6 +56,13 @@ def set_text(target, text):
     for extra in pars[1:]:
         for r in extra.runs:
             r.text = ''
+
+
+def set_bold(row, bold):
+    for cell in row.cells:
+        for p in cell.paragraphs:
+            for r in p.runs:
+                r.bold = True if bold else None
 
 
 def row_from(template_tr, parent, values):
@@ -78,6 +89,49 @@ def read_sprint(n):
     return rows, members, ws['C4'].value.date(), ws['C5'].value.date()
 
 
+def schedule_entries(n, rows, features, planned_sprint):
+    """Template-style rows for Sprint n: (No., name, hours, start, finish, bold)."""
+    planning = [r for r in rows if r['pb'].startswith('SPR') and 'Planning' in r['desc']]
+    backlog = [r for r in rows if r['pb'].startswith('SPR') and 'Backlog' in r['desc']]
+    testplan = [r for r in rows if r['pb'].startswith('SPR') and 'Test Plan' in r['desc']]
+    review = [r for r in rows if r['pb'].startswith('SPR') and 'Review' in r['desc']]
+    other = [r for r in rows if r['pb'].startswith('SPR') and r not in planning + backlog + testplan + review]
+    groups = {}
+    for r in rows:
+        if r['pb'].startswith('SPR'):
+            continue
+        m = re.match(r'\[Carry-over from Sprint (\d)\]', r['desc'])
+        origin = int(m.group(1)) if m else (planned_sprint[r['pb']] if planned_sprint.get(r['pb'], n) < n else None)
+        name = features[r['pb']] + (f' (carry-over from Sprint {origin})' if origin else '')
+        groups.setdefault(name, []).append(r)
+
+    def span(rs):
+        return sum(r['hours'] for r in rs), min(r['start'] for r in rs), max(r['finish'] for r in rs)
+
+    out, k = [], 0
+    for label, rs in ((f'Sprint Planning Meeting', planning), (f'Create Sprint {n} Backlog', backlog),
+                      (f'Create Test Plan document for Sprint {n}', testplan)):
+        if rs:
+            k += 1
+            out.append((f'{n}.{k}', label, *span(rs), False))
+    k += 1
+    feat_rows = [r for rs in groups.values() for r in rs]
+    out.append((f'{n}.{k}', 'Required features', *span(feat_rows), True))
+    ordered = sorted(groups.items(), key=lambda kv: 0 if '(carry-over' in kv[0] else 1)   # carry-over first
+    for i, (name, rs) in enumerate(ordered, 1):
+        out.append((f'{n}.{k}.{i}', name, *span(rs), False))
+    if other:
+        k += 1
+        out.append((f'{n}.{k}', 'Integration and testing', *span(other), True))
+        for i, r in enumerate(other, 1):
+            out.append((f'{n}.{k}.{i}', r['desc'], r['hours'], r['start'], r['finish'], False))
+    if review:
+        k += 1
+        out.append((f'{n}.{k}', f'Release Sprint {n}', *span(review), True))
+        out.append((f'{n}.{k}.1', f'Sprint {n} Review and Retrospective', *span(review), False))
+    return out
+
+
 def fmt(d):
     return d.strftime('%d/%m/%Y')
 
@@ -93,10 +147,13 @@ def main():
     rev.rows[-1]._tr.addnext(row_from(rev.rows[-1]._tr, rev, REVISION)._tr)
 
     # 4.1 Product Backlog
-    us_map = {}
+    us_map, features, planned_sprint = {}, {}, {}
     for t in docx.Document(US).tables:
         if t.rows[0].cells[0].text.strip() == 'PB ID':
-            us_map = {r.cells[0].text.strip(): r.cells[1].text.strip() for r in t.rows[1:]}
+            for r in t.rows[1:]:
+                c = [x.text.strip() for x in r.cells]
+                us_map[c[0]], features[c[0]] = c[1], c[2]
+                planned_sprint[c[0]] = int(c[5].split()[-1])
     for r in d.tables[4].rows[1:]:
         key = r.cells[0].text.strip()
         if key in us_map:
@@ -124,10 +181,11 @@ def main():
         carry = sum(r['hours'] for r in rows if r['desc'].startswith('[Carry-over'))
         carry_hours += carry
         set_text(header.cells[2], f'{total:g}h' + (f' (incl. {carry:g}h carry-over)' if carry else ''))
+        entries = schedule_entries(n, rows, features, planned_sprint)
         last = header._tr
-        for i, r in enumerate(rows, 1):
-            name = f"[{r['pb']}] {r['desc']} ({r['who']})"
-            new = row_from(template, sch, (f'{n}.{i}', name, f"{r['hours']:g}h", fmt(r['start']), fmt(r['finish']), ''))
+        for no, name, hours, start, finish, bold in entries:
+            new = row_from(template, sch, (no, name, f'{hours:g}h', fmt(start), fmt(finish), ''))
+            set_bold(new, bold)
             last.addnext(new._tr)
             last = new._tr
         for m in MEMBERS:
