@@ -461,7 +461,12 @@ for t in all_wb:
     if not t['pb'].startswith('SPR'):
         continue
     is_ceremony = any(k in t['desc'] for k in ('Meeting', 'Review', 'Backlog'))
-    labels = ['ceremony' if is_ceremony else 'team-activity']
+    shared = t['who'] == 'All Members'
+    # Ceremonies are facilitated by the Scrum Master; shared technical work stays unassigned (whole team).
+    assignee = (NGUYEN if is_ceremony else '') if shared else SHORT[t['who']]
+    labels = ['ceremony' if is_ceremony else 'team-activity' if shared else 'sprint-task']
+    if shared:
+        labels.append('all-members')
     pre = 'QA' if 'Test Plan' in t['desc'] or 'regression' in t['desc'].lower() else t['pb']
     if t['sprint'] in (1, 2) or (t['sprint'] == 3 and is_ceremony):
         status, resolved = DONE, dt(t['due'])
@@ -473,7 +478,7 @@ for t in all_wb:
     epic = 'EP09' if pre == 'QA' else SPR_EPIC.get(t['desc'])
     add(type='Task', summary=f"[{pre}] {t['desc']}",
         description=f"From Sprint {t['sprint']} workbook. Owner in workbook: {t['who']}. Planned schedule: {t['start']} to {t['due']}.",
-        status=status, assignee=SHORT[t['who']], hours=t['hours'], sprints=[SPRINT[t['sprint']]], labels=labels,
+        status=status, assignee=assignee, hours=t['hours'], sprints=[SPRINT[t['sprint']]], labels=labels,
         resolved=resolved, parent=epic_id[epic] if epic else '', start=t['start'], due=t['due'])
 for spr, summ, h, who, labels, s, e in PHASE_TASKS:
     add(type='Task', summary=summ, description=f'From Project Plan v1.0 section 8.1. Planned schedule: {s} to {e}.',
@@ -583,9 +588,9 @@ for i in issues:
         hours[(where, i.get('assignee', ''))] += i['hours']
         if i['status'] != DONE:
             open_hours[(where, i.get('assignee', ''))] += i['hours']
-MEMBERS = (NGUYEN, KHOA, HUNG, VUONG)
-sm.append(['Sprint', 'SP baseline (PB01-42)', 'SP added scope (PB43+)'] + list(MEMBERS) + ['Total hours', 'Open hours (not Done)']
-          + [f'Open: {m}' for m in MEMBERS])
+MEMBERS = (NGUYEN, KHOA, HUNG, VUONG, '')
+sm.append(['Sprint', 'SP baseline (PB01-42)', 'SP added scope (PB43+)'] + list(MEMBERS[:-1]) + ['Unassigned (team)']
+          + ['Total hours', 'Open hours (not Done)'] + [f'Open: {m or "Unassigned"}' for m in MEMBERS])
 for key in SPRINT:
     name = SPRINT[key]
     per = [hours[(name, m)] for m in MEMBERS]
@@ -594,7 +599,7 @@ for key in SPRINT:
 for c in sm[1]:
     c.font = Font(bold=True)
     c.alignment = Alignment(wrap_text=True)
-for idx, w_ in enumerate([38, 12, 12, 14, 14, 14, 14, 10, 12, 12, 12, 12, 12]):
+for idx, w_ in enumerate([38, 12, 12, 14, 14, 14, 14, 12, 10, 12, 12, 12, 12, 12, 12]):
     sm.column_dimensions[chr(65 + idx)].width = w_
 sm.append([])
 sm.append(['Hours come from sub-task/task estimates (Sprint workbooks for Sprint 1-2, Project Plan 8.1 for later sprints).'])

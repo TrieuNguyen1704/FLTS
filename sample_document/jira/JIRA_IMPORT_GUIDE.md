@@ -26,17 +26,31 @@
 5. **Start date / Due date = lịch kế hoạch.** Với sub-task và task trong sprint, lấy từ cột ngày của sheet Estimate: ngày đầu và ngày cuối có giờ giảm. Story và Epic lấy ngày sớm nhất và muộn nhất của các con. Task QA (20–29/11) và Release (30/11–05/12) được chia liên tiếp trong giai đoạn theo tỷ lệ giờ (phương án 2).
 6. **Phạm vi bổ sung PB43–PB61** (19 story, label `added-scope`, `retro-estimate`) không có kế hoạch, nên Start/Due bằng **ngày hoàn thành thực tế**.
 7. **Project Plan v1.1** (`docs/reference/C1SE32-Project Plan_FLTS_ver1.1.docx`): PB22 Re-ranking chuyển sang Sprint 4 (5h, thuộc phương pháp đề xuất); PB29 có 2 task ở Sprint 3; Plan 4.7.2 (10h) dành cho PB42 Ablation & Reproducibility; demo Midterm chuẩn bị 25–26/10, trước đợt báo cáo 27–30/10. Mỗi sprint vẫn 128h.
-   **Việc ngoài kế hoạch nằm ở Backlog** (label `out-of-plan`, không thuộc sprint, không có ngày): tài liệu Midterm, Jira setup, Sprint Review/Retro S3/S4, Sprint 4 Test Plan, E2E regenerate, rotate Gemini key.
+   **Việc ngoài kế hoạch nằm ở Backlog** (label `out-of-plan`, không thuộc sprint, không có ngày): tài liệu Midterm, Jira setup, Sprint 4 Test Plan, E2E regenerate, rotate Gemini key.
 8. **Phân bổ theo thành viên** (tính bằng công thức của mẫu, đã gồm phần All Members): mỗi sprint Nguyên khoảng 35h, Khoa/Hưng/Vương khoảng 31h (S1 35/31/31/31, S2 36/31/30/31, S3 35/31/32/30, S4 35/31/31/31). Chỉ đổi người cho 16 task, đúng vai trò (FE: Hưng/Nguyên; BE: Khoa/Nguyên/Vương; AI: Vương/Nguyên/Khoa; QA: ai cũng được). Script: `jira/rebalance_members.py`.
-9. **Assignee:** theo người phụ trách trong Sprint xlsx. Story giao cho người có nhiều giờ sub-task nhất; việc "All Members" giao cho Scrum Master.
+9. **Assignee:** theo người phụ trách trong Sprint xlsx. Story giao cho người có nhiều giờ sub-task nhất. 18 việc "All Members" chia hai nhóm:
+   - **Ceremony** (Sprint Planning, Create/Build Sprint Backlog, Sprint Review & Retrospective; 12 việc): giao cho Scrum Master (Nguyên), label `ceremony` + `all-members`.
+   - **Việc kỹ thuật chung** (Integrate modules, Run regression tests, Prepare midterm demo; 6 việc): **để trống Assignee** (Unassigned), label `team-activity` + `all-members`. Lọc bằng JQL `project = FLTS AND labels = team-activity`.
 
 ## 3. Import lại (thay bản 309 issue đã import trước đó)
 
 ### 3.1 Xóa toàn bộ issue cũ (bản 309 issue)
+Cần quyền **Delete work items** (đã cấp trong permission scheme khi xóa FLTS-1, FLTS-2) và quyền **Make bulk changes** (global permission, admin site mặc định có).
+
 1. Đợi Jira index xong (hết thông báo "refreshing your work items").
-2. **Filters → View all work items**, chuyển sang chế độ JQL, nhập `project = FLTS`. Phải thấy đủ 309 kết quả.
-3. **••• → Bulk change** → tick chọn tất cả → **Delete work items** → bỏ chọn gửi email thông báo → **Confirm**. Bulk change xử lý tối đa 1000 issue một lần.
-4. Chạy lại JQL; phải còn 0 kết quả.
+2. Thanh trên cùng: **Filters → View all work items** (hoặc gõ vào ô Search rồi bấm **View all work items**).
+3. Chuyển sang **JQL** (nút cạnh ô tìm kiếm), nhập `project = FLTS ORDER BY key ASC`, Enter. Phải thấy **309** kết quả (đếm ở góc dưới danh sách).
+4. Góc phải trên: **••• (More actions) → Bulk change all work items**. (Ở chế độ List có thể tick ô chọn tất cả ở đầu cột rồi chọn **Bulk change**.)
+5. **Step 1 – Choose work items:** tick ô trên cùng để chọn tất cả → **Next**.
+6. **Step 2 – Choose operation:** **Delete work items** → **Next**.
+7. **Step 3:** **bỏ tick** "Send mail for this update" (tránh gửi 309 email cho cả nhóm) → **Next**.
+8. **Step 4 – Confirmation:** kiểm tra con số 309 → **Confirm**. Chờ thanh tiến trình chạy hết → **Acknowledge**.
+9. Chạy lại JQL `project = FLTS`; phải còn **0** kết quả. Nếu còn sót (ví dụ sub-task), lặp lại bước 4–8.
+
+Lưu ý:
+- Xóa trong Jira **không khôi phục được** (không có thùng rác cho bản Free/Standard). Nếu muốn giữ bản cũ, trước khi xóa bấm **••• → Export → Export CSV (all fields)**.
+- **Sprint không bị xóa** cùng issue. Giữ nguyên 6 sprint đã tạo, không cần tạo lại.
+- Key cũ không được dùng lại, nên issue mới sẽ bắt đầu từ khoảng **FLTS-312** trở đi. Điều này bình thường.
 
 ### 3.2 Import file mới
 **⚙ Settings → System → External System Import → CSV**
@@ -69,7 +83,7 @@
 - Work types: Epic, Story, Task, Sub-task ánh xạ vào loại trùng tên.
 - Statuses: Done → Done; In Progress → In Progress; **Selected for Development → To Do; Backlog → To Do**.
 
-**Move users:** điền email tài khoản Jira của 4 người.
+**Move users:** điền email tài khoản Jira của 4 người. 6 việc `team-activity` có Assignee trống; nếu màn hình hỏi giá trị trống thì để **Unassigned** (không map vào ai).
 
 **Review details:** phải hiện **329 work items**, 4 work types, 4 users.
 
@@ -90,17 +104,20 @@ Burndown trong Jira của Sprint 1–3 không phản ánh tiến độ vì dữ 
 3. **Label `retro-estimate`:** SP của PB43–PB61 là ước lượng hồi tố, cả nhóm cần xác nhận.
 4. **PB40 / PB41:** giờ sub-task theo Project Plan 8.1 (24h mỗi PB) lớn hơn ước lượng PB (12h, 16h). Cần ước lượng lại ở Sprint 4 Planning.
 5. **PB29, PB37, PB42** không có sub-task vì Project Plan 8.1 không chia nhỏ; nên tách task ở buổi planning.
-6. Các Sprint 1, 2 (đã điều chỉnh), 3, 4 xlsx là bản nháp trong `sample_document/`; đưa vào `docs/reference/` sau khi được duyệt.
+6. Nguồn dữ liệu là 4 file `docs/reference/C1SE32_FLTS_Sprint{1..4}.xlsx` và Project Plan v1.1. Sửa các file đó thì chạy lại `python sample_document/jira/build_jira_import.py` để sinh lại CSV.
 
 ## 5. Tổng hợp theo sprint
 
-| Sprint | SP baseline | SP bổ sung | Tổng giờ | Giờ còn mở |
-|---|---|---|---|---|
-| Sprint 1 - Foundation | 34 | 25 | 128 | 0 |
-| Sprint 2 - RAG | 35 | 53 | 128 | 0 |
-| Sprint 3 - MVP | 39 | 18 | 128 | 8 |
-| Sprint 4 - Completion | 31 | 0 | 128 | 72 |
-| QA & Stabilization | 0 | 0 | 92 | 92 |
-| Final Release | 0 | 0 | 56 | 56 |
+Giờ lấy từ Original Estimate của sub-task/task, tính theo Assignee trong Jira (cột "Team" là việc `team-activity` để Unassigned).
 
-Giờ còn mở của Sprint 4 là 72h: Nguyên 20, Khoa 10, Hưng 8, Vương 34. Phần lớn là PB40/PB41 (dataset, ground truth, baseline/proposed, evaluation). Vương đang gánh nhiều nhất, nên cân lại ở buổi Sprint 4 Planning.
+| Sprint | SP baseline | SP bổ sung | Nguyên | Khoa | Hưng | Vương | Team | Tổng giờ | Giờ còn mở |
+|---|---|---|---|---|---|---|---|---|---|
+| Sprint 1 - Foundation | 34 | 25 | 40 | 28 | 27 | 27 | 6 | 128 | 0 |
+| Sprint 2 - RAG | 35 | 53 | 43 | 28 | 26 | 27 | 6 | 130 | 0 |
+| Sprint 3 - MVP | 39 | 18 | 40 | 28 | 27 | 27 | 6 | 128 | 6 |
+| Sprint 4 - Completion | 34 | 0 | 41 | 29 | 28 | 30 | 0 | 128 | 72 |
+| QA & Stabilization | 0 | 0 | 20 | 28 | 14 | 30 | 0 | 92 | 92 |
+| Final Release | 0 | 0 | 20 | 10 | 12 | 14 | 0 | 56 | 56 |
+
+Giờ của Nguyên trong Jira cao hơn file Sprint xlsx (khoảng 35h) vì Jira chỉ cho một Assignee: toàn bộ giờ ceremony (8–10h/sprint) tính cho Scrum Master, trong khi file xlsx chia đều phần All Members cho 4 người. Số liệu phân công chính thức vẫn theo file Sprint xlsx.
+Sprint 2 là 130h vì có 2h carry-over từ Sprint 1. Giờ còn mở của Sprint 3 (6h) là phần midterm demo / tích hợp đang chạy.
