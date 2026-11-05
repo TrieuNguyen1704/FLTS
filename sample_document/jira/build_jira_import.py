@@ -108,9 +108,9 @@ pb(18, 'EP02', [2], DONE, '2026-10-05', S2_EVID + '; structure metadata extended
 pb(19, 'EP02', [2], DONE, '2026-10-05', S2_EVID, 'Implemented with Gemini gemini-embedding-2 (768-d), not a local embedding model.')
 pb(20, 'EP02', [2], DONE, '2026-10-05', S2_EVID)
 pb(21, 'EP02', [2], DONE, '2026-10-05', S2_EVID + '; neighbour expansion in ai-service/app/services/retrieval.py')
-pb(22, 'EP02', [4], SELECTED, None, '',
+pb(22, 'EP02', [], BACKLOG, None, '',
    'Not in the Sprint 2 workbook and not implemented: only neighbour expansion / context limit exist, no re-ranker. '
-   'Moved to Sprint 4 so it can serve as an ablation component of the research evaluation.')
+   'Not part of the Sprint 3/4 plan (Project Plan 8.1), so it stays in the Backlog; candidate ablation component for the research evaluation.')
 pb(23, 'EP02', [2], DONE, '2026-10-05', S2_EVID + ' (evidence-only RAG with validated citations)')
 S3_EVID = 'PR #9; docs/SPRINT_3_EXECUTION_STATUS.md'
 pb(24, 'EP03', [3], DONE, '2026-10-06', S3_EVID)
@@ -138,72 +138,9 @@ pb(41, 'EP08', [4], SELECTED, None, '', 'Not started.')
 pb(42, 'EP08', [4], SELECTED, None, '', 'Not started.')
 
 # ---------------------------------------------------------------- Sprint 3/4 sub-tasks (Project Plan 8.1, role matrix)
+# Sub-tasks for Sprint 1-4 come from the Sprint workbooks. Only PB22 (moved out of the sprint plan) keeps a
+# breakdown here; it stays in the Backlog until the team schedules it.
 PLAN_SUBTASKS = {
-    'PB24': [('AI', 'Design the Quiz JSON schema', 4, NGUYEN),
-             ('AI', 'Implement Quiz generation service', 6, NGUYEN),
-             ('BE', 'Queue Quiz generation job on generation-worker', 4, KHOA),
-             ('QA', 'Quiz unit/integration testing', 4, VUONG)],
-    'PB25': [('AI', 'Design the Flashcard schema', 4, VUONG),
-             ('AI', 'Implement Flashcard generation', 6, VUONG),
-             ('FE', 'Implement Flashcard preview', 6, HUNG),
-             ('QA', 'Flashcard validation/testing', 4, VUONG)],
-    'PB28': [('AI', 'Implement question/schema validation for AI output', 4, NGUYEN),
-             ('BE', 'Block publication of invalid learning-object payloads', 3, KHOA),
-             ('QA', 'Test malformed AI output handling', 3, VUONG)],
-    'PB29': [('BE', 'Validate supported generation parameters and store them with the request', 3, KHOA),
-             ('FE', 'Generation parameter form with supported ranges', 3, HUNG),
-             ('QA', 'Test out-of-range generation parameters', 2, VUONG)],
-    'PB30': [('BE', 'Implement learning-object draft model', 4, KHOA),
-             ('BE', 'Implement preview API', 4, KHOA),
-             ('FE', 'Implement learning-object preview UI', 6, HUNG)],
-    'PB31': [('BE', 'Implement edit API', 4, KHOA),
-             ('FE', 'Implement edit UI', 6, HUNG),
-             ('QA', 'Test edit-to-preview consistency', 2, VUONG)],
-    'PB32': [('BE', 'Implement regenerate API', 4, NGUYEN),
-             ('FE', 'Implement regenerate UI', 4, HUNG),
-             ('QA', 'Test regenerate version isolation', 2, VUONG)],
-    'PB33': [('BE', 'Implement approval workflow', 5, KHOA),
-             ('BE', 'Implement publish API', 4, KHOA),
-             ('FE', 'Implement lecturer publish UI', 5, HUNG)],
-    'PB34': [('BE', 'Implement publication status', 4, KHOA),
-             ('BE', 'Track version history and current published version', 2, KHOA),
-             ('FE', 'Show version/status badges', 2, HUNG)],
-    'PB35': [('FE', 'Implement course learning page', 6, HUNG),
-             ('BE', 'Implement published-object access', 4, KHOA),
-             ('QA', 'Student access testing', 4, VUONG)],
-    'PB36': [('FE', 'Implement Quiz player', 6, HUNG),
-             ('BE', 'Implement quiz attempt submission and scoring API', 6, KHOA),
-             ('QA', 'Test quiz attempts, scoring and retakes', 4, VUONG)],
-    'PB26': [('AI', 'Design the Mindmap schema', 4, NGUYEN),
-             ('AI', 'Implement Mindmap generation', 6, NGUYEN),
-             ('FE', 'Implement Mindmap rendering', 6, HUNG),
-             ('QA', 'Mindmap validation', 4, VUONG)],
-    'PB27': [('AI', 'Design the Interactive Slide schema', 4, NGUYEN),
-             ('AI', 'Implement Slide generation', 2, NGUYEN),
-             ('FE', 'Implement Slide renderer', 8, HUNG),
-             ('FE', 'Implement slide navigation/interaction', 2, HUNG),
-             ('QA', 'Test Slide schema and rendering', 4, KHOA)],
-    'PB37': [('FE', 'Implement Student Flashcard player', 4, HUNG),
-             ('FE', 'Implement Student Mindmap viewer', 3, HUNG),
-             ('FE', 'Implement Student Slide player', 3, HUNG),
-             ('QA', 'Test read-only access to published objects', 2, KHOA)],
-    'PB38': [('BE', 'Design the learning event model', 4, KHOA),
-             ('BE', 'Implement event recording API', 5, KHOA),
-             ('BE', 'Implement Quiz attempt recording', 4, KHOA)],
-    'PB39': [('BE', 'Implement basic lecturer analytics API', 7, KHOA),
-             ('FE', 'Implement course analytics dashboard', 5, HUNG),
-             ('QA', 'Test analytics ownership RBAC', 2, VUONG)],
-    'PB40': [('AI', 'Prepare the dataset from authorized DTU teaching materials', 6, VUONG),
-             ('AI', 'Select and standardize documents', 4, KHOA),
-             ('AI', 'Establish the ground truth (queries, relevant passages, reference answers)', 6, NGUYEN),
-             ('QA', 'Annotation and validation of ground truth', 8, HUNG)],
-    'PB41': [('AI', 'Implement baseline RAG configuration', 6, VUONG),
-             ('AI', 'Implement proposed RAG configuration', 6, NGUYEN),
-             ('AI', 'Retrieval evaluation (metrics on ground truth)', 6, VUONG),
-             ('AI', 'Generation evaluation (grounding/quality metrics)', 6, NGUYEN)],
-    'PB42': [('AI', 'Define ablation configuration', 2, NGUYEN),
-             ('AI', 'Implement experiment logging (inputs, configuration, results)', 2, KHOA),
-             ('QA', 'Rerun experiments from recorded configuration', 2, HUNG)],
     'PB22': [('AI', 'Implement re-ranking of retrieved chunks', 5, NGUYEN),
              ('AI', 'Control context budget and de-duplicate context', 3, VUONG),
              ('QA', 'Compare re-ranked context with basic Top-K retrieval', 4, HUNG)],
@@ -282,21 +219,15 @@ ADDED = [
 
 # ---------------------------------------------------------------- non-story tasks per sprint (Project Plan 8.1 + workbooks)
 # (sprint, epic or None, summary, hours, assignee, status, resolved, labels)
+# Work that is real but outside the Project Plan 8.1 sprint scope stays in the Backlog (no sprint, no hours in a sprint).
 PLAN_TASKS = [
-    (3, None, '[SPR3] Sprint Planning Meeting', 4, NGUYEN, DONE, '2026-10-23', ['ceremony', 'confirm-status']),
-    (3, None, '[SPR3] Build the Sprint 3 Backlog', 4, NGUYEN, DONE, '2026-10-23', ['ceremony', 'confirm-status']),
-    (3, 'EP09', '[SPR3] Integrate, fix bugs and prepare the midterm demo', 8, NGUYEN, IN_PROGRESS, None, ['midterm']),
-    (3, 'EP09', '[DOC] Prepare the Midterm document package (Ver 1.0) in sample_document/', 8, NGUYEN, IN_PROGRESS, None, ['midterm']),
-    (3, 'EP09', '[DOC] Set up Jira Product Backlog and Sprint Backlog', 4, NGUYEN, IN_PROGRESS, None, ['midterm']),
-    (3, None, '[SPR3] Conduct Sprint Review and Retrospective', 2, NGUYEN, SELECTED, None, ['ceremony']),
-    (4, None, '[SPR4] Sprint Planning Meeting', 4, NGUYEN, SELECTED, None, ['ceremony']),
-    (4, None, '[SPR4] Build the Sprint 4 Backlog', 4, NGUYEN, SELECTED, None, ['ceremony']),
-    (4, 'EP09', '[QA] Create / update Sprint 4 Test Plan', 2, VUONG, SELECTED, None, []),
-    (4, 'EP03', '[QA] Live-provider E2E for learning-object regenerate (PB32 follow-up)', 2, VUONG, SELECTED, None, ['pb32']),
-    (4, 'EP07', '[BE] Rotate the Gemini API key exposed in commit history', 1, NGUYEN, SELECTED, None, ['security']),
-    (4, 'EP09', '[SPR4] Full learning-object integration check', 6, KHOA, SELECTED, None, []),
-    (4, 'EP08', '[AI] Research pipeline execution and bug fixing', 10, KHOA, SELECTED, None, ['research']),
-    (4, None, '[SPR4] Conduct Sprint Review and Retrospective', 2, NGUYEN, SELECTED, None, ['ceremony']),
+    (None, 'EP09', '[DOC] Prepare the Midterm document package (Ver 1.0) in sample_document/', 8, NGUYEN, IN_PROGRESS, None, ['midterm', 'out-of-plan']),
+    (None, 'EP09', '[DOC] Set up Jira Product Backlog and Sprint Backlog', 4, NGUYEN, IN_PROGRESS, None, ['midterm', 'out-of-plan']),
+    (None, None, '[SPR3] Conduct Sprint Review and Retrospective', 2, NGUYEN, BACKLOG, None, ['ceremony', 'out-of-plan']),
+    (None, None, '[SPR4] Conduct Sprint Review and Retrospective', 2, NGUYEN, BACKLOG, None, ['ceremony', 'out-of-plan']),
+    (None, 'EP09', '[QA] Create / update Sprint 4 Test Plan', 2, VUONG, BACKLOG, None, ['out-of-plan']),
+    (None, 'EP03', '[QA] Live-provider E2E for learning-object regenerate (PB32 follow-up)', 2, VUONG, BACKLOG, None, ['pb32', 'out-of-plan']),
+    (None, 'EP07', '[BE] Rotate the Gemini API key exposed in commit history', 1, NGUYEN, BACKLOG, None, ['security', 'out-of-plan']),
 ]
 QA_TASKS = [('System-wide functional testing', 16, VUONG), ('Authentication and RBAC testing', 8, KHOA),
             ('Document processing testing', 8, VUONG), ('Retrieval and RAG testing', 10, NGUYEN),
@@ -308,10 +239,7 @@ REL_TASKS = [('Production deployment', 8, NGUYEN), ('Deployment verification', 6
              ('Research result finalization', 8, NGUYEN), ('Technical documentation finalization', 6, HUNG),
              ('Final demo preparation', 6, HUNG), ('Code freeze and submission', 4, NGUYEN),
              ('Final backup / release package', 6, VUONG)]
-for i, (name, h, who) in enumerate(QA_TASKS, 1):
-    PLAN_TASKS.append(('QA', 'EP09', f'[QA] 5.{i} {name}', h, who, BACKLOG, None, ['qa-phase']))
-for i, (name, h, who) in enumerate(REL_TASKS, 1):
-    PLAN_TASKS.append(('REL', 'EP09', f'[REL] 6.{i} {name}', h, who, BACKLOG, None, ['release']))
+PHASE_TASKS = []   # (sprint, summary, hours, assignee, labels, start, due)
 
 # ---------------------------------------------------------------- helpers
 FIB = [1, 2, 3, 5, 8, 13]
@@ -326,6 +254,30 @@ PREFIX_OVERRIDES = {
     'Implement logout and session handling': 'FE',
     'Define chunk configuration version and metadata schema': 'AI',
 }
+# Sprint 3/4 workbook rows (Project Plan 8.1 wording)
+for _p, _names in {
+    'AI': ['Design the Quiz schema', 'Implement Quiz generation service', 'Implement question validation',
+           'Flashcard schema design', 'Implement Flashcard generation', 'Design the Mindmap schema',
+           'Implement Mindmap generation', 'Design the Interactive Slide schema', 'Implement Slide generation',
+           'Prepare the dataset', 'Select and standardize documents', 'Establish the ground truth',
+           'Implement baseline RAG', 'Implement proposed RAG configuration', 'Retrieval evaluation',
+           'Generation evaluation', 'Research pipeline execution and bug fixing'],
+    'FE': ['Implement Quiz preview', 'Implement Flashcard preview', 'Implement edit UI', 'Implement regenerate UI',
+           'Implement lecturer publish UI', 'Implement course learning page', 'Implement Quiz player',
+           'Implement Flashcard player', 'Implement Mindmap rendering', 'Implement Slide renderer',
+           'Implement slide navigation/interaction'],
+    'BE': ['Implement learning-object draft model', 'Implement preview API', 'Implement edit API',
+           'Implement regenerate API', 'Implement approval workflow', 'Implement publication status',
+           'Implement publish API', 'Implement published-object access', 'Design the learning event model',
+           'Implement event recording API', 'Implement Quiz attempt recording', 'Implement basic lecturer analytics'],
+    'QA': ['Quiz unit/integration testing', 'Flashcard validation/testing', 'Student access testing',
+           'Mindmap validation', 'Annotation and validation'],
+}.items():
+    for _n in _names:
+        PREFIX_OVERRIDES[_n] = _p
+
+# Stories with no sub-task in any workbook (Project Plan 8.1 has no breakdown for them)
+DEFAULT_OWNER = {'PB29': KHOA, 'PB37': HUNG, 'PB42': NGUYEN}
 
 def prefix_for_workbook_task(desc: str) -> str:
     if desc in PREFIX_OVERRIDES:
@@ -360,18 +312,40 @@ def read_user_stories():
     return stories, backlog
 
 def read_workbook(path):
+    """Rows of the Estimate sheet with planned start/due derived from the daily remaining-effort columns.
+
+    The value under a date is the remaining effort at the start of that day, so work on day d is
+    value[d] - value[d+1]; planned start/due are the first/last days with work.
+    """
     ws = openpyxl.load_workbook(path, data_only=True)['Estimate']
-    rows, started = [], False
+    rows, dates = [], None
     for r in ws.iter_rows(values_only=True):
         if r[0] == 'PB ID':
-            started = True
+            dates = [d.strftime('%Y-%m-%d') for d in r[5:19]]
             continue
-        if not started:
+        if dates is None:
             continue
         if r[0] in (None, 'TOTAL') or r[3] == 'TOTAL':
             break
-        rows.append(dict(pb=str(r[0]).strip(), desc=str(r[1]).strip(), who=str(r[3]).strip(), hours=float(r[4])))
+        series = [float(v or 0) for v in r[5:19]]
+        work = [d for d in range(len(series) - 1) if series[d] - series[d + 1] > 1e-9]
+        rows.append(dict(pb=str(r[0]).strip(), desc=str(r[1]).strip(), who=str(r[3]).strip(), hours=float(r[4]),
+                         start=dates[work[0]] if work else dates[0], due=dates[work[-1]] if work else dates[-1]))
     return rows
+
+def spread_dates(tasks, first_day, last_day):
+    """Planned start/due for QA/Release tasks: consecutive slices of the phase proportional to hours."""
+    import datetime as _d
+    d0 = _d.date.fromisoformat(first_day)
+    days = (_d.date.fromisoformat(last_day) - d0).days + 1
+    total = sum(h for _, h, _ in tasks)
+    out, cum = [], 0.0
+    for _, h, _ in tasks:
+        s = int(cum / total * days)
+        cum += h
+        e = min(days - 1, max(s, int(round(cum / total * days)) - 1))
+        out.append(((d0 + _d.timedelta(days=s)).isoformat(), (d0 + _d.timedelta(days=e)).isoformat()))
+    return out
 
 def dt(day: str | None, hhmm: str = '18:00') -> str:
     return f'{day} {hhmm}' if day else ''
@@ -398,13 +372,22 @@ def add(**kw):
     return kw['id']
 
 stories, backlog = read_user_stories()
-wb_tasks = read_workbook(os.path.join(REF, 'C1SE32_FLTS_Sprint1_Capstone.xlsx'))
-wb_tasks_s2 = read_workbook(os.path.join(REF, 'C1SE32_FLTS_Sprint2_Capstone.xlsx'))
-for t in wb_tasks:
-    t['sprint'] = 1
-for t in wb_tasks_s2:
-    t['sprint'] = 2
-all_wb = wb_tasks + wb_tasks_s2
+SAMPLE = os.path.join(ROOT, 'sample_document')
+WORKBOOKS = {1: os.path.join(REF, 'C1SE32_FLTS_Sprint1_Capstone.xlsx'),
+             2: os.path.join(REF, 'C1SE32_FLTS_Sprint2_Capstone.xlsx'),
+             3: os.path.join(SAMPLE, 'C1SE32_FLTS_Sprint3_Capstone.xlsx'),   # draft, built from Project Plan 8.1
+             4: os.path.join(SAMPLE, 'C1SE32_FLTS_Sprint4_Capstone.xlsx')}   # draft, built from Project Plan 8.1
+all_wb = []
+for _n, _path in WORKBOOKS.items():
+    for t in read_workbook(_path):
+        t['sprint'] = _n
+        all_wb.append(t)
+
+for _key, _tasks, _prefix, _label in (('QA', QA_TASKS, 'QA', 'qa-phase'), ('REL', REL_TASKS, 'REL', 'release')):
+    for i, ((name, h, who), (s, e)) in enumerate(zip(_tasks, spread_dates(_tasks, SPRINT_START[_key], SPRINT_END[_key])),
+                                                 1 if _key == 'QA' else 1):
+        num = f"{5 if _key == 'QA' else 6}.{i}"
+        PHASE_TASKS.append((_key, f'[{_prefix}] {num} {name}', h, who, [_label], s, e))
 
 # Epics
 epic_id, epic_items = {}, defaultdict(list)
@@ -420,9 +403,11 @@ for row in backlog:
     pbid, meta = row['pb'], E[row['pb']]
     us = stories[row['us']]
     planned = int(row['sprint'].split()[-1])
-    early = meta['resolved'] and meta['resolved'] < SPRINT_START[meta['sprints'][0]]
+    early = bool(meta['sprints']) and meta['resolved'] and meta['resolved'] < SPRINT_START[meta['sprints'][0]]
     labels = [pbid.lower(), 'baseline-scope']
-    if len(meta['sprints']) > 1 or meta['sprints'][0] != planned:
+    if not meta['sprints']:
+        labels += ['carry-over', 'out-of-plan']
+    elif len(meta['sprints']) > 1 or meta['sprints'][0] != planned:
         labels.append('carry-over')
     if early:
         labels.append('delivered-early')
@@ -455,57 +440,85 @@ for row in backlog:
             owner_hours[who] += t['hours']
             sub_done = meta['status'] == DONE
             add(type='Sub-task', summary=f"[{prefix_for_workbook_task(t['desc'])}] {t['desc']}",
-                description=f"From Sprint {t['sprint']} workbook ({pbid}). Planned owner: {t['who']}.",
-                status=DONE if sub_done else SELECTED, parent=sid, assignee=who, hours=t['hours'],
+                description=f"From Sprint {t['sprint']} workbook ({pbid}). Planned owner: {t['who']}. "
+                            f"Planned schedule: {t['start']} to {t['due']}.",
+                status=DONE if sub_done else meta['status'], parent=sid, assignee=who, hours=t['hours'],
                 labels=[pbid.lower(), f"sprint{t['sprint']}-workbook"],
                 resolved=dt(meta['resolved']) if sub_done else '', priority=row['priority'],
-                work_sprint=SPRINT[t['sprint']])
+                work_sprint=SPRINT[t['sprint']], start=t['start'], due=t['due'])
     else:
         for pre, summ, h, who in PLAN_SUBTASKS.get(pbid, []):
             owner_hours[who] += h
-            sub_done = meta['status'] == DONE
-            add(type='Sub-task', summary=f'[{pre}] {summ}', description=f'Derived from Project Plan v1.0 section 8.1 ({pbid}).',
-                status=DONE if sub_done else SELECTED, parent=sid, assignee=who, hours=h, labels=[pbid.lower()],
-                resolved=dt(meta['resolved']) if sub_done else '', priority=row['priority'],
-                created=BACKLOG_CREATED if sub_done else BACKLOG_CREATED)
-    issues[int(sid) - 1]['assignee'] = max(owner_hours, key=owner_hours.get) if owner_hours else NGUYEN
+            add(type='Sub-task', summary=f'[{pre}] {summ}', description=f'Proposed breakdown for {pbid}; not scheduled in a sprint yet.',
+                status=meta['status'], parent=sid, assignee=who, hours=h, labels=[pbid.lower(), 'out-of-plan'],
+                priority=row['priority'], created=TODAY)
+    issues[int(sid) - 1]['assignee'] = (max(owner_hours, key=owner_hours.get) if owner_hours
+                                        else DEFAULT_OWNER.get(pbid, NGUYEN))
 
 # Added-scope stories PB43+
 for n, title, epic, spr, resolved, evid, statement, sp, prio, subs in ADDED:
     pbid = f'PB{n}'
     desc = '\n'.join([f'*User Story:* {statement}',
-                      '*Scope:* added after Product Backlog v1.0 (not in User Story v1.1). Story points are a retro-estimate for the team to confirm.',
+                      '*Scope:* added after Product Backlog v1.0 (not in User Story v1.1). Story points are a retro-estimate for the team to confirm. Start/Due date = actual delivery date (no planned schedule existed).',
                       '', 'h4. Delivery evidence', f'* Actual completion: {resolved}', f'* {evid}'])
     count = defaultdict(int)
     for _, _, who in subs:
         count[who] += 1
     sid = add(type='Story', summary=f'[{pbid}] {title}', description=desc, status=DONE, parent=epic_id[epic],
               priority=prio, sp=sp, sprints=[SPRINT[spr]], labels=[pbid.lower(), 'added-scope', 'retro-estimate'],
-              created=dt(resolved, '09:00'), resolved=dt(resolved), assignee=max(count, key=count.get), pb=pbid, epic=epic)
+              created=dt(resolved, '09:00'), resolved=dt(resolved), assignee=max(count, key=count.get), pb=pbid, epic=epic,
+              start=resolved, due=resolved)   # no plan existed: Start/Due = actual delivery (merge) date
     epic_items[epic].append(sid)
     for pre, summ, who in subs:
         add(type='Sub-task', summary=f'[{pre}] {summ}', description=f'Added-scope work for {pbid}; hours not planned in advance.',
             status=DONE, parent=sid, assignee=who, labels=[pbid.lower(), 'added-scope'],
-            created=dt(resolved, '09:00'), resolved=dt(resolved), priority=prio)
+            created=dt(resolved, '09:00'), resolved=dt(resolved), priority=prio, start=resolved, due=resolved)
 
-# Sprint-level tasks: workbook ceremonies (SPR1/SPR2), Project Plan tasks
+# Sprint-level tasks from the four workbooks (ceremonies, integration, research execution)
+SPR_EPIC = {'Integrate, fix bugs and prepare the midterm demo': 'EP09', 'Full learning-object integration': 'EP09',
+            'Research pipeline execution and bug fixing': 'EP08'}
 for t in all_wb:
     if not t['pb'].startswith('SPR'):
         continue
-    end = SPRINT_END[t['sprint']]
-    first_day = t['desc'].startswith(('Sprint Planning', 'Create Sprint', 'Create /'))
-    day = SPRINT_START[t['sprint']] if first_day else end
-    labels = ['ceremony' if 'Meeting' in t['desc'] or 'Review' in t['desc'] or 'Backlog' in t['desc'] else 'team-activity',
-              'confirm-status']
+    is_ceremony = any(k in t['desc'] for k in ('Meeting', 'Review', 'Backlog'))
+    labels = ['ceremony' if is_ceremony else 'team-activity']
     pre = 'QA' if 'Test Plan' in t['desc'] or 'regression' in t['desc'].lower() else t['pb']
-    add(type='Task', summary=f"[{pre}] {t['desc']}", description=f"From Sprint {t['sprint']} workbook. Owner in workbook: {t['who']}.",
-        status=DONE, assignee=SHORT[t['who']], hours=t['hours'], sprints=[SPRINT[t['sprint']]], labels=labels,
-        resolved=dt(day), parent=epic_id['EP09'] if pre == 'QA' else '')
+    if t['sprint'] in (1, 2) or (t['sprint'] == 3 and is_ceremony):
+        status, resolved = DONE, dt(t['due'])
+        labels.append('confirm-status')
+    elif t['sprint'] == 3:
+        status, resolved = IN_PROGRESS, ''
+    else:
+        status, resolved = SELECTED, ''
+    epic = 'EP09' if pre == 'QA' else SPR_EPIC.get(t['desc'])
+    add(type='Task', summary=f"[{pre}] {t['desc']}",
+        description=f"From Sprint {t['sprint']} workbook. Owner in workbook: {t['who']}. Planned schedule: {t['start']} to {t['due']}.",
+        status=status, assignee=SHORT[t['who']], hours=t['hours'], sprints=[SPRINT[t['sprint']]], labels=labels,
+        resolved=resolved, parent=epic_id[epic] if epic else '', start=t['start'], due=t['due'])
+for spr, summ, h, who, labels, s, e in PHASE_TASKS:
+    add(type='Task', summary=summ, description=f'From Project Plan v1.0 section 8.1. Planned schedule: {s} to {e}.',
+        status=BACKLOG, assignee=who, hours=h, sprints=[SPRINT[spr]], labels=labels, parent=epic_id['EP09'],
+        created=TODAY, start=s, due=e)
 for spr, epic, summ, h, who, status, resolved, labels in PLAN_TASKS:
-    created = BACKLOG_CREATED if spr in (3,) else TODAY
-    add(type='Task', summary=summ, description='From Project Plan v1.0 section 8.1 / current sprint needs.', status=status,
-        assignee=who, hours=h, sprints=[SPRINT[spr]], labels=labels, resolved=dt(resolved),
-        parent=epic_id[epic] if epic else '', created=created)
+    add(type='Task', summary=summ, description='Outside the Project Plan 8.1 sprint scope; kept in the Backlog.',
+        status=status, assignee=who, hours=h, sprints=[], labels=labels, resolved=dt(resolved),
+        parent=epic_id[epic] if epic else '', created=TODAY)
+
+# Planned start/due for stories (from their sub-tasks) and epics (from their children)
+def _roll_up(parent_id):
+    kids = [i for i in issues if i['parent'] == parent_id and i.get('start')]
+    if kids:
+        p = issues[int(parent_id) - 1]
+        p['start'] = min(k['start'] for k in kids)
+        p['due'] = max(k['due'] for k in kids)
+for i in issues:
+    if i['type'] == 'Story':
+        _roll_up(i['id'])
+        if not i.get('start') and 'baseline-scope' in i['labels'] and i['sprints']:
+            key = next(k for k, v in SPRINT.items() if v == i['sprints'][-1])
+            i['start'], i['due'] = SPRINT_START[key], SPRINT_END[key]
+for code in epic_id:
+    _roll_up(epic_id[code])
 
 # Epic status / resolution from children
 for code, _, _ in EPICS:
@@ -525,13 +538,15 @@ for code, _, _ in EPICS:
 MAX_LABELS = max(len(i['labels']) for i in issues)
 MAX_SPRINTS = max(len(i['sprints']) for i in issues)
 HEADER = (['Issue ID', 'Parent', 'Issue Type', 'Summary', 'Description', 'Priority', 'Status', 'Resolution',
-           'Assignee', 'Reporter', 'Story Points', 'Original Estimate', 'Created', 'Resolved']
+           'Assignee', 'Reporter', 'Story Points', 'Original Estimate', 'Created', 'Resolved',
+           'Start date', 'Due date']
           + ['Sprint'] * MAX_SPRINTS + ['Labels'] * MAX_LABELS)
 
 def row_of(i):
     return ([i['id'], i['parent'], i['type'], i['summary'], i['description'], i['priority'], i['status'],
              'Done' if i['status'] == DONE else '', i.get('assignee', ''), REPORTER, i['sp'],
-             int(i['hours'] * 3600) if i['hours'] != '' else '', i['created'], i['resolved']]
+             int(i['hours'] * 3600) if i['hours'] != '' else '', i['created'], i['resolved'],
+             dt(i.get('start'), '09:00'), dt(i.get('due'), '17:00')]
             + (i['sprints'] + [''] * MAX_SPRINTS)[:MAX_SPRINTS] + (i['labels'] + [''] * MAX_LABELS)[:MAX_LABELS])
 
 def write_csv(path, items):
@@ -554,13 +569,14 @@ wb = openpyxl.Workbook()
 ws = wb.active
 ws.title = 'All issues'
 cols = ['Issue ID', 'Parent', 'Issue Type', 'Summary', 'Status', 'Assignee', 'Story Points', 'Hours', 'Sprint(s)',
-        'Labels', 'Created', 'Resolved', 'Description']
+        'Labels', 'Created', 'Resolved', 'Start date', 'Due date', 'Description']
 ws.append(cols)
 for i in issues:
     ws.append([int(i['id']), int(i['parent']) if i['parent'] else None, i['type'], i['summary'], i['status'],
                i.get('assignee', ''), i['sp'] or None, i['hours'] if i['hours'] != '' else None,
-               ', '.join(i['sprints']), ', '.join(i['labels']), i['created'], i['resolved'], i['description']])
-widths = [8, 8, 10, 60, 22, 26, 8, 8, 34, 40, 17, 17, 80]
+               ', '.join(i['sprints']), ', '.join(i['labels']), i['created'], i['resolved'],
+               i.get('start', ''), i.get('due', ''), i['description']])
+widths = [8, 8, 10, 60, 22, 26, 8, 8, 34, 40, 17, 17, 12, 12, 80]
 for idx, w_ in enumerate(widths):
     ws.column_dimensions[chr(65 + idx)].width = w_
 for c in ws[1]:
@@ -569,7 +585,7 @@ for c in ws[1]:
 ws.freeze_panes = 'A2'
 ws.auto_filter.ref = ws.dimensions
 for r in ws.iter_rows(min_row=2):
-    r[12].alignment = Alignment(wrap_text=False)
+    r[14].alignment = Alignment(wrap_text=False)
 
 # summary sheet: hours and SP per sprint and member (story SP counted for stories; hours from sub-tasks/tasks)
 sm = wb.create_sheet('Sprint summary')
