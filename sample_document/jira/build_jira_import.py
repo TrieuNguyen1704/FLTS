@@ -223,8 +223,6 @@ ADDED = [
 PLAN_TASKS = [
     (None, 'EP09', '[DOC] Prepare the Midterm document package (Ver 1.0) in sample_document/', 8, NGUYEN, IN_PROGRESS, None, ['midterm', 'out-of-plan']),
     (None, 'EP09', '[DOC] Set up Jira Product Backlog and Sprint Backlog', 4, NGUYEN, IN_PROGRESS, None, ['midterm', 'out-of-plan']),
-    (None, None, '[SPR3] Conduct Sprint Review and Retrospective', 2, NGUYEN, BACKLOG, None, ['ceremony', 'out-of-plan']),
-    (None, None, '[SPR4] Conduct Sprint Review and Retrospective', 2, NGUYEN, BACKLOG, None, ['ceremony', 'out-of-plan']),
     (None, 'EP09', '[QA] Create / update Sprint 4 Test Plan', 2, VUONG, BACKLOG, None, ['out-of-plan']),
     (None, 'EP03', '[QA] Live-provider E2E for learning-object regenerate (PB32 follow-up)', 2, VUONG, BACKLOG, None, ['pb32', 'out-of-plan']),
     (None, 'EP07', '[BE] Rotate the Gemini API key exposed in commit history', 1, NGUYEN, BACKLOG, None, ['security', 'out-of-plan']),
