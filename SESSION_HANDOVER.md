@@ -155,3 +155,15 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
   * [x] Đã pull `main` và chạy `docker compose up -d --build ai`; container `ai` healthy. Đối chiếu trước/sau: Chroma 1736 vector, cache 103 dòng, MySQL không đổi; Laravel gọi ai-service bằng token trả 200.
   * [x] Theo cho phép của anh Triều Nguyên, cập nhật `docs/CODEBASE_GUIDE_VI.md` cho khớp source hiện tại (8 container, cây thư mục, bảng DB, danh sách "chưa có", FAQ, đường đọc code theo cấu trúc `ai-service/app/`, thêm mục 20). Nhánh `docs/update-codebase-guide`.
   * Quy ước mới: commit/PR trên repo không gắn nhãn hay dòng `Co-Authored-By` của AI; chỉ hiển thị tác giả là user.
+
+### Phiên làm việc 03 — Ngày 05/11/2026
+* **Người thực hiện:** Claude Code & User.
+* **Nhánh:** `docs/jira-product-backlog` (chưa push; chờ anh Triều Nguyên duyệt các quyết định).
+* **Nội dung hoàn thành:**
+  * [x] Rà soát Proposal v1.1, Project Plan v1.0, User Story v1.1, Sprint 1/2 xlsx và đối chiếu với git và các file evidence để xác định trạng thái thật của PB01–PB42. PB22 (Re-ranking) và PB40–PB42 (Research) chưa làm; các PB còn lại đã có code.
+  * [x] Đề xuất cách xử lý 6 điểm lệch: sprint theo kế hoạch kèm ngày thực tế; 9 Epic (thêm EP08 Research, EP09 QA/Docs/Release); SP cho Story và giờ cho Sub-task; assignee lấy theo xlsx và ma trận vai trò (nhóm cần rà lại); phạm vi bổ sung PB43–PB61; sub-task S3/S4 dựng từ Project Plan 8.1.
+  * [x] Tạo bản nháp import Jira tại `sample_document/jira/`: `FLTS_Jira_Import.csv` (309 issue), `FLTS_Jira_Import_TEST.csv`, `FLTS_Jira_Backlog_Review.xlsx`, `JIRA_IMPORT_GUIDE.md`, và script sinh lại `build_jira_import.py`.
+* **Trạng thái tài liệu:**
+  * Bản nháp Jira chờ duyệt; chưa đưa vào `docs/`. Product Backlog / User Story cần bản v1.2 để bổ sung PB43–PB61 và cập nhật PB22.
+* **Kế hoạch phiên tiếp theo:**
+  * Nhận phản hồi về các quyết định và assignee, sinh lại CSV nếu cần, rồi push nhánh. Tiếp theo: Sprint 3/4 xlsx và Product Backlog document v1.2.

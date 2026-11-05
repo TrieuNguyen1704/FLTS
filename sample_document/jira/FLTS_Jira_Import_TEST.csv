@@ -1,0 +1,17 @@
+"Issue ID","Parent","Issue Type","Summary","Description","Priority","Status","Resolution","Assignee","Reporter","Story Points","Original Estimate","Created","Resolved","Sprint","Sprint","Labels","Labels","Labels"
+"1","","Epic","EP01 - Core Infrastructure, Authentication & Course Management","Repository, Docker environment, CI, registration/login/recovery, RBAC, account management, course management and course access (enrollment, join code).","High","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","","2026-09-24 09:00","2026-10-10 18:00","","","ep01","",""
+"10","1","Story","[PB01] Repository & Branching","*User Story (US-01):* As a Developer, I want to set up the repository, branches, and working conventions so that the team has a consistent source-code foundation and can collaborate effectively.
+*Actor:* Developer  |  *Traceability:* PB01 <-> US-01  |  *Planned:* Sprint 1  |  *Original estimate:* 8h (= 2 SP)
+
+h4. Acceptance Criteria
+* A main repository is available.
+* The branch strategy is agreed.
+* All team members have repository access.
+* Commit rules are documented.
+
+h4. Delivery evidence
+* Actual completion: 2026-09-26
+* Commit 35c0636 + PR #2 (Sprint 1 closeout); docs/SPRINT_1_CLOSEOUT_STATUS.md; docs/DEVELOPMENT.md","High","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","2","","2026-09-24 09:00","2026-09-26 18:00","FLTS Sprint 1 - Foundation","","pb01","baseline-scope",""
+"11","10","Sub-task","[BE] Initialize Git repository and project structure","From Sprint 1 workbook (PB01). Planned owner: Nguyen.","High","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","7200","2026-09-24 09:00","2026-09-26 18:00","","","pb01","sprint1-workbook",""
+"12","10","Sub-task","[BE] Define Git branching strategy","From Sprint 1 workbook (PB01). Planned owner: Nguyen.","High","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","7200","2026-09-24 09:00","2026-09-26 18:00","","","pb01","sprint1-workbook",""
+"13","10","Sub-task","[BE] Configure branch protection and pull request rules","From Sprint 1 workbook (PB01). Planned owner: Nguyen.","High","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","7200","2026-09-24 09:00","2026-09-26 18:00","","","pb01","sprint1-workbook",""
