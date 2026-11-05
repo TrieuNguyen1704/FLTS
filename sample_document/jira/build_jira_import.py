@@ -254,27 +254,12 @@ PREFIX_OVERRIDES = {
     'Implement logout and session handling': 'FE',
     'Define chunk configuration version and metadata schema': 'AI',
 }
-# Sprint 3/4 workbook rows (Project Plan 8.1 wording)
-for _p, _names in {
-    'AI': ['Design the Quiz schema', 'Implement Quiz generation service', 'Implement question validation',
-           'Flashcard schema design', 'Implement Flashcard generation', 'Design the Mindmap schema',
-           'Implement Mindmap generation', 'Design the Interactive Slide schema', 'Implement Slide generation',
-           'Prepare the dataset', 'Select and standardize documents', 'Establish the ground truth',
-           'Implement baseline RAG', 'Implement proposed RAG configuration', 'Retrieval evaluation',
-           'Generation evaluation', 'Research pipeline execution and bug fixing'],
-    'FE': ['Implement Quiz preview', 'Implement Flashcard preview', 'Implement edit UI', 'Implement regenerate UI',
-           'Implement lecturer publish UI', 'Implement course learning page', 'Implement Quiz player',
-           'Implement Flashcard player', 'Implement Mindmap rendering', 'Implement Slide renderer',
-           'Implement slide navigation/interaction'],
-    'BE': ['Implement learning-object draft model', 'Implement preview API', 'Implement edit API',
-           'Implement regenerate API', 'Implement approval workflow', 'Implement publication status',
-           'Implement publish API', 'Implement published-object access', 'Design the learning event model',
-           'Implement event recording API', 'Implement Quiz attempt recording', 'Implement basic lecturer analytics'],
-    'QA': ['Quiz unit/integration testing', 'Flashcard validation/testing', 'Student access testing',
-           'Mindmap validation', 'Annotation and validation'],
-}.items():
-    for _n in _names:
-        PREFIX_OVERRIDES[_n] = _p
+# Sprint 3/4 workbook rows: prefix defined next to the plan data
+import sys as _sys
+_sys.dont_write_bytecode = True
+_sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sprint_plan_s3_s4 import PREFIX as _S34_PREFIX
+PREFIX_OVERRIDES.update({k: v for k, v in _S34_PREFIX.items() if v in ('AI', 'BE', 'FE', 'QA')})
 
 # Stories with no sub-task in any workbook (Project Plan 8.1 has no breakdown for them)
 DEFAULT_OWNER = {'PB29': KHOA, 'PB37': HUNG, 'PB42': NGUYEN}
@@ -475,8 +460,9 @@ for n, title, epic, spr, resolved, evid, statement, sp, prio, subs in ADDED:
             created=dt(resolved, '09:00'), resolved=dt(resolved), priority=prio, start=resolved, due=resolved)
 
 # Sprint-level tasks from the four workbooks (ceremonies, integration, research execution)
-SPR_EPIC = {'Integrate, fix bugs and prepare the midterm demo': 'EP09', 'Full learning-object integration': 'EP09',
-            'Research pipeline execution and bug fixing': 'EP08'}
+SPR_EPIC = {'Integrate Sprint 3 modules and resolve conflicts': 'EP09', 'Fix defects and prepare the midterm demo': 'EP09',
+            'Integrate all four learning objects end-to-end': 'EP09', 'Fix learning-object integration defects': 'EP09',
+            'Execute research pipeline runs': 'EP08', 'Fix research pipeline defects and log runs': 'EP08'}
 for t in all_wb:
     if not t['pb'].startswith('SPR'):
         continue
