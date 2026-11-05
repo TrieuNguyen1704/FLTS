@@ -12,25 +12,27 @@ SPRINTS = {
     3: dict(module='Sprint 3 - MVP Learning Workflow', start='2026-10-23', end='2026-11-05', rows=[
         # 3.1 Sprint start (8 h)
         ('SPR3', 'Sprint Planning Meeting', 'All Members', 4, 0, 0, 'SPR3'),
-        ('SPR3', 'Create Sprint 3 Backlog', 'All Members', 4, 0, 0, 'SPR3'),
+        ('SPR3', 'Create Sprint 3 Backlog', 'All Members', 2, 0, 0, 'SPR3'),   # 4 h in Plan 3.1.2; 2 h as in Sprint 1/2, 2 h moved to PB29
         # 3.2 Quiz (3.2.1 schema 4 + 3.2.2 service 6 + 3.2.5 testing 4 = 14 h on PB24)
         ('PB24', 'Define Quiz JSON schema and Pydantic models', 'Nguyen', 4, 1, 1, 'AI'),
         ('PB24', 'Build Quiz RAG prompt with retrieved context', 'Nguyen', 3, 2, 2, 'AI'),
         ('PB24', 'Implement Quiz generation endpoint and queue job', 'Nguyen', 3, 3, 3, 'AI'),
-        ('PB24', 'Write Quiz generation unit and integration tests', 'Nguyen', 4, 5, 6, 'QA'),
+        ('PB24', 'Write Quiz generation unit and integration tests', 'Nguyen', 2, 5, 5, 'QA'),   # 4 h in Plan 3.2.5; 2 h moved to PB29
+        # PB29 generation parameters (not broken down in Plan 8.1; 4 h taken from 3.1.2 and 3.2.5)
+        ('PB29', 'Validate supported generation parameters and store them with the request', 'Khoa', 2, 4, 4, 'BE'),
+        ('PB29', 'Build generation parameter form with supported ranges', 'Hung', 2, 5, 5, 'FE'),
         # 3.2.3 question validation (4 h on PB28)
-        ('PB28', 'Validate AI Quiz output against the schema', 'Nguyen', 2, 4, 4, 'AI'),
-        ('PB28', 'Reject invalid output and record the generation error', 'Nguyen', 2, 4, 4, 'AI'),
+        ('PB28', 'Validate AI Quiz output against the schema and record invalid output', 'Nguyen', 4, 4, 4, 'AI'),
         # 3.2.4 Quiz preview 6 + 3.4.1 draft model 4 + 3.4.2 preview API 4 = 14 h on PB30
         ('PB30', 'Create learning-object and version migrations', 'Khoa', 2, 1, 1, 'BE'),
         ('PB30', 'Implement learning-object draft model and relations', 'Khoa', 2, 1, 1, 'BE'),
         ('PB30', 'Implement draft preview API', 'Khoa', 2, 2, 2, 'BE'),
         ('PB30', 'Add owner authorization and tests to preview API', 'Khoa', 2, 2, 2, 'BE'),
-        ('PB30', 'Build Quiz preview component', 'Hung', 3, 4, 4, 'FE'),
+        ('PB30', 'Build Quiz preview component', 'Nguyen', 3, 4, 4, 'FE'),
         ('PB30', 'Show citations and rendering errors in preview', 'Hung', 3, 5, 5, 'FE'),
         # 3.3 Flashcard 4+6+6+4 + 3.6.4 Flashcard player 4 = 24 h on PB25
         ('PB25', 'Define Flashcard front/back schema and Pydantic models', 'Vuong', 4, 1, 1, 'AI'),
-        ('PB25', 'Build Flashcard RAG prompt with retrieved context', 'Vuong', 3, 2, 2, 'AI'),
+        ('PB25', 'Build Flashcard RAG prompt with retrieved context', 'Khoa', 3, 2, 2, 'AI'),
         ('PB25', 'Implement Flashcard generation endpoint and queue job', 'Vuong', 3, 3, 3, 'AI'),
         ('PB25', 'Build Flashcard preview list', 'Vuong', 3, 6, 6, 'FE'),
         ('PB25', 'Build flip-card Flashcard preview', 'Vuong', 3, 7, 7, 'FE'),
@@ -55,8 +57,7 @@ SPRINTS = {
         ('PB33', 'Build lecturer publish controls', 'Nguyen', 3, 8, 8, 'FE'),
         ('PB33', 'Add publish confirmation and status feedback', 'Nguyen', 2, 9, 9, 'FE'),
         # 3.5.2 publication status (4 h on PB34)
-        ('PB34', 'Define draft / approved / published status model', 'Khoa', 2, 6, 6, 'BE'),
-        ('PB34', 'Expose current version and status in the API', 'Khoa', 2, 6, 6, 'BE'),
+        ('PB34', 'Define status model and expose current version in the API', 'Vuong', 4, 6, 6, 'BE'),
         # 3.6.1 learning page 6 + 3.6.2 access 4 + 3.6.5 access testing 4 = 14 h on PB35
         ('PB35', 'Build Student course learning page layout', 'Hung', 3, 1, 1, 'FE'),
         ('PB35', 'List published learning objects by type', 'Hung', 3, 2, 2, 'FE'),
@@ -67,22 +68,22 @@ SPRINTS = {
         # 3.6.3 Quiz player (6 h on PB36)
         ('PB36', 'Build Quiz player question flow', 'Hung', 3, 9, 9, 'FE'),
         ('PB36', 'Submit answers and show the score', 'Hung', 3, 10, 10, 'FE'),
-        # 3.7.1 integration and midterm demo (8 h)
-        ('SPR3', 'Integrate Sprint 3 modules and resolve conflicts', 'All Members', 4, 11, 11, 'SPR3'),
-        ('SPR3', 'Fix defects and prepare the midterm demo', 'All Members', 4, 12, 12, 'SPR3'),
+        # 3.7.1 integration and midterm demo (8 h); demo prepared before the 27-30/10 midterm milestone
+        ('SPR3', 'Prepare the midterm demo and report evidence', 'All Members', 4, 2, 3, 'SPR3'),
+        ('SPR3', 'Integrate Sprint 3 modules and fix defects', 'All Members', 4, 11, 12, 'SPR3'),
     ]),
     4: dict(module='Sprint 4 - Completion & Research', start='2026-11-06', end='2026-11-19', rows=[
         # 4.1 Sprint start (8 h)
         ('SPR4', 'Sprint Planning Meeting', 'All Members', 4, 0, 0, 'SPR4'),
-        ('SPR4', 'Build the Sprint 4 Backlog', 'All Members', 4, 0, 0, 'SPR4'),
+        ('SPR4', 'Build the Sprint 4 Backlog', 'All Members', 2, 0, 0, 'SPR4'),   # 4 h in Plan 4.1.2; 2 h as in Sprint 1/2, 2 h moved to PB22
         # 4.2 Mindmap 4+6+6+4 = 20 h on PB26
         ('PB26', 'Define Mindmap root/node JSON schema', 'Nguyen', 2, 1, 1, 'AI'),
         ('PB26', 'Define Mindmap Pydantic models and depth limits', 'Nguyen', 2, 1, 1, 'AI'),
-        ('PB26', 'Build Mindmap RAG prompt from the document outline', 'Nguyen', 3, 2, 2, 'AI'),
+        ('PB26', 'Build Mindmap RAG prompt from the document outline', 'Khoa', 3, 2, 2, 'AI'),
         ('PB26', 'Implement Mindmap generation endpoint and queue job', 'Nguyen', 3, 3, 3, 'AI'),
         ('PB26', 'Render Mindmap tree with expand/collapse', 'Hung', 3, 3, 3, 'FE'),
         ('PB26', 'Add zoom, pan and node detail panel', 'Hung', 3, 4, 4, 'FE'),
-        ('PB26', 'Validate Mindmap hierarchy and node limits', 'Khoa', 2, 5, 5, 'QA'),
+        ('PB26', 'Validate Mindmap hierarchy and node limits', 'Hung', 2, 5, 5, 'QA'),
         ('PB26', 'Test Mindmap rendering with large outlines', 'Hung', 2, 5, 5, 'QA'),
         # 4.3 Interactive Slides 4+2+8+2 = 16 h on PB27
         ('PB27', 'Define Slide deck JSON schema', 'Nguyen', 2, 4, 4, 'AI'),
@@ -92,7 +93,7 @@ SPRINTS = {
         ('PB27', 'Render slide content blocks and math', 'Hung', 4, 7, 7, 'FE'),
         ('PB27', 'Implement slide navigation and keyboard controls', 'Hung', 2, 8, 8, 'FE'),
         # 4.4.1 event model 4 + 4.4.2 event API 5 + 4.4.3 Quiz attempt recording 4 = 13 h on PB38
-        ('PB38', 'Design learning_events table and event types', 'Khoa', 2, 1, 1, 'BE'),
+        ('PB38', 'Design learning_events table and event types', 'Nguyen', 2, 1, 1, 'BE'),
         ('PB38', 'Add idempotency key to learning events', 'Khoa', 2, 1, 1, 'BE'),
         ('PB38', 'Implement event recording API', 'Khoa', 3, 2, 2, 'BE'),
         ('PB38', 'Validate event payload and course ownership', 'Khoa', 2, 3, 3, 'BE'),
@@ -119,11 +120,16 @@ SPRINTS = {
         ('PB41', 'Compare baseline and proposed retrieval results', 'Vuong', 3, 11, 11, 'AI'),
         ('PB41', 'Compute generation quality metrics', 'Vuong', 3, 11, 11, 'AI'),
         ('PB41', 'Analyse generation errors', 'Vuong', 3, 12, 12, 'AI'),
-        # 4.7.1 full LO integration 6 + 4.7.2 research pipeline execution 10 = 16 h
-        ('SPR4', 'Integrate all four learning objects end-to-end', 'Hung', 3, 8, 8, 'SPR4'),
-        ('SPR4', 'Fix learning-object integration defects', 'Khoa', 3, 9, 9, 'SPR4'),
-        ('SPR4', 'Execute research pipeline runs', 'Nguyen', 5, 5, 6, 'SPR4'),
-        ('SPR4', 'Fix research pipeline defects and log runs', 'Vuong', 5, 7, 9, 'SPR4'),
+        # 4.7.1 full LO integration (6 h in Plan; 3 h kept, 3 h moved to PB22)
+        ('SPR4', 'Integrate and fix all four learning objects end-to-end', 'Khoa', 3, 8, 9, 'SPR4'),
+        # PB22 re-ranking, carried over from Sprint 2 as part of the proposed method (5 h = 2 h from 4.1.2 + 3 h from 4.7.1)
+        ('PB22', 'Implement re-ranking of retrieved chunks', 'Nguyen', 3, 6, 6, 'AI'),
+        ('PB22', 'Control the context budget of re-ranked results', 'Nguyen', 2, 7, 7, 'AI'),
+        # PB42 ablation & reproducibility = Plan 4.7.2 research pipeline execution (10 h)
+        ('PB42', 'Define the ablation configuration (re-ranking, context expansion)', 'Nguyen', 2, 9, 9, 'AI'),
+        ('PB42', 'Run ablation experiments', 'Vuong', 3, 10, 11, 'AI'),
+        ('PB42', 'Log experiment inputs, configuration and results', 'Vuong', 3, 11, 12, 'AI'),
+        ('PB42', 'Rerun an experiment from the recorded configuration', 'Khoa', 2, 12, 12, 'QA'),
     ]),
 }
 

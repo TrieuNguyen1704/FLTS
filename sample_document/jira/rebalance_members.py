@@ -23,8 +23,8 @@ M = ['Nguyen', 'Khoa', 'Hung', 'Vuong']
 TARGET = {'Nguyen': 35, 'Khoa': 31, 'Hung': 31, 'Vuong': 31}
 ALLOWED = {'FE': {'Hung', 'Nguyen'}, 'BE': {'Khoa', 'Nguyen', 'Vuong'}, 'AI': {'Vuong', 'Nguyen', 'Khoa'},
            'QA': set(M)}
-SOURCES = {1: 'docs/reference/C1SE32_FLTS_Sprint1_Capstone.xlsx',
-           2: 'docs/reference/C1SE32_FLTS_Sprint2_Capstone.xlsx',
+SOURCES = {1: 'docs/reference/C1SE32_FLTS_Sprint1.xlsx',
+           2: 'docs/reference/C1SE32_FLTS_Sprint2.xlsx',
            3: 'sample_document/C1SE32_FLTS_Sprint3_Capstone.xlsx',
            4: 'sample_document/C1SE32_FLTS_Sprint4_Capstone.xlsx'}
 OVERRIDE = {'Create unit-test foundation': 'QA', 'Implement logout and session handling': 'FE',

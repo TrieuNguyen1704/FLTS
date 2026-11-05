@@ -108,9 +108,9 @@ pb(18, 'EP02', [2], DONE, '2026-10-05', S2_EVID + '; structure metadata extended
 pb(19, 'EP02', [2], DONE, '2026-10-05', S2_EVID, 'Implemented with Gemini gemini-embedding-2 (768-d), not a local embedding model.')
 pb(20, 'EP02', [2], DONE, '2026-10-05', S2_EVID)
 pb(21, 'EP02', [2], DONE, '2026-10-05', S2_EVID + '; neighbour expansion in ai-service/app/services/retrieval.py')
-pb(22, 'EP02', [], BACKLOG, None, '',
+pb(22, 'EP02', [4], SELECTED, None, '',
    'Not in the Sprint 2 workbook and not implemented: only neighbour expansion / context limit exist, no re-ranker. '
-   'Not part of the Sprint 3/4 plan (Project Plan 8.1), so it stays in the Backlog; candidate ablation component for the research evaluation.')
+   'Carried over to Sprint 4 (Project Plan v1.1): re-ranking becomes part of the proposed method and an ablation factor.')
 pb(23, 'EP02', [2], DONE, '2026-10-05', S2_EVID + ' (evidence-only RAG with validated citations)')
 S3_EVID = 'PR #9; docs/SPRINT_3_EXECUTION_STATUS.md'
 pb(24, 'EP03', [3], DONE, '2026-10-06', S3_EVID)
@@ -135,7 +135,7 @@ pb(39, 'EP06', [4], DONE, '2026-10-20', 'PR #24; docs/PRIORITY_3_4_EXECUTION_STA
    'No trend charts or CSV/PDF export.')
 pb(40, 'EP08', [4], SELECTED, None, '', 'Not started: no dataset, ground truth or annotation in the repository yet.')
 pb(41, 'EP08', [4], SELECTED, None, '', 'Not started.')
-pb(42, 'EP08', [4], SELECTED, None, '', 'Not started.')
+pb(42, 'EP08', [4], SELECTED, None, '', 'Not started. Project Plan v1.1 maps task 4.7.2 (10 h) to ablation and reproducibility.')
 
 # ---------------------------------------------------------------- Sprint 3/4 sub-tasks (Project Plan 8.1, role matrix)
 # Sub-tasks for Sprint 1-4 come from the Sprint workbooks. Only PB22 (moved out of the sprint plan) keeps a
@@ -358,8 +358,8 @@ def add(**kw):
 
 stories, backlog = read_user_stories()
 SAMPLE = os.path.join(ROOT, 'sample_document')
-WORKBOOKS = {1: os.path.join(SAMPLE, 'C1SE32_FLTS_Sprint1_Capstone.xlsx'),   # draft: rebalanced members
-             2: os.path.join(SAMPLE, 'C1SE32_FLTS_Sprint2_Capstone.xlsx'),   # draft: On Time marks + rebalanced members
+WORKBOOKS = {1: os.path.join(REF, 'C1SE32_FLTS_Sprint1.xlsx'),
+             2: os.path.join(REF, 'C1SE32_FLTS_Sprint2.xlsx'),
              3: os.path.join(SAMPLE, 'C1SE32_FLTS_Sprint3_Capstone.xlsx'),   # draft, built from Project Plan 8.1
              4: os.path.join(SAMPLE, 'C1SE32_FLTS_Sprint4_Capstone.xlsx')}   # draft, built from Project Plan 8.1
 all_wb = []
@@ -460,9 +460,8 @@ for n, title, epic, spr, resolved, evid, statement, sp, prio, subs in ADDED:
             created=dt(resolved, '09:00'), resolved=dt(resolved), priority=prio, start=resolved, due=resolved)
 
 # Sprint-level tasks from the four workbooks (ceremonies, integration, research execution)
-SPR_EPIC = {'Integrate Sprint 3 modules and resolve conflicts': 'EP09', 'Fix defects and prepare the midterm demo': 'EP09',
-            'Integrate all four learning objects end-to-end': 'EP09', 'Fix learning-object integration defects': 'EP09',
-            'Execute research pipeline runs': 'EP08', 'Fix research pipeline defects and log runs': 'EP08'}
+SPR_EPIC = {'Prepare the midterm demo and report evidence': 'EP09', 'Integrate Sprint 3 modules and fix defects': 'EP09',
+            'Integrate and fix all four learning objects end-to-end': 'EP09'}
 for t in all_wb:
     if not t['pb'].startswith('SPR'):
         continue
