@@ -51,7 +51,15 @@ try {
             Set-Cell $ws 2 3 ($s.module)
             Set-Cell $ws 4 3 ($start.ToOADate())
             Set-Cell $ws 5 3 ($end.ToOADate())
-            for ($r = 9; $r -le 12; $r++) { Set-Prop $ws.Cells.Item($r, 4) 'Formula' ($memberFormula -f $r) }
+            for ($r = 9; $r -le 12; $r++) {
+                if ($name -eq 'Estimate') {
+                    Set-Prop $ws.Cells.Item($r, 4) 'Formula' ($memberFormula -f $r)
+                } else {
+                    # Same layout as the Sprint 1 workbook: D = planned (from Estimate), E = actual (blank until data exists)
+                    Set-Prop $ws.Cells.Item($r, 4) 'Formula' "=Estimate!D$r"
+                    Set-Prop $ws.Cells.Item($r, 5) 'Formula' ('=IF(COUNTA($E$16:$E$63)=0,"",' + ($memberFormula -f $r).Substring(1) + ')')
+                }
+            }
             for ($d = 0; $d -lt 14; $d++) { Set-Cell $ws 15 (6 + $d) ($start.AddDays($d).ToOADate()) }
             $ws.Range('A16:S63').ClearContents() | Out-Null
             $row = 16
