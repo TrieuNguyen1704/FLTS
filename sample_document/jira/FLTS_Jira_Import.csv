@@ -64,7 +64,7 @@ h4. Delivery evidence
 * Commit 35c0636 + PR #2 (Sprint 1 closeout); docs/SPRINT_1_CLOSEOUT_STATUS.md; .github/workflows/ci.yml (backend-quality, backend, frontend)
 
 h4. Notes / known limitations
-* Carry-over task in Sprint 2 workbook: fix CI PHP version.","Medium","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","2","","2026-09-24 09:00","2026-09-26 18:00","FLTS Sprint 1 - Foundation","FLTS Sprint 2 - RAG Vertical Slice","pb04","baseline-scope","carry-over"
+* Carry-over task in Sprint 2 workbook: fix CI PHP version.","Medium","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","2","","2026-09-24 09:00","2026-09-26 18:00","FLTS Sprint 1 - Foundation","FLTS Sprint 2 - RAG","pb04","baseline-scope","carry-over"
 "23","22","Sub-task","[BE] Configure CI pipeline","From Sprint 1 workbook (PB04). Planned owner: Khoa.","Medium","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","","10800","2026-09-24 09:00","2026-09-26 18:00","","","pb04","sprint1-workbook",""
 "24","22","Sub-task","[QA] Create unit-test foundation","From Sprint 1 workbook (PB04). Planned owner: Vuong.","Medium","Done","Done","Dang Trung Vuong","Truong Cong Trieu Nguyen","","7200","2026-09-24 09:00","2026-09-26 18:00","","","pb04","sprint1-workbook",""
 "25","22","Sub-task","[QA] Configure linting and quality checks","From Sprint 1 workbook (PB04). Planned owner: Nguyen.","Medium","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","3600","2026-09-24 09:00","2026-09-26 18:00","","","pb04","sprint1-workbook",""
@@ -203,7 +203,7 @@ h4. Delivery evidence
 * PR #7 (processing runs, status state machine); docs/SPRINT_2_E2E_EVIDENCE.md
 
 h4. Notes / known limitations
-* Partial at Sprint 1 closeout (no pipeline transitions); completed in Sprint 2.","High","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","2","","2026-09-24 09:00","2026-10-05 18:00","FLTS Sprint 1 - Foundation","FLTS Sprint 2 - RAG Vertical Slice","pb13","baseline-scope","carry-over"
+* Partial at Sprint 1 closeout (no pipeline transitions); completed in Sprint 2.","High","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","2","","2026-09-24 09:00","2026-10-05 18:00","FLTS Sprint 1 - Foundation","FLTS Sprint 2 - RAG","pb13","baseline-scope","carry-over"
 "60","59","Sub-task","[BE] Create document metadata schema","From Sprint 1 workbook (PB13). Planned owner: Nguyen.","High","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","7200","2026-09-24 09:00","2026-10-05 18:00","","","pb13","sprint1-workbook",""
 "61","59","Sub-task","[BE] Implement processing status tracking","From Sprint 1 workbook (PB13). Planned owner: Nguyen.","High","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","7200","2026-09-24 09:00","2026-10-05 18:00","","","pb13","sprint1-workbook",""
 "62","59","Sub-task","[FE] Display metadata and processing status","From Sprint 1 workbook (PB13). Planned owner: Nguyen.","High","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","7200","2026-09-24 09:00","2026-10-05 18:00","","","pb13","sprint1-workbook",""
@@ -238,7 +238,7 @@ h4. Delivery evidence
 * PR #7, PR #8; docs/SPRINT_2_EXECUTION_PLAN.md, docs/SPRINT_2_E2E_EVIDENCE.md
 
 h4. Notes / known limitations
-* Text-based PDF only; scanned PDF returns NO_EXTRACTABLE_TEXT (OCR is future work).","High","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","5","","2026-09-24 09:00","2026-10-05 18:00","FLTS Sprint 2 - RAG Vertical Slice","","pb15","baseline-scope","delivered-early"
+* Text-based PDF only; scanned PDF returns NO_EXTRACTABLE_TEXT (OCR is future work).","High","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","5","","2026-09-24 09:00","2026-10-05 18:00","FLTS Sprint 2 - RAG","","pb15","baseline-scope","delivered-early"
 "71","70","Sub-task","[AI] Implement text-based PDF extraction with page metadata","From Sprint 2 workbook (PB15). Planned owner: Khoa.","High","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","","21600","2026-09-24 09:00","2026-10-05 18:00","","","pb15","sprint2-workbook",""
 "72","70","Sub-task","[QA] Test valid, empty and corrupt PDF handling","From Sprint 2 workbook (PB15). Planned owner: Vuong.","High","Done","Done","Dang Trung Vuong","Truong Cong Trieu Nguyen","","14400","2026-09-24 09:00","2026-10-05 18:00","","","pb15","sprint2-workbook",""
 "73","70","Sub-task","[AI] Implement PDF extraction error mapping and persistence","From Sprint 2 workbook (PB15). Planned owner: Khoa.","High","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","","21600","2026-09-24 09:00","2026-10-05 18:00","","","pb15","sprint2-workbook",""
@@ -252,7 +252,7 @@ h4. Acceptance Criteria
 
 h4. Delivery evidence
 * Actual completion: 2026-10-05 (before the planned sprint started)
-* PR #7, PR #8; docs/SPRINT_2_EXECUTION_PLAN.md, docs/SPRINT_2_E2E_EVIDENCE.md; legacy DOC metadata commit","High","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","3","","2026-09-24 09:00","2026-10-05 18:00","FLTS Sprint 2 - RAG Vertical Slice","","pb16","baseline-scope","delivered-early"
+* PR #7, PR #8; docs/SPRINT_2_EXECUTION_PLAN.md, docs/SPRINT_2_E2E_EVIDENCE.md; legacy DOC metadata commit","High","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","3","","2026-09-24 09:00","2026-10-05 18:00","FLTS Sprint 2 - RAG","","pb16","baseline-scope","delivered-early"
 "75","74","Sub-task","[AI] Implement DOCX extraction","From Sprint 2 workbook (PB16). Planned owner: Khoa.","High","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","","18000","2026-09-24 09:00","2026-10-05 18:00","","","pb16","sprint2-workbook",""
 "76","74","Sub-task","[AI] Implement legacy DOC conversion/extraction spike","From Sprint 2 workbook (PB16). Planned owner: Khoa.","High","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","","14400","2026-09-24 09:00","2026-10-05 18:00","","","pb16","sprint2-workbook",""
 "77","74","Sub-task","[QA] Test DOC/DOCX fixtures and error cases","From Sprint 2 workbook (PB16). Planned owner: Vuong.","High","Done","Done","Dang Trung Vuong","Truong Cong Trieu Nguyen","","10800","2026-09-24 09:00","2026-10-05 18:00","","","pb16","sprint2-workbook",""
@@ -266,7 +266,7 @@ h4. Acceptance Criteria
 
 h4. Delivery evidence
 * Actual completion: 2026-10-05 (before the planned sprint started)
-* PR #7, PR #8; docs/SPRINT_2_EXECUTION_PLAN.md, docs/SPRINT_2_E2E_EVIDENCE.md","Medium","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","2","","2026-09-24 09:00","2026-10-05 18:00","FLTS Sprint 2 - RAG Vertical Slice","","pb17","baseline-scope","delivered-early"
+* PR #7, PR #8; docs/SPRINT_2_EXECUTION_PLAN.md, docs/SPRINT_2_E2E_EVIDENCE.md","Medium","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","2","","2026-09-24 09:00","2026-10-05 18:00","FLTS Sprint 2 - RAG","","pb17","baseline-scope","delivered-early"
 "79","78","Sub-task","[AI] Implement text cleaning and normalization","From Sprint 2 workbook (PB17). Planned owner: Khoa.","Medium","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","","14400","2026-09-24 09:00","2026-10-05 18:00","","","pb17","sprint2-workbook",""
 "80","78","Sub-task","[QA] Write cleaning/normalization unit tests","From Sprint 2 workbook (PB17). Planned owner: Vuong.","Medium","Done","Done","Dang Trung Vuong","Truong Cong Trieu Nguyen","","14400","2026-09-24 09:00","2026-10-05 18:00","","","pb17","sprint2-workbook",""
 "81","2","Story","[PB18] Chunking","*User Story (US-33):* As the System, I want to split documents into chunks with metadata so that retrieval can identify relevant parts of the source document.
@@ -280,7 +280,7 @@ h4. Acceptance Criteria
 
 h4. Delivery evidence
 * Actual completion: 2026-10-05 (before the planned sprint started)
-* PR #7, PR #8; docs/SPRINT_2_EXECUTION_PLAN.md, docs/SPRINT_2_E2E_EVIDENCE.md; structure metadata extended in PR #28","High","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","3","","2026-09-24 09:00","2026-10-05 18:00","FLTS Sprint 2 - RAG Vertical Slice","","pb18","baseline-scope","delivered-early"
+* PR #7, PR #8; docs/SPRINT_2_EXECUTION_PLAN.md, docs/SPRINT_2_E2E_EVIDENCE.md; structure metadata extended in PR #28","High","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","3","","2026-09-24 09:00","2026-10-05 18:00","FLTS Sprint 2 - RAG","","pb18","baseline-scope","delivered-early"
 "82","81","Sub-task","[AI] Define chunk configuration version and metadata schema","From Sprint 2 workbook (PB18). Planned owner: Nguyen.","High","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","10800","2026-09-24 09:00","2026-10-05 18:00","","","pb18","sprint2-workbook",""
 "83","81","Sub-task","[AI] Implement baseline paragraph/sentence chunking","From Sprint 2 workbook (PB18). Planned owner: Khoa.","High","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","","14400","2026-09-24 09:00","2026-10-05 18:00","","","pb18","sprint2-workbook",""
 "84","81","Sub-task","[QA] Test chunk boundaries, overlap and source linkage","From Sprint 2 workbook (PB18). Planned owner: Vuong.","High","Done","Done","Dang Trung Vuong","Truong Cong Trieu Nguyen","","10800","2026-09-24 09:00","2026-10-05 18:00","","","pb18","sprint2-workbook",""
@@ -298,7 +298,7 @@ h4. Delivery evidence
 * PR #7, PR #8; docs/SPRINT_2_EXECUTION_PLAN.md, docs/SPRINT_2_E2E_EVIDENCE.md
 
 h4. Notes / known limitations
-* Implemented with Gemini gemini-embedding-2 (768-d), not a local embedding model.","High","Done","Done","Dang Trung Vuong","Truong Cong Trieu Nguyen","5","","2026-09-24 09:00","2026-10-05 18:00","FLTS Sprint 2 - RAG Vertical Slice","","pb19","baseline-scope","delivered-early"
+* Implemented with Gemini gemini-embedding-2 (768-d), not a local embedding model.","High","Done","Done","Dang Trung Vuong","Truong Cong Trieu Nguyen","5","","2026-09-24 09:00","2026-10-05 18:00","FLTS Sprint 2 - RAG","","pb19","baseline-scope","delivered-early"
 "87","86","Sub-task","[AI] Integrate local embedding model with ChromaDB","From Sprint 2 workbook (PB19). Planned owner: Vuong.","High","Done","Done","Dang Trung Vuong","Truong Cong Trieu Nguyen","","28800","2026-09-24 09:00","2026-10-05 18:00","","","pb19","sprint2-workbook",""
 "88","86","Sub-task","[AI] Wire FastAPI embedding workflow and configuration","From Sprint 2 workbook (PB19). Planned owner: Khoa.","High","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","","10800","2026-09-24 09:00","2026-10-05 18:00","","","pb19","sprint2-workbook",""
 "89","86","Sub-task","[AI] Handle embedding errors and record processing failure","From Sprint 2 workbook (PB19). Planned owner: Vuong.","High","Done","Done","Dang Trung Vuong","Truong Cong Trieu Nguyen","","10800","2026-09-24 09:00","2026-10-05 18:00","","","pb19","sprint2-workbook",""
@@ -312,7 +312,7 @@ h4. Acceptance Criteria
 
 h4. Delivery evidence
 * Actual completion: 2026-10-05 (before the planned sprint started)
-* PR #7, PR #8; docs/SPRINT_2_EXECUTION_PLAN.md, docs/SPRINT_2_E2E_EVIDENCE.md","High","Done","Done","Dang Trung Vuong","Truong Cong Trieu Nguyen","3","","2026-09-24 09:00","2026-10-05 18:00","FLTS Sprint 2 - RAG Vertical Slice","","pb20","baseline-scope","delivered-early"
+* PR #7, PR #8; docs/SPRINT_2_EXECUTION_PLAN.md, docs/SPRINT_2_E2E_EVIDENCE.md","High","Done","Done","Dang Trung Vuong","Truong Cong Trieu Nguyen","3","","2026-09-24 09:00","2026-10-05 18:00","FLTS Sprint 2 - RAG","","pb20","baseline-scope","delivered-early"
 "91","90","Sub-task","[AI] Configure persistent ChromaDB collection/volume","From Sprint 2 workbook (PB20). Planned owner: Vuong.","High","Done","Done","Dang Trung Vuong","Truong Cong Trieu Nguyen","","18000","2026-09-24 09:00","2026-10-05 18:00","","","pb20","sprint2-workbook",""
 "92","90","Sub-task","[BE] Add vector-reference migration and model linkage","From Sprint 2 workbook (PB20). Planned owner: Nguyen.","High","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","10800","2026-09-24 09:00","2026-10-05 18:00","","","pb20","sprint2-workbook",""
 "93","90","Sub-task","[BE] Implement vector upsert/delete lifecycle","From Sprint 2 workbook (PB20). Planned owner: Khoa.","High","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","","14400","2026-09-24 09:00","2026-10-05 18:00","","","pb20","sprint2-workbook",""
@@ -326,7 +326,7 @@ h4. Acceptance Criteria
 
 h4. Delivery evidence
 * Actual completion: 2026-10-05 (before the planned sprint started)
-* PR #7, PR #8; docs/SPRINT_2_EXECUTION_PLAN.md, docs/SPRINT_2_E2E_EVIDENCE.md; neighbour expansion in ai-service/app/services/retrieval.py","High","Done","Done","Dang Trung Vuong","Truong Cong Trieu Nguyen","5","","2026-09-24 09:00","2026-10-05 18:00","FLTS Sprint 2 - RAG Vertical Slice","","pb21","baseline-scope","delivered-early"
+* PR #7, PR #8; docs/SPRINT_2_EXECUTION_PLAN.md, docs/SPRINT_2_E2E_EVIDENCE.md; neighbour expansion in ai-service/app/services/retrieval.py","High","Done","Done","Dang Trung Vuong","Truong Cong Trieu Nguyen","5","","2026-09-24 09:00","2026-10-05 18:00","FLTS Sprint 2 - RAG","","pb21","baseline-scope","delivered-early"
 "95","94","Sub-task","[AI] Implement similarity search and Top-K result formatting","From Sprint 2 workbook (PB21). Planned owner: Vuong.","High","Done","Done","Dang Trung Vuong","Truong Cong Trieu Nguyen","","21600","2026-09-24 09:00","2026-10-05 18:00","","","pb21","sprint2-workbook",""
 "96","94","Sub-task","[BE] Implement authorized Laravel retrieval-test API","From Sprint 2 workbook (PB21). Planned owner: Nguyen.","High","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","14400","2026-09-24 09:00","2026-10-05 18:00","","","pb21","sprint2-workbook",""
 "97","94","Sub-task","[FE] Build Lecturer retrieval-test UI","From Sprint 2 workbook (PB21). Planned owner: Hung.","High","Done","Done","Le The Khanh Hung","Truong Cong Trieu Nguyen","","14400","2026-09-24 09:00","2026-10-05 18:00","","","pb21","sprint2-workbook",""
@@ -340,7 +340,7 @@ h4. Acceptance Criteria
 * Results can be compared with basic retrieval.
 
 h4. Notes / known limitations
-* Not in the Sprint 2 workbook and not implemented: only neighbour expansion / context limit exist, no re-ranker. Moved to Sprint 4 so it can serve as an ablation component of the research evaluation.","Medium","Selected for Development","","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","3","","2026-09-24 09:00","","FLTS Sprint 4 - Completion & Research","","pb22","baseline-scope","carry-over"
+* Not in the Sprint 2 workbook and not implemented: only neighbour expansion / context limit exist, no re-ranker. Moved to Sprint 4 so it can serve as an ablation component of the research evaluation.","Medium","Selected for Development","","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","3","","2026-09-24 09:00","","FLTS Sprint 4 - Completion","","pb22","baseline-scope","carry-over"
 "100","99","Sub-task","[AI] Implement re-ranking of retrieved chunks","Derived from Project Plan v1.0 section 8.1 (PB22).","Medium","Selected for Development","","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","18000","2026-09-24 09:00","","","","pb22","",""
 "101","99","Sub-task","[AI] Control context budget and de-duplicate context","Derived from Project Plan v1.0 section 8.1 (PB22).","Medium","Selected for Development","","Dang Trung Vuong","Truong Cong Trieu Nguyen","","10800","2026-09-24 09:00","","","","pb22","",""
 "102","99","Sub-task","[QA] Compare re-ranked context with basic Top-K retrieval","Derived from Project Plan v1.0 section 8.1 (PB22).","Medium","Selected for Development","","Le The Khanh Hung","Truong Cong Trieu Nguyen","","14400","2026-09-24 09:00","","","","pb22","",""
@@ -355,7 +355,7 @@ h4. Acceptance Criteria
 
 h4. Delivery evidence
 * Actual completion: 2026-10-05 (before the planned sprint started)
-* PR #7, PR #8; docs/SPRINT_2_EXECUTION_PLAN.md, docs/SPRINT_2_E2E_EVIDENCE.md (evidence-only RAG with validated citations)","High","Done","Done","Le The Khanh Hung","Truong Cong Trieu Nguyen","5","","2026-09-24 09:00","2026-10-05 18:00","FLTS Sprint 2 - RAG Vertical Slice","","pb23","baseline-scope","delivered-early"
+* PR #7, PR #8; docs/SPRINT_2_EXECUTION_PLAN.md, docs/SPRINT_2_E2E_EVIDENCE.md (evidence-only RAG with validated citations)","High","Done","Done","Le The Khanh Hung","Truong Cong Trieu Nguyen","5","","2026-09-24 09:00","2026-10-05 18:00","FLTS Sprint 2 - RAG","","pb23","baseline-scope","delivered-early"
 "104","103","Sub-task","[FE] Build evidence-retrieval prototype UI with citations","From Sprint 2 workbook (PB23). Planned owner: Hung.","High","Done","Done","Le The Khanh Hung","Truong Cong Trieu Nguyen","","14400","2026-09-24 09:00","2026-10-05 18:00","","","pb23","sprint2-workbook",""
 "105","103","Sub-task","[AI] Create evidence-only RAG prototype endpoint","From Sprint 2 workbook (PB23). Planned owner: Nguyen.","High","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","7200","2026-09-24 09:00","2026-10-05 18:00","","","pb23","sprint2-workbook",""
 "106","103","Sub-task","[QA] Run demo evidence checks and document limitations","From Sprint 2 workbook (PB23). Planned owner: Vuong.","High","Done","Done","Dang Trung Vuong","Truong Cong Trieu Nguyen","","7200","2026-09-24 09:00","2026-10-05 18:00","","","pb23","sprint2-workbook",""
@@ -370,7 +370,7 @@ h4. Acceptance Criteria
 
 h4. Delivery evidence
 * Actual completion: 2026-10-06 (before the planned sprint started)
-* PR #9; docs/SPRINT_3_EXECUTION_STATUS.md","High","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","5","","2026-09-24 09:00","2026-10-06 18:00","FLTS Sprint 3 - MVP Learning Workflow","","pb24","baseline-scope","delivered-early"
+* PR #9; docs/SPRINT_3_EXECUTION_STATUS.md","High","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","5","","2026-09-24 09:00","2026-10-06 18:00","FLTS Sprint 3 - MVP","","pb24","baseline-scope","delivered-early"
 "108","107","Sub-task","[AI] Design the Quiz JSON schema","Derived from Project Plan v1.0 section 8.1 (PB24).","High","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","14400","2026-09-24 09:00","2026-10-06 18:00","","","pb24","",""
 "109","107","Sub-task","[AI] Implement Quiz generation service","Derived from Project Plan v1.0 section 8.1 (PB24).","High","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","21600","2026-09-24 09:00","2026-10-06 18:00","","","pb24","",""
 "110","107","Sub-task","[BE] Queue Quiz generation job on generation-worker","Derived from Project Plan v1.0 section 8.1 (PB24).","High","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","","14400","2026-09-24 09:00","2026-10-06 18:00","","","pb24","",""
@@ -386,7 +386,7 @@ h4. Acceptance Criteria
 
 h4. Delivery evidence
 * Actual completion: 2026-10-16 (before the planned sprint started)
-* PR #17, PR #18; docs/SPRINT_4_PHASE1_EVIDENCE.md","High","Done","Done","Dang Trung Vuong","Truong Cong Trieu Nguyen","5","","2026-09-24 09:00","2026-10-16 18:00","FLTS Sprint 3 - MVP Learning Workflow","","pb25","baseline-scope","delivered-early"
+* PR #17, PR #18; docs/SPRINT_4_PHASE1_EVIDENCE.md","High","Done","Done","Dang Trung Vuong","Truong Cong Trieu Nguyen","5","","2026-09-24 09:00","2026-10-16 18:00","FLTS Sprint 3 - MVP","","pb25","baseline-scope","delivered-early"
 "113","112","Sub-task","[AI] Design the Flashcard schema","Derived from Project Plan v1.0 section 8.1 (PB25).","High","Done","Done","Dang Trung Vuong","Truong Cong Trieu Nguyen","","14400","2026-09-24 09:00","2026-10-16 18:00","","","pb25","",""
 "114","112","Sub-task","[AI] Implement Flashcard generation","Derived from Project Plan v1.0 section 8.1 (PB25).","High","Done","Done","Dang Trung Vuong","Truong Cong Trieu Nguyen","","21600","2026-09-24 09:00","2026-10-16 18:00","","","pb25","",""
 "115","112","Sub-task","[FE] Implement Flashcard preview","Derived from Project Plan v1.0 section 8.1 (PB25).","High","Done","Done","Le The Khanh Hung","Truong Cong Trieu Nguyen","","21600","2026-09-24 09:00","2026-10-16 18:00","","","pb25","",""
@@ -405,7 +405,7 @@ h4. Delivery evidence
 * PR #19; docs/SPRINT_4_MINDMAP_SLIDES_EVIDENCE.md
 
 h4. Notes / known limitations
-* Mindmap editing limited to node labels; no image/PDF export.","High","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","5","","2026-09-24 09:00","2026-10-16 18:00","FLTS Sprint 4 - Completion & Research","","pb26","baseline-scope","delivered-early"
+* Mindmap editing limited to node labels; no image/PDF export.","High","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","5","","2026-09-24 09:00","2026-10-16 18:00","FLTS Sprint 4 - Completion","","pb26","baseline-scope","delivered-early"
 "118","117","Sub-task","[AI] Design the Mindmap schema","Derived from Project Plan v1.0 section 8.1 (PB26).","High","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","14400","2026-09-24 09:00","2026-10-16 18:00","","","pb26","",""
 "119","117","Sub-task","[AI] Implement Mindmap generation","Derived from Project Plan v1.0 section 8.1 (PB26).","High","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","21600","2026-09-24 09:00","2026-10-16 18:00","","","pb26","",""
 "120","117","Sub-task","[FE] Implement Mindmap rendering","Derived from Project Plan v1.0 section 8.1 (PB26).","High","Done","Done","Le The Khanh Hung","Truong Cong Trieu Nguyen","","21600","2026-09-24 09:00","2026-10-16 18:00","","","pb26","",""
@@ -425,7 +425,7 @@ h4. Delivery evidence
 * PR #19; docs/SPRINT_4_MINDMAP_SLIDES_EVIDENCE.md
 
 h4. Notes / known limitations
-* No media, no PPTX/PDF export.","High","Done","Done","Le The Khanh Hung","Truong Cong Trieu Nguyen","5","","2026-09-24 09:00","2026-10-16 18:00","FLTS Sprint 4 - Completion & Research","","pb27","baseline-scope","delivered-early"
+* No media, no PPTX/PDF export.","High","Done","Done","Le The Khanh Hung","Truong Cong Trieu Nguyen","5","","2026-09-24 09:00","2026-10-16 18:00","FLTS Sprint 4 - Completion","","pb27","baseline-scope","delivered-early"
 "123","122","Sub-task","[AI] Design the Interactive Slide schema","Derived from Project Plan v1.0 section 8.1 (PB27).","High","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","14400","2026-09-24 09:00","2026-10-16 18:00","","","pb27","",""
 "124","122","Sub-task","[AI] Implement Slide generation","Derived from Project Plan v1.0 section 8.1 (PB27).","High","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","7200","2026-09-24 09:00","2026-10-16 18:00","","","pb27","",""
 "125","122","Sub-task","[FE] Implement Slide renderer","Derived from Project Plan v1.0 section 8.1 (PB27).","High","Done","Done","Le The Khanh Hung","Truong Cong Trieu Nguyen","","28800","2026-09-24 09:00","2026-10-16 18:00","","","pb27","",""
@@ -441,7 +441,7 @@ h4. Acceptance Criteria
 
 h4. Delivery evidence
 * Actual completion: 2026-10-06 (before the planned sprint started)
-* PR #9; docs/SPRINT_3_EXECUTION_STATUS.md (Pydantic structured-output validation)","High","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","3","","2026-09-24 09:00","2026-10-06 18:00","FLTS Sprint 3 - MVP Learning Workflow","","pb28","baseline-scope","delivered-early"
+* PR #9; docs/SPRINT_3_EXECUTION_STATUS.md (Pydantic structured-output validation)","High","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","3","","2026-09-24 09:00","2026-10-06 18:00","FLTS Sprint 3 - MVP","","pb28","baseline-scope","delivered-early"
 "129","128","Sub-task","[AI] Implement question/schema validation for AI output","Derived from Project Plan v1.0 section 8.1 (PB28).","High","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","14400","2026-09-24 09:00","2026-10-06 18:00","","","pb28","",""
 "130","128","Sub-task","[BE] Block publication of invalid learning-object payloads","Derived from Project Plan v1.0 section 8.1 (PB28).","High","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","","10800","2026-09-24 09:00","2026-10-06 18:00","","","pb28","",""
 "131","128","Sub-task","[QA] Test malformed AI output handling","Derived from Project Plan v1.0 section 8.1 (PB28).","High","Done","Done","Dang Trung Vuong","Truong Cong Trieu Nguyen","","10800","2026-09-24 09:00","2026-10-06 18:00","","","pb28","",""
@@ -455,7 +455,7 @@ h4. Acceptance Criteria
 
 h4. Delivery evidence
 * Actual completion: 2026-10-06 (before the planned sprint started)
-* PR #9; docs/SPRINT_3_EXECUTION_STATUS.md; simplified settings in PR #23 (19/10)","Medium","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","2","","2026-09-24 09:00","2026-10-06 18:00","FLTS Sprint 3 - MVP Learning Workflow","","pb29","baseline-scope","delivered-early"
+* PR #9; docs/SPRINT_3_EXECUTION_STATUS.md; simplified settings in PR #23 (19/10)","Medium","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","2","","2026-09-24 09:00","2026-10-06 18:00","FLTS Sprint 3 - MVP","","pb29","baseline-scope","delivered-early"
 "133","132","Sub-task","[BE] Validate supported generation parameters and store them with the request","Derived from Project Plan v1.0 section 8.1 (PB29).","Medium","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","","10800","2026-09-24 09:00","2026-10-06 18:00","","","pb29","",""
 "134","132","Sub-task","[FE] Generation parameter form with supported ranges","Derived from Project Plan v1.0 section 8.1 (PB29).","Medium","Done","Done","Le The Khanh Hung","Truong Cong Trieu Nguyen","","10800","2026-09-24 09:00","2026-10-06 18:00","","","pb29","",""
 "135","132","Sub-task","[QA] Test out-of-range generation parameters","Derived from Project Plan v1.0 section 8.1 (PB29).","Medium","Done","Done","Dang Trung Vuong","Truong Cong Trieu Nguyen","","7200","2026-09-24 09:00","2026-10-06 18:00","","","pb29","",""
@@ -469,7 +469,7 @@ h4. Acceptance Criteria
 
 h4. Delivery evidence
 * Actual completion: 2026-10-06 (before the planned sprint started)
-* PR #9; docs/SPRINT_3_EXECUTION_STATUS.md","High","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","3","","2026-09-24 09:00","2026-10-06 18:00","FLTS Sprint 3 - MVP Learning Workflow","","pb30","baseline-scope","delivered-early"
+* PR #9; docs/SPRINT_3_EXECUTION_STATUS.md","High","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","3","","2026-09-24 09:00","2026-10-06 18:00","FLTS Sprint 3 - MVP","","pb30","baseline-scope","delivered-early"
 "137","136","Sub-task","[BE] Implement learning-object draft model","Derived from Project Plan v1.0 section 8.1 (PB30).","High","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","","14400","2026-09-24 09:00","2026-10-06 18:00","","","pb30","",""
 "138","136","Sub-task","[BE] Implement preview API","Derived from Project Plan v1.0 section 8.1 (PB30).","High","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","","14400","2026-09-24 09:00","2026-10-06 18:00","","","pb30","",""
 "139","136","Sub-task","[FE] Implement learning-object preview UI","Derived from Project Plan v1.0 section 8.1 (PB30).","High","Done","Done","Le The Khanh Hung","Truong Cong Trieu Nguyen","","21600","2026-09-24 09:00","2026-10-06 18:00","","","pb30","",""
@@ -483,7 +483,7 @@ h4. Acceptance Criteria
 
 h4. Delivery evidence
 * Actual completion: 2026-10-06 (before the planned sprint started)
-* PR #9; docs/SPRINT_3_EXECUTION_STATUS.md","High","Done","Done","Le The Khanh Hung","Truong Cong Trieu Nguyen","3","","2026-09-24 09:00","2026-10-06 18:00","FLTS Sprint 3 - MVP Learning Workflow","","pb31","baseline-scope","delivered-early"
+* PR #9; docs/SPRINT_3_EXECUTION_STATUS.md","High","Done","Done","Le The Khanh Hung","Truong Cong Trieu Nguyen","3","","2026-09-24 09:00","2026-10-06 18:00","FLTS Sprint 3 - MVP","","pb31","baseline-scope","delivered-early"
 "141","140","Sub-task","[BE] Implement edit API","Derived from Project Plan v1.0 section 8.1 (PB31).","High","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","","14400","2026-09-24 09:00","2026-10-06 18:00","","","pb31","",""
 "142","140","Sub-task","[FE] Implement edit UI","Derived from Project Plan v1.0 section 8.1 (PB31).","High","Done","Done","Le The Khanh Hung","Truong Cong Trieu Nguyen","","21600","2026-09-24 09:00","2026-10-06 18:00","","","pb31","",""
 "143","140","Sub-task","[QA] Test edit-to-preview consistency","Derived from Project Plan v1.0 section 8.1 (PB31).","High","Done","Done","Dang Trung Vuong","Truong Cong Trieu Nguyen","","7200","2026-09-24 09:00","2026-10-06 18:00","","","pb31","",""
@@ -500,7 +500,7 @@ h4. Delivery evidence
 * PR #24; docs/PRIORITY_3_4_EXECUTION_STATUS.md
 
 h4. Notes / known limitations
-* Covered by automated tests; live Gemini regenerate E2E not yet run (follow-up task in Sprint 4).","High","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","3","","2026-09-24 09:00","2026-10-20 18:00","FLTS Sprint 3 - MVP Learning Workflow","","pb32","baseline-scope","delivered-early"
+* Covered by automated tests; live Gemini regenerate E2E not yet run (follow-up task in Sprint 4).","High","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","3","","2026-09-24 09:00","2026-10-20 18:00","FLTS Sprint 3 - MVP","","pb32","baseline-scope","delivered-early"
 "145","144","Sub-task","[BE] Implement regenerate API","Derived from Project Plan v1.0 section 8.1 (PB32).","High","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","14400","2026-09-24 09:00","2026-10-20 18:00","","","pb32","",""
 "146","144","Sub-task","[FE] Implement regenerate UI","Derived from Project Plan v1.0 section 8.1 (PB32).","High","Done","Done","Le The Khanh Hung","Truong Cong Trieu Nguyen","","14400","2026-09-24 09:00","2026-10-20 18:00","","","pb32","",""
 "147","144","Sub-task","[QA] Test regenerate version isolation","Derived from Project Plan v1.0 section 8.1 (PB32).","High","Done","Done","Dang Trung Vuong","Truong Cong Trieu Nguyen","","7200","2026-09-24 09:00","2026-10-20 18:00","","","pb32","",""
@@ -514,7 +514,7 @@ h4. Acceptance Criteria
 
 h4. Delivery evidence
 * Actual completion: 2026-10-06 (before the planned sprint started)
-* PR #9; docs/SPRINT_3_EXECUTION_STATUS.md; published_version_id in PR #24","High","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","5","","2026-09-24 09:00","2026-10-06 18:00","FLTS Sprint 3 - MVP Learning Workflow","","pb33","baseline-scope","delivered-early"
+* PR #9; docs/SPRINT_3_EXECUTION_STATUS.md; published_version_id in PR #24","High","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","5","","2026-09-24 09:00","2026-10-06 18:00","FLTS Sprint 3 - MVP","","pb33","baseline-scope","delivered-early"
 "149","148","Sub-task","[BE] Implement approval workflow","Derived from Project Plan v1.0 section 8.1 (PB33).","High","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","","18000","2026-09-24 09:00","2026-10-06 18:00","","","pb33","",""
 "150","148","Sub-task","[BE] Implement publish API","Derived from Project Plan v1.0 section 8.1 (PB33).","High","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","","14400","2026-09-24 09:00","2026-10-06 18:00","","","pb33","",""
 "151","148","Sub-task","[FE] Implement lecturer publish UI","Derived from Project Plan v1.0 section 8.1 (PB33).","High","Done","Done","Le The Khanh Hung","Truong Cong Trieu Nguyen","","18000","2026-09-24 09:00","2026-10-06 18:00","","","pb33","",""
@@ -528,7 +528,7 @@ h4. Acceptance Criteria
 
 h4. Delivery evidence
 * Actual completion: 2026-10-20 (before the planned sprint started)
-* PR #9; docs/SPRINT_3_EXECUTION_STATUS.md; version history & restore in PR #24","Medium","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","2","","2026-09-24 09:00","2026-10-20 18:00","FLTS Sprint 3 - MVP Learning Workflow","","pb34","baseline-scope","delivered-early"
+* PR #9; docs/SPRINT_3_EXECUTION_STATUS.md; version history & restore in PR #24","Medium","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","2","","2026-09-24 09:00","2026-10-20 18:00","FLTS Sprint 3 - MVP","","pb34","baseline-scope","delivered-early"
 "153","152","Sub-task","[BE] Implement publication status","Derived from Project Plan v1.0 section 8.1 (PB34).","Medium","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","","14400","2026-09-24 09:00","2026-10-20 18:00","","","pb34","",""
 "154","152","Sub-task","[BE] Track version history and current published version","Derived from Project Plan v1.0 section 8.1 (PB34).","Medium","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","","7200","2026-09-24 09:00","2026-10-20 18:00","","","pb34","",""
 "155","152","Sub-task","[FE] Show version/status badges","Derived from Project Plan v1.0 section 8.1 (PB34).","Medium","Done","Done","Le The Khanh Hung","Truong Cong Trieu Nguyen","","7200","2026-09-24 09:00","2026-10-20 18:00","","","pb34","",""
@@ -541,7 +541,7 @@ h4. Acceptance Criteria
 
 h4. Delivery evidence
 * Actual completion: 2026-10-06 (before the planned sprint started)
-* PR #9; docs/SPRINT_3_EXECUTION_STATUS.md","High","Done","Done","Le The Khanh Hung","Truong Cong Trieu Nguyen","3","","2026-09-24 09:00","2026-10-06 18:00","FLTS Sprint 3 - MVP Learning Workflow","","pb35","baseline-scope","delivered-early"
+* PR #9; docs/SPRINT_3_EXECUTION_STATUS.md","High","Done","Done","Le The Khanh Hung","Truong Cong Trieu Nguyen","3","","2026-09-24 09:00","2026-10-06 18:00","FLTS Sprint 3 - MVP","","pb35","baseline-scope","delivered-early"
 "157","156","Sub-task","[FE] Implement course learning page","Derived from Project Plan v1.0 section 8.1 (PB35).","High","Done","Done","Le The Khanh Hung","Truong Cong Trieu Nguyen","","21600","2026-09-24 09:00","2026-10-06 18:00","","","pb35","",""
 "158","156","Sub-task","[BE] Implement published-object access","Derived from Project Plan v1.0 section 8.1 (PB35).","High","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","","14400","2026-09-24 09:00","2026-10-06 18:00","","","pb35","",""
 "159","156","Sub-task","[QA] Student access testing","Derived from Project Plan v1.0 section 8.1 (PB35).","High","Done","Done","Dang Trung Vuong","Truong Cong Trieu Nguyen","","14400","2026-09-24 09:00","2026-10-06 18:00","","","pb35","",""
@@ -556,7 +556,7 @@ h4. Acceptance Criteria
 
 h4. Delivery evidence
 * Actual completion: 2026-10-06 (before the planned sprint started)
-* PR #9; docs/SPRINT_3_EXECUTION_STATUS.md","High","Done","Done","Le The Khanh Hung","Truong Cong Trieu Nguyen","5","","2026-09-24 09:00","2026-10-06 18:00","FLTS Sprint 3 - MVP Learning Workflow","","pb36","baseline-scope","delivered-early"
+* PR #9; docs/SPRINT_3_EXECUTION_STATUS.md","High","Done","Done","Le The Khanh Hung","Truong Cong Trieu Nguyen","5","","2026-09-24 09:00","2026-10-06 18:00","FLTS Sprint 3 - MVP","","pb36","baseline-scope","delivered-early"
 "161","160","Sub-task","[FE] Implement Quiz player","Derived from Project Plan v1.0 section 8.1 (PB36).","High","Done","Done","Le The Khanh Hung","Truong Cong Trieu Nguyen","","21600","2026-09-24 09:00","2026-10-06 18:00","","","pb36","",""
 "162","160","Sub-task","[BE] Implement quiz attempt submission and scoring API","Derived from Project Plan v1.0 section 8.1 (PB36).","High","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","","21600","2026-09-24 09:00","2026-10-06 18:00","","","pb36","",""
 "163","160","Sub-task","[QA] Test quiz attempts, scoring and retakes","Derived from Project Plan v1.0 section 8.1 (PB36).","High","Done","Done","Dang Trung Vuong","Truong Cong Trieu Nguyen","","14400","2026-09-24 09:00","2026-10-06 18:00","","","pb36","",""
@@ -570,7 +570,7 @@ h4. Acceptance Criteria
 
 h4. Delivery evidence
 * Actual completion: 2026-10-16 (before the planned sprint started)
-* PR #17, PR #19; docs/SPRINT_4_PHASE1_EVIDENCE.md, docs/SPRINT_4_MINDMAP_SLIDES_EVIDENCE.md","High","Done","Done","Le The Khanh Hung","Truong Cong Trieu Nguyen","3","","2026-09-24 09:00","2026-10-16 18:00","FLTS Sprint 4 - Completion & Research","","pb37","baseline-scope","delivered-early"
+* PR #17, PR #19; docs/SPRINT_4_PHASE1_EVIDENCE.md, docs/SPRINT_4_MINDMAP_SLIDES_EVIDENCE.md","High","Done","Done","Le The Khanh Hung","Truong Cong Trieu Nguyen","3","","2026-09-24 09:00","2026-10-16 18:00","FLTS Sprint 4 - Completion","","pb37","baseline-scope","delivered-early"
 "165","164","Sub-task","[FE] Implement Student Flashcard player","Derived from Project Plan v1.0 section 8.1 (PB37).","High","Done","Done","Le The Khanh Hung","Truong Cong Trieu Nguyen","","14400","2026-09-24 09:00","2026-10-16 18:00","","","pb37","",""
 "166","164","Sub-task","[FE] Implement Student Mindmap viewer","Derived from Project Plan v1.0 section 8.1 (PB37).","High","Done","Done","Le The Khanh Hung","Truong Cong Trieu Nguyen","","10800","2026-09-24 09:00","2026-10-16 18:00","","","pb37","",""
 "167","164","Sub-task","[FE] Implement Student Slide player","Derived from Project Plan v1.0 section 8.1 (PB37).","High","Done","Done","Le The Khanh Hung","Truong Cong Trieu Nguyen","","10800","2026-09-24 09:00","2026-10-16 18:00","","","pb37","",""
@@ -584,7 +584,7 @@ h4. Acceptance Criteria
 
 h4. Delivery evidence
 * Actual completion: 2026-10-20 (before the planned sprint started)
-* PR #24; docs/PRIORITY_3_4_EXECUTION_STATUS.md","Medium","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","3","","2026-09-24 09:00","2026-10-20 18:00","FLTS Sprint 4 - Completion & Research","","pb38","baseline-scope","delivered-early"
+* PR #24; docs/PRIORITY_3_4_EXECUTION_STATUS.md","Medium","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","3","","2026-09-24 09:00","2026-10-20 18:00","FLTS Sprint 4 - Completion","","pb38","baseline-scope","delivered-early"
 "170","169","Sub-task","[BE] Design the learning event model","Derived from Project Plan v1.0 section 8.1 (PB38).","Medium","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","","14400","2026-09-24 09:00","2026-10-20 18:00","","","pb38","",""
 "171","169","Sub-task","[BE] Implement event recording API","Derived from Project Plan v1.0 section 8.1 (PB38).","Medium","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","","18000","2026-09-24 09:00","2026-10-20 18:00","","","pb38","",""
 "172","169","Sub-task","[BE] Implement Quiz attempt recording","Derived from Project Plan v1.0 section 8.1 (PB38).","Medium","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","","14400","2026-09-24 09:00","2026-10-20 18:00","","","pb38","",""
@@ -601,7 +601,7 @@ h4. Delivery evidence
 * PR #24; docs/PRIORITY_3_4_EXECUTION_STATUS.md
 
 h4. Notes / known limitations
-* No trend charts or CSV/PDF export.","Medium","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","5","","2026-09-24 09:00","2026-10-20 18:00","FLTS Sprint 4 - Completion & Research","","pb39","baseline-scope","delivered-early"
+* No trend charts or CSV/PDF export.","Medium","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","5","","2026-09-24 09:00","2026-10-20 18:00","FLTS Sprint 4 - Completion","","pb39","baseline-scope","delivered-early"
 "174","173","Sub-task","[BE] Implement basic lecturer analytics API","Derived from Project Plan v1.0 section 8.1 (PB39).","Medium","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","","25200","2026-09-24 09:00","2026-10-20 18:00","","","pb39","",""
 "175","173","Sub-task","[FE] Implement course analytics dashboard","Derived from Project Plan v1.0 section 8.1 (PB39).","Medium","Done","Done","Le The Khanh Hung","Truong Cong Trieu Nguyen","","18000","2026-09-24 09:00","2026-10-20 18:00","","","pb39","",""
 "176","173","Sub-task","[QA] Test analytics ownership RBAC","Derived from Project Plan v1.0 section 8.1 (PB39).","Medium","Done","Done","Dang Trung Vuong","Truong Cong Trieu Nguyen","","7200","2026-09-24 09:00","2026-10-20 18:00","","","pb39","",""
@@ -614,7 +614,7 @@ h4. Acceptance Criteria
 * The data is validated and versioned.
 
 h4. Notes / known limitations
-* Not started: no dataset, ground truth or annotation in the repository yet.","High","Selected for Development","","Le The Khanh Hung","Truong Cong Trieu Nguyen","3","","2026-09-24 09:00","","FLTS Sprint 4 - Completion & Research","","pb40","baseline-scope","research"
+* Not started: no dataset, ground truth or annotation in the repository yet.","High","Selected for Development","","Le The Khanh Hung","Truong Cong Trieu Nguyen","3","","2026-09-24 09:00","","FLTS Sprint 4 - Completion","","pb40","baseline-scope","research"
 "178","177","Sub-task","[AI] Prepare the dataset from authorized DTU teaching materials","Derived from Project Plan v1.0 section 8.1 (PB40).","High","Selected for Development","","Dang Trung Vuong","Truong Cong Trieu Nguyen","","21600","2026-09-24 09:00","","","","pb40","",""
 "179","177","Sub-task","[AI] Select and standardize documents","Derived from Project Plan v1.0 section 8.1 (PB40).","High","Selected for Development","","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","","14400","2026-09-24 09:00","","","","pb40","",""
 "180","177","Sub-task","[AI] Establish the ground truth (queries, relevant passages, reference answers)","Derived from Project Plan v1.0 section 8.1 (PB40).","High","Selected for Development","","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","21600","2026-09-24 09:00","","","","pb40","",""
@@ -628,7 +628,7 @@ h4. Acceptance Criteria
 * Experiment results are stored.
 
 h4. Notes / known limitations
-* Not started.","High","Selected for Development","","Dang Trung Vuong","Truong Cong Trieu Nguyen","5","","2026-09-24 09:00","","FLTS Sprint 4 - Completion & Research","","pb41","baseline-scope","research"
+* Not started.","High","Selected for Development","","Dang Trung Vuong","Truong Cong Trieu Nguyen","5","","2026-09-24 09:00","","FLTS Sprint 4 - Completion","","pb41","baseline-scope","research"
 "183","182","Sub-task","[AI] Implement baseline RAG configuration","Derived from Project Plan v1.0 section 8.1 (PB41).","High","Selected for Development","","Dang Trung Vuong","Truong Cong Trieu Nguyen","","21600","2026-09-24 09:00","","","","pb41","",""
 "184","182","Sub-task","[AI] Implement proposed RAG configuration","Derived from Project Plan v1.0 section 8.1 (PB41).","High","Selected for Development","","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","21600","2026-09-24 09:00","","","","pb41","",""
 "185","182","Sub-task","[AI] Retrieval evaluation (metrics on ground truth)","Derived from Project Plan v1.0 section 8.1 (PB41).","High","Selected for Development","","Dang Trung Vuong","Truong Cong Trieu Nguyen","","21600","2026-09-24 09:00","","","","pb41","",""
@@ -642,7 +642,7 @@ h4. Acceptance Criteria
 * Experiments can be rerun from the recorded configuration.
 
 h4. Notes / known limitations
-* Not started.","High","Selected for Development","","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","2","","2026-09-24 09:00","","FLTS Sprint 4 - Completion & Research","","pb42","baseline-scope","research"
+* Not started.","High","Selected for Development","","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","2","","2026-09-24 09:00","","FLTS Sprint 4 - Completion","","pb42","baseline-scope","research"
 "188","187","Sub-task","[AI] Define ablation configuration","Derived from Project Plan v1.0 section 8.1 (PB42).","High","Selected for Development","","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","7200","2026-09-24 09:00","","","","pb42","",""
 "189","187","Sub-task","[AI] Implement experiment logging (inputs, configuration, results)","Derived from Project Plan v1.0 section 8.1 (PB42).","High","Selected for Development","","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","","7200","2026-09-24 09:00","","","","pb42","",""
 "190","187","Sub-task","[QA] Rerun experiments from recorded configuration","Derived from Project Plan v1.0 section 8.1 (PB42).","High","Selected for Development","","Le The Khanh Hung","Truong Cong Trieu Nguyen","","7200","2026-09-24 09:00","","","","pb42","",""
@@ -718,7 +718,7 @@ h4. Delivery evidence
 
 h4. Delivery evidence
 * Actual completion: 2026-10-10
-* PR #15","Medium","Done","Done","Le The Khanh Hung","Truong Cong Trieu Nguyen","8","","2026-10-10 09:00","2026-10-10 18:00","FLTS Sprint 2 - RAG Vertical Slice","","pb51","added-scope","retro-estimate"
+* PR #15","Medium","Done","Done","Le The Khanh Hung","Truong Cong Trieu Nguyen","8","","2026-10-10 09:00","2026-10-10 18:00","FLTS Sprint 2 - RAG","","pb51","added-scope","retro-estimate"
 "219","218","Sub-task","[FE] Design tokens in assets/main.css","Added-scope work for PB51; hours not planned in advance.","Medium","Done","Done","Le The Khanh Hung","Truong Cong Trieu Nguyen","","","2026-10-10 09:00","2026-10-10 18:00","","","pb51","added-scope",""
 "220","218","Sub-task","[FE] Redesign topbar, sidebar and course cards","Added-scope work for PB51; hours not planned in advance.","Medium","Done","Done","Le The Khanh Hung","Truong Cong Trieu Nguyen","","","2026-10-10 09:00","2026-10-10 18:00","","","pb51","added-scope",""
 "221","218","Sub-task","[FE] Redesign course detail, quiz and authentication screens","Added-scope work for PB51; hours not planned in advance.","Medium","Done","Done","Le The Khanh Hung","Truong Cong Trieu Nguyen","","","2026-10-10 09:00","2026-10-10 18:00","","","pb51","added-scope",""
@@ -727,7 +727,7 @@ h4. Delivery evidence
 
 h4. Delivery evidence
 * Actual completion: 2026-10-19
-* PR #20; docs/LEARNING_EXPERIENCE_STATUS_2026-10-17.md","High","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","5","","2026-10-19 09:00","2026-10-19 18:00","FLTS Sprint 2 - RAG Vertical Slice","","pb52","added-scope","retro-estimate"
+* PR #20; docs/LEARNING_EXPERIENCE_STATUS_2026-10-17.md","High","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","5","","2026-10-19 09:00","2026-10-19 18:00","FLTS Sprint 2 - RAG","","pb52","added-scope","retro-estimate"
 "223","222","Sub-task","[BE] Attempt timing and deadline enforcement","Added-scope work for PB52; hours not planned in advance.","High","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","","","2026-10-19 09:00","2026-10-19 18:00","","","pb52","added-scope",""
 "224","222","Sub-task","[BE] Save draft answers during an attempt","Added-scope work for PB52; hours not planned in advance.","High","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","","","2026-10-19 09:00","2026-10-19 18:00","","","pb52","added-scope",""
 "225","222","Sub-task","[FE] Countdown timer in Quiz player","Added-scope work for PB52; hours not planned in advance.","High","Done","Done","Le The Khanh Hung","Truong Cong Trieu Nguyen","","","2026-10-19 09:00","2026-10-19 18:00","","","pb52","added-scope",""
@@ -737,7 +737,7 @@ h4. Delivery evidence
 
 h4. Delivery evidence
 * Actual completion: 2026-10-19
-* PR #20","Medium","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","3","","2026-10-19 09:00","2026-10-19 18:00","FLTS Sprint 2 - RAG Vertical Slice","","pb53","added-scope","retro-estimate"
+* PR #20","Medium","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","3","","2026-10-19 09:00","2026-10-19 18:00","FLTS Sprint 2 - RAG","","pb53","added-scope","retro-estimate"
 "228","227","Sub-task","[BE] Lecturer quiz result API","Added-scope work for PB53; hours not planned in advance.","Medium","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","","","2026-10-19 09:00","2026-10-19 18:00","","","pb53","added-scope",""
 "229","227","Sub-task","[FE] Quiz results view","Added-scope work for PB53; hours not planned in advance.","Medium","Done","Done","Le The Khanh Hung","Truong Cong Trieu Nguyen","","","2026-10-19 09:00","2026-10-19 18:00","","","pb53","added-scope",""
 "230","4","Story","[PB54] FSRS Flashcard Study (Review / Learn / Test)","*User Story:* As a Student, I want to study flashcards with FSRS scheduling, learn mode and test mode so that I retain knowledge over time.
@@ -745,7 +745,7 @@ h4. Delivery evidence
 
 h4. Delivery evidence
 * Actual completion: 2026-10-19
-* PR #20; docs/LEARNING_EXPERIENCE_STATUS_2026-10-17.md","High","Done","Done","Dang Trung Vuong","Truong Cong Trieu Nguyen","8","","2026-10-19 09:00","2026-10-19 18:00","FLTS Sprint 2 - RAG Vertical Slice","","pb54","added-scope","retro-estimate"
+* PR #20; docs/LEARNING_EXPERIENCE_STATUS_2026-10-17.md","High","Done","Done","Dang Trung Vuong","Truong Cong Trieu Nguyen","8","","2026-10-19 09:00","2026-10-19 18:00","FLTS Sprint 2 - RAG","","pb54","added-scope","retro-estimate"
 "231","230","Sub-task","[AI] FSRS scheduling service","Added-scope work for PB54; hours not planned in advance.","High","Done","Done","Dang Trung Vuong","Truong Cong Trieu Nguyen","","","2026-10-19 09:00","2026-10-19 18:00","","","pb54","added-scope",""
 "232","230","Sub-task","[BE] Study session, review log and test attempt API","Added-scope work for PB54; hours not planned in advance.","High","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","","","2026-10-19 09:00","2026-10-19 18:00","","","pb54","added-scope",""
 "233","230","Sub-task","[FE] Student flashcard review/learn/test modes","Added-scope work for PB54; hours not planned in advance.","High","Done","Done","Le The Khanh Hung","Truong Cong Trieu Nguyen","","","2026-10-19 09:00","2026-10-19 18:00","","","pb54","added-scope",""
@@ -755,7 +755,7 @@ h4. Delivery evidence
 
 h4. Delivery evidence
 * Actual completion: 2026-10-20
-* PR #23","Medium","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","3","","2026-10-20 09:00","2026-10-20 18:00","FLTS Sprint 2 - RAG Vertical Slice","","pb55","added-scope","retro-estimate"
+* PR #23","Medium","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","3","","2026-10-20 09:00","2026-10-20 18:00","FLTS Sprint 2 - RAG","","pb55","added-scope","retro-estimate"
 "236","235","Sub-task","[AI] Source preview endpoint","Added-scope work for PB55; hours not planned in advance.","Medium","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","","2026-10-20 09:00","2026-10-20 18:00","","","pb55","added-scope",""
 "237","235","Sub-task","[BE] Source preview controller","Added-scope work for PB55; hours not planned in advance.","Medium","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","","2026-10-20 09:00","2026-10-20 18:00","","","pb55","added-scope",""
 "238","235","Sub-task","[FE] Source preview panel","Added-scope work for PB55; hours not planned in advance.","Medium","Done","Done","Le The Khanh Hung","Truong Cong Trieu Nguyen","","","2026-10-20 09:00","2026-10-20 18:00","","","pb55","added-scope",""
@@ -764,7 +764,7 @@ h4. Delivery evidence
 
 h4. Delivery evidence
 * Actual completion: 2026-10-20
-* PR #25; docs/STUDENT_PROGRESS_EXPERIENCE_STATUS.md","Medium","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","5","","2026-10-20 09:00","2026-10-20 18:00","FLTS Sprint 2 - RAG Vertical Slice","","pb56","added-scope","retro-estimate"
+* PR #25; docs/STUDENT_PROGRESS_EXPERIENCE_STATUS.md","Medium","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","5","","2026-10-20 09:00","2026-10-20 18:00","FLTS Sprint 2 - RAG","","pb56","added-scope","retro-estimate"
 "240","239","Sub-task","[BE] Student progress API","Added-scope work for PB56; hours not planned in advance.","Medium","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","","","2026-10-20 09:00","2026-10-20 18:00","","","pb56","added-scope",""
 "241","239","Sub-task","[FE] Student dashboard and progress view","Added-scope work for PB56; hours not planned in advance.","Medium","Done","Done","Le The Khanh Hung","Truong Cong Trieu Nguyen","","","2026-10-20 09:00","2026-10-20 18:00","","","pb56","added-scope",""
 "242","239","Sub-task","[QA] Progress API tests","Added-scope work for PB56; hours not planned in advance.","Medium","Done","Done","Dang Trung Vuong","Truong Cong Trieu Nguyen","","","2026-10-20 09:00","2026-10-20 18:00","","","pb56","added-scope",""
@@ -773,7 +773,7 @@ h4. Delivery evidence
 
 h4. Delivery evidence
 * Actual completion: 2026-10-20
-* PR #24; docs/PRIORITY_3_4_EXECUTION_STATUS.md","Medium","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","5","","2026-10-20 09:00","2026-10-20 18:00","FLTS Sprint 2 - RAG Vertical Slice","","pb57","added-scope","retro-estimate"
+* PR #24; docs/PRIORITY_3_4_EXECUTION_STATUS.md","Medium","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","5","","2026-10-20 09:00","2026-10-20 18:00","FLTS Sprint 2 - RAG","","pb57","added-scope","retro-estimate"
 "244","243","Sub-task","[BE] Drill-down endpoints (students, learning objects, activity)","Added-scope work for PB57; hours not planned in advance.","Medium","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","","","2026-10-20 09:00","2026-10-20 18:00","","","pb57","added-scope",""
 "245","243","Sub-task","[FE] Analytics tabs and drill-down views","Added-scope work for PB57; hours not planned in advance.","Medium","Done","Done","Le The Khanh Hung","Truong Cong Trieu Nguyen","","","2026-10-20 09:00","2026-10-20 18:00","","","pb57","added-scope",""
 "246","7","Story","[PB58] Admin Control Center & Audit Log","*User Story:* As an Administrator, I want an operations dashboard, impact-checked account changes and an audit trail so that I can manage the system safely.
@@ -781,7 +781,7 @@ h4. Delivery evidence
 
 h4. Delivery evidence
 * Actual completion: 2026-10-21
-* PR #26; docs/ADMIN_CONTROL_CENTER_STATUS.md","High","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","8","","2026-10-21 09:00","2026-10-21 18:00","FLTS Sprint 2 - RAG Vertical Slice","","pb58","added-scope","retro-estimate"
+* PR #26; docs/ADMIN_CONTROL_CENTER_STATUS.md","High","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","8","","2026-10-21 09:00","2026-10-21 18:00","FLTS Sprint 2 - RAG","","pb58","added-scope","retro-estimate"
 "247","246","Sub-task","[BE] Admin dashboard metrics API","Added-scope work for PB58; hours not planned in advance.","High","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","","","2026-10-21 09:00","2026-10-21 18:00","","","pb58","added-scope",""
 "248","246","Sub-task","[BE] Suspension impact analysis and audit log","Added-scope work for PB58; hours not planned in advance.","High","Done","Done","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","","","2026-10-21 09:00","2026-10-21 18:00","","","pb58","added-scope",""
 "249","246","Sub-task","[FE] Admin dashboard, users and audit log views","Added-scope work for PB58; hours not planned in advance.","High","Done","Done","Le The Khanh Hung","Truong Cong Trieu Nguyen","","","2026-10-21 09:00","2026-10-21 18:00","","","pb58","added-scope",""
@@ -791,7 +791,7 @@ h4. Delivery evidence
 
 h4. Delivery evidence
 * Actual completion: 2026-10-21
-* PR #27; docs/RAG_INGESTION_RELIABILITY.md","High","Done","Done","Dang Trung Vuong","Truong Cong Trieu Nguyen","8","","2026-10-21 09:00","2026-10-21 18:00","FLTS Sprint 2 - RAG Vertical Slice","","pb59","added-scope","retro-estimate"
+* PR #27; docs/RAG_INGESTION_RELIABILITY.md","High","Done","Done","Dang Trung Vuong","Truong Cong Trieu Nguyen","8","","2026-10-21 09:00","2026-10-21 18:00","FLTS Sprint 2 - RAG","","pb59","added-scope","retro-estimate"
 "252","251","Sub-task","[AI] Staging-collection checkpoints for embedding batches","Added-scope work for PB59; hours not planned in advance.","High","Done","Done","Dang Trung Vuong","Truong Cong Trieu Nguyen","","","2026-10-21 09:00","2026-10-21 18:00","","","pb59","added-scope",""
 "253","251","Sub-task","[AI] Bounded exponential backoff and per-document lock","Added-scope work for PB59; hours not planned in advance.","High","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","","2026-10-21 09:00","2026-10-21 18:00","","","pb59","added-scope",""
 "254","251","Sub-task","[BE] Guard manual retry runs against active locks","Added-scope work for PB59; hours not planned in advance.","High","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","","2026-10-21 09:00","2026-10-21 18:00","","","pb59","added-scope",""
@@ -801,7 +801,7 @@ h4. Delivery evidence
 
 h4. Delivery evidence
 * Actual completion: 2026-10-23
-* PR #28; docs/LEARNING_OBJECT_RAG_QUALITY_ARCHITECTURE.md","High","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","13","","2026-10-23 09:00","2026-10-23 18:00","FLTS Sprint 3 - MVP Learning Workflow","","pb60","added-scope","retro-estimate"
+* PR #28; docs/LEARNING_OBJECT_RAG_QUALITY_ARCHITECTURE.md","High","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","13","","2026-10-23 09:00","2026-10-23 18:00","FLTS Sprint 3 - MVP","","pb60","added-scope","retro-estimate"
 "257","256","Sub-task","[AI] Structured chunks and canonical outline extraction","Added-scope work for PB60; hours not planned in advance.","High","Done","Done","Dang Trung Vuong","Truong Cong Trieu Nguyen","","","2026-10-23 09:00","2026-10-23 18:00","","","pb60","added-scope",""
 "258","256","Sub-task","[AI] Map-reduce synthesis with SQLite cache","Added-scope work for PB60; hours not planned in advance.","High","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","","2026-10-23 09:00","2026-10-23 18:00","","","pb60","added-scope",""
 "259","256","Sub-task","[AI] Quality gate and citation-scope checks","Added-scope work for PB60; hours not planned in advance.","High","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","","2026-10-23 09:00","2026-10-23 18:00","","","pb60","added-scope",""
@@ -812,7 +812,7 @@ h4. Delivery evidence
 
 h4. Delivery evidence
 * Actual completion: 2026-11-04
-* PR #30; docs/CODEBASE_GUIDE_VI.md section 20 (PR #31)","Medium","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","5","","2026-11-04 09:00","2026-11-04 18:00","FLTS Sprint 3 - MVP Learning Workflow","","pb61","added-scope","retro-estimate"
+* PR #30; docs/CODEBASE_GUIDE_VI.md section 20 (PR #31)","Medium","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","5","","2026-11-04 09:00","2026-11-04 18:00","FLTS Sprint 3 - MVP","","pb61","added-scope","retro-estimate"
 "263","262","Sub-task","[AI] Split ai-service main.py into app/ package","Added-scope work for PB61; hours not planned in advance.","Medium","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","","2026-11-04 09:00","2026-11-04 18:00","","","pb61","added-scope",""
 "264","262","Sub-task","[QA] Regression: pytest and OpenAPI parity check","Added-scope work for PB61; hours not planned in advance.","Medium","Done","Done","Dang Trung Vuong","Truong Cong Trieu Nguyen","","","2026-11-04 09:00","2026-11-04 18:00","","","pb61","added-scope",""
 "265","","Task","[SPR1] Sprint Planning Meeting","From Sprint 1 workbook. Owner in workbook: All Members.","Medium","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","14400","2026-09-24 09:00","2026-09-25 18:00","FLTS Sprint 1 - Foundation","","ceremony","confirm-status",""
@@ -821,26 +821,26 @@ h4. Delivery evidence
 "268","","Task","[SPR1] Integrate Sprint 1 modules and resolve conflicts","From Sprint 1 workbook. Owner in workbook: All Members.","Medium","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","14400","2026-09-24 09:00","2026-10-08 18:00","FLTS Sprint 1 - Foundation","","team-activity","confirm-status",""
 "269","9","Task","[QA] Run regression tests and fix defects","From Sprint 1 workbook. Owner in workbook: All Members.","Medium","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","7200","2026-09-24 09:00","2026-10-08 18:00","FLTS Sprint 1 - Foundation","","team-activity","confirm-status",""
 "270","","Task","[SPR1] Conduct Sprint Review and Retrospective","From Sprint 1 workbook. Owner in workbook: All Members.","Medium","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","7200","2026-09-24 09:00","2026-10-08 18:00","FLTS Sprint 1 - Foundation","","ceremony","confirm-status",""
-"271","","Task","[SPR2] Sprint Planning Meeting","From Sprint 2 workbook. Owner in workbook: All Members.","Medium","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","14400","2026-09-24 09:00","2026-10-09 18:00","FLTS Sprint 2 - RAG Vertical Slice","","ceremony","confirm-status",""
-"272","","Task","[SPR2] Create Sprint 2 Backlog","From Sprint 2 workbook. Owner in workbook: All Members.","Medium","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","7200","2026-09-24 09:00","2026-10-09 18:00","FLTS Sprint 2 - RAG Vertical Slice","","ceremony","confirm-status",""
-"273","9","Task","[QA] Create / update Sprint 2 Test Plan","From Sprint 2 workbook. Owner in workbook: Vuong.","Medium","Done","Done","Dang Trung Vuong","Truong Cong Trieu Nguyen","","7200","2026-09-24 09:00","2026-10-09 18:00","FLTS Sprint 2 - RAG Vertical Slice","","team-activity","confirm-status",""
-"274","","Task","[SPR2] Integrate Sprint 2 modules and resolve conflicts","From Sprint 2 workbook. Owner in workbook: All Members.","Medium","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","14400","2026-09-24 09:00","2026-10-22 18:00","FLTS Sprint 2 - RAG Vertical Slice","","team-activity","confirm-status",""
-"275","9","Task","[QA] Run regression tests and fix defects","From Sprint 2 workbook. Owner in workbook: All Members.","Medium","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","7200","2026-09-24 09:00","2026-10-22 18:00","FLTS Sprint 2 - RAG Vertical Slice","","team-activity","confirm-status",""
-"276","","Task","[SPR2] Conduct Sprint Review and Retrospective","From Sprint 2 workbook. Owner in workbook: All Members.","Medium","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","7200","2026-09-24 09:00","2026-10-22 18:00","FLTS Sprint 2 - RAG Vertical Slice","","ceremony","confirm-status",""
-"277","","Task","[SPR3] Sprint Planning Meeting","From Project Plan v1.0 section 8.1 / current sprint needs.","Medium","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","14400","2026-09-24 09:00","2026-10-23 18:00","FLTS Sprint 3 - MVP Learning Workflow","","ceremony","confirm-status",""
-"278","","Task","[SPR3] Build the Sprint 3 Backlog","From Project Plan v1.0 section 8.1 / current sprint needs.","Medium","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","14400","2026-09-24 09:00","2026-10-23 18:00","FLTS Sprint 3 - MVP Learning Workflow","","ceremony","confirm-status",""
-"279","9","Task","[SPR3] Integrate, fix bugs and prepare the midterm demo","From Project Plan v1.0 section 8.1 / current sprint needs.","Medium","In Progress","","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","28800","2026-09-24 09:00","","FLTS Sprint 3 - MVP Learning Workflow","","midterm","",""
-"280","9","Task","[DOC] Prepare the Midterm document package (Ver 1.0) in sample_document/","From Project Plan v1.0 section 8.1 / current sprint needs.","Medium","In Progress","","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","28800","2026-09-24 09:00","","FLTS Sprint 3 - MVP Learning Workflow","","midterm","",""
-"281","9","Task","[DOC] Set up Jira Product Backlog and Sprint Backlog","From Project Plan v1.0 section 8.1 / current sprint needs.","Medium","In Progress","","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","14400","2026-09-24 09:00","","FLTS Sprint 3 - MVP Learning Workflow","","midterm","",""
-"282","","Task","[SPR3] Conduct Sprint Review and Retrospective","From Project Plan v1.0 section 8.1 / current sprint needs.","Medium","Selected for Development","","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","7200","2026-09-24 09:00","","FLTS Sprint 3 - MVP Learning Workflow","","ceremony","",""
-"283","","Task","[SPR4] Sprint Planning Meeting","From Project Plan v1.0 section 8.1 / current sprint needs.","Medium","Selected for Development","","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","14400","2026-11-05 09:00","","FLTS Sprint 4 - Completion & Research","","ceremony","",""
-"284","","Task","[SPR4] Build the Sprint 4 Backlog","From Project Plan v1.0 section 8.1 / current sprint needs.","Medium","Selected for Development","","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","14400","2026-11-05 09:00","","FLTS Sprint 4 - Completion & Research","","ceremony","",""
-"285","9","Task","[QA] Create / update Sprint 4 Test Plan","From Project Plan v1.0 section 8.1 / current sprint needs.","Medium","Selected for Development","","Dang Trung Vuong","Truong Cong Trieu Nguyen","","7200","2026-11-05 09:00","","FLTS Sprint 4 - Completion & Research","","","",""
-"286","3","Task","[QA] Live-provider E2E for learning-object regenerate (PB32 follow-up)","From Project Plan v1.0 section 8.1 / current sprint needs.","Medium","Selected for Development","","Dang Trung Vuong","Truong Cong Trieu Nguyen","","7200","2026-11-05 09:00","","FLTS Sprint 4 - Completion & Research","","pb32","",""
-"287","7","Task","[BE] Rotate the Gemini API key exposed in commit history","From Project Plan v1.0 section 8.1 / current sprint needs.","Medium","Selected for Development","","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","3600","2026-11-05 09:00","","FLTS Sprint 4 - Completion & Research","","security","",""
-"288","9","Task","[SPR4] Full learning-object integration check","From Project Plan v1.0 section 8.1 / current sprint needs.","Medium","Selected for Development","","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","","21600","2026-11-05 09:00","","FLTS Sprint 4 - Completion & Research","","","",""
-"289","8","Task","[AI] Research pipeline execution and bug fixing","From Project Plan v1.0 section 8.1 / current sprint needs.","Medium","Selected for Development","","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","","36000","2026-11-05 09:00","","FLTS Sprint 4 - Completion & Research","","research","",""
-"290","","Task","[SPR4] Conduct Sprint Review and Retrospective","From Project Plan v1.0 section 8.1 / current sprint needs.","Medium","Selected for Development","","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","7200","2026-11-05 09:00","","FLTS Sprint 4 - Completion & Research","","ceremony","",""
+"271","","Task","[SPR2] Sprint Planning Meeting","From Sprint 2 workbook. Owner in workbook: All Members.","Medium","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","14400","2026-09-24 09:00","2026-10-09 18:00","FLTS Sprint 2 - RAG","","ceremony","confirm-status",""
+"272","","Task","[SPR2] Create Sprint 2 Backlog","From Sprint 2 workbook. Owner in workbook: All Members.","Medium","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","7200","2026-09-24 09:00","2026-10-09 18:00","FLTS Sprint 2 - RAG","","ceremony","confirm-status",""
+"273","9","Task","[QA] Create / update Sprint 2 Test Plan","From Sprint 2 workbook. Owner in workbook: Vuong.","Medium","Done","Done","Dang Trung Vuong","Truong Cong Trieu Nguyen","","7200","2026-09-24 09:00","2026-10-09 18:00","FLTS Sprint 2 - RAG","","team-activity","confirm-status",""
+"274","","Task","[SPR2] Integrate Sprint 2 modules and resolve conflicts","From Sprint 2 workbook. Owner in workbook: All Members.","Medium","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","14400","2026-09-24 09:00","2026-10-22 18:00","FLTS Sprint 2 - RAG","","team-activity","confirm-status",""
+"275","9","Task","[QA] Run regression tests and fix defects","From Sprint 2 workbook. Owner in workbook: All Members.","Medium","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","7200","2026-09-24 09:00","2026-10-22 18:00","FLTS Sprint 2 - RAG","","team-activity","confirm-status",""
+"276","","Task","[SPR2] Conduct Sprint Review and Retrospective","From Sprint 2 workbook. Owner in workbook: All Members.","Medium","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","7200","2026-09-24 09:00","2026-10-22 18:00","FLTS Sprint 2 - RAG","","ceremony","confirm-status",""
+"277","","Task","[SPR3] Sprint Planning Meeting","From Project Plan v1.0 section 8.1 / current sprint needs.","Medium","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","14400","2026-09-24 09:00","2026-10-23 18:00","FLTS Sprint 3 - MVP","","ceremony","confirm-status",""
+"278","","Task","[SPR3] Build the Sprint 3 Backlog","From Project Plan v1.0 section 8.1 / current sprint needs.","Medium","Done","Done","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","14400","2026-09-24 09:00","2026-10-23 18:00","FLTS Sprint 3 - MVP","","ceremony","confirm-status",""
+"279","9","Task","[SPR3] Integrate, fix bugs and prepare the midterm demo","From Project Plan v1.0 section 8.1 / current sprint needs.","Medium","In Progress","","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","28800","2026-09-24 09:00","","FLTS Sprint 3 - MVP","","midterm","",""
+"280","9","Task","[DOC] Prepare the Midterm document package (Ver 1.0) in sample_document/","From Project Plan v1.0 section 8.1 / current sprint needs.","Medium","In Progress","","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","28800","2026-09-24 09:00","","FLTS Sprint 3 - MVP","","midterm","",""
+"281","9","Task","[DOC] Set up Jira Product Backlog and Sprint Backlog","From Project Plan v1.0 section 8.1 / current sprint needs.","Medium","In Progress","","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","14400","2026-09-24 09:00","","FLTS Sprint 3 - MVP","","midterm","",""
+"282","","Task","[SPR3] Conduct Sprint Review and Retrospective","From Project Plan v1.0 section 8.1 / current sprint needs.","Medium","Selected for Development","","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","7200","2026-09-24 09:00","","FLTS Sprint 3 - MVP","","ceremony","",""
+"283","","Task","[SPR4] Sprint Planning Meeting","From Project Plan v1.0 section 8.1 / current sprint needs.","Medium","Selected for Development","","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","14400","2026-11-05 09:00","","FLTS Sprint 4 - Completion","","ceremony","",""
+"284","","Task","[SPR4] Build the Sprint 4 Backlog","From Project Plan v1.0 section 8.1 / current sprint needs.","Medium","Selected for Development","","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","14400","2026-11-05 09:00","","FLTS Sprint 4 - Completion","","ceremony","",""
+"285","9","Task","[QA] Create / update Sprint 4 Test Plan","From Project Plan v1.0 section 8.1 / current sprint needs.","Medium","Selected for Development","","Dang Trung Vuong","Truong Cong Trieu Nguyen","","7200","2026-11-05 09:00","","FLTS Sprint 4 - Completion","","","",""
+"286","3","Task","[QA] Live-provider E2E for learning-object regenerate (PB32 follow-up)","From Project Plan v1.0 section 8.1 / current sprint needs.","Medium","Selected for Development","","Dang Trung Vuong","Truong Cong Trieu Nguyen","","7200","2026-11-05 09:00","","FLTS Sprint 4 - Completion","","pb32","",""
+"287","7","Task","[BE] Rotate the Gemini API key exposed in commit history","From Project Plan v1.0 section 8.1 / current sprint needs.","Medium","Selected for Development","","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","3600","2026-11-05 09:00","","FLTS Sprint 4 - Completion","","security","",""
+"288","9","Task","[SPR4] Full learning-object integration check","From Project Plan v1.0 section 8.1 / current sprint needs.","Medium","Selected for Development","","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","","21600","2026-11-05 09:00","","FLTS Sprint 4 - Completion","","","",""
+"289","8","Task","[AI] Research pipeline execution and bug fixing","From Project Plan v1.0 section 8.1 / current sprint needs.","Medium","Selected for Development","","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","","36000","2026-11-05 09:00","","FLTS Sprint 4 - Completion","","research","",""
+"290","","Task","[SPR4] Conduct Sprint Review and Retrospective","From Project Plan v1.0 section 8.1 / current sprint needs.","Medium","Selected for Development","","Truong Cong Trieu Nguyen","Truong Cong Trieu Nguyen","","7200","2026-11-05 09:00","","FLTS Sprint 4 - Completion","","ceremony","",""
 "291","9","Task","[QA] 5.1 System-wide functional testing","From Project Plan v1.0 section 8.1 / current sprint needs.","Medium","Backlog","","Dang Trung Vuong","Truong Cong Trieu Nguyen","","57600","2026-11-05 09:00","","FLTS QA & Stabilization","","qa-phase","",""
 "292","9","Task","[QA] 5.2 Authentication and RBAC testing","From Project Plan v1.0 section 8.1 / current sprint needs.","Medium","Backlog","","Tra Van Minh Khoa","Truong Cong Trieu Nguyen","","28800","2026-11-05 09:00","","FLTS QA & Stabilization","","qa-phase","",""
 "293","9","Task","[QA] 5.3 Document processing testing","From Project Plan v1.0 section 8.1 / current sprint needs.","Medium","Backlog","","Dang Trung Vuong","Truong Cong Trieu Nguyen","","28800","2026-11-05 09:00","","FLTS QA & Stabilization","","qa-phase","",""

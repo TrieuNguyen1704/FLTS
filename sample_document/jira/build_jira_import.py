@@ -32,9 +32,9 @@ REPORTER = NGUYEN
 
 SPRINT = {
     1: 'FLTS Sprint 1 - Foundation',
-    2: 'FLTS Sprint 2 - RAG Vertical Slice',
-    3: 'FLTS Sprint 3 - MVP Learning Workflow',
-    4: 'FLTS Sprint 4 - Completion & Research',
+    2: 'FLTS Sprint 2 - RAG',
+    3: 'FLTS Sprint 3 - MVP',
+    4: 'FLTS Sprint 4 - Completion',
     'QA': 'FLTS QA & Stabilization',
     'REL': 'FLTS Final Release',
 }

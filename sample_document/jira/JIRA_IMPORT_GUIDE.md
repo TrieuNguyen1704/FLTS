@@ -27,11 +27,11 @@
 1. Kiểm tra project `FLTS` là loại **Scrum, company-managed**. Nếu là team-managed: issue type tên `Subtask` và trường điểm tên `Story point estimate`; khi mapping chỉ cần chọn đúng tên đó.
 2. Kiểm tra workflow có các trạng thái **Backlog, Selected for Development, In Progress, Code Review / PR, Testing / QA, Done**. Nếu chưa có, có thể dùng mặc định To Do / In Progress / Done và map giá trị ở bước 3.2.
 3. Mời đủ 4 thành viên vào project để có thể map Assignee.
-4. Trên board **FLTS Board**, tạo trước 6 sprint với **đúng tên**:
+4. Trên board **FLTS Board**, tạo trước 6 sprint với **đúng tên** (Jira giới hạn tên sprint 30 ký tự):
    - `FLTS Sprint 1 - Foundation` (25/09–08/10)
-   - `FLTS Sprint 2 - RAG Vertical Slice` (09/10–22/10)
-   - `FLTS Sprint 3 - MVP Learning Workflow` (23/10–05/11)
-   - `FLTS Sprint 4 - Completion & Research` (06/11–19/11)
+   - `FLTS Sprint 2 - RAG` (09/10–22/10)
+   - `FLTS Sprint 3 - MVP` (23/10–05/11)
+   - `FLTS Sprint 4 - Completion` (06/11–19/11)
    - `FLTS QA & Stabilization` (20/11–29/11)
    - `FLTS Final Release` (30/11–05/12)
 
@@ -87,9 +87,9 @@ Kiểm tra xong thì xóa 5 issue thử, rồi import file chính với cùng c�
 | Sprint | SP baseline | SP bổ sung | Tổng giờ | Giờ còn mở |
 |---|---|---|---|---|
 | Sprint 1 - Foundation | 34 | 25 | 128 | 0 |
-| Sprint 2 - RAG Vertical Slice | 35 | 53 | 128 | 0 |
-| Sprint 3 - MVP Learning Workflow | 39 | 18 | 174 | 22 |
-| Sprint 4 - Completion & Research | 34 | 0 | 176 | 97 |
+| Sprint 2 - RAG | 35 | 53 | 128 | 0 |
+| Sprint 3 - MVP | 39 | 18 | 174 | 22 |
+| Sprint 4 - Completion | 34 | 0 | 176 | 97 |
 | QA & Stabilization | 0 | 0 | 92 | 92 |
 | Final Release | 0 | 0 | 56 | 56 |
 
