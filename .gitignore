@@ -10,3 +10,4 @@ docs/reference/~$*.xlsx
 ~$*.docx
 ~$*.xlsx
 /TemplateDocument.docx
+__pycache__/
