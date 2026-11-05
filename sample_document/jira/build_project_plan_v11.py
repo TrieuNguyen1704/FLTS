@@ -1,32 +1,47 @@
-"""Build the Project Plan v1.1 draft from v1.0 (docs/reference is read only).
+"""Build Project Plan v1.1 from v1.0 and the four Sprint workbooks in docs/reference.
 
-Changes recorded in v1.1:
-  * Product Backlog table: US IDs follow the corrected User Story v1.1 mapping; PB22 moves to Sprint 4.
-  * Detailed schedule (8.1): Sprint 3 adds PB29 tasks and splits 3.7.1 so the midterm demo is ready before
-    27/10; Sprint 4 adds PB22 re-ranking and turns 4.7.2 into the PB42 ablation/reproducibility work.
-    Every sprint keeps 128 h.
-  * Effort per member: Scrum Master 35 h and other members 31 h per sprint (227 h / 211 h, total 860 h).
+v1.1 content
+  * Cover and Revision History: version 1.1.
+  * 4.1 Product Backlog: US IDs follow the User Story v1.1 traceability; PB22 moves to Sprint 4.
+  * 4.2 Sprint Backlog: the "User Story" column lists the PBs actually planned in each Sprint.
+  * 8.1 Detailed Schedule: Sprint 1-4 task rows are rebuilt from the Sprint workbooks (PB, task, owner,
+    effort, planned start/finish). Carry-over rows are shown in the receiving Sprint/phase and are not
+    counted twice in the project total (860 h).
+  * 8.1 / 12: per-member effort from the Sprint workbooks.
+v1.0 was removed from docs/reference after v1.1 was approved; to rebuild, restore it first:
+  git show c8c00b2:"docs/reference/C1SE32-Project Plan_FLTS_ver1.0.docx" > "docs/reference/C1SE32-Project Plan_FLTS_ver1.0.docx"
 Run from the repository root: python sample_document/jira/build_project_plan_v11.py
 """
 import copy
+import datetime as dt
 import os
 
 import docx
+import openpyxl
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-SRC = os.path.join(ROOT, 'docs', 'reference', 'C1SE32-Project Plan_FLTS_ver1.0.docx')
-US = os.path.join(ROOT, 'docs', 'reference', 'C1SE32_UserStory_FTLS_ver1.1.docx')
-OUT = os.path.join(ROOT, 'sample_document', 'C1SE32-Project Plan_FLTS_ver1.1.docx')
+REF = os.path.join(ROOT, 'docs', 'reference')
+SRC = os.path.join(REF, 'C1SE32-Project Plan_FLTS_ver1.0.docx')
+US = os.path.join(REF, 'C1SE32_UserStory_FTLS_ver1.1.docx')
+OUT = os.path.join(REF, 'C1SE32-Project Plan_FLTS_ver1.1.docx')
+MEMBERS = ['Nguyen', 'Khoa', 'Hung', 'Vuong']
+FULL = {'Nguyen': 'Truong Cong Trieu Nguyen', 'Khoa': 'Tra Van Minh Khoa', 'Hung': 'Le The Khanh Hung',
+        'Vuong': 'Dang Trung Vuong'}
+SPRINT_PBS = {1: 'PB01–PB14',
+              2: 'PB15–PB21, PB23; carry-over PB04, PB13 and PB14',
+              3: 'PB24, PB25, PB28–PB36',
+              4: 'PB22 (carried over from Sprint 2), PB26, PB27, PB37–PB42'}
+QA_CARRY = ('5.11', 'Carry-over from Sprint 4: [PB42] Run ablation experiments (Vuong)', 2, '20/11/2026', '20/11/2026')
 REVISION = ('1.1', 'November 5th, 2026',
-            'Aligned the Product Backlog table with the User Story v1.1 traceability; moved PB22 to Sprint 4 as part of '
-            'the research evaluation; added Sprint 3 tasks for PB29 and Sprint 4 tasks for PB22 and PB42; prepared the '
-            'midterm demo before the 27/10 milestone; set per-Sprint effort to 35 h for the Scrum Master and 31 h for '
-            'each other member (each Sprint stays at 128 h, total 860 h).',
+            'Rebuilt the Sprint 1–4 detailed schedule from the Sprint Backlog workbooks (tasks, owners, effort, planned '
+            'dates, carry-over); aligned the Product Backlog table with the User Story v1.1 traceability; moved PB22 to '
+            'Sprint 4; added tasks for PB29 (Sprint 3) and PB42 (Sprint 4); prepared the midterm demo before the 27/10 '
+            'milestone; updated per-member effort (Scrum Master slightly higher), keeping 128 h per Sprint and 860 h in total.',
             'Flipped-Learning Team')
 
 
-def set_text(cell_or_par, text):
-    pars = cell_or_par.paragraphs if hasattr(cell_or_par, 'paragraphs') else [cell_or_par]
+def set_text(target, text):
+    pars = target.paragraphs if hasattr(target, 'paragraphs') else [target]
     p = pars[0]
     if p.runs:
         p.runs[0].text = text
@@ -39,89 +54,123 @@ def set_text(cell_or_par, text):
             r.text = ''
 
 
-def insert_after(row, values):
-    new_tr = copy.deepcopy(row._tr)
-    row._tr.addnext(new_tr)
-    new_row = docx.table._Row(new_tr, row._parent)
-    for cell, v in zip(new_row.cells, values):
+def row_from(template_tr, parent, values):
+    tr = copy.deepcopy(template_tr)
+    row = docx.table._Row(tr, parent)
+    for cell, v in zip(row.cells, values):
         set_text(cell, v)
-    return new_row
+    return row
 
 
-def find_row(table, first_cell):
-    return next(r for r in table.rows if r.cells[0].text.strip() == first_cell)
+def read_sprint(n):
+    ws = openpyxl.load_workbook(os.path.join(REF, f'C1SE32_FLTS_Sprint{n}.xlsx'), data_only=True)['Estimate']
+    start = ws['C4'].value.date()
+    rows = []
+    for r in range(16, 64):
+        if not ws.cell(r, 1).value:
+            continue
+        s = [float(ws.cell(r, c).value or 0) for c in range(6, 20)]
+        work = [d for d in range(13) if s[d] - s[d + 1] > 1e-9] or [0]
+        rows.append(dict(pb=str(ws.cell(r, 1).value), desc=str(ws.cell(r, 2).value), who=str(ws.cell(r, 4).value),
+                         hours=float(ws.cell(r, 5).value),
+                         start=start + dt.timedelta(days=work[0]), finish=start + dt.timedelta(days=work[-1])))
+    members = {m: float(ws.cell(9 + i, 4).value) for i, m in enumerate(MEMBERS)}
+    return rows, members, ws['C4'].value.date(), ws['C5'].value.date()
+
+
+def fmt(d):
+    return d.strftime('%d/%m/%Y')
 
 
 def main():
     d = docx.Document(SRC)
-    # cover
     for p in d.paragraphs[:12]:
         if p.text.strip() == 'Version 1.0':
             set_text(p, 'Version 1.1')
         elif p.text.startswith('Date: '):
             set_text(p, 'Date: November 5th, 2026')
-    # revision history
     rev = d.tables[2]
-    insert_after(rev.rows[-1], REVISION)
+    rev.rows[-1]._tr.addnext(row_from(rev.rows[-1]._tr, rev, REVISION)._tr)
 
-    # Product Backlog: US mapping from User Story v1.1, PB22 -> Sprint 4
+    # 4.1 Product Backlog
     us_map = {}
     for t in docx.Document(US).tables:
         if t.rows[0].cells[0].text.strip() == 'PB ID':
             us_map = {r.cells[0].text.strip(): r.cells[1].text.strip() for r in t.rows[1:]}
-    pb = d.tables[4]
-    for r in pb.rows[1:]:
+    for r in d.tables[4].rows[1:]:
         key = r.cells[0].text.strip()
         if key in us_map:
             set_text(r.cells[1], us_map[key])
         if key == 'PB22':
             set_text(r.cells[5], 'Sprint 4')
+    # 4.2 Sprint Backlog
+    for r in d.tables[5].rows[1:]:
+        n = int(r.cells[0].text.strip())
+        set_text(r.cells[2], SPRINT_PBS[n])
 
-    # Detailed schedule 8.1
+    # 8.1 Detailed Schedule
     sch = d.tables[11]
-    s3, s4 = ('23/10/2026', '05/11/2026'), ('06/11/2026', '19/11/2026')
-    set_text(find_row(sch, '3.1.2').cells[2], '2h')
-    r = find_row(sch, '3.2.5')
-    set_text(r.cells[2], '2h')
-    r = insert_after(r, ('3.2.6', 'Implement generation parameter validation (PB29)', '2h', *s3, ''))
-    insert_after(r, ('3.2.7', 'Implement generation parameter form (PB29)', '2h', *s3, ''))
-    r = find_row(sch, '3.7.1')
-    set_text(r.cells[1], 'Prepare the midterm demo and report evidence (before the 27/10 midterm)')
-    set_text(r.cells[2], '4h')
-    insert_after(r, ('3.7.2', 'Integrate Sprint 3 modules and fix defects', '4h', *s3, ''))
-    set_text(find_row(sch, '4.1.2').cells[2], '2h')
-    r = find_row(sch, '4.7.1')
-    set_text(r.cells[1], 'Full learning-object integration and fixes')
-    set_text(r.cells[2], '3h')
-    r = find_row(sch, '4.7.2')
-    set_text(r.cells[1], 'Ablation experiments and reproducibility logs (PB42)')
-    r = insert_after(r, ('4.8.1', 'Implement re-ranking of retrieved chunks (PB22, carried over from Sprint 2)', '3h', *s4, ''))
-    insert_after(r, ('4.8.2', 'Control the context budget of re-ranked results (PB22)', '2h', *s4, ''))
+    template = copy.deepcopy(next(r for r in sch.rows if r.cells[0].text.strip() == '1.1.1')._tr)
+    carry_hours, member_sprint = 0.0, {m: 0.0 for m in MEMBERS}
+    for n in (1, 2, 3, 4):
+        rows, members, s_start, s_end = read_sprint(n)
+        header = next(r for r in sch.rows if r.cells[0].text.strip() == str(n))
+        nxt = next(r for r in sch.rows if r.cells[0].text.strip() == str(n + 1))
+        for tr in list(header._tr.itersiblings()):
+            if tr is nxt._tr:
+                break
+            sch._tbl.remove(tr)
+        total = sum(r['hours'] for r in rows)
+        carry = sum(r['hours'] for r in rows if r['desc'].startswith('[Carry-over'))
+        carry_hours += carry
+        set_text(header.cells[2], f'{total:g}h' + (f' (incl. {carry:g}h carry-over)' if carry else ''))
+        last = header._tr
+        for i, r in enumerate(rows, 1):
+            name = f"[{r['pb']}] {r['desc']} ({r['who']})"
+            new = row_from(template, sch, (f'{n}.{i}', name, f"{r['hours']:g}h", fmt(r['start']), fmt(r['finish']), ''))
+            last.addnext(new._tr)
+            last = new._tr
+        for m in MEMBERS:
+            member_sprint[m] += members[m]
+        # carry-over hours belong to the task owner's original Sprint already
+        for r in rows:
+            if r['desc'].startswith('[Carry-over'):
+                member_sprint[r['who']] -= r['hours']
+    # QA carry-over from Sprint 4
+    qa = next(r for r in sch.rows if r.cells[0].text.strip() == '5')
+    last_qa = next(r for r in sch.rows if r.cells[0].text.strip() == '5.10')
+    no, name, h, s, f = QA_CARRY
+    last_qa._tr.addnext(row_from(last_qa._tr, sch, (no, name, f'{h}h', s, f, ''))._tr)
+    set_text(qa.cells[2], f'{92 + h}h (incl. {h}h carry-over)')
+    carry_hours += h
 
-    # effort per member
+    per_person = {m: member_sprint[m] + 50 + 23 + 14 for m in MEMBERS}
+    total_people = sum(per_person.values())
+    split = ', '.join(f"{FULL[m]} {per_person[m]:g} h" for m in MEMBERS)
+    sprint_split = ', '.join(f"{FULL[m]} {member_sprint[m]:g} h" for m in MEMBERS)
     for p in d.paragraphs:
-        if 'The total planned effort for the entire period is 860 person-hours' in p.text:
-            set_text(p, p.text.replace('equivalent to 215 hours per person.',
-                                       '227 hours for the Scrum Master and 211 hours for each other member '
-                                       '(35 h and 31 h per Sprint respectively).'))
+        if p.text.startswith('Effort is estimated in person-hours.'):
+            set_text(p, 'Effort is estimated in person-hours. As required by the course, each member plans about 16 hours '
+                        'per week for the project; with 4 members, the team capacity is 64 person-hours per week and 128 '
+                        'person-hours per 2-week Sprint. The total planned effort for the entire period is 860 person-hours. '
+                        'Sprint tasks follow the Sprint Backlog workbooks, in which the Scrum Master carries slightly more '
+                        'work than the other members (see Section 12).')
+        elif p.text.startswith('Total effort:'):
+            set_text(p, 'Total effort: Start-up & Requirements 200h + Sprint 1 128h + Sprint 2 128h + Sprint 3 128h + '
+                        'Sprint 4 128h + QA & Stabilization 92h + Final Release 56h = 860h. Carry-over rows (2h from '
+                        'Sprint 1 to Sprint 2 and 2h from Sprint 4 to QA & Stabilization) re-plan unfinished work that '
+                        'is already counted in its original Sprint, so they are not added to the total.')
         elif p.text.startswith('According to the team') and '215 hours per person' in p.text:
             set_text(p, p.text.replace('the allocation plan was balanced at 215 hours per person throughout the entire implementation phase.',
-                                       'the allocation plan gives the Scrum Master 227 hours and each other member 211 hours.'))
+                                       f'the allocation plan is: {split}.'))
         elif p.text.startswith('Effort allocation basis'):
-            set_text(p, 'Effort allocation basis: Start-up & Requirements 50 hours/person; each Sprint 35 hours for the '
-                        'Scrum Master and 31 hours for each other member (128 hours per Sprint); QA & Stabilization 23 '
-                        'hours/person; Final Release 14 hours/person. Total 227 hours for the Scrum Master and 211 hours '
-                        'for each other member, 860 hours in all.')
+            set_text(p, 'Effort allocation basis: Start-up & Requirements 50 hours/person; Sprint 1–4 effort from the '
+                        f'Sprint Backlog workbooks ({sprint_split}; 128 hours per Sprint); QA & Stabilization 23 '
+                        f'hours/person; Final Release 14 hours/person. Total {total_people:g} hours.')
     d.save(OUT)
-
-    # self-check: sprint totals in 8.1
-    chk = docx.Document(OUT).tables[11]
-    tot = {}
-    for row in chk.rows[1:]:
-        no, eff = row.cells[0].text.strip(), row.cells[2].text.strip()
-        if no[:1] in '34' and no.count('.') == 2 and eff.endswith('h'):
-            tot[no[0]] = tot.get(no[0], 0) + float(eff[:-1])
-    print('written', OUT, '| Sprint task totals:', tot)
+    print('written', OUT)
+    print('sprint effort per member:', member_sprint, '| per person:', per_person, '| total', total_people,
+          '| carry-over rows', carry_hours)
 
 
 if __name__ == '__main__':

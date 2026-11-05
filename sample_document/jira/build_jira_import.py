@@ -358,10 +358,7 @@ def add(**kw):
 
 stories, backlog = read_user_stories()
 SAMPLE = os.path.join(ROOT, 'sample_document')
-WORKBOOKS = {1: os.path.join(REF, 'C1SE32_FLTS_Sprint1.xlsx'),
-             2: os.path.join(REF, 'C1SE32_FLTS_Sprint2.xlsx'),
-             3: os.path.join(SAMPLE, 'C1SE32_FLTS_Sprint3_Capstone.xlsx'),   # draft, built from Project Plan 8.1
-             4: os.path.join(SAMPLE, 'C1SE32_FLTS_Sprint4_Capstone.xlsx')}   # draft, built from Project Plan 8.1
+WORKBOOKS = {n: os.path.join(REF, f'C1SE32_FLTS_Sprint{n}.xlsx') for n in (1, 2, 3, 4)}   # draft, built from Project Plan 8.1
 all_wb = []
 for _n, _path in WORKBOOKS.items():
     for t in read_workbook(_path):
