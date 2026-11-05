@@ -69,7 +69,7 @@ Lưu ý:
 | Parent | Parent |
 | Issue Type | Work Type |
 | Summary, Description, Priority, Status | cùng tên |
-| **Resolution** | **Resolution — BẮT BUỘC tick** (giá trị `Done` hoặc trống) |
+| Resolution | Resolution (tick, nhưng bộ import bỏ qua giá trị này; xem 3.2.1) |
 | Assignee, Reporter | Assignee, Reporter |
 | Story Points | Story Points |
 | Original Estimate | Original estimate (giá trị tính bằng giây; đã kiểm tra hiển thị đúng 2h) |
@@ -83,26 +83,35 @@ Lưu ý:
 **Map values**
 - Work types: Epic, Story, Task, Sub-task ánh xạ vào loại trùng tên.
 - Statuses: Done → Done; In Progress → In Progress; **Selected for Development → To Do; Backlog → To Do**.
-- **Resolutions: Done → Done.** Nếu màn hình Map values không có mục Resolution, nghĩa là cột Resolution chưa được tick ở Map fields: bấm **Back** và tick lại.
+- Resolutions (nếu có mục này): Done → Done. Bộ import vẫn bỏ qua giá trị này; xem 3.2.1.
 
-> **Cảnh báo:** "Resolution" và "Resolved" có tên rất giống nhau. Không map Resolution thì 268 issue Done sẽ bị *Unresolved*; khi đó Sprint Report, Velocity và bộ lọc "Done work items" đều sai.
+> **Lưu ý (đã kiểm chứng 05/11/2026):** bộ import CSV bản mới **bỏ qua giá trị Resolution**, kể cả khi đã map Resolution → Resolution. Sau import, mọi issue Done đều *Unresolved*. Không cần xóa và import lại vì sẽ ra kết quả giống hệt; sửa bằng bước 3.2.1 bên dưới. Cột **Resolved** (cột ngày) vẫn bỏ tick.
 
 **Move users:** điền email tài khoản Jira của 4 người. 6 việc `team-activity` có Assignee trống; nếu màn hình hỏi giá trị trống thì để **Unassigned** (không map vào ai).
 
-**Review details:** phải hiện **329 work items**, 4 work types, 4 users, và danh sách field có **Resolution**.
+**Review details:** phải hiện **329 work items**, 4 work types, 4 users.
 
-**Kiểm tra ngay sau import** (bắt buộc, làm trước khi start sprint):
+#### 3.2.1 Gán Resolution cho các issue Done (bắt buộc ngay sau import)
+Workflow của space là *Software Simplified Workflow for Project FLTS*: khi chuyển issue sang Done, Jira tự gán Resolution = Done. Vì vậy chỉ cần chuyển các issue Done ra khỏi Done rồi chuyển vào lại. Mọi thao tác bulk đều **bỏ tick "Send mail for this update"**.
+
+1. JQL `project = FLTS AND statusCategory = Done AND resolution = Unresolved`, phải ra **268**. Chọn **••• → Bulk change all work items** → chọn tất cả → **Edit work items** → **Change Labels**: *Add to existing*, thêm `fix-resolution`.
+2. JQL `labels = fix-resolution` → Bulk change → **Transition work items** → **To Do**.
+3. JQL `labels = fix-resolution` → Bulk change → **Transition work items** → **Done**.
+4. Kiểm tra bằng JQL:
 
 | JQL | Kết quả đúng |
 |---|---|
 | `project = FLTS` | 329 |
 | `project = FLTS AND statusCategory = Done AND resolution = Unresolved` | **0** |
+| `project = FLTS AND resolution = Done` | 268 |
 | `project = FLTS AND statusCategory != Done AND resolution is not EMPTY` | 0 |
 
-Nên import thử `FLTS_Jira_Import_TEST.csv` trước (EP01 + PB01 + sub-task), chạy 3 JQL trên, đúng rồi xóa đi và import file đầy đủ.
+5. JQL `labels = fix-resolution` → Bulk change → **Edit work items** → **Change Labels**: **Find and remove these**, chọn `fix-resolution`. Không chọn *Clear field* hay *Replace all with*, vì sẽ xóa luôn các label thật. Chạy lại JQL, phải ra 0.
+
+Ngày Resolved của các issue này là ngày sửa, vì bộ import không nhận ngày đó. Ngày thực tế vẫn nằm trong Start/Due date và các file Sprint xlsx.
 
 ### 3.3 Sau khi import
-**Board settings → Columns:** ở cột **Done**, tick **Set resolution**. Nếu không tick, việc kéo vào Done trong Sprint 4 trở đi cũng sẽ bị Unresolved. Ô này chỉ có khi workflow do board quản lý (Simplified workflow). Nếu không thấy, cần thêm post function "Update resolution field" cho transition sang Done trong workflow.
+Workflow Simplified tự gán Resolution khi chuyển sang Done (đã kiểm chứng ở bước 3.2.1), nên việc kéo thả trên board từ Sprint 4 trở đi không cần cấu hình thêm.
 
 | Sprint | Thao tác |
 |---|---|

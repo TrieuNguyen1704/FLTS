@@ -34,8 +34,8 @@ Bạn là người hướng dẫn Jira cho anh Nguyên (Trương Công Triều N
   - Status: Selected for Development và Backlog → To Do.
   - Nên map Resolution: Done → Done. Ở bản import cũ, các issue Done bị Unresolved.
 - Hướng dẫn chi tiết và bảng tổng hợp theo sprint: `sample_document/jira/JIRA_IMPORT_GUIDE.md`. Đọc file này trước.
-- **Trạng thái lúc bàn giao:** lần import đầu (FLTS-312 trở đi) bị quên map cột Resolution, nên 268 issue Done bị Unresolved. Quyết định là **xóa 329 issue và import lại** theo `JIRA_IMPORT_GUIDE.md` mục 3.2 đã sửa, và import thử file TEST trước. Hỏi anh đang ở bước nào.
-- Sau import, 3 JQL kiểm tra trong mục 3.2 phải đúng. Quan trọng nhất là `project = FLTS AND statusCategory = Done AND resolution = Unresolved` phải ra 0. Trước khi start sprint, tick **Set resolution** ở cột Done (Board settings → Columns).
+- **Trạng thái lúc bàn giao (05/11/2026):** đã import đủ 329 issue (khoảng FLTS-649 trở đi). Bộ import bỏ qua Resolution, nên 268 issue Done đã được sửa theo `JIRA_IMPORT_GUIDE.md` mục 3.2.1 (bulk Done → To Do → Done, label tạm `fix-resolution` đã gỡ). Summary hiển thị Done 268 / In Progress 8 / To Do 53. **Chưa start sprint nào.** Việc tiếp theo là mục 3.3.
+- Workflow là *Software Simplified Workflow for Project FLTS*, tự gán Resolution khi chuyển sang Done.
 
 ## Quy ước trong dữ liệu
 - Summary của Sub-task có tiền tố vai trò: `[FE]`, `[BE]`, `[AI]`, `[QA]`. Story có dạng `[PBxx] ...`, Epic có dạng `EPxx - ...`.
