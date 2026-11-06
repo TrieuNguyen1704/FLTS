@@ -47,8 +47,8 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
 | :--- | :--- | :--- | :--- |
 | **Trương Công Triều Nguyên** | **Scrum Master & Lead Architect** | - Điều phối Scrum, quản lý Jira, kiến trúc hệ thống Docker.<br>- **Core Backend (cùng Minh Khoa):** API Contracts, Middleware Auth (`AuthenticateToken`), RBAC (`EnsureRole`), Queue Worker orchestration.<br>- **Core AI (cùng Trung Vương):** Kiến trúc RAG, tích hợp Gemini API, Map-Reduce Hierarchical Synthesis, SQLite cache, Quality Gate. | Commit chính tại Docker Compose, FastAPI RAG Service, Core Laravel Middleware, Generation Workers. Gán sub-task `[BE]`, `[AI]`. |
 | **Trà Văn Minh Khoa** | **Backend & Database Engineer** | - **Cơ sở dữ liệu:** Thiết kế Schema MySQL, Migrations, Eloquent Models, Relationships, Indexing.<br>- **Backend Services:** Course/Document CRUD, mã Join Code 6 ký tự, background task processing.<br>- **Admin & Analytics:** Admin Control Center, User Suspension, Impact Analysis, Audit Logs, Learning Analytics Controllers. | Commit chính tại `backend/app/Http/Controllers/`, `backend/app/Models/`, `backend/database/migrations/`. Gán sub-task `[BE]`. |
-| **Lê Thế Khánh Hưng** | **Frontend Specialist (UI/UX)** | - **SPA Vue 3 + Vite:** Định tuyến Vue Router, Navigation Guards, Pinia Store (`auth`, `backgroundTasks`, `taskTransitions`, `toast`).<br>- **UI/UX Design:** CSS đồng nhất (`assets/main.css`), Components tái sử dụng, tích hợp KaTeX (`MathText.vue`).<br>- **Màn hình học liệu:** Quiz Editor & Player (Timer), Flashcard Player (FSRS), Mindmap Progressive Viewer, Slide Player. | Commit chính tại `frontend/src/views/`, `frontend/src/components/`, `frontend/src/stores/`. Gán sub-task `[FE]`. |
-| **Đặng Trung Vương** | **AI & Data Engineer, QA/QC Lead** | - **Tiền xử lý dữ liệu:** Bóc tách PDF (PyMuPDF) và DOCX (python-docx), trích xuất Canonical Outline, PII Redaction.<br>- **Vector Store:** ChromaDB Staging/Active Collections, Semantic Chunking, Neighbouring expansion.<br>- **Thuật toán sư phạm:** Triển khai thuật toán FSRS Spaced Repetition.<br>- **QA/QC:** Viết và bảo trì 66 PHPUnit tests và 51 Pytest test cases, lập báo cáo E2E evidence. | Commit chính tại `ai-service/rag_pipeline.py`, Chroma helpers, `FsrsService.php`, test suites (`tests/`). Gán sub-task `[AI]`, `[QA]`. |
+| **Lê Thế Khánh Hưng** | **Frontend Specialist (UI/UX)** | - **SPA Vue 3 + Vite:** Định tuyến Vue Router, Navigation Guards, store `reactive()` tự viết, không dùng Pinia (`auth`, `backgroundTasks`, `taskTransitions`, `toast`).<br>- **UI/UX Design:** CSS đồng nhất (`assets/main.css`), Components tái sử dụng, tích hợp KaTeX (`MathText.vue`).<br>- **Màn hình học liệu:** Quiz Editor & Player (Timer), Flashcard Player (FSRS), Mindmap Progressive Viewer, Slide Player. | Commit chính tại `frontend/src/views/`, `frontend/src/components/`, `frontend/src/stores/`. Gán sub-task `[FE]`. |
+| **Đặng Trung Vương** | **AI & Data Engineer, QA/QC Lead** | - **Tiền xử lý dữ liệu:** Bóc tách PDF (pypdf), DOCX (python-docx) và DOC (antiword), trích xuất Canonical Outline, PII Redaction.<br>- **Vector Store:** ChromaDB Staging/Active Collections, Semantic Chunking, Neighbouring expansion.<br>- **Thuật toán sư phạm:** Triển khai thuật toán FSRS Spaced Repetition.<br>- **QA/QC:** Viết và bảo trì bộ test PHPUnit (backend) và Pytest (ai-service), số lượng xem mục 4; lập báo cáo E2E evidence. | Commit chính tại `ai-service/rag_pipeline.py`, Chroma helpers, `FsrsService.php`, test suites (`tests/`). Gán sub-task `[AI]`, `[QA]`. |
 
 ---
 
@@ -81,7 +81,7 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
 
 * **Kiến trúc:** 8 Docker Containers chạy đồng thời:
   1. `mysql` (MySQL 8.4, port 3306)
-  2. `api` (Laravel 11, PHP 8.2+, port 8000)
+  2. `api` (Laravel 12, PHP 8.4, port 8000; xác thực bằng bearer token tự quản lý, DB chỉ lưu SHA-256 trong `users.api_token_hash`, không dùng Sanctum/JWT)
   3. `ai` (FastAPI, Python 3.12, port 8001)
   4. `queue-worker` (Laravel database worker xử lý tài liệu, timeout 600s)
   5. `generation-worker` (Laravel database worker xử lý sinh học liệu, timeout 1800s)
@@ -93,9 +93,10 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
   * Sinh học liệu 2 chế độ: Topic RAG (Neighbouring expansion) và Whole-document (Map-Reduce mini-outlines, cache SQLite).
   * 4 loại học liệu hoàn chỉnh: Quiz (hẹn giờ cưỡng chế backend), Flashcard (thuật toán FSRS, Test Mode trắc nghiệm), Mindmap (Progressive Viewer), Slides (Interactive Slide Player kèm Speaker notes).
   * Quản trị & Đo lường: Admin Control Center, Audit Log, Student Learning Workspace & Lecturer Analytics Drill-down, KaTeX math normalization.
-* **Độ bao phủ kiểm thử:**
-  * Backend API: **66 PHPUnit tests / 494 assertions** (Pass 100%).
-  * AI Service: **51 Pytest test cases** (Pass 100%).
+* **Độ bao phủ kiểm thử** (đếm từ source ngày 06/11/2026, chưa chạy lại; stack Docker không chạy lúc đếm nên chưa có số assertions mới):
+  * Backend API: **67 test method PHPUnit** trong `backend/tests/Feature` (12 file).
+  * AI Service: **61 hàm `test_` Pytest** trong `ai-service/tests` (lần chạy gần nhất có ghi nhận: 61/61 pass ngày 04/11/2026, xem Phiên làm việc 02).
+  * Chạy lại: `docker compose exec api php vendor/bin/phpunit` và `docker compose exec ai pytest -q`.
 
 ---
 
@@ -176,3 +177,17 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
 * **Kế hoạch phiên tiếp theo:**
   * Xóa 309 issue cũ trên Jira, import bản 329 issue (map thêm Start date / Due date), rồi Start/Complete các sprint theo `sample_document/jira/JIRA_IMPORT_GUIDE.md`.
   * Push nhánh sau khi anh Triều Nguyên duyệt. Tiếp theo: Product Backlog / User Story v1.2 (bổ sung PB43–PB61, cập nhật PB22).
+
+### Phiên làm việc 04 — Ngày 06/11/2026
+* **Người thực hiện:** Claude Code & User (anh Triều Nguyên cho phép sửa trực tiếp các file bên dưới).
+* **Nhánh:** `docs/fix-outdated-stack-facts` (chỉ push nhánh; anh Triều Nguyên tự tạo PR và merge).
+* **Nội dung hoàn thành:** sửa các tài liệu mô tả sai so với source, đối chiếu với `docs/CODEBASE_GUIDE_VI.md` và kiểm tra lại trên code (`backend/composer.json`, `backend/Dockerfile`, `AuthController`, `AuthenticateToken`, `frontend/package.json`, `ai-service/requirements.txt`, `rag_pipeline.py`, `app/config.py`, `routes/api.php`). Không sửa code.
+  * [x] `SESSION_HANDOVER.md`: mục 2 bỏ "Pinia Store" (store `reactive()` tự viết) và "PyMuPDF" (pypdf/python-docx/antiword); mục 4 sửa Laravel 12, PHP 8.4, ghi rõ cơ chế token; số test đếm từ source ngày 06/11/2026 (67 PHPUnit, 61 Pytest), chưa chạy lại vì stack Docker không chạy. Không đổi phân công người.
+  * [x] `docs/PROJECT_PROGRESS.md`: thêm ghi chú đầu file (snapshot 10/10/2026, trạng thái hiện tại xem README và CODEBASE_GUIDE_VI); sửa bảng công nghệ và các dòng Laravel 11, Sanctum, JWT, PyMuPDF, Gemini 2.5. Các số liệu test/vector của ngày 10/10 giữ nguyên.
+  * [x] `README.md`: PB32 Regenerate/restore version đã có code; mục Cấu trúc mô tả phạm vi hiện tại của `backend/` và `ai-service/`; đoạn Sprint 2 nói rõ phần còn thiếu thật là PB22 Re-ranking, không tuyên bố Sprint/MVP hoàn thành.
+  * [x] `PROJECT_CONTEXT.md`: mục 7 cập nhật model runtime (`gemini-embedding-2`, `gemini-3.5-flash-lite`) và giữ câu về lựa chọn ngày 02/10; mục 21 giữ nguyên hai dòng cũ, chỉ thêm ghi chú "đã thay thế tại runtime".
+* **Cố ý không sửa:** các mục nhật ký có ngày trong `PROJECT_CONTEXT.md` (mục 19, 24 trở đi), các Phiên làm việc 01–03 ở trên, `AntigravityTask.md`, `docs/SPRINT_2_EXECUTION_PLAN.md`, `docs/SPRINT_2_E2E_EVIDENCE.md`, `docs/LEARNING_EXPERIENCE_STATUS_2026-10-17.md`, `docs/LEARNING_OBJECT_RAG_QUALITY_ARCHITECTURE.md`, `docs/reference/`, `sample_document/` (file `TemplateDocument.docx` đang sửa dở không được stage).
+* **Bổ sung lần 2 (anh Triều Nguyên cho phép sửa các điểm phát hiện thêm):**
+  * [x] `docs/CODEBASE_GUIDE_VI.md` dòng 11: `Laravel 12/PHP 8.2` → `PHP 8.4` theo image `php:8.4-cli` (`composer.json` chỉ yêu cầu `^8.2`).
+  * [x] `PROJECT_CONTEXT.md` mục 21: giữ "Exact parsing libraries" trong danh sách TBD, thêm ghi chú đã chốt trong code (pypdf/python-docx/antiword).
+  * [x] `docs/PROJECT_PROGRESS.md` mục 6: ghi chú `main.py` đã tách sang package `app/` từ 04/11/2026. Các con số 22/36 test, 14 views và dòng về prompt trong `main.py` ở mục 3 giữ nguyên vì là snapshot 10/10.
