@@ -962,7 +962,7 @@ These items should be reconciled in future document revisions:
 
 ### TBD / must not be invented
 
-- Exact parsing libraries.
+- Exact parsing libraries. *(Đã chốt trong code: pypdf cho PDF, python-docx cho DOCX, antiword cho DOC; xem `ai-service/requirements.txt` và `ai-service/rag_pipeline.py`.)*
 - Exact chunking strategy and parameters.
 - Exact retrieval similarity metric/top-k.
 - Whether/how re-ranking is implemented in MVP.

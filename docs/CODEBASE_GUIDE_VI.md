@@ -8,7 +8,7 @@ FLTS gồm tám container chạy bằng Docker Compose:
 
 ```text
 Browser
-  -> web (Nginx + Vue 3 build, :8080) -- /api proxy --> api (Laravel 12/PHP 8.2, :8000) -> mysql (MySQL 8.4, :3306)
+  -> web (Nginx + Vue 3 build, :8080) -- /api proxy --> api (Laravel 12/PHP 8.4, :8000) -> mysql (MySQL 8.4, :3306)
                                                           |  queue-worker      (queue documents,default: xử lý tài liệu)
                                                           |  generation-worker (queue generation: sinh học liệu)
                                                           v

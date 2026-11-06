@@ -122,7 +122,7 @@ Hệ thống **FLTS (Flipped Learning Teaching System)** là đồ án Capstone 
 ```
 FLTS/
 ├── ai-service/                     # Microservice AI & RAG (FastAPI + ChromaDB)
-│   ├── main.py                     # API endpoints: /process, /query, /generate-quiz
+│   ├── main.py                     # API endpoints: /process, /query, /generate-quiz (từ 04/11/2026 logic đã tách sang package app/)
 │   ├── rag_pipeline.py             # Trích xuất PDF, clean text, chunking, max_pages
 │   └── tests/                      # 22 bài test Pytest tự động
 ├── backend/                        # Backend API Gateway (Laravel 12)

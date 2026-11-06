@@ -187,7 +187,7 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
   * [x] `README.md`: PB32 Regenerate/restore version đã có code; mục Cấu trúc mô tả phạm vi hiện tại của `backend/` và `ai-service/`; đoạn Sprint 2 nói rõ phần còn thiếu thật là PB22 Re-ranking, không tuyên bố Sprint/MVP hoàn thành.
   * [x] `PROJECT_CONTEXT.md`: mục 7 cập nhật model runtime (`gemini-embedding-2`, `gemini-3.5-flash-lite`) và giữ câu về lựa chọn ngày 02/10; mục 21 giữ nguyên hai dòng cũ, chỉ thêm ghi chú "đã thay thế tại runtime".
 * **Cố ý không sửa:** các mục nhật ký có ngày trong `PROJECT_CONTEXT.md` (mục 19, 24 trở đi), các Phiên làm việc 01–03 ở trên, `AntigravityTask.md`, `docs/SPRINT_2_EXECUTION_PLAN.md`, `docs/SPRINT_2_E2E_EVIDENCE.md`, `docs/LEARNING_EXPERIENCE_STATUS_2026-10-17.md`, `docs/LEARNING_OBJECT_RAG_QUALITY_ARCHITECTURE.md`, `docs/reference/`, `sample_document/` (file `TemplateDocument.docx` đang sửa dở không được stage).
-* **Phát hiện nhưng chưa sửa (ngoài phạm vi được phép):**
-  * `docs/CODEBASE_GUIDE_VI.md` dòng 11 ghi `Laravel 12/PHP 8.2`; image thật là `php:8.4-cli` (`composer.json` chỉ yêu cầu `^8.2`).
-  * `PROJECT_CONTEXT.md` mục 21 còn để "Exact parsing libraries" ở danh sách TBD, trong khi source đã dùng pypdf/python-docx/antiword.
-  * `docs/PROJECT_PROGRESS.md` mục 6 vẫn mô tả `ai-service/main.py` chứa endpoint và các con số 22/36 test, 14 views của ngày 10/10; giữ nguyên vì là snapshot.
+* **Bổ sung lần 2 (anh Triều Nguyên cho phép sửa các điểm phát hiện thêm):**
+  * [x] `docs/CODEBASE_GUIDE_VI.md` dòng 11: `Laravel 12/PHP 8.2` → `PHP 8.4` theo image `php:8.4-cli` (`composer.json` chỉ yêu cầu `^8.2`).
+  * [x] `PROJECT_CONTEXT.md` mục 21: giữ "Exact parsing libraries" trong danh sách TBD, thêm ghi chú đã chốt trong code (pypdf/python-docx/antiword).
+  * [x] `docs/PROJECT_PROGRESS.md` mục 6: ghi chú `main.py` đã tách sang package `app/` từ 04/11/2026. Các con số 22/36 test, 14 views và dòng về prompt trong `main.py` ở mục 3 giữ nguyên vì là snapshot 10/10.
