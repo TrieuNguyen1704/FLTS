@@ -10,6 +10,7 @@ import { documentService } from '../services/documentService'
 import { learningObjectService } from '../services/learningObjectService'
 import { backgroundTasks } from '../stores/backgroundTasks'
 import { toast } from '../stores/toast'
+import { createRequestId } from '../utils/uuid'
 
 const route = useRoute()
 const router = useRouter()
@@ -258,7 +259,7 @@ function generationPayload(form, type) {
     difficulty: form.difficulty,
     top_k: Number(form.top_k),
     document_ids: form.document_ids.map(Number),
-    request_id: crypto.randomUUID(),
+    request_id: createRequestId(),
     scope_mode: form.scope_mode,
   }
   if (type === 'flashcard') return { ...common, card_count: Number(form.card_count), max_pages: Number(form.max_pages) }

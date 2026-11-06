@@ -6,6 +6,7 @@ import BaseButton from '../components/BaseButton.vue'
 import FlashcardPlayer from '../components/FlashcardPlayer.vue'
 import MathText from '../components/MathText.vue'
 import { learningObjectService } from '../services/learningObjectService'
+import { createRequestId } from '../utils/uuid'
 
 const route = useRoute()
 const router = useRouter()
@@ -62,7 +63,7 @@ async function rateCard({ card, rating }) {
   working.value = true; error.value = ''
   try {
     const response = await learningObjectService.reviewFlashcard(route.params.courseId, route.params.objectId, {
-      card_uuid: card.card_uuid, rating, request_id: crypto.randomUUID(), study_session_id: session.value?.id,
+      card_uuid: card.card_uuid, rating, request_id: createRequestId(), study_session_id: session.value?.id,
     })
     card.progress = response.progress
     const dashboardCard = dashboard.value.cards.find((item) => item.card_uuid === card.card_uuid)

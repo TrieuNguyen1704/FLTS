@@ -4,6 +4,7 @@ import BaseButton from './BaseButton.vue'
 import AppState from './AppState.vue'
 import { learningObjectService } from '../services/learningObjectService'
 import { toast } from '../stores/toast'
+import { createRequestId } from '../utils/uuid'
 
 const props = defineProps({ courseId: { required: true }, learningObject: { type: Object, required: true } })
 const emit = defineEmits(['changed'])
@@ -27,7 +28,7 @@ async function regenerate() {
   working.value = true; error.value = ''
   try {
     await learningObjectService.regenerate(props.courseId, props.learningObject.id, {
-      request_id: crypto.randomUUID(), topic: form.topic.trim(), difficulty: form.difficulty,
+      request_id: createRequestId(), topic: form.topic.trim(), difficulty: form.difficulty,
     })
     toast.show('Đã đưa yêu cầu tạo lại vào hàng đợi. Phiên bản đang xuất bản vẫn được giữ nguyên.')
     emit('changed')
