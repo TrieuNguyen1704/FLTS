@@ -326,10 +326,11 @@ onBeforeUnmount(() => document.removeEventListener('fullscreenchange', onFullscr
 .mindmap-viewer:fullscreen .mindmap-workspace { flex: 1; min-height: 0; }
 .mindmap-viewer:fullscreen .mindmap-canvas { height: 100%; }
 .mindmap-toolbar { display: flex; justify-content: space-between; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--color-border); background: var(--color-surface); }
-.mindmap-toolbar__group { display: flex; flex-wrap: wrap; gap: 7px; }
+.mindmap-toolbar__group { display: flex; flex-wrap: wrap; gap: 6px; }
 .mindmap-toolbar__group--right { justify-content: flex-end; }
-.mindmap-toolbar button, .mindmap-source button { border: 1px solid var(--color-border); padding: 7px 11px; background: var(--color-surface); color: var(--color-accent); font-weight: 700; cursor: pointer; }
-.mindmap-toolbar button:hover, .mindmap-source button:hover { border-color: var(--color-accent); background: var(--color-accent-subtle); }
+.mindmap-toolbar button, .mindmap-source button { min-height: 32px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm); padding: 5px 10px; background: var(--color-surface); color: var(--color-text); font-size: .8125rem; font-weight: 500; white-space: nowrap; cursor: pointer; transition: background-color .15s ease, border-color .15s ease; }
+.mindmap-toolbar button:hover, .mindmap-source button:hover { border-color: var(--color-text-3); background: var(--color-surface-2); }
+.mindmap-toolbar button:active, .mindmap-source button:active { background: var(--color-surface-3); }
 .mindmap-search { position: relative; display: grid; grid-template-columns: auto minmax(220px, 420px); align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--color-border); background: var(--color-surface-2); }
 .mindmap-search label { color: var(--color-text-2); font-size: .8rem; font-weight: 700; }
 .mindmap-search input { height: 38px; border: 1px solid var(--color-border-strong); padding: 0 11px; background: var(--color-surface); color: var(--color-text); font: inherit; }
@@ -364,7 +365,9 @@ path { fill: none; stroke: var(--color-text-3); stroke-width: 2; }
 .mindmap-source li span { font-size: .82rem; font-weight: 650; overflow-wrap: anywhere; }
 .mindmap-source li small { color: var(--color-text-2); }
 @media (max-width: 900px) {
-  .mindmap-toolbar { align-items: flex-start; flex-direction: column; }
+  .mindmap-toolbar { align-items: stretch; flex-direction: column; gap: 6px; }
+  .mindmap-toolbar__group { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .mindmap-toolbar__group--right { justify-content: flex-start; }
   .mindmap-workspace--with-panel { grid-template-columns: 1fr; }
   .mindmap-source { max-height: none; border-top: 1px solid var(--color-border); border-left: 0; }
 }

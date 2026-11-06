@@ -177,7 +177,7 @@ onMounted(loadProgress)
 .student-summary > div:last-child { border-right: 0; }
 .student-summary span { color: var(--color-text-2); font-size: .78rem; }
 .student-summary strong { color: var(--color-text); font-size: 1.35rem; }
-.continue-panel { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-top: 24px; padding: 22px 24px; border-left: 4px solid var(--color-accent); background: var(--color-accent-subtle); }
+.continue-panel { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-top: 24px; padding: 20px 24px; border: 1px solid var(--color-accent-border); border-radius: var(--radius-md); background: var(--color-accent-subtle); }
 .continue-panel h2 { margin: 3px 0 4px; font-size: 1.2rem; }
 .continue-panel p { margin: 0; color: var(--color-text-2); font-size: .85rem; }
 .section-kicker { color: var(--color-accent); font-size: .72rem; font-weight: 800; letter-spacing: .06em; }
@@ -188,7 +188,7 @@ onMounted(loadProgress)
 .course-code { color: var(--color-accent); font-size: .72rem; font-weight: 800; letter-spacing: .05em; }
 .student-course-row h3 { margin: 4px 0; font-size: 1.05rem; }
 .student-course-row p { margin: 0 0 12px; color: var(--color-text-2); font-size: .82rem; }
-.progress-line { height: 6px; overflow: hidden; background: var(--color-surface-2); }
+.progress-line { height: 6px; overflow: hidden; border-radius: var(--radius-pill); background: var(--color-surface-3); }
 .progress-line span { display: block; height: 100%; background: var(--color-accent); }
 .course-progress-text { display: flex; justify-content: space-between; margin-top: 6px; color: var(--color-text-2); font-size: .76rem; }
 .course-progress-text strong { color: var(--color-text); }

@@ -125,18 +125,18 @@ onMounted(load)
 </template>
 
 <style scoped>
-.student-course-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 36px; margin-top: 16px; padding: 28px 0 26px; border-bottom: 1px solid var(--color-border); }
+.student-course-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 36px; padding: 0 0 24px; border-bottom: 1px solid var(--color-border); }
 .student-course-header > div:first-child { max-width: 720px; }
-.student-course-header h1 { margin: 6px 0 8px; color: var(--color-text); font-size: clamp(1.8rem, 3vw, 2.5rem); }
+.student-course-header h1 { margin: 2px 0 8px; color: var(--color-text); }
 .student-course-header p { margin: 0; color: var(--color-text-2); line-height: 1.6; }
 .lecturer-name { display: block; margin-top: 14px; color: var(--color-text-2); font-size: .8rem; }
 .lecturer-name strong { color: var(--color-text); }
 .course-completion { display: grid; width: 245px; flex: 0 0 auto; gap: 5px; }
 .course-completion > strong { color: var(--color-text); font-size: 1.65rem; }
 .course-completion > span { color: var(--color-text-2); font-size: .76rem; }
-.course-completion > div { height: 7px; margin-top: 4px; overflow: hidden; background: var(--color-surface-2); }
+.course-completion > div { height: 6px; margin-top: 4px; overflow: hidden; border-radius: var(--radius-pill); background: var(--color-surface-3); }
 .course-completion > div span { display: block; height: 100%; background: var(--color-accent); }
-.continue-strip { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-top: 24px; padding: 18px 20px; border-left: 4px solid var(--color-accent); background: var(--color-accent-subtle); }
+.continue-strip { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-top: 24px; padding: 18px 20px; border: 1px solid var(--color-accent-border); border-radius: var(--radius-md); background: var(--color-accent-subtle); }
 .continue-strip > div { display: grid; gap: 3px; }
 .continue-strip span { color: var(--color-accent); font-size: .68rem; font-weight: 800; letter-spacing: .06em; }
 .continue-strip strong { color: var(--color-text); }
