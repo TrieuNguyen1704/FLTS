@@ -14,7 +14,7 @@ Trạng thái closeout có bằng chứng thực tế, giới hạn còn lại v
 
 ## Sprint 2 RAG vertical slice (05/10/2026)
 
-Sprint 2 is in implementation, not complete. The current branch adds a real Laravel database queue/worker, FastAPI PDF/DOC/DOCX parser, text cleaning/chunking, local ChromaDB, Gemini embedding/generation integration, and Lecturer-only retrieval/evidence APIs. The current runtime uses `gemini-embedding-2` with 768-dimensional vectors and `gemini-3.5-flash-lite`; batching and bounded rate-limit retry are configured for document embedding. See [the execution-plan progress log](docs/SPRINT_2_EXECUTION_PLAN.md).
+This section records the Sprint 2 slice as of 05/10/2026; later work is described in the sections below. Sprint 2 is still not reported as complete: PB22 Re-ranking has not been implemented (retrieval uses Chroma similarity plus neighbouring-chunk expansion, with no re-ranking step). The Sprint 2 slice added a real Laravel database queue/worker, FastAPI PDF/DOC/DOCX parser, text cleaning/chunking, local ChromaDB, Gemini embedding/generation integration, and Lecturer-only retrieval/evidence APIs. The current runtime uses `gemini-embedding-2` with 768-dimensional vectors and `gemini-3.5-flash-lite`; batching and bounded rate-limit retry are configured for document embedding. See [the execution-plan progress log](docs/SPRINT_2_EXECUTION_PLAN.md).
 
 For the Lecturer's evidence-backed response, the AI receives only the current course's retrieved chunks and returns validated source indexes; the service maps those indexes back to authoritative Chroma vector metadata. If Gemini temporarily rate-limits an interactive query, the UI receives a retryable message rather than waiting through long background-style retries. E-mail addresses found in retrieved source text are redacted from the browser-facing RAG result.
 
@@ -34,7 +34,7 @@ Lecturer flow: open a course with at least one processed document, select **Tạ
 
 Quiz generation returns `202 Accepted` immediately and is processed by the dedicated `generation-worker`. The UI polls `queued → generating → completed/failed`, offers a safe retry after failure and never exposes internal cURL/provider diagnostics. Document ingestion remains on the separate `queue-worker` queue so a large embedding job cannot sit in front of an interactive Quiz job.
 
-PB25 Flashcards được hoàn thành ngày 16/10/2026 như carry-over từ Sprint 3 sang Sprint 4 Phase 1. Xem [bằng chứng Flashcard vertical slice](docs/SPRINT_4_PHASE1_EVIDENCE.md). PB32 Regenerate chưa được triển khai. Từ 17/10/2026, Quiz time limit có đồng hồ đếm ngược, lưu nháp và cưỡng chế hạn nộp tại backend; giảng viên có trang báo cáo kết quả theo sinh viên/lượt làm.
+PB25 Flashcards được hoàn thành ngày 16/10/2026 như carry-over từ Sprint 3 sang Sprint 4 Phase 1. Xem [bằng chứng Flashcard vertical slice](docs/SPRINT_4_PHASE1_EVIDENCE.md). PB32 Regenerate đã có code từ 20/10/2026: Lecturer có thể regenerate Quiz/Flashcard/Mindmap/Slides thành version draft mới và restore một version cũ (`LearningObjectController@regenerate`, `@restoreVersion`); xem [trạng thái Priority 3/4](docs/PRIORITY_3_4_EXECUTION_STATUS.md). Từ 17/10/2026, Quiz time limit có đồng hồ đếm ngược, lưu nháp và cưỡng chế hạn nộp tại backend; giảng viên có trang báo cáo kết quả theo sinh viên/lượt làm.
 
 ## Sprint 4 Phase 1 — Flashcard (16/10/2026)
 
@@ -117,6 +117,6 @@ Sau reset, chạy lại `docker compose up --build -d`; migration và seeder s�
 ## Cấu trúc
 
 - `frontend/` — Vue 3 + Vite, build thành Nginx static site.
-- `backend/` — Laravel API, migration/seed/test cho Sprint 1.
-- `ai-service/` — FastAPI parser/chunking/Chroma/Gemini internal service cho Sprint 2; browser không gọi trực tiếp.
+- `backend/` — Laravel 12 API (PHP 8.4): xác thực bearer token/RBAC, course/enrollment, document và processing run, 4 loại học liệu (Quiz, Flashcard, Mindmap, Slides) với version/publish/regenerate/restore, Quiz attempt có hẹn giờ, FSRS cho Flashcard, learning events/analytics, Admin Control Center; queue `queue-worker` (xử lý tài liệu) và `generation-worker` (sinh học liệu); migration/seed/test PHPUnit.
+- `ai-service/` — FastAPI internal service (package `app/`): trích xuất PDF/DOCX/DOC, outline, chunking, embedding Gemini và ChromaDB có checkpoint, retrieval RAG mở rộng ngữ cảnh, sinh 4 loại học liệu có grounding/citation, lập lịch FSRS; browser không gọi trực tiếp.
 - `docs/DEMO_2026-09-28.md` — kịch bản và bằng chứng demo.

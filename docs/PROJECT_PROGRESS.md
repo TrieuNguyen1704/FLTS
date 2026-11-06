@@ -1,5 +1,7 @@
 # Báo cáo Tiến độ Toàn diện Dự án FLTS (Flipped Learning Teaching System)
 
+> **Ghi chú (06/11/2026):** Đây là bản snapshot ngày 10/10/2026. Số liệu test, vector và tính năng bên dưới là của ngày đó. Trạng thái hiện tại xem [README.md](../README.md) và [docs/CODEBASE_GUIDE_VI.md](CODEBASE_GUIDE_VI.md). Riêng bảng công nghệ và các dòng về xác thực/trích xuất đã được sửa ngày 06/11/2026 cho khớp source, vì bản gốc mô tả sai stack (Laravel 11, Sanctum/JWT, PyMuPDF, Gemini 2.5).
+
 > **Cập nhật lần cuối:** 10/10/2026 — 21:45 (GMT+7)  
 > **Nhánh phát triển:** `feature/fix-071026`  
 > **Phiên bản hệ thống:** v1.2.0-coursera-ui  
@@ -26,8 +28,8 @@ Hệ thống **FLTS (Flipped Learning Teaching System)** là đồ án Capstone 
 |---|---|---|
 | **Frontend Client** | Vue 3 (Composition API), Vite 5, Vue Router 4, KaTeX, CSS Custom Properties | Giao diện Single Page Application (SPA) chuẩn Coursera |
 | **Web Server / Reverse Proxy** | Nginx Alpine (Dynamic DNS resolver, Upstream load balance) | Định tuyến API (`/api`), phục vụ frontend tĩnh (`:8080`) |
-| **Backend API Gateway** | Laravel 11, PHP 8.4, Laravel Sanctum, Eloquent ORM | Quản lý nghiệp vụ, phân quyền RBAC, xác thực JWT, Queue jobs |
-| **AI / RAG Microservice** | FastAPI, Python 3.12, Google GenAI SDK (Gemini 2.5/Flash), PyMuPDF | Trích xuất tài liệu, semantic chunking, sinh vector, prompt AI |
+| **Backend API Gateway** | Laravel 12, PHP 8.4, Eloquent ORM, middleware `AuthenticateToken` tự viết | Quản lý nghiệp vụ, phân quyền RBAC, xác thực bằng bearer token ngẫu nhiên 64 ký tự (DB chỉ lưu SHA-256 trong `users.api_token_hash`, một token/tài khoản; không dùng Sanctum hay JWT), Queue jobs |
+| **AI / RAG Microservice** | FastAPI, Python 3.12, Google GenAI SDK (embedding `gemini-embedding-2` 768 chiều, generation `gemini-3.5-flash-lite` qua `GEMINI_GENERATION_MODEL`), pypdf, python-docx, antiword | Trích xuất tài liệu, semantic chunking, sinh vector, prompt AI |
 | **Vector Database** | ChromaDB 0.5.23 (Persistent HTTP Server) | Lưu trữ và tìm kiếm vector embedding đoạn văn bản giáo trình |
 | **Relational Database** | MySQL 8.4 LTS | Lưu trữ thông tin người dùng, khóa học, quiz, lượt làm bài |
 | **Queue Workers** | 2 Container PHP CLI (`queue-worker`, `generation-worker`) | Xử lý bất đồng bộ các tác vụ nặng (xử lý tài liệu & sinh quiz) |
@@ -40,7 +42,7 @@ Hệ thống **FLTS (Flipped Learning Teaching System)** là đồ án Capstone 
 ### 🔹 Sprint 1: Nền tảng cốt lõi, Xác thực & Quản lý Khóa học
 - **Hoàn thành:**
   - Thiết lập hạ tầng Docker Compose hoàn chỉnh gồm 8 dịch vụ cô lập.
-  - Hệ thống xác thực bằng Token (Sanctum), mã hóa mật khẩu bcrypt, khôi phục mật khẩu qua email token.
+  - Hệ thống xác thực bằng bearer token tự quản lý (lưu SHA-256, không dùng Sanctum), mã hóa mật khẩu bcrypt, khôi phục mật khẩu qua email token.
   - Phân quyền nghiêm ngặt 3 vai trò (RBAC): `Admin`, `Lecturer`, `Student`.
   - Quản trị viên quản lý danh sách tài khoản, khóa/mở khóa tài khoản, chỉ định vai trò.
   - Giảng viên tạo, sửa, xóa khóa học, quản lý danh sách khóa học phụ trách.
@@ -48,7 +50,7 @@ Hệ thống **FLTS (Flipped Learning Teaching System)** là đồ án Capstone 
 
 ### 🔹 Sprint 2: RAG Pipeline & Trích xuất Giáo trình
 - **Hoàn thành:**
-  - Xây dựng Microservice AI với FastAPI: tích hợp PyMuPDF trích xuất text từ PDF, xử lý file Word.
+  - Xây dựng Microservice AI với FastAPI: dùng pypdf trích xuất text từ PDF, python-docx cho DOCX và antiword cho DOC.
   - Bộ lọc làm sạch văn bản thông minh (`clean_text`): Chuẩn hóa khoảng trắng, sửa lỗi giải mã font Symbol cổ điển (biến ký tự Hy Lạp / tập hợp bị vỡ hạt như `È` thành `∪`, `Ç` thành `∩`, `Î` thành `∈`).
   - Thuật toán phân đoạn văn bản thông minh (Semantic Chunking) bảo đảm độ dài đoạn và ngữ cảnh liên kết.
   - Tích hợp ChromaDB lưu trữ vector và metadata (document name, page number, chunk index).
@@ -123,11 +125,11 @@ FLTS/
 │   ├── main.py                     # API endpoints: /process, /query, /generate-quiz
 │   ├── rag_pipeline.py             # Trích xuất PDF, clean text, chunking, max_pages
 │   └── tests/                      # 22 bài test Pytest tự động
-├── backend/                        # Backend API Gateway (Laravel 11)
+├── backend/                        # Backend API Gateway (Laravel 12)
 │   ├── app/Http/Controllers/       # Controllers: Course, Document, LearningObject, Task...
 │   ├── app/Jobs/                   # Asynchronous Queue Jobs xử lý tài liệu & sinh Quiz
 │   ├── app/Services/               # RagService kết nối HTTP tới ai-service
-│   ├── routes/api.php              # Toàn bộ định tuyến API có bảo vệ Sanctum
+│   ├── routes/api.php              # Toàn bộ định tuyến API, bảo vệ bằng middleware auth.token
 │   └── tests/Feature/              # 36 bài test PHPUnit tự động
 ├── frontend/                       # Single Page Application (Vue 3 + Vite)
 │   ├── src/assets/main.css         # Hệ thống Design Tokens Coursera (CDS)

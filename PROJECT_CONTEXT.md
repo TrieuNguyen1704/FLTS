@@ -128,7 +128,7 @@ Critical invariant: **Students must never see draft learning objects.**
 | AI Service | Python / FastAPI |
 | Relational DB | MySQL |
 | Vector Storage | ChromaDB local for the Sprint 2 vertical slice; image/client versions must be pinned before implementation |
-| External AI | Google Gemini API: `text-embedding-004` (768 dimensions) and `gemini-1.5-flash` |
+| External AI | Google Gemini API. Current runtime defaults: embedding `gemini-embedding-2` (768 dimensions) and generation `gemini-3.5-flash-lite`, configured via `GEMINI_EMBEDDING_MODEL` / `GEMINI_GENERATION_MODEL` (`.env.example`, `docker-compose.yml`, `ai-service/app/config.py`). The 02/10/2026 decision originally chose `text-embedding-004` and `gemini-1.5-flash` (see sections 28, 30 and 48). |
 | DevOps | Docker / Docker Compose, Git/GitHub, CI/CD foundation |
 | Tools | Trello, Zalo, Google Drive, Postman, MySQL Workbench, VS Code |
 
@@ -956,8 +956,8 @@ These items should be reconciled in future document revisions:
 - Research requires dataset, ground truth, baseline/proposed comparison, metrics, logs, ablation.
 - Dataset source direction: authorized DTU teaching materials (chat-confirmed).
 - Sprint 2 AI provider: Google Gemini API.
-- Sprint 2 embedding model: `text-embedding-004` with 768 dimensions.
-- Sprint 2 generation model: `gemini-1.5-flash` with Structured Outputs / JSON Schema validation required.
+- Sprint 2 embedding model: `text-embedding-004` with 768 dimensions. *(Đã thay thế tại runtime bởi `gemini-embedding-2`, vẫn 768 chiều; xem mục 30.)*
+- Sprint 2 generation model: `gemini-1.5-flash` with Structured Outputs / JSON Schema validation required. *(Đã thay thế tại runtime bởi `gemini-3.5-flash-lite`; xem mục 30 và 48. Yêu cầu Structured Outputs / JSON Schema vẫn giữ.)*
 - Sprint 2 vector store: local ChromaDB.
 
 ### TBD / must not be invented
