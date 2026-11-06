@@ -229,6 +229,44 @@ class SprintThreeEnrollmentAndTasksTest extends TestCase
         $this->withToken($studentToken)->getJson('/api/background-tasks')->assertForbidden();
     }
 
+    public function test_queued_document_run_counts_as_active_with_vietnamese_stage_labels(): void
+    {
+        [$owner, $ownerToken] = $this->createLecturer();
+        $course = Course::create(['lecturer_id' => $owner->id, 'name' => 'Course Q', 'code' => 'CQ']);
+
+        $runs = [];
+        foreach ([['queued', 'queued'], ['processing', 'extracting'], ['processing', 'persisting']] as [$status, $stage]) {
+            $doc = TeachingDocument::create([
+                'course_id' => $course->id,
+                'uploaded_by' => $owner->id,
+                'original_name' => "{$stage}.pdf",
+                'stored_path' => "documents/{$stage}.pdf",
+                'mime_type' => 'application/pdf',
+                'extension' => 'pdf',
+                'size_bytes' => 1024,
+                'processing_status' => 'processing',
+            ]);
+            $runs[$stage] = DocumentProcessingRun::create([
+                'teaching_document_id' => $doc->id,
+                'requested_by' => $owner->id,
+                'attempt_number' => 1,
+                'status' => $status,
+                'stage' => $stage,
+            ]);
+        }
+
+        $res = $this->withToken($ownerToken)->getJson('/api/background-tasks')->assertOk();
+        $this->assertSame(3, $res->json('active_count'));
+
+        $tasks = collect($res->json('tasks'))->keyBy('id');
+        $queued = $tasks['doc_'.$runs['queued']->id];
+        $this->assertSame('queued', $queued['status']);
+        $this->assertTrue($queued['is_active']);
+        $this->assertSame('Đang chờ trong hàng đợi', $queued['stage_label']);
+        $this->assertSame('Đang trích xuất, phân đoạn và tạo vector', $tasks['doc_'.$runs['extracting']->id]['stage_label']);
+        $this->assertSame('Đang lưu kết quả xử lý', $tasks['doc_'.$runs['persisting']->id]['stage_label']);
+    }
+
     public function test_student_can_join_course_by_code_and_lecturer_can_manage_code(): void
     {
         [$owner, $ownerToken] = $this->createLecturer();
