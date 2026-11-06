@@ -170,20 +170,20 @@ onMounted(load)
 .editor-heading { align-items: flex-end; }
 .flashcard-editor { display: grid; gap: 18px; }
 .editor-metadata { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-.flashcard-editor__card { padding: 22px; border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; box-shadow: 0 1px 3px rgba(15, 23, 42, .06); }
+.flashcard-editor__card { padding: 22px; border: 1px solid var(--color-surface-3); border-radius: 12px; background: var(--color-surface); box-shadow: 0 1px 3px rgba(15, 23, 42, .06); }
 .flashcard-editor__card header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
 .flashcard-editor__card header > div { display: flex; align-items: center; gap: 12px; }
-.flashcard-editor__card header strong { color: var(--cds-text-secondary); font-size: .78rem; }
+.flashcard-editor__card header strong { color: var(--color-text-2); font-size: .78rem; }
 .flashcard-editor__columns, .flashcard-editor__preview { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .flashcard-editor__columns textarea { min-height: 120px; }
-.flashcard-editor__preview { margin-top: 14px; padding: 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; }
-.flashcard-editor__preview small { display: block; margin-bottom: 6px; color: var(--cds-text-secondary); font-weight: 700; }
+.flashcard-editor__preview { margin-top: 14px; padding: 14px; background: var(--color-surface-2); border: 1px solid var(--color-surface-3); border-radius: 8px; }
+.flashcard-editor__preview small { display: block; margin-bottom: 6px; color: var(--color-text-2); font-weight: 700; }
 .editor-footer { display: flex; justify-content: space-between; }
 .editor-mode-toggle {
   display: inline-flex;
   padding: 3px;
-  background: var(--cds-bg-subtle, #f1f5f9);
-  border: 1px solid var(--cds-border, #cbd5e1);
+  background: var(--color-surface-2, var(--color-surface-2));
+  border: 1px solid var(--color-border, var(--color-border-strong));
   border-radius: 8px;
 }
 .mode-toggle-btn {
@@ -191,15 +191,15 @@ onMounted(load)
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: var(--cds-text-secondary);
+  color: var(--color-text-2);
   font-size: 0.85rem;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 .mode-toggle-btn--active {
-  background: #ffffff;
-  color: var(--cds-blue-primary);
+  background: var(--color-surface);
+  color: var(--color-accent);
   font-weight: 700;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
@@ -207,12 +207,12 @@ onMounted(load)
   display: inline-flex;
   align-items: center;
   padding: 4px 10px;
-  background: var(--cds-bg-subtle, #f1f5f9);
-  border: 1px solid var(--cds-border, #cbd5e1);
+  background: var(--color-surface-2, var(--color-surface-2));
+  border: 1px solid var(--color-border, var(--color-border-strong));
   border-radius: 4px;
   font-size: 0.78rem;
   font-weight: 700;
-  color: var(--cds-text-secondary);
+  color: var(--color-text-2);
 }
 @media (max-width: 760px) { .editor-metadata, .flashcard-editor__columns, .flashcard-editor__preview { grid-template-columns: 1fr; } }
 </style>

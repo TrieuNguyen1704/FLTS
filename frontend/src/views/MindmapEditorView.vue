@@ -44,5 +44,5 @@ onMounted(load)
 </template>
 
 <style scoped>
-.editor-heading { align-items: flex-end; }.editor-mode-toggle { display: flex; width: fit-content; margin-bottom: 16px; border-bottom: 1px solid var(--cds-border); }.editor-mode-toggle button { border: 0; border-bottom: 3px solid transparent; padding: 10px 18px; background: transparent; color: var(--cds-text-secondary); font-weight: 700; cursor: pointer; }.editor-mode-toggle button.active { border-bottom-color: #0056d2; color: #0056d2; }.mindmap-editor { display: grid; gap: 18px; }.editor-metadata { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }@media(max-width:700px){.editor-metadata{grid-template-columns:1fr}}
+.editor-heading { align-items: flex-end; }.editor-mode-toggle { display: flex; width: fit-content; margin-bottom: 16px; border-bottom: 1px solid var(--color-border); }.editor-mode-toggle button { border: 0; border-bottom: 3px solid transparent; padding: 10px 18px; background: transparent; color: var(--color-text-2); font-weight: 700; cursor: pointer; }.editor-mode-toggle button.active { border-bottom-color: var(--color-accent); color: var(--color-accent); }.mindmap-editor { display: grid; gap: 18px; }.editor-metadata { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }@media(max-width:700px){.editor-metadata{grid-template-columns:1fr}}
 </style>

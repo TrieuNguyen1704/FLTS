@@ -142,17 +142,17 @@ onMounted(load)
   margin-top: 6px;
   margin-bottom: 12px;
   padding: 8px 14px;
-  background: var(--cds-blue-subtle);
-  border-left: 3px solid var(--cds-blue-primary);
-  border-radius: var(--cds-radius-sm);
+  background: var(--color-accent-subtle);
+  border-left: 3px solid var(--color-accent);
+  border-radius: var(--radius-sm);
   font-size: 0.92rem;
-  color: var(--cds-text-primary);
+  color: var(--color-text);
 }
 
 .math-preview small {
   display: block;
   font-size: 0.74rem;
-  color: var(--cds-blue-primary);
+  color: var(--color-accent);
   margin-bottom: 3px;
   font-weight: 700;
   text-transform: uppercase;
@@ -168,10 +168,10 @@ onMounted(load)
   margin-top: 4px;
   margin-bottom: 8px;
   padding: 6px 12px;
-  background: var(--cds-bg-subtle);
-  border: 1px solid var(--cds-border-light);
-  border-radius: var(--cds-radius-sm);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-sm);
   font-size: 0.88rem;
-  color: var(--cds-text-primary);
+  color: var(--color-text);
 }
 </style>

@@ -107,7 +107,7 @@ async function submit() {
 .login-card__header h1 {
   font-size: 1.75rem;
   font-weight: 750;
-  color: var(--cds-text-primary);
+  color: var(--color-text);
   margin-bottom: 6px;
 }
 </style>

@@ -159,7 +159,7 @@ onBeforeUnmount(() => { stopTimer(); if (draftTimer) window.clearTimeout(draftTi
     class="back-link"
     @click="router.push({ name: 'student-course', params: { courseId: route.params.courseId } })"
   >
-    ← Quay lại khóa học
+    Quay lại khóa học
   </button>
 
   <AppState
@@ -363,16 +363,16 @@ onBeforeUnmount(() => { stopTimer(); if (draftTimer) window.clearTimeout(draftTi
 </template>
 
 <style scoped>
-.quiz-session-bar { position: sticky; top: 76px; z-index: 8; display: flex; align-items: center; gap: 18px; padding: 12px 16px; margin-bottom: 16px; border: 1px solid var(--cds-border); background: rgba(255,255,255,.96); box-shadow: 0 2px 8px rgba(15,23,42,.06); }
-.quiz-session-bar .save-state { margin-left: auto; color: var(--cds-text-secondary); font-size: .8rem; }
+.quiz-session-bar { position: sticky; top: 76px; z-index: 8; display: flex; align-items: center; gap: 18px; padding: 12px 16px; margin-bottom: 16px; border: 1px solid var(--color-border); background: color-mix(in srgb, var(--color-surface) 96%, transparent); box-shadow: 0 2px 8px rgba(15,23,42,.06); }
+.quiz-session-bar .save-state { margin-left: auto; color: var(--color-text-2); font-size: .8rem; }
 .countdown { margin-left: auto; font-variant-numeric: tabular-nums; }.save-state + .countdown { margin-left: 0; }
-.countdown--warning { color: #b45309; }.countdown--danger { color: #b91c1c; }
+.countdown--warning { color: var(--color-warning); }.countdown--danger { color: var(--color-danger); }
 .assessment-start-card {
-  background: #ffffff;
-  border: 1px solid var(--cds-border);
-  border-radius: var(--cds-radius-md);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
   padding: 32px 36px;
-  box-shadow: var(--cds-shadow-sm);
+  box-shadow: var(--shadow-sm);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -389,12 +389,12 @@ onBeforeUnmount(() => { stopTimer(); if (draftTimer) window.clearTimeout(draftTi
 .assessment-start-card__content h2 {
   margin: 0 0 10px;
   font-size: 1.35rem;
-  color: var(--cds-text-primary);
+  color: var(--color-text);
 }
 
 .assessment-start-card__intro {
   margin: 0 0 18px;
-  color: var(--cds-text-secondary);
+  color: var(--color-text-2);
   font-size: 0.92rem;
 }
 
@@ -411,12 +411,12 @@ onBeforeUnmount(() => { stopTimer(); if (draftTimer) window.clearTimeout(draftTi
   display: flex;
   align-items: center;
   gap: 10px;
-  color: var(--cds-text-primary);
+  color: var(--color-text);
   font-size: 0.88rem;
 }
 
 .assessment-rules li svg {
-  color: var(--cds-success-text);
+  color: var(--color-success);
   flex-shrink: 0;
 }
 
@@ -429,10 +429,10 @@ onBeforeUnmount(() => { stopTimer(); if (draftTimer) window.clearTimeout(draftTi
 
 .question-number {
   font-size: 0.82rem;
-  color: var(--cds-blue-primary);
-  background: var(--cds-blue-tint);
+  color: var(--color-accent);
+  background: var(--color-accent-soft);
   padding: 3px 10px;
-  border-radius: var(--cds-radius-pill);
+  border-radius: var(--radius-pill);
   font-weight: 700;
 }
 
@@ -440,24 +440,24 @@ onBeforeUnmount(() => { stopTimer(); if (draftTimer) window.clearTimeout(draftTi
   font-size: 0.78rem;
   font-weight: 700;
   padding: 3px 10px;
-  border-radius: var(--cds-radius-pill);
+  border-radius: var(--radius-pill);
 }
 
 .badge--correct {
-  background: var(--cds-success-bg);
-  color: var(--cds-success-text);
+  background: var(--color-success-bg);
+  color: var(--color-success);
 }
 
 .badge--incorrect {
-  background: var(--cds-danger-bg);
-  color: var(--cds-danger-text);
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
 }
 
 .question-title {
   margin: 0 0 18px;
   font-size: 1.08rem;
   line-height: 1.5;
-  color: var(--cds-text-primary);
+  color: var(--color-text);
 }
 
 .quiz-options-list {
@@ -474,8 +474,8 @@ onBeforeUnmount(() => { stopTimer(); if (draftTimer) window.clearTimeout(draftTi
 }
 
 .quiz-option--correct-answer {
-  border-color: var(--cds-success-border) !important;
-  background: var(--cds-success-bg) !important;
+  border-color: var(--color-success-border) !important;
+  background: var(--color-success-bg) !important;
 }
 
 .quiz-feedback__header {
@@ -483,26 +483,26 @@ onBeforeUnmount(() => { stopTimer(); if (draftTimer) window.clearTimeout(draftTi
   align-items: center;
   gap: 6px;
   margin-bottom: 6px;
-  color: var(--cds-blue-primary);
+  color: var(--color-accent);
   font-size: 0.84rem;
 }
 
 .quiz-feedback__text {
   margin: 0 0 10px;
-  color: var(--cds-text-primary);
+  color: var(--color-text);
   line-height: 1.6;
 }
 
 .quiz-citations {
   margin-top: 10px;
   padding-top: 10px;
-  border-top: 1px dashed var(--cds-border);
+  border-top: 1px dashed var(--color-border);
 }
 
 .citations-label {
   font-size: 0.74rem;
   font-weight: 700;
-  color: var(--cds-text-secondary);
+  color: var(--color-text-2);
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
@@ -512,6 +512,6 @@ onBeforeUnmount(() => { stopTimer(); if (draftTimer) window.clearTimeout(draftTi
 }
 
 .result-banner__content p strong {
-  color: var(--cds-text-primary);
+  color: var(--color-text);
 }
 </style>
