@@ -1870,7 +1870,8 @@ input:disabled, textarea:disabled, select:disabled {
 }
 
 .auth-card__brand {
-  display: inline-flex;
+  display: flex;
+  width: fit-content;
   align-items: center;
   gap: 10px;
   margin-bottom: 28px;

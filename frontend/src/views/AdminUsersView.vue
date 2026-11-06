@@ -147,4 +147,18 @@ onMounted(() => loadUsers())
 .access-warning { grid-column: 1 / -1; margin: 0; padding: 10px 12px; border-left: 3px solid var(--color-warning); background: var(--color-warning-bg); color: var(--color-warning); font-size: .86rem; }
 @media (max-width: 900px) { .account-filters { grid-template-columns: 1fr 1fr; } .document-table-wrap { overflow-x: auto; } .account-table { min-width: 900px; } }
 @media (max-width: 620px) { .account-filters { grid-template-columns: 1fr; } .pagination-bar { align-items: flex-start; flex-direction: column; } .impact-grid { grid-template-columns: 1fr 1fr; } .permission-form { grid-template-columns: 1fr; } }
+
+/* Phones: each account becomes a compact card instead of a sideways-scrolling table. */
+@media (max-width: 640px) {
+  .account-table { min-width: 0; }
+  .account-table thead { display: none; }
+  .account-table, .account-table tbody { display: block; }
+  .account-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; padding: 14px 16px; border-top: 1px solid var(--color-border-subtle); }
+  .account-table tr:first-child { border-top: 0; }
+  .account-table td { display: block; border: 0; padding: 0; }
+  .account-table tr:hover td { background: transparent; }
+  .account-table td:nth-child(1), .account-table td:nth-child(4) { grid-column: 1 / -1; }
+  .account-table td:nth-child(2), .account-table td:nth-child(5) { color: var(--color-text-2); font-size: .8125rem; }
+  .account-table td strong, .account-table td small { max-width: none; }
+}
 </style>
