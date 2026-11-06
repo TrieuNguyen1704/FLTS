@@ -1,4 +1,5 @@
 import { apiRequest } from './api'
+import { createRequestId } from '../utils/uuid'
 
 export const learningObjectService = {
   list: (courseId) => apiRequest(`/courses/${courseId}/learning-objects`),
@@ -36,6 +37,6 @@ export const learningObjectService = {
   submitFlashcardTest: (courseId, objectId, attemptId, answers) => apiRequest(`/courses/${courseId}/learning-objects/${objectId}/flashcard-tests/${attemptId}/submit`, { method: 'POST', body: JSON.stringify({ answers }) }),
   flashcardTestHistory: (courseId, objectId) => apiRequest(`/courses/${courseId}/learning-objects/${objectId}/flashcard-tests`),
   trackEvent: (courseId, objectId, eventType, metadata = {}) => apiRequest(`/courses/${courseId}/learning-objects/${objectId}/events`, {
-    method: 'POST', body: JSON.stringify({ event_type: eventType, metadata, request_id: crypto.randomUUID() }),
+    method: 'POST', body: JSON.stringify({ event_type: eventType, metadata, request_id: createRequestId() }),
   }),
 }

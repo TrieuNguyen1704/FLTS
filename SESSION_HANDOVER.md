@@ -203,3 +203,20 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
 * **Kiểm thử:** thêm 2 test PHPUnit (run `queued` tính vào `active_count` với nhãn tiếng Việt; regenerate Mindmap depth 5 trả 202, depth 6 trả 422). Đã xác nhận 2 test này fail trên code cũ. Toàn bộ: **69 tests, 517 assertions, OK**. `npm run build` thành công (chỉ có cảnh báo chunk > 500 kB đã có từ trước).
   * Cách chạy: container `api` đang chạy dùng code đóng gói trong image (không mount source) và env MySQL, nên PHPUnit được chạy ở container tạm từ image `flts-api` với `--network none`, mount `backend/` hiện tại, override entrypoint để không chạy migrate. Không đụng MySQL/Chroma/volume thật.
 * **Lưu ý triển khai:** sau khi merge cần `docker compose up -d --build api queue-worker generation-worker web` để image nhận code mới. Không dùng `docker compose down -v`.
+
+### Phiên làm việc 06 — Ngày 06–07/11/2026
+* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên. Commit đứng tên Lê Thế Khánh Hưng (task UX/UI của Hưng do anh Triều Nguyên hoàn thành thay).
+* **Nhánh:** `refactor/frontend-ui-ux` (chỉ push nhánh; anh Triều Nguyên tự tạo PR và merge bằng "Create a merge commit").
+* **Nội dung hoàn thành:**
+  * [x] Áp dụng các quy tắc phù hợp với web app từ taste-skill (bản 2.5 thiên về landing page nên chỉ lấy phần hệ thống: một màu nhấn, một bộ nút, một kiểu card, thang bo góc, trạng thái loading/trống/lỗi, chuyển động nhẹ, tôn trọng reduced-motion).
+  * [x] `fix(frontend)`: `createRequestId()` thay `crypto.randomUUID()` (hàm này không có khi mở FLTS qua IP LAN không HTTPS, làm hỏng Flashcard/Mindmap/Slide của sinh viên và các request tạo học liệu).
+  * [x] Design tokens sáng/tối thay biến `--cds-*` và 129 mã màu viết cứng; viết lại `main.css` giữ nguyên toàn bộ tên class; font Be Vietnam Pro đóng gói qua `@fontsource` (chạy offline); icon `@phosphor-icons/vue`; dark mode lưu ở key `flts_theme` (tách khỏi `flts_token`/`flts_user`).
+  * [x] App shell: sidebar dạng ngăn kéo trên mobile, nút đổi giao diện sáng/tối, bỏ logo trùng; chỉnh màn hình Lecturer, Student, Admin, Auth; câu hỏi trong trang sửa Quiz thu gọn được bằng `<details>`; bảng tài khoản Admin thành thẻ trên mobile.
+  * [x] Sửa lỗi bảng Tác vụ nền bị cắt (do `backdrop-filter` của topbar, phát sinh trong chính đợt này, anh Triều Nguyên phát hiện).
+* **Kiểm thử:**
+  * Chốt chặn: `git diff` trên `frontend/src/router`, `stores`, `services` rỗng sau mọi giai đoạn (ngoại trừ commit `fix` đổi `crypto.randomUUID`). `npm run build` thành công.
+  * Chụp màn hình tự động (Playwright, chặn mọi request ghi): 23 trang × 1440/768/375 sáng + 1440 tối; không tràn ngang, không chuyển hướng sai, không lỗi console ngoài các request ghi bị chặn có chủ đích.
+  * Kịch bản thao tác thật 15/15 pass: đăng nhập 3 vai trò, tạo/xóa khóa học, đọc mã ghi danh, sinh viên tham gia bằng mã, làm và nộp Quiz, đăng ký tài khoản, Admin tạm khóa/kích hoạt lại, audit log, đổi theme giữ phiên, menu mobile, đăng xuất.
+  * Dữ liệu test (3 lượt Quiz, 6 learning events, 3 audit log, 2 tài khoản `ui.test.*`) đã xóa; số bản ghi các bảng liên quan khớp mốc trước khi test.
+* **Lưu ý:** mỗi tài khoản chỉ giữ một token, nên khi chạy test bằng tài khoản seed, phiên đăng nhập của người khác với cùng tài khoản sẽ bị đăng xuất. Sau khi merge chỉ cần `docker compose up -d --build web`.
+* **Việc còn lại:** chưa có test tự động cho frontend trong repo (kịch bản Playwright mới nằm ngoài repo); có thể đưa vào CI ở đợt sau nếu nhóm muốn.

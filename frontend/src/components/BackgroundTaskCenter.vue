@@ -178,26 +178,28 @@ function navigateToTask(task) {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: #f8fafc;
-  border: 1px solid #dbe2ef;
-  border-radius: 4px;
-  padding: 6px 11px;
-  font-size: 13px;
+  min-height: 36px;
+  background: transparent;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: 6px 12px;
+  font-size: 0.8125rem;
   font-weight: 600;
-  color: #33415e;
+  white-space: nowrap;
+  color: var(--color-text);
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .task-center__trigger:hover {
-  background: var(--cds-blue-tint);
-  border-color: #cbd5e1;
+  background: var(--color-accent-soft);
+  border-color: var(--color-border-strong);
 }
 
 .task-center__trigger--has-active {
-  border-color: var(--cds-blue-primary);
-  color: var(--cds-blue-primary);
-  background: var(--cds-blue-tint);
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  background: var(--color-accent-soft);
 }
 
 .task-center__icon {
@@ -221,8 +223,8 @@ function navigateToTask(task) {
   height: 18px;
   padding: 0 5px;
   border-radius: 9px;
-  background: var(--cds-blue-primary);
-  color: #fff;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
   font-size: 11px;
   font-weight: 700;
 }
@@ -243,8 +245,8 @@ function navigateToTask(task) {
   bottom: 0;
   width: 380px;
   max-width: 90vw;
-  background: #fff;
-  border-left: 1px solid #e1e7f2;
+  background: var(--color-surface);
+  border-left: 1px solid var(--color-border);
   box-shadow: -4px 0 24px rgba(0, 0, 0, 0.12);
   z-index: 999;
   display: flex;
@@ -253,11 +255,11 @@ function navigateToTask(task) {
 
 .task-drawer__header {
   padding: 14px 18px;
-  border-bottom: 1px solid #e1e7f2;
+  border-bottom: 1px solid var(--color-border);
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: #f8fafc;
+  background: var(--color-surface-2);
 }
 
 .task-drawer__title-wrap {
@@ -270,13 +272,13 @@ function navigateToTask(task) {
   margin: 0;
   font-size: 15px;
   font-weight: 700;
-  color: #17275a;
+  color: var(--color-text);
 }
 
 .task-drawer__active-indicator {
   font-size: 11px;
-  background: #eef2ff;
-  color: #2958d8;
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
   padding: 2px 7px;
   border-radius: 10px;
   font-weight: 600;
@@ -288,9 +290,9 @@ function navigateToTask(task) {
 }
 
 .action-btn {
-  border: 1px solid #dbe2ef;
-  background: #fff;
-  color: #4b5874;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-2);
   padding: 4px 8px;
   font-size: 12px;
   font-weight: 600;
@@ -300,7 +302,7 @@ function navigateToTask(task) {
 }
 
 .action-btn:hover {
-  background: #f1f5f9;
+  background: var(--color-surface-2);
 }
 
 .action-btn--close {
@@ -316,7 +318,7 @@ function navigateToTask(task) {
 .task-drawer__empty {
   padding: 48px 16px;
   text-align: center;
-  color: #66728f;
+  color: var(--color-text-3);
   font-size: 13px;
 }
 
@@ -330,10 +332,10 @@ function navigateToTask(task) {
 }
 
 .task-card {
-  border: 1px solid #e2e8f5;
+  border: 1px solid var(--color-border);
   border-radius: 6px;
   padding: 12px 14px;
-  background: #fff;
+  background: var(--color-surface);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -341,12 +343,12 @@ function navigateToTask(task) {
 }
 
 .task-card--active {
-  border-color: #93b3f5;
-  background: #fcfdff;
+  border-color: var(--color-accent-border);
+  background: var(--color-surface-2);
 }
 
 .task-card--failed {
-  border-color: #fca5a5;
+  border-color: var(--color-danger-border);
 }
 
 .task-card__top {
@@ -360,21 +362,21 @@ function navigateToTask(task) {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.5px;
-  color: #475569;
-  background: #f1f5f9;
+  color: var(--color-text-2);
+  background: var(--color-surface-2);
   padding: 2px 6px;
   border-radius: 3px;
 }
 
 .task-card__time {
   font-size: 11px;
-  color: #64748b;
+  color: var(--color-text-3);
 }
 
 .task-card__title {
   font-size: 13px;
   font-weight: 650;
-  color: #1e293b;
+  color: var(--color-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -382,14 +384,14 @@ function navigateToTask(task) {
 
 .task-card__course {
   font-size: 12px;
-  color: #64748b;
+  color: var(--color-text-3);
   margin-top: 2px;
 }
 
 /* Indeterminate Progress Bar */
 .task-progress {
   height: 4px;
-  background: #e0e7ff;
+  background: var(--color-accent-soft);
   border-radius: 2px;
   overflow: hidden;
   margin: 6px 0;
@@ -398,7 +400,7 @@ function navigateToTask(task) {
 .task-progress__indeterminate-bar {
   height: 100%;
   width: 40%;
-  background: var(--cds-blue-primary);
+  background: var(--color-accent);
   border-radius: 2px;
   animation: indeterminate 1.4s infinite ease-in-out;
 }
@@ -416,7 +418,7 @@ function navigateToTask(task) {
   display: flex;
   align-items: center;
   font-size: 12px;
-  color: #33415e;
+  color: var(--color-text);
   margin-top: 2px;
 }
 
@@ -435,22 +437,22 @@ function navigateToTask(task) {
 
 .task-status-dot--pending,
 .task-status-dot--queued {
-  background: #f59e0b;
+  background: var(--color-warning);
 }
 
 .task-status-dot--processing,
 .task-status-dot--generating {
-  background: #2563eb;
+  background: var(--color-accent);
   animation: pulse-dot 1.2s infinite ease-in-out;
 }
 
 .task-status-dot--completed,
 .task-status-dot--processed {
-  background: #10b981;
+  background: var(--color-success);
 }
 
 .task-status-dot--failed {
-  background: #ef4444;
+  background: var(--color-danger);
 }
 
 @keyframes pulse-dot {
@@ -460,9 +462,9 @@ function navigateToTask(task) {
 
 .task-card__error {
   font-size: 12px;
-  color: #b91c1c;
-  background: #fef2f2;
-  border: 1px solid #fee2e2;
+  color: var(--color-danger);
+  background: var(--color-danger-bg);
+  border: 1px solid var(--color-danger-border);
   border-radius: 4px;
   padding: 6px 8px;
   margin-top: 4px;
@@ -474,7 +476,7 @@ function navigateToTask(task) {
   justify-content: flex-end;
   gap: 8px;
   padding-top: 6px;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid var(--color-surface-2);
 }
 
 .button-sub {
@@ -488,22 +490,37 @@ function navigateToTask(task) {
 }
 
 .button-sub--retry {
-  background: #fff;
-  border-color: #cbd5e1;
-  color: #1e293b;
+  background: var(--color-surface);
+  border-color: var(--color-border-strong);
+  color: var(--color-text);
 }
 
 .button-sub--retry:hover:not(:disabled) {
-  background: #f8fafc;
-  border-color: #94a3b8;
+  background: var(--color-surface-2);
+  border-color: var(--color-border-strong);
 }
 
 .button-sub--link {
   background: transparent;
-  color: var(--cds-blue-primary);
+  color: var(--color-accent);
 }
 
 .button-sub--link:hover {
   text-decoration: underline;
+}
+
+@media (max-width: 640px) {
+  .task-center__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+
+  .task-center__trigger {
+    padding: 6px 9px;
+  }
 }
 </style>

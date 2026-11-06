@@ -66,15 +66,15 @@ onMounted(() => loadLogs())
 
 <style scoped>
 .audit-filters { display: grid; grid-template-columns: minmax(230px, 1fr) 220px 150px 150px auto; gap: 10px; align-items: end; margin-bottom: 20px; }
-.audit-filters > input, .audit-filters select, .audit-filters label input { width: 100%; min-height: 42px; border: 1px solid var(--cds-border); border-radius: 4px; padding: 8px 10px; background: #fff; }
-.audit-filters label span { display: block; margin-bottom: 4px; color: var(--cds-text-secondary); font-size: .75rem; }
-.audit-list { border: 1px solid var(--cds-border); background: #fff; }
-.audit-row { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 20px; align-items: center; padding: 16px; border-bottom: 1px solid var(--cds-border); }
+.audit-filters > input, .audit-filters select, .audit-filters label input { width: 100%; min-height: 42px; border: 1px solid var(--color-border); border-radius: 4px; padding: 8px 10px; background: var(--color-surface); }
+.audit-filters label span { display: block; margin-bottom: 4px; color: var(--color-text-2); font-size: .75rem; }
+.audit-list { border: 1px solid var(--color-border); background: var(--color-surface); }
+.audit-row { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 20px; align-items: center; padding: 16px; border-bottom: 1px solid var(--color-border); }
 .audit-row__primary, .audit-row__actor { display: flex; flex-direction: column; }
-.audit-row__primary span, .audit-row small, .audit-row__actor span { color: var(--cds-text-secondary); }
+.audit-row__primary span, .audit-row small, .audit-row__actor span { color: var(--color-text-2); }
 .audit-row__change { display: flex; flex-direction: column; gap: 4px; font-size: .88rem; }
 .audit-row__actor { text-align: right; }
-.pagination-bar { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px 16px; color: var(--cds-text-secondary); }
+.pagination-bar { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px 16px; color: var(--color-text-2); }
 .pagination-bar div { display: flex; gap: 8px; }
 @media (max-width: 900px) { .audit-filters { grid-template-columns: 1fr 1fr; } .audit-row { grid-template-columns: 1fr 1fr; } .audit-row__actor { grid-column: 1 / -1; text-align: left; } }
 @media (max-width: 620px) { .audit-filters, .audit-row { grid-template-columns: 1fr; } .pagination-bar { flex-direction: column; align-items: flex-start; } }

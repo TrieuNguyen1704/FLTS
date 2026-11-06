@@ -1,4 +1,5 @@
 <script setup>
+import { PhX } from '@phosphor-icons/vue'
 import BaseButton from './BaseButton.vue'
 
 defineProps({
@@ -17,7 +18,7 @@ defineEmits(['update:modelValue', 'confirm'])
       <section class="modal" role="dialog" aria-modal="true" :aria-label="title">
         <header class="modal__header">
           <h2>{{ title }}</h2>
-          <button class="text-button" aria-label="Đóng" @click="$emit('update:modelValue', false)">Đóng</button>
+          <button class="icon-button" type="button" aria-label="Đóng" @click="$emit('update:modelValue', false)"><PhX :size="20" /></button>
         </header>
         <div class="modal__body"><slot /></div>
         <footer class="modal__footer">

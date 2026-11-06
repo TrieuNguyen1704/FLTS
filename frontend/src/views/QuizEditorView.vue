@@ -115,8 +115,8 @@ onMounted(load)
         <label class="field"><span class="field__label">Mô tả</span><textarea v-model="form.description" :disabled="object.status !== 'draft'" /></label>
         <div class="parameter-row"><label class="field"><span class="field__label">Điểm đạt (%)</span><input v-model.number="form.passing_score" type="number" min="0" max="100" :disabled="object.status !== 'draft'" /></label><label class="field"><span class="field__label">Thời gian (phút)</span><input v-model.number="form.time_limit_minutes" type="number" min="1" max="480" :disabled="object.status !== 'draft'" /></label></div>
       </div>
-      <article v-for="(question, questionIndex) in form.questions" :key="questionIndex" class="question-card">
-        <header><strong>Câu {{ questionIndex + 1 }}</strong><span>{{ question.citations.length }} nguồn dẫn</span></header>
+      <details v-for="(question, questionIndex) in form.questions" :key="questionIndex" class="question-card question-card--collapsible" open>
+        <summary class="question-card__summary"><strong>Câu {{ questionIndex + 1 }}</strong><span class="question-card__preview">{{ question.question_text }}</span><span class="question-card__meta">{{ question.citations.length }} nguồn dẫn</span></summary>
         <label class="field"><span class="field__label">Câu hỏi</span><textarea v-model="question.question_text" :disabled="object.status !== 'draft'" /></label>
         <div v-if="question.question_text" class="math-preview"><small>Hiển thị thực tế:</small><MathText :text="question.question_text" /></div>
         <div class="option-editor">
@@ -129,7 +129,7 @@ onMounted(load)
         <label class="field"><span class="field__label">Giải thích</span><textarea v-model="question.explanation" :disabled="object.status !== 'draft'" /></label>
         <div v-if="question.explanation" class="math-preview"><small>Hiển thị thực tế:</small><MathText :text="question.explanation" /></div>
         <ul class="citation-list"><li v-for="citation in question.citations" :key="citation.vector_id">{{ citation.document_name || 'Tài liệu nguồn' }} · {{ citation.source_locator || citation.vector_id }}</li></ul>
-      </article>
+      </details>
       <p v-if="error" class="form-error">{{ error }}</p>
       <BaseButton v-if="object.status === 'draft' || object.has_unpublished_changes" type="submit" :loading="saving">Lưu thay đổi thành phiên bản mới</BaseButton>
     </form>
@@ -142,17 +142,17 @@ onMounted(load)
   margin-top: 6px;
   margin-bottom: 12px;
   padding: 8px 14px;
-  background: var(--cds-blue-subtle);
-  border-left: 3px solid var(--cds-blue-primary);
-  border-radius: var(--cds-radius-sm);
+  background: var(--color-accent-subtle);
+  border-left: 3px solid var(--color-accent);
+  border-radius: var(--radius-sm);
   font-size: 0.92rem;
-  color: var(--cds-text-primary);
+  color: var(--color-text);
 }
 
 .math-preview small {
   display: block;
   font-size: 0.74rem;
-  color: var(--cds-blue-primary);
+  color: var(--color-accent);
   margin-bottom: 3px;
   font-weight: 700;
   text-transform: uppercase;
@@ -168,10 +168,10 @@ onMounted(load)
   margin-top: 4px;
   margin-bottom: 8px;
   padding: 6px 12px;
-  background: var(--cds-bg-subtle);
-  border: 1px solid var(--cds-border-light);
-  border-radius: var(--cds-radius-sm);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-sm);
   font-size: 0.88rem;
-  color: var(--cds-text-primary);
+  color: var(--color-text);
 }
 </style>

@@ -132,19 +132,33 @@ onMounted(() => loadUsers())
 
 <style scoped>
 .account-filters { display: grid; grid-template-columns: minmax(260px, 1fr) 190px 190px auto; gap: 10px; margin-bottom: 20px; }
-.account-filters input, .account-filters select { min-height: 42px; border: 1px solid var(--cds-border); border-radius: 4px; padding: 8px 12px; background: #fff; }
-.account-table small { display: block; color: var(--cds-text-secondary); }
-.impact-summary { color: var(--cds-text-secondary); white-space: nowrap; }
-.pagination-bar { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px 16px; border-top: 1px solid var(--cds-border); background: #fff; color: var(--cds-text-secondary); }
+.account-filters input, .account-filters select { min-height: 42px; border: 1px solid var(--color-border); border-radius: 4px; padding: 8px 12px; background: var(--color-surface); }
+.account-table small { display: block; color: var(--color-text-2); }
+.impact-summary { color: var(--color-text-2); white-space: nowrap; }
+.pagination-bar { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px 16px; border-top: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-text-2); }
 .pagination-bar div { display: flex; gap: 8px; }
-.account-identity { display: flex; flex-direction: column; padding-bottom: 16px; border-bottom: 1px solid var(--cds-border); }
-.account-identity span, .account-identity small { color: var(--cds-text-secondary); }
-.impact-grid { display: grid; grid-template-columns: repeat(3, 1fr); margin: 18px 0; border: 1px solid var(--cds-border); }
-.impact-grid div { padding: 12px; border-right: 1px solid var(--cds-border); border-bottom: 1px solid var(--cds-border); }
+.account-identity { display: flex; flex-direction: column; padding-bottom: 16px; border-bottom: 1px solid var(--color-border); }
+.account-identity span, .account-identity small { color: var(--color-text-2); }
+.impact-grid { display: grid; grid-template-columns: repeat(3, 1fr); margin: 18px 0; border: 1px solid var(--color-border); }
+.impact-grid div { padding: 12px; border-right: 1px solid var(--color-border); border-bottom: 1px solid var(--color-border); }
 .impact-grid span, .impact-grid strong { display: block; }
-.impact-grid span { color: var(--cds-text-secondary); font-size: .8rem; }
+.impact-grid span { color: var(--color-text-2); font-size: .8rem; }
 .permission-form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.access-warning { grid-column: 1 / -1; margin: 0; padding: 10px 12px; border-left: 3px solid var(--cds-warning-text); background: var(--cds-warning-bg); color: var(--cds-warning-text); font-size: .86rem; }
+.access-warning { grid-column: 1 / -1; margin: 0; padding: 10px 12px; border-left: 3px solid var(--color-warning); background: var(--color-warning-bg); color: var(--color-warning); font-size: .86rem; }
 @media (max-width: 900px) { .account-filters { grid-template-columns: 1fr 1fr; } .document-table-wrap { overflow-x: auto; } .account-table { min-width: 900px; } }
 @media (max-width: 620px) { .account-filters { grid-template-columns: 1fr; } .pagination-bar { align-items: flex-start; flex-direction: column; } .impact-grid { grid-template-columns: 1fr 1fr; } .permission-form { grid-template-columns: 1fr; } }
+
+/* Phones: each account becomes a compact card instead of a sideways-scrolling table. */
+@media (max-width: 640px) {
+  .account-table { min-width: 0; }
+  .account-table thead { display: none; }
+  .account-table, .account-table tbody { display: block; }
+  .account-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; padding: 14px 16px; border-top: 1px solid var(--color-border-subtle); }
+  .account-table tr:first-child { border-top: 0; }
+  .account-table td { display: block; border: 0; padding: 0; }
+  .account-table tr:hover td { background: transparent; }
+  .account-table td:nth-child(1), .account-table td:nth-child(4) { grid-column: 1 / -1; }
+  .account-table td:nth-child(2), .account-table td:nth-child(5) { color: var(--color-text-2); font-size: .8125rem; }
+  .account-table td strong, .account-table td small { max-width: none; }
+}
 </style>

@@ -95,24 +95,24 @@ onMounted(load)
 
 <style scoped>
 .results-heading { margin-bottom: 20px; }
-.results-summary { display: grid; grid-template-columns: repeat(5, minmax(120px, 1fr)); border: 1px solid var(--cds-border); background: #fff; margin-bottom: 28px; }
-.results-summary div { padding: 18px; border-right: 1px solid var(--cds-border); }
+.results-summary { display: grid; grid-template-columns: repeat(5, minmax(120px, 1fr)); border: 1px solid var(--color-border); background: var(--color-surface); margin-bottom: 28px; }
+.results-summary div { padding: 18px; border-right: 1px solid var(--color-border); }
 .results-summary div:last-child { border-right: 0; }
-.results-summary span, .result-table small { display: block; color: var(--cds-text-secondary); font-size: .8rem; }
+.results-summary span, .result-table small { display: block; color: var(--color-text-2); font-size: .8rem; }
 .results-summary strong { display: block; margin-top: 6px; font-size: 1.35rem; }
 .result-search { width: min(420px, 100%); margin: 0 0 14px; }
-.result-table-wrap { overflow-x: auto; border: 1px solid var(--cds-border); }
-.result-table { width: 100%; border-collapse: collapse; background: #fff; }
-.result-table th, .result-table td { padding: 13px 14px; border-bottom: 1px solid var(--cds-border); text-align: left; vertical-align: top; }
-.result-table th { background: #f8fafc; font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; }
-.attempt-link { display: block; border: 0; padding: 3px 0; background: none; color: #0056d2; cursor: pointer; text-align: left; }
-.attempt-detail { margin-top: 26px; padding-top: 24px; border-top: 1px solid var(--cds-border); }
+.result-table-wrap { overflow-x: auto; border: 1px solid var(--color-border); }
+.result-table { width: 100%; border-collapse: collapse; background: var(--color-surface); }
+.result-table th, .result-table td { padding: 13px 14px; border-bottom: 1px solid var(--color-border); text-align: left; vertical-align: top; }
+.result-table th { background: var(--color-surface-2); font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; }
+.attempt-link { display: block; border: 0; padding: 3px 0; background: none; color: var(--color-accent); cursor: pointer; text-align: left; }
+.attempt-detail { margin-top: 26px; padding-top: 24px; border-top: 1px solid var(--color-border); }
 .attempt-detail > header { display: flex; justify-content: space-between; gap: 20px; align-items: flex-start; margin-bottom: 18px; }
 .attempt-detail h2 { margin: 4px 0; }
-.attempt-question { border-left: 4px solid #94a3b8; padding: 18px 20px; margin-bottom: 14px; background: #fff; }
-.attempt-question.is-correct { border-color: #15803d; }.attempt-question.is-incorrect { border-color: #dc2626; }
-.attempt-option { display: flex; justify-content: space-between; gap: 12px; padding: 9px 12px; margin: 6px 0; border: 1px solid var(--cds-border); }
-.attempt-option.selected { background: #fff7ed; }.attempt-option.correct { border-color: #15803d; background: #f0fdf4; }
-.attempt-option span { color: var(--cds-text-secondary); font-size: .75rem; font-weight: 700; }
-@media (max-width: 900px) { .results-summary { grid-template-columns: repeat(2, 1fr); }.results-summary div { border-bottom: 1px solid var(--cds-border); } }
+.attempt-question { border-left: 4px solid var(--color-border-strong); padding: 18px 20px; margin-bottom: 14px; background: var(--color-surface); }
+.attempt-question.is-correct { border-color: var(--color-success); }.attempt-question.is-incorrect { border-color: var(--color-danger); }
+.attempt-option { display: flex; justify-content: space-between; gap: 12px; padding: 9px 12px; margin: 6px 0; border: 1px solid var(--color-border); }
+.attempt-option.selected { background: var(--color-warning-bg); }.attempt-option.correct { border-color: var(--color-success); background: var(--color-success-bg); }
+.attempt-option span { color: var(--color-text-2); font-size: .75rem; font-weight: 700; }
+@media (max-width: 900px) { .results-summary { grid-template-columns: repeat(2, 1fr); }.results-summary div { border-bottom: 1px solid var(--color-border); } }
 </style>

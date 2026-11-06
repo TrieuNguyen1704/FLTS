@@ -60,7 +60,7 @@ async function reset() {
 <template>
   <div class="auth-page">
     <main class="auth-card">
-      <RouterLink class="auth-card__brand" :to="{ name: 'login' }">FLTS</RouterLink>
+      <RouterLink class="auth-card__brand" :to="{ name: 'login' }"><span class="brand__mark" aria-hidden="true">F</span>FLTS</RouterLink>
       <template v-if="!isReset">
         <p class="eyebrow">KHÔI PHỤC MẬT KHẨU</p>
         <h1>Đặt lại mật khẩu</h1>

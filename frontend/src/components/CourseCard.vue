@@ -1,4 +1,6 @@
 <script setup>
+import { PhChalkboardTeacher } from '@phosphor-icons/vue'
+
 defineProps({
   course: { type: Object, required: true },
   compact: Boolean,
@@ -7,11 +9,9 @@ defineProps({
 
 <template>
   <article class="course-card" :class="{ 'course-card--compact': compact }">
-    <div class="course-card__header-bar">
-      <span class="course-card__code">{{ course.code }}</span>
-    </div>
-
     <div class="course-card__body">
+      <span class="course-card__code">{{ course.code }}</span>
+
       <h3 class="course-card__title" :title="course.name">
         {{ course.name }}
       </h3>
@@ -21,10 +21,7 @@ defineProps({
       </p>
 
       <div v-if="course.lecturer" class="course-card__instructor">
-        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-          <circle cx="12" cy="7" r="4" />
-        </svg>
+        <PhChalkboardTeacher :size="16" aria-hidden="true" />
         <span>{{ course.lecturer.name }}</span>
       </div>
     </div>
@@ -37,90 +34,58 @@ defineProps({
 
 <style scoped>
 .course-card {
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--cds-border);
-  border-radius: var(--cds-radius-md);
-  background: var(--cds-bg-surface);
-  box-shadow: var(--cds-shadow-sm);
-  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  min-height: 210px;
+  padding: 0;
   overflow: hidden;
-  position: relative;
-  min-height: 230px;
-}
-
-.course-card:hover {
-  transform: translateY(-3px);
-  border-color: #b4d5fe;
-  box-shadow: var(--cds-shadow-card-hover);
-}
-
-.course-card__header-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 18px;
-  background: linear-gradient(135deg, #002d72 0%, #0056d2 100%);
-}
-
-.course-card__code {
-  display: inline-block;
-  padding: 3px 9px;
-  border-radius: var(--cds-radius-sm);
-  background: rgba(255, 255, 255, 0.2);
-  color: #ffffff;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  backdrop-filter: blur(4px);
 }
 
 .course-card__body {
-  padding: 16px 18px 12px;
-  flex: 1;
   display: flex;
+  flex: 1;
   flex-direction: column;
+  padding: 20px 20px 16px;
 }
 
 .course-card__title {
-  margin: 0 0 8px;
-  font-size: 1.05rem;
-  font-weight: 700;
-  color: var(--cds-text-primary);
-  line-height: 1.35;
   display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
   overflow: hidden;
+  margin: 0 0 6px;
+  color: var(--color-text);
+  font-size: 1.0625rem;
+  font-weight: 650;
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .course-card__desc {
-  margin: 0 0 14px;
-  font-size: 0.84rem;
-  color: var(--cds-text-secondary);
-  line-height: 1.5;
   display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
   flex-grow: 1;
+  overflow: hidden;
+  margin: 0 0 14px;
+  color: var(--color-text-2);
+  font-size: 0.875rem;
+  line-height: 1.55;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .course-card__instructor {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.78rem;
-  color: var(--cds-text-muted);
   margin-top: auto;
+  color: var(--color-text-3);
+  font-size: 0.8125rem;
 }
 
 .course-card__footer {
-  padding: 12px 18px;
-  border-top: 1px solid var(--cds-border-light);
-  background: #fafbfc;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  border-top: 1px solid var(--color-border-subtle);
+  padding: 10px 14px;
 }
 </style>

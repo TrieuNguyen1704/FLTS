@@ -12,7 +12,7 @@ defineProps({ node: { type: Object, required: true }, disabled: Boolean, level: 
 </template>
 
 <style scoped>
-.node-editor { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: end; padding: 10px 0; border-bottom: 1px solid var(--cds-border-light); }
-.node-editor small { padding-bottom: 11px; color: var(--cds-text-muted); }
+.node-editor { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: end; padding: 10px 0; border-bottom: 1px solid var(--color-border-subtle); }
+.node-editor small { padding-bottom: 11px; color: var(--color-text-3); }
 @media (max-width: 650px) { .node-editor { grid-template-columns: 1fr; margin-left: 0 !important; }.node-editor small { padding: 0; } }
 </style>

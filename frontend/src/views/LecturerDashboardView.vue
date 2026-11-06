@@ -171,8 +171,8 @@ onMounted(loadDashboard)
   width: 38px;
   height: 38px;
   place-items: center;
-  border-radius: var(--cds-radius-md);
-  background: var(--cds-blue-tint);
-  color: var(--cds-blue-primary);
+  border-radius: var(--radius-md);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
 }
 </style>
