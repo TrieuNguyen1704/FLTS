@@ -178,12 +178,14 @@ function navigateToTask(task) {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: var(--color-surface-2);
+  min-height: 36px;
+  background: transparent;
   border: 1px solid var(--color-border);
-  border-radius: 4px;
-  padding: 6px 11px;
-  font-size: 13px;
+  border-radius: var(--radius-sm);
+  padding: 6px 12px;
+  font-size: 0.8125rem;
   font-weight: 600;
+  white-space: nowrap;
   color: var(--color-text);
   cursor: pointer;
   transition: all 0.15s ease;
@@ -505,5 +507,20 @@ function navigateToTask(task) {
 
 .button-sub--link:hover {
   text-decoration: underline;
+}
+
+@media (max-width: 640px) {
+  .task-center__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+
+  .task-center__trigger {
+    padding: 6px 9px;
+  }
 }
 </style>

@@ -967,8 +967,15 @@ h3 {
    ========================================================================== */
 .field {
   display: grid;
+  align-content: start;
   gap: 6px;
   margin: var(--space-4) 0;
+}
+
+.field__hint {
+  color: var(--color-text-3);
+  font-size: 0.8125rem;
+  line-height: 1.45;
 }
 
 .field__label {
@@ -2038,6 +2045,15 @@ input:disabled, textarea:disabled, select:disabled {
     padding: 20px;
   }
 
+  .course-hero__meta,
+  .course-hero .meta-item {
+    align-items: flex-start !important;
+  }
+
+  .course-hero__buttons {
+    justify-content: flex-start !important;
+  }
+
   .generation-form,
   .parameter-row,
   .option-editor {
@@ -2089,4 +2105,86 @@ input:disabled, textarea:disabled, select:disabled {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Collapsible editor items (quiz questions, flashcards): native <details>, no script. */
+.question-card--collapsible {
+  min-width: 0;
+  padding: 0;
+}
+
+.question-card--collapsible > :not(summary) {
+  margin-left: var(--space-5);
+  margin-right: var(--space-5);
+}
+
+.question-card--collapsible > :last-child {
+  margin-bottom: var(--space-5);
+}
+
+.question-card__summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  list-style: none;
+  cursor: pointer;
+  border-radius: var(--radius-md);
+}
+
+.question-card__summary::-webkit-details-marker {
+  display: none;
+}
+
+.question-card__summary::before {
+  content: '';
+  flex: 0 0 8px;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--color-text-3);
+  border-bottom: 2px solid var(--color-text-3);
+  transform: rotate(-45deg);
+  transition: transform 0.15s var(--ease);
+}
+
+.question-card--collapsible[open] > .question-card__summary::before {
+  transform: rotate(45deg);
+}
+
+.question-card__summary:hover {
+  background: var(--color-surface-2);
+}
+
+.question-card__summary strong {
+  flex: 0 0 auto;
+  border-radius: var(--radius-pill);
+  padding: 2px 10px;
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.question-card__preview {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-text-2);
+  font-size: 0.875rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.question-card--collapsible[open] .question-card__preview {
+  display: none;
+}
+
+.question-card--collapsible[open] .question-card__meta {
+  margin-left: auto;
+}
+
+.question-card__meta {
+  flex: 0 0 auto;
+  color: var(--color-text-3);
+  font-size: 0.8125rem;
 }

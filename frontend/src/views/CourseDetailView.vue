@@ -963,66 +963,28 @@ onMounted(loadCourse)
 </template>
 
 <style scoped>
-.back-link {
-  margin-bottom: 16px;
-  border: 0;
-  padding: 0;
-  background: none;
-  color: var(--color-accent);
-  font-size: 0.86rem;
-  font-weight: 600;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  transition: color 0.15s ease;
-}
-
-.back-link:hover {
-  color: var(--color-accent-hover);
-  text-decoration: underline;
-}
-
+/* Back link, tabs and tab badges use the shared styles in main.css. */
 .course-hero {
-  display: flex;
   align-items: flex-start;
-  justify-content: space-between;
-  gap: 24px;
-  border-radius: var(--radius-md);
-  padding: 32px 36px;
-  background: linear-gradient(135deg, var(--color-accent-active) 0%, var(--color-accent-hover) 60%, var(--color-accent) 100%);
-  color: var(--color-on-accent);
-  box-shadow: 0 6px 20px rgba(0, 45, 114, 0.15);
-  margin-bottom: 24px;
 }
 
 .course-hero__info {
   flex: 1;
-}
-
-.course-hero .eyebrow {
-  color: #94b0ff;
-  background: rgba(255, 255, 255, 0.15);
-  padding: 2px 8px;
-  border-radius: var(--radius-sm);
-  margin-bottom: 8px;
-}
-
-.course-hero h1 {
-  color: var(--color-on-accent);
-  margin-bottom: 10px;
+  min-width: 0;
 }
 
 .course-hero__desc {
   max-width: 680px;
-  color: #dce7f8;
-  font-size: 0.94rem;
+  margin: 0;
+  color: var(--color-text-2);
+  font-size: 0.9375rem;
   line-height: 1.6;
 }
 
 .course-hero__meta {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
   min-width: 220px;
   align-items: flex-end;
 }
@@ -1031,84 +993,20 @@ onMounted(loadCourse)
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  font-size: 0.8rem;
-  color: #cfe2fe;
+  color: var(--color-text-3);
+  font-size: 0.8125rem;
 }
 
 .meta-item strong {
-  font-size: 0.95rem;
-  color: var(--color-on-accent);
+  color: var(--color-text);
+  font-size: 0.9375rem;
 }
 
 .course-hero__buttons {
   display: flex;
-  gap: 8px;
-}
-
-.course-hero :deep(.button--secondary) {
-  border-color: rgba(255, 255, 255, 0.6);
-  background: rgba(255, 255, 255, 0.15);
-  color: var(--color-on-accent);
-}
-
-.course-hero :deep(.button--secondary:hover:not(:disabled)) {
-  background: var(--color-surface);
-  color: var(--color-accent);
-  border-color: var(--color-surface);
-}
-
-/* Tab Navigation (Coursera Flat Tabs) */
-.course-tabs {
-  display: flex;
-  gap: 8px;
-  border-bottom: 2px solid var(--color-border);
-  margin-bottom: 28px;
-}
-
-.course-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 12px 18px;
-  background: transparent;
-  border: 0;
-  border-bottom: 3px solid transparent;
-  font-size: 0.92rem;
-  font-weight: 600;
-  color: var(--color-text-2);
-  cursor: pointer;
-  margin-bottom: -2px;
-  transition: all 0.15s ease;
-}
-
-.course-tab:hover {
-  color: var(--color-text);
-  background: var(--color-surface-2);
-}
-
-.course-tab--active {
-  color: var(--color-accent);
-  border-bottom-color: var(--color-accent);
-  font-weight: 700;
-}
-
-.tab-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 6px;
-  border-radius: var(--radius-pill);
-  background: var(--color-border-subtle);
-  color: var(--color-text-2);
-  font-size: 0.72rem;
-  font-weight: 700;
-}
-
-.course-tab--active .tab-badge {
-  background: var(--color-accent-soft);
-  color: var(--color-accent);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
 }
 
 .tab-pane {

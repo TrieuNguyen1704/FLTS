@@ -593,18 +593,12 @@ onBeforeUnmount(() => window.clearInterval(pollTimer))
 </template>
 
 <style scoped>
-.learning-tabs { display: flex; gap: 2px; margin-bottom: 18px; border-bottom: 1px solid var(--color-border-strong); }
-.learning-tabs button { padding: 11px 20px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--color-text-2); font-weight: 700; cursor: pointer; }
-.learning-tabs button.active { border-bottom-color: var(--color-accent); color: var(--color-accent); }
+.learning-tabs { display: flex; gap: var(--space-5); overflow-x: auto; margin-bottom: var(--space-5); border-bottom: 1px solid var(--color-border); scrollbar-width: none; }
+.learning-tabs::-webkit-scrollbar { display: none; }
+.learning-tabs button { flex: 0 0 auto; margin-bottom: -1px; padding: 10px 2px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--color-text-2); font-size: .9375rem; font-weight: 500; white-space: nowrap; cursor: pointer; transition: color .15s ease, border-color .15s ease; }
+.learning-tabs button:hover { color: var(--color-text); }
+.learning-tabs button.active { border-bottom-color: var(--color-accent); color: var(--color-text); font-weight: 600; }
 .object-spec { color: var(--color-text-2); font-size: .78rem; }
-
-.field__hint {
-  display: block;
-  margin-top: 6px;
-  color: var(--color-text-2);
-  font-size: .76rem;
-  line-height: 1.45;
-}
 
 .source-scope-panel,
 .mindmap-mode,
@@ -636,8 +630,9 @@ onBeforeUnmount(() => window.clearInterval(pollTimer))
   gap: 9px;
   align-items: start;
   min-height: 64px;
-  padding: 10px 12px;
-  border: 1px solid var(--color-border);
+  padding: 12px 14px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
   background: var(--color-surface);
   cursor: pointer;
   transition: border-color .15s ease, background-color .15s ease, box-shadow .15s ease;
@@ -648,7 +643,7 @@ onBeforeUnmount(() => window.clearInterval(pollTimer))
 .mindmap-mode label.active {
   border-color: var(--color-accent);
   background: var(--color-accent-soft);
-  box-shadow: inset 3px 0 0 var(--color-accent);
+  box-shadow: inset 0 0 0 1px var(--color-accent);
 }
 
 .mindmap-mode label:focus-within {
@@ -669,12 +664,13 @@ onBeforeUnmount(() => window.clearInterval(pollTimer))
 }
 
 .mindmap-mode span { display: grid; gap: 2px; min-width: 0; }
-.mindmap-mode strong { font-size: .84rem; line-height: 1.25; }
-.mindmap-mode small { color: var(--color-text-2); font-size: .74rem; line-height: 1.35; }
+.mindmap-mode strong { font-size: .875rem; font-weight: 600; line-height: 1.3; }
+.mindmap-mode small { color: var(--color-text-2); font-size: .8125rem; line-height: 1.45; }
 
 .source-scope-panel {
   margin: 12px 0 6px;
   border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
   padding: 18px;
 }
 
@@ -697,7 +693,9 @@ onBeforeUnmount(() => window.clearInterval(pollTimer))
 .source-scope-options {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  border: 1px solid var(--color-border);
+  overflow: hidden;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
 }
 
 .source-scope-option {
@@ -736,7 +734,7 @@ onBeforeUnmount(() => window.clearInterval(pollTimer))
 .source-scope-option p {
   margin: 8px 0 0;
   color: var(--color-text-2);
-  font-size: .76rem;
+  font-size: .8125rem;
   line-height: 1.45;
 }
 
@@ -804,7 +802,8 @@ onBeforeUnmount(() => window.clearInterval(pollTimer))
 
 .source-preview__result {
   margin-top: 16px;
-  border-left: 4px solid var(--color-border);
+  border-left: 3px solid var(--color-border);
+  border-radius: var(--radius-sm);
   padding: 14px 16px;
   background: var(--color-surface-2);
 }
@@ -871,6 +870,7 @@ onBeforeUnmount(() => window.clearInterval(pollTimer))
 .relevance-label {
   flex: 0 0 auto;
   border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
   padding: 3px 7px;
   color: var(--color-text-2);
   font-size: .68rem;
@@ -886,7 +886,8 @@ onBeforeUnmount(() => window.clearInterval(pollTimer))
   grid-template-columns: minmax(180px, .7fr) minmax(0, 2fr);
   gap: 24px;
   margin: 4px 0 18px;
-  border-left: 4px solid var(--color-accent);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
   padding: 16px 18px;
   background: var(--color-surface-2);
 }
