@@ -212,7 +212,7 @@ class LearningObjectController
         $rules += match ($learningObject->type) {
             'quiz' => ['question_count' => ['nullable', 'integer', 'min:3', 'max:20']],
             'flashcard' => ['card_count' => ['nullable', 'integer', 'min:5', 'max:15']],
-            'mindmap' => ['depth' => ['nullable', 'integer', 'min:2', 'max:4']],
+            'mindmap' => ['depth' => ['nullable', 'integer', 'min:2', 'max:5']],
             'slide' => ['slide_count' => ['nullable', 'integer', 'min:5', 'max:10']],
         };
         $data = $request->validate($rules);
