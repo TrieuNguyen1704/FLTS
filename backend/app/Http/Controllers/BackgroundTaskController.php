@@ -26,15 +26,17 @@ class BackgroundTaskController
                 $doc = $run->document;
                 $course = $doc?->course;
                 $status = $run->status;
-                $isActive = in_array($status, ['pending', 'processing'], true);
+                // Statuses written by DocumentProcessingController::queueRun and ProcessTeachingDocument.
+                // 'pending' is kept for compatibility with older rows.
+                $isActive = in_array($status, ['queued', 'pending', 'processing'], true);
 
+                // Stages actually written by the pipeline. FastAPI performs extraction,
+                // chunking and embedding in a single call, so they share one stage.
                 $stageLabels = [
+                    'queued' => 'Đang chờ trong hàng đợi',
                     'pending' => 'Chờ xử lý',
-                    'extraction' => 'Đang trích xuất văn bản',
-                    'cleaning' => 'Đang làm sạch nội dung',
-                    'chunking' => 'Đang phân đoạn nội dung',
-                    'embedding' => 'Đang tạo vector ngữ nghĩa',
-                    'indexing' => 'Đang lưu trữ chỉ mục vector',
+                    'extracting' => 'Đang trích xuất, phân đoạn và tạo vector',
+                    'persisting' => 'Đang lưu kết quả xử lý',
                     'completed' => 'Đã hoàn tất',
                     'failed' => 'Xử lý thất bại',
                 ];

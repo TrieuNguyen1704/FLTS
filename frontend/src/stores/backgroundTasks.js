@@ -113,8 +113,11 @@ async function retryTask(task) {
   try {
     if (task.type === 'document_processing') {
       await taskService.retryDocumentTask(task.course_id, task.resource_id)
-    } else if (['quiz_generation', 'flashcard_generation'].includes(task.type)) {
+    } else if (typeof task.type === 'string' && task.type.endsWith('_generation')) {
+      // quiz/flashcard/mindmap/slide all share LearningObjectController@retryGeneration.
       await taskService.retryGenerationTask(task.course_id, task.resource_id)
+    } else {
+      throw new Error(`Không hỗ trợ thử lại loại tác vụ "${task.type}".`)
     }
     toast.show(`Đã gửi lại yêu cầu xử lý cho "${task.title}".`, 'success')
     // Forget the old run so a reused identifier can be observed from its next active state.

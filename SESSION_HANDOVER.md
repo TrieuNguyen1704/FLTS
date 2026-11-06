@@ -191,3 +191,15 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
   * [x] `docs/CODEBASE_GUIDE_VI.md` dòng 11: `Laravel 12/PHP 8.2` → `PHP 8.4` theo image `php:8.4-cli` (`composer.json` chỉ yêu cầu `^8.2`).
   * [x] `PROJECT_CONTEXT.md` mục 21: giữ "Exact parsing libraries" trong danh sách TBD, thêm ghi chú đã chốt trong code (pypdf/python-docx/antiword).
   * [x] `docs/PROJECT_PROGRESS.md` mục 6: ghi chú `main.py` đã tách sang package `app/` từ 04/11/2026. Các con số 22/36 test, 14 views và dòng về prompt trong `main.py` ở mục 3 giữ nguyên vì là snapshot 10/10.
+
+### Phiên làm việc 05 — Ngày 06/11/2026
+* **Người thực hiện:** Claude Code & User (theo yêu cầu sửa lỗi cụ thể của anh Triều Nguyên).
+* **Nhánh:** `fix/background-tasks-and-regenerate-depth` (chỉ push nhánh; anh Triều Nguyên tự tạo PR và merge).
+* **Lỗi đã sửa:**
+  * [x] `BackgroundTaskController`: run tài liệu `queued` giờ được tính là đang chạy (`queued`/`processing`, giữ `pending` để tương thích) nên `active_count`, tốc độ poll 3.5s và toast chuyển trạng thái hoạt động đúng.
+  * [x] `BackgroundTaskController`: nhãn giai đoạn theo đúng stage pipeline ghi (`queued`, `extracting`, `persisting`, `completed`, `failed`), bỏ các key không tồn tại (`extraction`, `cleaning`, `chunking`, `embedding`, `indexing`).
+  * [x] `frontend/src/stores/backgroundTasks.js` `retryTask`: mọi type `*_generation` (kể cả Mindmap/Slide) gọi `retryGenerationTask`; type không xác định báo lỗi thay vì báo thành công.
+  * [x] `LearningObjectController::regenerate`: depth Mindmap `max:4` → `max:5`, khớp tạo mới và FastAPI.
+* **Kiểm thử:** thêm 2 test PHPUnit (run `queued` tính vào `active_count` với nhãn tiếng Việt; regenerate Mindmap depth 5 trả 202, depth 6 trả 422). Đã xác nhận 2 test này fail trên code cũ. Toàn bộ: **69 tests, 517 assertions, OK**. `npm run build` thành công (chỉ có cảnh báo chunk > 500 kB đã có từ trước).
+  * Cách chạy: container `api` đang chạy dùng code đóng gói trong image (không mount source) và env MySQL, nên PHPUnit được chạy ở container tạm từ image `flts-api` với `--network none`, mount `backend/` hiện tại, override entrypoint để không chạy migrate. Không đụng MySQL/Chroma/volume thật.
+* **Lưu ý triển khai:** sau khi merge cần `docker compose up -d --build api queue-worker generation-worker web` để image nhận code mới. Không dùng `docker compose down -v`.

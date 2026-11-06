@@ -200,6 +200,24 @@ class SprintFourMindmapSlideApiTest extends TestCase
         $this->assertSame("/lecturer/courses/{$course->id}/slides/{$slides->id}", $tasks->firstWhere('type', 'slide_generation')['target_url']);
     }
 
+    public function test_mindmap_regenerate_accepts_depth_five_like_initial_generation(): void
+    {
+        [, , $course, $lecturerToken] = $this->courseActors();
+        [$mindmap] = $this->createDrafts($course, $lecturerToken);
+
+        $this->withToken($lecturerToken)->postJson("/api/courses/{$course->id}/learning-objects/{$mindmap->id}/regenerate", [
+            'request_id' => (string) Str::uuid(), 'depth' => 6,
+        ])->assertUnprocessable()->assertJsonValidationErrors('depth');
+
+        $response = $this->withToken($lecturerToken)->postJson("/api/courses/{$course->id}/learning-objects/{$mindmap->id}/regenerate", [
+            'request_id' => (string) Str::uuid(), 'depth' => 5,
+        ])->assertAccepted()->assertJsonPath('learning_object.generation.status', 'queued');
+
+        $runId = $response->json('learning_object.generation.id');
+        Queue::assertPushed(GenerateMindmapLearningObject::class, fn ($job) => $job->runId === $runId);
+        $this->assertSame(5, $mindmap->generationRuns()->findOrFail($runId)->generation_params['depth']);
+    }
+
     private function courseActors(): array
     {
         $lecturer = User::create(['name' => 'Lecturer', 'email' => 'lecturer-mm@flts.test', 'password' => bcrypt('Password123!'), 'role' => 'lecturer']);
