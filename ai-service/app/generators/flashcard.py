@@ -6,10 +6,10 @@ from typing import Any
 from app import config
 from app.generators import document_outline
 from app.generators.quality import generated_item_quality_issues, repair_structured_items_if_needed
-from app.schemas.common import QuizCitation
+from app.schemas.common import TOPIC_REFUSAL_RULE, TOPIC_REFUSAL_RULE_WHOLE_DOCUMENT, QuizCitation
 from app.schemas.flashcard import FlashcardCardOutput, FlashcardDraft, FlashcardGenerationRequest, FlashcardOutput
 from app.schemas.retrieval import SearchRequest
-from app.services import grounding, retrieval
+from app.services import grounding, retrieval, topic_guard
 from app.services.citations import authoritative_citations
 from app.services.retrieval import limit_matches_to_source_pages
 from rag_pipeline import PipelineError
@@ -25,6 +25,7 @@ def generate_topic_flashcards(request: FlashcardGenerationRequest) -> dict[str, 
     matches = limit_matches_to_source_pages(retrieved['matches'], request.max_pages)
     if not matches:
         raise PipelineError('NO_GROUNDED_CONTEXT', 'No processed chunks matched this flashcard topic.', 'generation', 422)
+    topic_guard.ensure_topic_supported(request.topic, retrieved['matches'])
 
     context = '\n\n'.join(f'[Source {index}] {match["content"]}' for index, match in enumerate(matches, start=1))
     instruction = (
@@ -38,7 +39,8 @@ def generate_topic_flashcards(request: FlashcardGenerationRequest) -> dict[str, 
         '3. hint must help recall without revealing the full answer.\n'
         '4. Every card must contain valid citation_indexes referencing the supporting [Source] numbers; never invent a source number.\n'
         '5. Correct malformed technical notation and wrap every mathematical expression in standard LaTeX $...$ or $$...$$.\n'
-        '6. Avoid duplicate cards, distribute cards across distinct supported concepts, and return exactly the requested number of cards.\n\n'
+        '6. Avoid duplicate cards, distribute cards across distinct supported concepts, and return exactly the requested number of cards.\n'
+        f'7. {TOPIC_REFUSAL_RULE}\n\n'
         f'Source chunks:\n{context}'
     )
     raw_draft, citation_repaired = grounding.grounded_generation_direct(
@@ -103,7 +105,8 @@ def generate_whole_document_flashcards(request: FlashcardGenerationRequest) -> d
         'Do not create several cards that test the same fact with different wording.\n'
         '- front is a concise recall prompt, back is a complete answer, hint aids recall without revealing the answer, '
         'and citation_indexes must reference valid [Evidence] numbers only.\n'
-        '- Return exactly the requested card count and remain strictly grounded.\n\n'
+        '- Return exactly the requested card count and remain strictly grounded.\n'
+        f'- {TOPIC_REFUSAL_RULE_WHOLE_DOCUMENT}\n\n'
         f'Complete document outline:\n{outline}'
     )
     raw, cache_hit, citation_repaired = grounding.grounded_generation_cached(

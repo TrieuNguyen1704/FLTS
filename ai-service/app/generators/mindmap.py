@@ -16,9 +16,16 @@ from app.generators.mindmap_structure import (
     mindmap_quality_issues,
     normalize_mindmap_node,
 )
-from app.schemas.mindmap import MindmapDraft, MindmapGenerationRequest, MindmapPathDraft, MindmapPayload
+from app.schemas.common import TOPIC_REFUSAL_RULE, TOPIC_REFUSAL_RULE_WHOLE_DOCUMENT
+from app.schemas.mindmap import (
+    MindmapDraft,
+    MindmapGenerationRequest,
+    MindmapPathDraft,
+    MindmapPayload,
+    MindmapTopicPathDraft,
+)
 from app.schemas.retrieval import SearchRequest
-from app.services import grounding, retrieval
+from app.services import grounding, retrieval, topic_guard
 from app.services.retrieval import limit_matches_to_source_pages
 from rag_pipeline import PipelineError
 
@@ -94,6 +101,7 @@ def generate_whole_document_mindmap(request: MindmapGenerationRequest) -> dict[s
     matches = retrieval.document_collection_matches(request.course_id, request.document_ids)
     if not matches:
         raise PipelineError('NO_GROUNDED_CONTEXT', 'The selected documents do not contain processed chunks.', 'generation', 422)
+    topic_guard.ensure_topic_in_documents(request.course_id, request.document_ids, request.topic)
 
     outline_context, evidence_matches, outline_meta = document_outline.build_whole_document_outline(
         topic=request.topic, difficulty=request.difficulty, depth=request.depth, matches=matches,
@@ -115,12 +123,13 @@ def generate_whole_document_mindmap(request: MindmapGenerationRequest) -> dict[s
         '- Do not stop at a flat list of chapter names. Expand major branches with supported definitions, arguments, '
         'relationships, examples, formulas, and conclusions.\n'
         '- Labels must be concise but specific. Do not invent filler to reach a numeric target.\n'
-        '- Do not add knowledge absent from the outlines.\n\n'
+        '- Do not add knowledge absent from the outlines.\n'
+        f'- {TOPIC_REFUSAL_RULE_WHOLE_DOCUMENT}\n\n'
         f'{mindmap_path_contract(request.depth)}\n\nSection outlines:\n{outline_context}'
     )
     raw_final_paths, final_cached, final_citation_repaired = grounding.grounded_generation_cached(
         reduce_instruction,
-        MindmapPathDraft,
+        MindmapTopicPathDraft,
         'mindmap-reduce',
         len(evidence_matches),
         'whole-document mindmap',
@@ -167,6 +176,7 @@ def generate_topic_mindmap(request: MindmapGenerationRequest) -> dict[str, Any]:
     matches = limit_matches_to_source_pages(retrieved['matches'], request.max_pages)
     if not matches:
         raise PipelineError('NO_GROUNDED_CONTEXT', 'No processed chunks matched this mindmap topic.', 'generation', 422)
+    topic_guard.ensure_topic_supported(request.topic, retrieved['matches'])
     context = '\n\n'.join(
         f'[Source {index}] [Hierarchy] {" > ".join(match.get("heading_path") or []) or "not detected"}\n{match["content"]}'
         for index, match in enumerate(matches, start=1)
@@ -175,7 +185,7 @@ def generate_topic_mindmap(request: MindmapGenerationRequest) -> dict[str, Any]:
         match['heading_path'][0] for match in matches if match.get('heading_path')
     ))
     structure_requirement = (
-        '6. Preserve these relevant source hierarchy branches verbatim and in source order: '
+        '7. Preserve these relevant source hierarchy branches verbatim and in source order: '
         f'{json.dumps(topic_branches, ensure_ascii=False)}. Add concepts below them.\n\n'
     ) if topic_branches else ''
     instruction = (
@@ -188,13 +198,14 @@ def generate_topic_mindmap(request: MindmapGenerationRequest) -> dict[str, Any]:
         '2. Every node must include valid citation_indexes referencing its supporting [Source] numbers.\n'
         '3. Do not return node IDs or source metadata; the server assigns authoritative IDs and citations.\n'
         '4. Correct malformed notation and wrap mathematical expressions in standard LaTeX $...$ or $$...$$.\n'
-        '5. Avoid duplicate branches and do not add facts absent from the context.\n\n'
+        '5. Avoid duplicate branches and do not add facts absent from the context.\n'
+        f'6. {TOPIC_REFUSAL_RULE}\n\n'
         + structure_requirement
         + f'{mindmap_path_contract(request.depth)}\n\nSource chunks:\n{context}'
     )
     raw_draft, citation_repaired = grounding.grounded_generation_direct(
         instruction,
-        MindmapPathDraft,
+        MindmapTopicPathDraft,
         len(matches),
         'topic mindmap',
         'MINDMAP_GENERATION_FAILED',

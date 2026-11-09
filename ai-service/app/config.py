@@ -24,3 +24,12 @@ GENERATION_RETRY_BASE_SECONDS = float(os.getenv('GEMINI_GENERATION_RETRY_BASE_SE
 EMBEDDING_QUERY_MAX_RETRIES = int(os.getenv('GEMINI_QUERY_MAX_RETRIES', '1'))
 HIERARCHICAL_CACHE_PATH = os.getenv('AI_CACHE_PATH', '/data/hierarchical-cache.sqlite3')
 HIERARCHICAL_PROMPT_VERSION = 'document-outline-v3'
+# Topic guard (see app/services/topic_guard.py). Values are cosine similarities (1 - Chroma cosine
+# distance) of the best retrieved chunk, calibrated on 2026-11-09 with gemini-embedding-2 over five
+# real course documents (evaluation/topic_guard_set.json, results in evaluation/results/):
+#   on-topic 0.5296-0.7722, off-topic 0.4382-0.5341 -> the ranges overlap, so the Gemini judge decides.
+# The floor only rejects clearly unrelated topics without a provider call: 0.48 keeps ~0.05 margin
+# below the lowest valid topic. "High" relevance starts above the highest off-topic value.
+TOPIC_MIN_SIMILARITY = float(os.getenv('TOPIC_MIN_SIMILARITY', '0.48'))
+TOPIC_HIGH_SIMILARITY = float(os.getenv('TOPIC_HIGH_SIMILARITY', '0.60'))
+TOPIC_JUDGE_ENABLED = os.getenv('TOPIC_JUDGE_ENABLED', '1') != '0'

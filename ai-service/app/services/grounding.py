@@ -57,6 +57,15 @@ def validated_structured_payload(
         payload = dict(payload)
         payload['root'] = clean_mindmap_draft_node(payload['root'])
     model = schema.model_validate(payload)
+    # A refusal carries placeholder items; reject it before citation validation, which would
+    # otherwise spend a second provider call "repairing" placeholder citations.
+    if getattr(model, 'topic_supported', True) is False:
+        raise PipelineError(
+            'NO_GROUNDED_CONTEXT',
+            'Gemini reported that the supplied sources do not cover the requested topic.',
+            'topic_validation',
+            422,
+        )
     if semantic_validator is not None:
         semantic_validator(model)
     return model.model_dump()

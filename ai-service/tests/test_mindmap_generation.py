@@ -13,6 +13,7 @@ from app.services import grounding
 from app.generators import mindmap as mindmap_generator
 from app.generators import mindmap_structure
 from app.services import retrieval
+from app.services import topic_guard
 from app.services import vector_store
 from app.schemas.mindmap import MindmapDraft, MindmapDraftNode, MindmapGenerationRequest, MindmapPathDraft
 from app.schemas.retrieval import SourcePreviewRequest
@@ -112,6 +113,8 @@ def test_whole_document_mindmap_covers_all_chunks_and_reports_resume_metadata(mo
     monkeypatch.setenv('AI_SERVICE_TOKEN', 'test-token')
     matches = source_matches()['matches']
     monkeypatch.setattr(retrieval, 'document_collection_matches', lambda _course, _documents: matches)
+    # The whole-document topic gate embeds the theme; this test covers map-reduce, not the gate.
+    monkeypatch.setattr(topic_guard, 'ensure_topic_in_documents', lambda *_args: matches)
     monkeypatch.setattr(document_outline, 'context_batches', lambda values: [values[:2], values[2:]])
 
     def generated(_instruction, _schema, stage, *_args, **_kwargs):
@@ -207,7 +210,9 @@ def test_whole_document_preview_reports_total_scope_instead_of_topic_cap() -> No
     retrieved = source_matches()
     retrieved['total_scope_chunks'] = 83
 
-    preview = retrieval.build_source_preview(request, retrieved)
+    preview = retrieval.build_source_preview(request, retrieved, {
+        'topic_supported': 'full', 'topic_reason': 'Chủ đề bao quát toàn bộ tài liệu.', 'topic_check': None,
+    })
 
     assert preview['assessment'] == 'sufficient'
     assert preview['retrieval']['total_scope_chunks'] == 83

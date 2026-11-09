@@ -3,7 +3,7 @@ from __future__ import annotations
 from fastapi.testclient import TestClient
 
 import main
-from app.services import retrieval
+from app.services import retrieval, topic_guard
 
 
 def retrieval_matches() -> dict:
@@ -43,6 +43,9 @@ def retrieval_matches() -> dict:
 def test_source_preview_limits_pages_and_returns_deterministic_assessment(monkeypatch) -> None:
     monkeypatch.setenv('AI_SERVICE_TOKEN', 'test-token')
     monkeypatch.setattr(retrieval, 'search_collection', lambda request: retrieval_matches())
+    monkeypatch.setattr(topic_guard, 'judge_topic', lambda *_args, **_kwargs: topic_guard.TopicJudgement(
+        topic_supported='full', reason='Tài liệu trình bày trực tiếp về không gian vector.',
+    ))
 
     response = TestClient(main.app).post(
         '/internal/v1/retrieval/source-preview',

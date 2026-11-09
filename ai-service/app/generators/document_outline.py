@@ -11,7 +11,7 @@ from app.generators.mindmap_structure import (
     mindmap_path_draft_to_tree,
 )
 from app.schemas.mindmap import MindmapPathDraft
-from app.services import grounding, retrieval
+from app.services import grounding, retrieval, topic_guard
 from rag_pipeline import PipelineError
 
 
@@ -154,6 +154,8 @@ def whole_document_generation_context(
     all_matches = retrieval.document_collection_matches(course_id, document_ids)
     if not all_matches:
         raise PipelineError('NO_GROUNDED_CONTEXT', 'The selected documents do not contain processed chunks.', 'generation', 422)
+    # Fail fast, before the map stage reads every chunk, when the theme is unrelated to the documents.
+    topic_guard.ensure_topic_in_documents(course_id, document_ids, topic)
     outline, evidence_matches, outline_meta = build_whole_document_outline(
         topic=topic,
         difficulty=difficulty,
