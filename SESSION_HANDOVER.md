@@ -220,3 +220,37 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
   * Dữ liệu test (3 lượt Quiz, 6 learning events, 3 audit log, 2 tài khoản `ui.test.*`) đã xóa; số bản ghi các bảng liên quan khớp mốc trước khi test.
 * **Lưu ý:** mỗi tài khoản chỉ giữ một token, nên khi chạy test bằng tài khoản seed, phiên đăng nhập của người khác với cùng tài khoản sẽ bị đăng xuất. Sau khi merge chỉ cần `docker compose up -d --build web`.
 * **Việc còn lại:** chưa có test tự động cho frontend trong repo (kịch bản Playwright mới nằm ngoài repo); có thể đưa vào CI ở đợt sau nếu nhóm muốn.
+
+### Phiên làm việc 07 — Ngày 09/11/2026 (Session S1/8: chặn chủ đề lạc đề)
+* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên. Commit đứng tên Trương Công Triều Nguyên <Shellingofficial@gmail.com>.
+* **Nhánh:** `fix/off-topic-topic-guard` (chỉ push nhánh; anh Triều Nguyên tự tạo PR và merge).
+* **Xác minh nguyên nhân trên source (đúng cả 4 điểm):**
+  * Chroma dùng không gian cosine nên điểm `1/(1+d)` < 0.45 chỉ xảy ra khi cosine < −0.22; đo thật: 0/21 chủ đề lạc đề bị chặn (điểm cũ của chúng 0.64–0.68).
+  * Giao diện chỉ khóa nút khi `insufficient`; `limited` vẫn cho tạo.
+  * Schema draft bắt Gemini trả đủ N item, không có đường từ chối.
+  * Laravel không kiểm tra nguồn khi tạo/Regenerate/Retry; `document_collection_matches` gán cứng điểm 1.0 nên chế độ toàn tài liệu luôn "phù hợp".
+* **Nội dung hoàn thành:**
+  * [x] Lớp 1 (`ai-service/app/services/topic_guard.py`): ngưỡng cosine hiệu chỉnh + Gemini phán xét `topic_supported: none|partial|full` kèm lý do tiếng Việt. Source preview thêm `topic_supported`, `topic_reason`, `topic_check`, `similarity` (giữ nguyên field cũ). `none` → `insufficient`, `partial` → `limited`. Khi Gemini không trả lời được (429/503) thì báo lỗi, không cho qua.
+  * [x] Lớp 2: draft Quiz/Flashcard/Slide/Mindmap có `topic_supported` (bắt buộc trong schema gửi Gemini); Gemini từ chối → `NO_GROUNDED_CONTEXT` trước bước sửa citation. Generation chạy ngưỡng vector trước mọi lời gọi Gemini; chế độ toàn tài liệu kiểm tra chủ đề trước bước map. `MindmapPathDraft` giữ nguyên để cache map-stage trong `ai_cache` vẫn dùng được.
+  * [x] Lớp 3: bộ chủ đề `ai-service/evaluation/topic_guard_set.json` (21 đúng, 21 lạc đề trên 5 tài liệu thật, kèm nhóm ngoài phạm vi đã xử lý, nhãn chung), script `calibrate_topic_guard.py`, kết quả `evaluation/results/topic_guard_calibration_2026-11-09.json`.
+  * [x] Backend `App\Services\TopicGuard`: tạo mới, Regenerate, Retry đều phải qua kiểm tra; dùng lại kết quả "Kiểm tra nguồn" (cache 30 phút) hoặc tự gọi FastAPI; trả 422 `TOPIC_NOT_IN_SOURCE` kèm lý do tiếng Việt; không kiểm tra được thì 503/429.
+  * [x] Bỏ điểm 1.0 gán cứng: mẫu đại diện toàn tài liệu được tính cosine thật với chủ đề.
+  * [x] Giao diện: hiển thị "Chủ đề trong tài liệu: Có / Một phần / Không có", độ tương đồng cosine, sửa câu "không gọi Gemini".
+* **Hiệu chỉnh (gemini-embedding-2, top_k 8, 09/11/2026):**
+  * Cosine cao nhất: chủ đề đúng 0.5296–0.7722, lạc đề 0.4382–0.5341 → hai khoảng chồng nhau, vector không tự tách được; Gemini là bên quyết định.
+  * Chọn `TOPIC_MIN_SIMILARITY = 0.48` (giữ biên ≈0.05 dưới chủ đề đúng thấp nhất; riêng ngưỡng này chặn 9/21 lạc đề mà không tốn lời gọi Gemini); nhãn "phù hợp cao" từ 0.60.
+  * Kết quả cả hệ thống (ngưỡng + Gemini), cả chế độ chủ đề và toàn tài liệu: chặn 21/21 lạc đề, chặn nhầm 0/21 chủ đề đúng (4/21 bị đánh "một phần" ở chế độ chủ đề, vẫn cho tạo). Ngoài phạm vi đã xử lý: chặn 2/3. Nhãn chung ở chế độ toàn tài liệu: cho qua 15/20 (bị chặn: "Homework 1" ở 4/5 môn, "Chương 1" ở Toán rời rạc).
+  * Lưu ý: bộ hiệu chỉnh cũng là bộ đánh giá (chưa có tập giữ riêng); S3 nên đo trên bộ mới.
+* **Kiểm thử (chạy thật):**
+  * Pytest: **83 passed** (61 cũ + 22 mới), kể cả test Chroma tích hợp chạy với container Chroma tạm (đã xóa sau khi chạy).
+  * PHPUnit: **OK (82 tests, 605 assertions)** (69 cũ + 13 mới). 12/13 test mới fail khi chạy với controller cũ (test "partial vẫn cho tạo" pass ở cả hai, đúng kỳ vọng).
+  * `npm run build` thành công (chỉ có cảnh báo chunk > 500 kB đã có từ trước).
+  * Đã rebuild `ai api queue-worker generation-worker web`. Kiểm tra thủ công qua `localhost:8080/api` (đúng đường giao diện gọi): gọi API trực tiếp Quiz/Slides với "Bố mày là siêu nhân", "Công thức nấu ăn ngon" → 422 kèm lý do tiếng Việt; Kiểm tra nguồn (chủ đề và toàn tài liệu) → `insufficient`; Regenerate #34 → 422; chủ đề đúng "Mối quan hệ giữa vật chất và ý thức" tạo Quiz hoàn tất (3 câu), sau đó đã xóa. Số bản ghi learning object/run/version, cache (103) và vector (1777) khớp trước khi kiểm tra. Chưa bấm thử trên trình duyệt (máy không có Playwright).
+* **Lỗi/điểm khác phát hiện, chưa sửa:**
+  * Tài liệu Lịch sử Đảng (HIS 361) mới được xử lý trang 1–25 (41 đoạn) nên các chủ đề sau Chương 1 nay bị từ chối đúng; cần xử lý lại toàn bộ tài liệu.
+  * Flashcard #9 "Ôn tập Quan hệ và Hàm" (Toán rời rạc, đã xuất bản): giáo trình không có chương này, nên rà lại. Học liệu lạc đề tạo trước bản sửa không được đánh dấu lại.
+  * `LearningObjectSourcePreviewController` bắt `\RuntimeException` nhưng không bắt `ConnectionException` (AI service tắt → 500 thay vì 503); thông báo lỗi ở đó còn tiếng Anh.
+  * Free tier Gemini flash-lite giới hạn 15 request/phút; mỗi lần Kiểm tra nguồn nay tốn thêm 1 lời gọi (trừ khi bị chặn bởi ngưỡng vector).
+  * Gemini đôi khi khuyên "chọn tài liệu chuyên ngành ẩm thực"; khi chủ đề bị đánh "một phần" thì thông báo `limited` vẫn gợi ý số mục theo số đoạn (ví dụ 12 dù chỉ yêu cầu 3).
+  * `docs/CODEBASE_GUIDE_VI.md` mục 20 chưa có `topic_guard.py`.
+* **Lưu ý triển khai:** sau khi merge cần `docker compose up -d --build ai api queue-worker generation-worker web`. Có thể chỉnh `TOPIC_MIN_SIMILARITY`, `TOPIC_HIGH_SIMILARITY`, `TOPIC_JUDGE_ENABLED` bằng biến môi trường của `ai` (chưa thêm vào docker-compose). Không dùng `docker compose down -v`.
