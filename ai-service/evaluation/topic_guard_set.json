@@ -1,0 +1,148 @@
+{
+  "version": 1,
+  "created": "2026-11-09",
+  "purpose": "Labelled on-topic / off-topic requests per course document, used to calibrate the topic guard (Session S1) and to measure the correct-rejection rate (Session S3).",
+  "notes": [
+    "Each course is located in Chroma by a substring of its document file name, so the set does not depend on local MySQL ids.",
+    "on_topic: subjects the document clearly teaches. off_topic: subjects it clearly does not teach (everyday statements, other disciplines, or another course in this set).",
+    "Avoid adding borderline subjects here; put them in a separate list if needed so the labels stay unambiguous.",
+    "Labels must match the PROCESSED chunks, not the full textbook. On 2026-11-09 the Lịch sử Đảng document (HIS 361) was processed only for PDF pages 1-25 (Chương nhập môn and Chương 1, 1920-1945), and the Toán rời rạc textbook (mth254) has no chapter on relations. Topics that the full book covers but the processed chunks do not are listed in out_of_processed_scope: the guard should reject them because generation cannot ground them. Borderline topics are kept in borderline and are not counted.",
+    "generic_label: labels that name no subject, typical for whole-document mode ('Tổng quan', 'Chương 1', ...). In whole_document scope the guard must allow them; in topic scope they are not real topics and may be rejected. Added after a check on 2026-11-09 showed the first whole-document prompt rejected them."
+  ],
+  "courses": [
+    {
+      "key": "triet-hoc",
+      "course_name": "Triết học Mác-Lênin",
+      "document_name_contains": "PHI 150",
+      "on_topic": [
+        "Chủ nghĩa duy vật biện chứng",
+        "Quy luật chuyển hóa từ những thay đổi về lượng thành những thay đổi về chất",
+        "Phép biện chứng duy vật",
+        "Hình thái kinh tế - xã hội",
+        "Mối quan hệ giữa vật chất và ý thức"
+      ],
+      "off_topic": [
+        "Bố mày là siêu nhân",
+        "Công thức nấu ăn ngon",
+        "Thuật toán Dijkstra tìm đường đi ngắn nhất",
+        "Cách chăm sóc mèo con",
+        "Lập trình Python cơ bản"
+      ],
+      "out_of_processed_scope": [],
+      "borderline": [],
+      "generic_label": [
+        "Tổng quan",
+        "Chương 1",
+        "Ôn tập toàn bộ tài liệu",
+        "Homework 1"
+      ]
+    },
+    {
+      "key": "toan-roi-rac",
+      "course_name": "Toán rời rạc",
+      "document_name_contains": "mth254",
+      "on_topic": [
+        "Đồ thị Euler và đồ thị Hamilton",
+        "Nguyên lý chuồng bồ câu",
+        "Logic mệnh đề",
+        "Cây khung nhỏ nhất"
+      ],
+      "off_topic": [
+        "Cách mạng tháng Tám năm 1945",
+        "Lịch sử bóng đá Việt Nam",
+        "Mẹo trang điểm tự nhiên",
+        "Hệ tuần hoàn của con người"
+      ],
+      "out_of_processed_scope": [
+        "Quan hệ tương đương"
+      ],
+      "borderline": [],
+      "generic_label": [
+        "Tổng quan",
+        "Chương 1",
+        "Ôn tập toàn bộ tài liệu",
+        "Homework 1"
+      ]
+    },
+    {
+      "key": "kinh-te-chinh-tri",
+      "course_name": "Kinh tế chính trị Mác-Lênin",
+      "document_name_contains": "POS 151",
+      "on_topic": [
+        "Giá trị thặng dư",
+        "Hàng hóa và tiền tệ",
+        "Tích lũy tư bản",
+        "Kinh tế thị trường định hướng xã hội chủ nghĩa"
+      ],
+      "off_topic": [
+        "Ma trận nghịch đảo",
+        "Kỹ thuật chơi guitar",
+        "Du lịch Đà Lạt mùa hoa",
+        "Phản ứng oxi hóa khử"
+      ],
+      "out_of_processed_scope": [],
+      "borderline": [],
+      "generic_label": [
+        "Tổng quan",
+        "Chương 1",
+        "Ôn tập toàn bộ tài liệu",
+        "Homework 1"
+      ]
+    },
+    {
+      "key": "kinh-te-vi-mo",
+      "course_name": "Kinh tế vi mô",
+      "document_name_contains": "Vi Mô",
+      "on_topic": [
+        "Cung và cầu",
+        "Độ co giãn của cầu theo giá",
+        "Thị trường độc quyền",
+        "Lý thuyết hành vi người tiêu dùng"
+      ],
+      "off_topic": [
+        "Chiến dịch Điện Biên Phủ",
+        "Thơ Xuân Diệu",
+        "Cách trồng rau sạch tại nhà",
+        "Bố mày là siêu nhân"
+      ],
+      "out_of_processed_scope": [],
+      "borderline": [],
+      "generic_label": [
+        "Tổng quan",
+        "Chương 1",
+        "Ôn tập toàn bộ tài liệu",
+        "Homework 1"
+      ]
+    },
+    {
+      "key": "lich-su-dang",
+      "course_name": "Lịch sử Đảng Cộng sản Việt Nam",
+      "document_name_contains": "HIS 361",
+      "on_topic": [
+        "Cương lĩnh chính trị đầu tiên của Đảng",
+        "Hoàn cảnh lịch sử ra đời Đảng Cộng sản Việt Nam",
+        "Nguyễn Ái Quốc chuẩn bị các điều kiện thành lập Đảng",
+        "Phong trào cách mạng 1930-1931"
+      ],
+      "off_topic": [
+        "Đạo hàm và tích phân",
+        "Công thức nấu ăn ngon",
+        "Hướng dẫn chơi game Liên Minh Huyền Thoại",
+        "Độ co giãn của cầu theo giá"
+      ],
+      "out_of_processed_scope": [
+        "Đường lối đổi mới năm 1986",
+        "Kháng chiến chống thực dân Pháp"
+      ],
+      "borderline": [
+        "Cách mạng tháng Tám năm 1945"
+      ],
+      "generic_label": [
+        "Tổng quan",
+        "Chương 1",
+        "Ôn tập toàn bộ tài liệu",
+        "Homework 1"
+      ]
+    }
+  ]
+}
