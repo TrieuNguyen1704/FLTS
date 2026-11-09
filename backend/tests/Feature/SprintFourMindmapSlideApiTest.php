@@ -12,11 +12,19 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
+use Tests\FakesTopicGuard;
 use Tests\TestCase;
 
 class SprintFourMindmapSlideApiTest extends TestCase
 {
     use RefreshDatabase;
+    use FakesTopicGuard;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->fakeSupportedTopic();
+    }
 
     public function test_owner_queues_mindmap_idempotently_and_slide_with_valid_parameters(): void
     {

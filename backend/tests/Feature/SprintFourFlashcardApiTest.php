@@ -12,11 +12,19 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
+use Tests\FakesTopicGuard;
 use Tests\TestCase;
 
 class SprintFourFlashcardApiTest extends TestCase
 {
     use RefreshDatabase;
+    use FakesTopicGuard;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->fakeSupportedTopic();
+    }
 
     public function test_owner_queues_flashcards_and_duplicate_request_is_idempotent(): void
     {
