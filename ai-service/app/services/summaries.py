@@ -18,6 +18,7 @@ from typing import Any
 from app import config
 from app.schemas.summary import SectionSummaryDraft
 from app.services import grounding
+from rag_pipeline import PipelineError
 
 SUMMARY_STRATEGY = 'section-summary-v1'
 
@@ -60,6 +61,14 @@ def summary_instruction(
         + ('- The subsection summaries are context for the overall summary only; never cite them.\n' if child_summaries else '')
         + (f'\nSubsection summaries:\n{subsections}\n' if child_summaries else '')
         + (f'\nSources:\n{sources}\n' if own_chunks else '')
+    )
+
+
+def summary_instruction_with_citation_rule(instruction: str, available_sources: int) -> str:
+    return (
+        f'{instruction}\nCITATION RULE: citation_indexes may contain only integers from 1 through '
+        f'{available_sources}. Never cite subsection summaries, page, section or chapter numbers; leave '
+        'citation_indexes empty when no numbered Source states the idea.\n'
     )
 
 
@@ -116,9 +125,23 @@ def build_section_summaries(
             child_summaries=child_summaries,
             word_count=word_count,
         )
-        payload, was_cached, repaired = grounding.grounded_generation_cached(
-            instruction, SectionSummaryDraft, 'section-summary', len(mine), 'section summary',
-        )
+        try:
+            payload, was_cached, repaired = grounding.grounded_generation_cached(
+                instruction, SectionSummaryDraft, 'section-summary', len(mine), 'section summary',
+            )
+        except PipelineError as exc:
+            if exc.code != 'UNGROUNDABLE_CITATION':
+                raise
+            # Learning objects reject an ungroundable citation, but a section summary is an index aid:
+            # one stubborn section must not abort a whole document. Accept the corrected draft without
+            # the citation check; out-of-range numbers are dropped below (never re-mapped), so a key
+            # point keeps only the sources it really cites and one without any is not used as evidence.
+            config.LOGGER.warning('Section summary kept without out-of-range citations section=%s', key)
+            payload, was_cached = grounding.structured_generation_cached(
+                summary_instruction_with_citation_rule(instruction, len(mine)),
+                SectionSummaryDraft, 'section-summary-lenient',
+            )
+            repaired = True
         draft = SectionSummaryDraft.model_validate(payload)
         key_points = []
         for point in draft.key_points:
