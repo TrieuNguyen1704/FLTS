@@ -162,6 +162,7 @@ def generate_whole_document_mindmap(request: MindmapGenerationRequest) -> dict[s
             'outline_node_count': outline_meta['outline_node_count'],
             'canonical_section_count': outline_meta['canonical_section_count'],
             'structure_source': outline_meta['structure_source'],
+            'outline_source': outline_meta.get('outline_source', 'map_reduce'),
             'embedding_model': config.EMBEDDING_MODEL,
             'collection': config.COLLECTION_NAME,
         },

@@ -283,3 +283,55 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
   * 4 giáo trình còn lại vẫn mang cấu trúc cũ có heading rác cho đến khi được xử lý lại; nên xử lý lại trước khi tạo mindmap toàn tài liệu. Giao diện chưa có nút "Xử lý lại" cho tài liệu đã `processed`.
   * Chunk đầu (trang mục lục) của Toán rời rạc được gắn vào "CHƯƠNG 3" theo heading cuối trong mục lục; vô hại cho mindmap (nhánh đã xếp theo số chương) nhưng có thể làm trích dẫn của chunk đó khó hiểu.
   * Giới hạn 15 request/phút của free tier ghi ở Phiên 07 không còn áp dụng sau khi lên Tier 1.
+
+### Phiên làm việc 09 — Ngày 10–11/11/2026 (Session H1: hierarchical chunking, gộp K1)
+* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên. Commit đứng tên Truong Cong Trieu Nguyen <Shellingofficial@gmail.com>.
+* **Nhánh:** `feat/hierarchical-chunking` (chỉ push nhánh; anh Triều Nguyên tự tạo PR và merge).
+* **Hiện trạng xác minh lại trên DB (10/11):**
+  * Triết học là **document 16** (run 39, course 8), không phải 11.
+  * Kinh Tế Vi Mô (12) đã được xử lý lại ở run 38 (45 mục), không còn 405 mục; nhưng vẫn còn heading rác như `QD2 QS1 Q0…`, `AVC AFCQVC FC`, `0 SAC 1 SAC 2 SAC 3`, `MC. Nhưng trong trường hợp này…`.
+  * Toán rời rạc (15) ở run 37.
+* **Thiết kế đã duyệt** (anh xác nhận ngày 10/11). Tên gọi chính thức: **hierarchical chunking (đoạn con – mục cha – tóm tắt mục)**.
+  * **A. Chất lượng cấu trúc:**
+    * Lọc từng bookmark rác: link/"Xem:", câu mục tiêu, câu văn dài, bookmark lệch thứ tự trang (giữ dãy trang không giảm dài nhất). Gộp "CHƯƠNG 2" + tên chương.
+    * Loại cả cây bookmark khi quá thưa (> 12 trang/bookmark), > 50% tiêu đề là câu văn, phủ < 60% tài liệu hoặc > 20% trang đích lỗi; khi đó dùng `infer_document_outline`. Lưu `bookmark_quality` (quyết định, lý do, số mục bỏ theo lý do).
+    * Bộ suy luận: loại nhãn biểu đồ, dòng bìa (chức danh tác giả, dòng mở ngoặc), câu văn bắt đầu bằng "số La Mã" chữ thường; so khớp mục lục với thân sách bỏ qua khoảng trắng.
+  * **B. Đoạn con:** khoảng 180 từ (tối đa 240), chồng 30 từ, không vượt ranh giới mục. Mục dưới 80 từ riêng được cắt chung với mục cha. Với bookmark, tiêu đề được định vị trong trang đích.
+  * **C. Tóm tắt mục:** từ dưới lên, có ý chính trích dẫn đoạn con. Cache trong `ai_cache` theo nội dung mục. Chạy song song 4 luồng (`SECTION_SUMMARY_CONCURRENCY`).
+  * **D. Lưu trữ:**
+    * Migration `2026_11_11_000032` chỉ thêm cột (có `down()`).
+    * Chroma `node_type = child | section_summary`; vector tóm tắt có id `doc:run:s:<order>`.
+  * **E. Truy xuất chủ đề:**
+    * Gom kết quả theo mục và trả ngữ cảnh mục cha: ≤ 6.000 ký tự mỗi mục, ≤ 24.000 ký tự tổng.
+    * Mỗi nguồn là một đoạn con có `vector_id` thật. Tóm tắt chỉ dùng để chọn mục.
+    * Source preview hiển thị "Mục: …".
+  * **F. Toàn tài liệu:** dựng dàn ý từ cây tóm tắt, 0 lời gọi map; thiếu tóm tắt thì dùng map-reduce cũ; quality gate giữ nguyên.
+  * **G. Cờ:** `CHUNKING_MODE=hierarchical|flat` (đã thêm vào docker-compose; mặc định `hierarchical`).
+  * **H. TopicGuard:** độ tương đồng tính trên đoạn con trúng; độ tương đồng với tóm tắt chỉ ghi kèm.
+* **Đo trên file gốc** (đọc từ `document_storage`, chỉ đọc, chưa gọi Gemini):
+
+  | Giáo trình | Mục trước → sau | Ghi chú | Chunk phẳng → đoạn con |
+  |---|---|---|---|
+  | Triết học (16) | 61 bookmark → 42 | Bookmark vẫn được dùng; bỏ 2 link, 15 câu văn, gộp 2 nhãn chương; định vị được 41/42 tiêu đề | 429 → 980 |
+  | KTVM (12) | 45 → 40 | 6 chương thật; hết các heading rác kể trên | 115 → 270 |
+  | Toán rời rạc (15) | 127 → 112 | Hết mục trùng do lỗi khoảng trắng | 112 → 264 |
+
+  * Mục lớn nhất của Triết học có 18.249 từ ("2. Nội dung của phép biện chứng duy vật" không có bookmark con), nên ngữ cảnh cha phải là cửa sổ có giới hạn.
+* **Gọi Gemini thật 1 lần** để kiểm tra prompt/schema tóm tắt (mục KTVM 1.3.3, 669 từ): 2,5 giây, 1.176 token vào, 301 token ra. Tóm tắt bám nội dung mục và ý chính trích dẫn đúng đoạn con.
+* **Migration chạy thử trên bản dump:**
+  * Dump DB thật lưu tại scratchpad của phiên: `C:/Users/ASUS/AppData/Local/Temp/claude/4e601ab09365567e/4bb68a7d-2d20-4405-8028-bbd5046a7283/scratchpad/backup/flts_mysql_before_h1_migration_test.sql`. Đã import vào MySQL 8.4 tạm (xóa sau khi kiểm tra).
+  * `migrate`: 17 bảng đếm trước/sau giống hệt (chỉ `migrations` 31 → 32). `migrate:rollback --step=1` đưa số bản ghi về y hệt bản gốc; `migrate` lại vẫn thành công.
+* **Kiểm thử (chạy thật):**
+  * Pytest: **102 passed** (87 cũ + 15 mới trong `tests/test_hierarchical_chunking.py`), chạy trong mạng `flts_default`. Collection Chroma tạm `pytest_h1_chunks*` đã xóa sau khi chạy.
+  * Test cũ `test_resumable_ingestion` được đặt rõ `CHUNKING_MODE=flat` vì nó kiểm tra đường phẳng.
+  * PHPUnit: **OK (84 tests, 634 assertions)**, thêm 1 test lưu cấu trúc phân cấp.
+  * `npm run build` thành công (chỉ có cảnh báo chunk > 500 kB đã có từ trước).
+* **Chưa làm (chờ merge, rebuild image và anh xác nhận lần cuối):**
+  * Bước 7: build lại dữ liệu RAG (sao lưu volume, xóa học liệu cũ, xử lý lại 3 giáo trình).
+  * Bước 5: hiệu chỉnh lại TopicGuard trên dữ liệu mới. Ngưỡng hiện vẫn là 0.48/0.60, đo trên chunk phẳng.
+  * Số liệu của hai bước này sẽ được ghi bổ sung vào phiên này sau khi chạy.
+* **Lỗi/điểm khác phát hiện, chưa sửa:**
+  * Outline suy luận gộp các tiêu đề trùng tên (ví dụ "BÀI TẬP", "CÂU HỎI ÔN TẬP" của nhiều chương) thành một mục, gắn vào chương xuất hiện đầu tiên. Vì vậy đoạn con của mục đó đến từ nhiều chương.
+  * KTVM vẫn còn vài dòng bìa sách được nhận là tiêu đề ("CĂN BẢN KINH TẾ VI MÔ", "DUY TAN UNIVERSITY", "GIỜ THỨ NỘI DUNG") và cấu trúc thưa (nhiều tiểu mục không được nhận diện).
+  * Bookmark Triết học không có chương "CHƯƠNG 1" (chỉ có "TRIẾT HỌC VÀ VAI TRÒ…"). `reliable_root_branches` chỉ bắt buộc 2 chương có nhãn "CHƯƠNG".
+  * Đoạn đầu tài liệu (bìa/mục lục trước tiêu đề đầu tiên) không thuộc mục nào nên không có tóm tắt, và không xuất hiện trong dàn ý toàn tài liệu dựng từ tóm tắt.

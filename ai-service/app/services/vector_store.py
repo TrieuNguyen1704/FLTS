@@ -35,8 +35,12 @@ def redact_sensitive_text(value: str) -> str:
 
 def chunk_metadata(chunk: dict[str, Any], *, course_id: str, document_id: str, filename: str,
                    mime_type: str, processing_run_id: str = '', checkpoint_id: str = '') -> dict[str, Any]:
-    """Serialize structure metadata using only scalar values accepted by ChromaDB."""
-    return {
+    """Serialize structure metadata using only scalar values accepted by ChromaDB.
+
+    Flat (pre-H1) chunks keep exactly the historical keys. Hierarchical nodes add ``node_type``
+    (``child`` | ``section_summary``) and the section position needed for parent-context retrieval.
+    """
+    metadata = {
         'course_id': str(course_id),
         'document_id': str(document_id),
         'document_name': filename,
@@ -55,6 +59,18 @@ def chunk_metadata(chunk: dict[str, Any], *, course_id: str, document_id: str, f
         'processing_run_id': str(processing_run_id),
         'checkpoint_id': checkpoint_id,
     }
+    if chunk.get('node_type'):
+        metadata.update({
+            'node_type': str(chunk['node_type']),
+            'section_order': int(chunk.get('section_order') if chunk.get('section_order') is not None else -1),
+            'section_level': int(chunk.get('section_level') or 0),
+            'parent_section_key': chunk.get('parent_section_key') or '',
+            'body_start': int(chunk.get('body_start') or 0),
+            'overlap_chars': int(chunk.get('overlap_chars') or 0),
+        })
+        if chunk.get('key_points') is not None:
+            metadata['key_points'] = json.dumps(chunk['key_points'], ensure_ascii=False)
+    return metadata
 
 
 def match_from_chroma(vector_id: str, content: str, metadata: dict[str, Any], score: float) -> dict[str, Any]:
@@ -74,7 +90,23 @@ def match_from_chroma(vector_id: str, content: str, metadata: dict[str, Any], sc
         heading_path = json.loads(metadata.get('heading_path') or '[]')
     except (TypeError, ValueError, json.JSONDecodeError):
         heading_path = []
+    hierarchical: dict[str, Any] = {}
+    if metadata.get('node_type'):
+        hierarchical = {
+            'node_type': metadata['node_type'],
+            'section_order': int(metadata.get('section_order', -1)),
+            'section_level': int(metadata.get('section_level', 0)),
+            'parent_section_key': metadata.get('parent_section_key') or None,
+            'body_start': int(metadata.get('body_start', 0)),
+            'overlap_chars': int(metadata.get('overlap_chars', 0)),
+        }
+        if metadata.get('key_points'):
+            try:
+                hierarchical['key_points'] = json.loads(metadata['key_points'])
+            except (TypeError, ValueError, json.JSONDecodeError):
+                hierarchical['key_points'] = []
     return {
+        **hierarchical,
         'vector_id': vector_id,
         'content': redact_sensitive_text(content),
         'score': round(score, 4),

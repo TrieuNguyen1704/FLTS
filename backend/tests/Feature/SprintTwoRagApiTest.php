@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Jobs\ProcessTeachingDocument;
 use App\Models\Course;
 use App\Models\DocumentProcessingRun;
+use App\Models\DocumentSection;
 use App\Models\TeachingDocument;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -139,6 +140,88 @@ class SprintTwoRagApiTest extends TestCase
         });
         Http::assertSent(fn ($request) => $request->method() === 'DELETE'
             && str_ends_with($request->url(), '/internal/v1/documents/'.$document->id.'/processing-runs/'.$run->id.'/finalize/'.str_repeat('b', 64)));
+    }
+
+    public function test_processing_job_persists_hierarchical_sections_summaries_and_child_chunks(): void
+    {
+        [$lecturer, , $document] = $this->ownedDocument();
+        $run = DocumentProcessingRun::create([
+            'teaching_document_id' => $document->id, 'requested_by' => $lecturer->id,
+            'attempt_number' => 1, 'status' => 'queued', 'stage' => 'queued',
+        ]);
+        $document->update(['latest_processing_run_id' => $run->id, 'processing_status' => 'processing']);
+        $path = storage_path('app/'.$document->stored_path);
+        if (!is_dir(dirname($path))) {
+            mkdir(dirname($path), 0777, true);
+        }
+        file_put_contents($path, 'source document content');
+        $keyPoints = [['text' => 'Vật chất có trước ý thức.', 'vector_ids' => ['1:'.$run->id.':1']]];
+
+        Http::fake([
+            '*' => Http::response([
+                'embedding_model' => 'gemini-embedding-2',
+                'extraction' => ['normalized_text' => 'Text', 'character_count' => 4, 'page_count' => 2, 'metadata' => [
+                    'parser' => 'pypdf', 'structure_source' => 'pdf_bookmark',
+                    'bookmark_quality' => ['decision' => 'accepted', 'reasons' => [], 'original_count' => 4, 'kept_count' => 2],
+                ]],
+                'sections' => [[
+                    'section_key' => 'section-0001', 'parent_key' => null, 'level' => 1, 'order_index' => 1,
+                    'title' => 'CHƯƠNG 2', 'source_locator' => 'page 1', 'page_start' => 1, 'page_end' => 2,
+                    'detection_source' => 'pdf_bookmark', 'confidence' => .98, 'content_word_count' => 40,
+                    'summary' => 'Tóm tắt chương.', 'summary_hash' => str_repeat('c', 64), 'summary_source' => 'children',
+                    'summary_key_points' => [], 'summary_vector_id' => '1:'.$run->id.':s:1',
+                ], [
+                    'section_key' => 'section-0002', 'parent_key' => 'section-0001', 'level' => 2, 'order_index' => 2,
+                    'title' => 'I. Vật chất', 'source_locator' => 'page 2', 'page_start' => 2, 'page_end' => 2,
+                    'detection_source' => 'pdf_bookmark', 'confidence' => .98, 'content_word_count' => 300,
+                    'summary' => 'Tóm tắt mục vật chất.', 'summary_hash' => str_repeat('d', 64), 'summary_source' => 'text',
+                    'summary_key_points' => $keyPoints, 'summary_vector_id' => '1:'.$run->id.':s:2',
+                ]],
+                'chunks' => [[
+                    'chunk_index' => 0, 'content' => 'Section: CHƯƠNG 2\n\nMở đầu', 'source_locator' => 'page 1',
+                    'section_key' => 'section-0001', 'section_title' => 'CHƯƠNG 2', 'heading_path' => ['CHƯƠNG 2'],
+                    'chunking_strategy' => 'hierarchical-child-v1', 'node_type' => 'child', 'section_order' => 1,
+                    'token_estimate' => 4, 'content_hash' => str_repeat('a', 64), 'vector_id' => '1:'.$run->id.':0', 'dimensions' => 768,
+                ], [
+                    'chunk_index' => 1, 'content' => 'Section: CHƯƠNG 2 > I. Vật chất\n\nVật chất có trước.', 'source_locator' => 'page 2',
+                    'section_key' => 'section-0002', 'section_title' => 'I. Vật chất', 'heading_path' => ['CHƯƠNG 2', 'I. Vật chất'],
+                    'chunking_strategy' => 'hierarchical-child-v1', 'node_type' => 'child', 'section_order' => 2,
+                    'token_estimate' => 4, 'content_hash' => str_repeat('e', 64), 'vector_id' => '1:'.$run->id.':1', 'dimensions' => 768,
+                ]],
+                'vector_store' => ['provider' => 'chromadb', 'collection' => 'flts_document_chunks'],
+                'ingestion' => [
+                    'checkpoint_id' => str_repeat('b', 64), 'staging_collection' => 'flts_document_chunks_staging',
+                    'total_chunks' => 2, 'reused_chunks' => 0, 'embedded_chunks' => 4, 'chunking_mode' => 'hierarchical',
+                    'summary_count' => 2, 'summary_generated' => 2, 'summary_cached' => 0, 'total_vectors' => 4,
+                    'provider_usage' => ['generation_calls' => 2, 'embedding_items' => 4],
+                ],
+            ], 200),
+        ]);
+
+        try {
+            (new ProcessTeachingDocument($run->id))->handle(app(\App\Services\RagService::class));
+        } finally {
+            @unlink($path);
+        }
+
+        $run->refresh();
+        $this->assertSame('processed', $run->status);
+        $chapter = DocumentSection::where('document_processing_run_id', $run->id)->where('section_key', 'section-0001')->firstOrFail();
+        $subsection = DocumentSection::where('document_processing_run_id', $run->id)->where('section_key', 'section-0002')->firstOrFail();
+        $this->assertSame($chapter->id, $subsection->parent_id);
+        $this->assertSame('Tóm tắt mục vật chất.', $subsection->summary);
+        $this->assertSame(str_repeat('d', 64), $subsection->summary_hash);
+        $this->assertSame($keyPoints, $subsection->summary_key_points);
+        $this->assertSame('1:'.$run->id.':s:2', $subsection->summary_vector_id);
+        $this->assertSame(300, $subsection->content_word_count);
+        $child = $run->chunks()->where('chunk_index', 1)->firstOrFail();
+        $this->assertSame('child', $child->node_type);
+        $this->assertSame($subsection->id, $child->document_section_id);
+        // Chroma holds one vector per child plus one per section summary; MySQL can reconcile both.
+        $this->assertSame(4, $run->chunks()->count() + DocumentSection::where('document_processing_run_id', $run->id)->whereNotNull('summary_vector_id')->count());
+        $this->assertSame('hierarchical', $run->pipeline_config['hierarchical_chunking']['chunking_mode']);
+        $this->assertSame(4, $run->pipeline_config['hierarchical_chunking']['total_vectors']);
+        $this->assertSame('accepted', $run->pipeline_config['document_structure']['bookmark_quality']['decision']);
     }
 
     public function test_processing_job_trims_oversized_structure_labels_to_their_columns(): void

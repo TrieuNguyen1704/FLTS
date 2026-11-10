@@ -11,7 +11,8 @@ class DocumentSection extends Model
     protected $fillable = [
         'document_processing_run_id', 'parent_id', 'section_key', 'level', 'order_index',
         'title', 'normalized_title', 'source_locator', 'page_start', 'page_end',
-        'detection_source', 'confidence',
+        'detection_source', 'confidence', 'content_word_count', 'summary', 'summary_hash',
+        'summary_source', 'summary_key_points', 'summary_vector_id',
     ];
 
     protected $casts = [
@@ -20,6 +21,8 @@ class DocumentSection extends Model
         'page_start' => 'integer',
         'page_end' => 'integer',
         'confidence' => 'float',
+        'content_word_count' => 'integer',
+        'summary_key_points' => 'array',
     ];
 
     public function processingRun(): BelongsTo

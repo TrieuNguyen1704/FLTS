@@ -12,7 +12,8 @@ from app.generators.mindmap_structure import (
     mindmap_path_draft_to_tree,
 )
 from app.schemas.mindmap import MindmapPathDraft
-from app.services import grounding, retrieval, topic_guard
+from app.services import grounding, retrieval, topic_guard, vector_store
+from app.services.vector_store import match_from_chroma
 from rag_pipeline import CHAPTER_HEADING, PipelineError
 
 
@@ -129,11 +130,126 @@ def structure_aware_context_batches(matches: list[dict[str, Any]], max_character
     return batches
 
 
+def section_summary_nodes(matches: list[dict[str, Any]]) -> list[dict[str, Any]] | None:
+    """Section summaries covering every summarized section of the selected runs, or None.
+
+    None means "use the map-reduce fallback": flat/legacy data, a mix of flat and hierarchical
+    documents, or a section whose child chunks have no summary (for example an interrupted run).
+    """
+    if not matches or any(match.get('node_type') != 'child' for match in matches):
+        return None
+    runs = {(match['document_id'], str(match['processing_run_id'])) for match in matches}
+    try:
+        result = vector_store.chroma_collection().get(where={'$and': [
+            {'document_id': {'$in': sorted({str(document_id) for document_id, _ in runs})}},
+            {'node_type': 'section_summary'},
+        ]}, include=['documents', 'metadatas'])
+    except PipelineError:
+        raise
+    except Exception as exc:
+        raise PipelineError('RETRIEVAL_FAILED', 'ChromaDB could not read the section summaries.', 'retrieval', 503) from exc
+    summaries = [
+        match_from_chroma(vector_id, content, metadata, 0.0)
+        for vector_id, content, metadata in zip(
+            result.get('ids', []), result.get('documents', []), result.get('metadatas', []),
+        )
+    ]
+    summaries = [node for node in summaries if (node['document_id'], node['processing_run_id']) in runs]
+    available = {(node['document_id'], node['processing_run_id'], node['section_key']) for node in summaries}
+    required = {
+        (match['document_id'], str(match['processing_run_id']), match['section_key'])
+        for match in matches if match.get('section_key')
+    }
+    if not summaries or not required <= available:
+        return None
+    return sorted(summaries, key=lambda node: (node['document_id'], node.get('section_order', 0)))
+
+
+def summary_tree_outline(
+    matches: list[dict[str, Any]], summaries: list[dict[str, Any]],
+) -> tuple[str, list[dict[str, Any]], int]:
+    """Render the persisted section tree and its key points as an evidence-numbered outline.
+
+    The format matches the map stage (``- [Evidence n] label``), so reduce prompts and quality gates
+    are unchanged. Every evidence number points to a real child chunk cited by the key point.
+    """
+    by_vector = {str(match['vector_id']): match for match in matches}
+    evidence_matches: list[dict[str, Any]] = []
+    evidence_indexes: dict[str, int] = {}
+
+    def evidence_for(vector_ids: list[str]) -> list[int]:
+        numbers: list[int] = []
+        for vector_id in vector_ids:
+            match = by_vector.get(str(vector_id))
+            if match is None:
+                continue
+            if match['vector_id'] not in evidence_indexes:
+                evidence_matches.append(match)
+                evidence_indexes[match['vector_id']] = len(evidence_matches)
+            numbers.append(evidence_indexes[match['vector_id']])
+        return list(dict.fromkeys(numbers))
+
+    entries: list[dict[str, Any]] = []
+    for node in summaries:
+        points = []
+        for point in node.get('key_points') or []:
+            numbers = evidence_for(point.get('vector_ids') or [])
+            if numbers and str(point.get('text') or '').strip():
+                points.append((numbers, str(point['text']).strip()))
+        entries.append({'node': node, 'points': points, 'path': list(node.get('heading_path') or [])})
+
+    lines: list[str] = []
+    current_document = None
+    for position, entry in enumerate(entries):
+        node = entry['node']
+        if node['document_id'] != current_document:
+            current_document = node['document_id']
+            lines.append(f'[Document outline: {node["document_name"]}]')
+        section_evidence = [number for numbers, _ in entry['points'] for number in numbers]
+        if not section_evidence:
+            # A parent without its own text borrows evidence from its first summarized descendants.
+            for later in entries[position + 1:]:
+                if later['node']['document_id'] != node['document_id'] or later['path'][:len(entry['path'])] != entry['path']:
+                    break
+                section_evidence.extend(number for numbers, _ in later['points'] for number in numbers)
+                if len(set(section_evidence)) >= 3:
+                    break
+        section_evidence = list(dict.fromkeys(section_evidence))[:3]
+        if not section_evidence:
+            continue
+        indent = '  ' * max(0, len(entry['path']) - 1)
+        title = entry['path'][-1] if entry['path'] else (node.get('section_title') or 'Section')
+        lines.append(f'{indent}- [Evidence {",".join(str(value) for value in section_evidence)}] {title}')
+        for numbers, text in entry['points']:
+            lines.append(f'{indent}  - [Evidence {",".join(str(value) for value in numbers)}] {text}')
+    return '\n'.join(lines), evidence_matches, len([line for line in lines if line.lstrip().startswith('-')])
+
+
 def build_whole_document_outline(
     *, topic: str, difficulty: str, depth: int, matches: list[dict[str, Any]], cache_namespace: str = 'document-outline',
 ) -> tuple[str, list[dict[str, Any]], dict[str, Any]]:
-    """Map every consecutive source batch into a grounded reusable document outline."""
+    """Grounded reusable document outline.
+
+    Hierarchical documents use the section-summary tree built at ingestion (no provider call here).
+    Otherwise every consecutive source batch is mapped into a mini-outline (map-reduce fallback).
+    """
     canonical_sections, canonical_outline = canonical_document_outline(matches)
+    summaries = section_summary_nodes(matches)
+    if summaries:
+        outline, evidence_matches, node_count = summary_tree_outline(matches, summaries)
+        if evidence_matches:
+            return outline, evidence_matches, {
+                'batch_count': 0,
+                'cached_batch_count': 0,
+                'citation_repair_batch_count': 0,
+                'outline_node_count': node_count,
+                'canonical_section_count': len(canonical_sections),
+                'canonical_outline': canonical_outline,
+                'canonical_branches': reliable_root_branches(canonical_sections),
+                'structure_source': 'persisted_outline' if canonical_sections else 'provider_inferred',
+                'outline_source': 'section_summaries',
+                'summary_section_count': len(summaries),
+            }
     batches = structure_aware_context_batches(matches)
     outline_sections: list[str] = []
     evidence_matches: list[dict[str, Any]] = []
@@ -186,6 +302,7 @@ def build_whole_document_outline(
         'canonical_outline': canonical_outline,
         'canonical_branches': reliable_root_branches(canonical_sections),
         'structure_source': 'persisted_outline' if canonical_sections else 'provider_inferred',
+        'outline_source': 'map_reduce',
     }
 
 
@@ -219,6 +336,7 @@ def whole_document_generation_context(
         'canonical_section_count': outline_meta['canonical_section_count'],
         'canonical_branches': outline_meta['canonical_branches'],
         'structure_source': outline_meta['structure_source'],
+        'outline_source': outline_meta.get('outline_source', 'map_reduce'),
         'embedding_model': config.EMBEDDING_MODEL,
         'collection': config.COLLECTION_NAME,
         'learning_object_type': object_type,

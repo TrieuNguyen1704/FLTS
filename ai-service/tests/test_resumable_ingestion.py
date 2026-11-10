@@ -73,6 +73,8 @@ def test_failed_embedding_resumes_from_staged_batches_and_keeps_old_active_vecto
         'metadata': {'course_id': '3', 'document_id': '7'},
     }
     source_chunks = chunks(81)
+    # Flat mode is the pre-H1 pipeline (chunk_text); it must keep resuming from staged batches.
+    monkeypatch.setattr(config, 'CHUNKING_MODE', 'flat')
     monkeypatch.setattr(ingestion, 'extract_document', lambda *_args, **_kwargs: SimpleNamespace(
         text='normalized source', page_count=81, metadata={'parser': 'test'},
     ))

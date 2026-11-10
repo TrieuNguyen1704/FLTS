@@ -65,6 +65,152 @@ def _complete_section_paths(sections: list[dict[str, Any]], final_page: int | No
     return sections
 
 
+def _title_key(value: str) -> str:
+    """Identity of a heading regardless of spacing; PDF extraction often splits words ("KHÁI NIỆ M")."""
+    return re.sub(r'[\W_]+', '', unicodedata.normalize('NFKC', value), flags=re.UNICODE).casefold()
+
+
+BOOKMARK_CITATION = re.compile(r'https?://|www\.|^xem\s*:', re.IGNORECASE)
+BARE_CHAPTER_LABEL = re.compile(r'^(?i:chương|chapter|phần|part)\s+(?:\d{1,3}|[IVXLCDM]{1,7})\s*[.:]?$')
+# Bookmark quality thresholds (see assess_pdf_bookmarks). A real textbook outline has a bookmark every
+# few pages; 7 bookmarks for 116 pages (16.6 pages each) is a hand-made link list, not a hierarchy.
+BOOKMARK_MAX_PAGES_PER_ENTRY = 12.0
+BOOKMARK_MAX_SENTENCE_SHARE = 0.5
+BOOKMARK_MIN_COVERAGE = 0.6
+BOOKMARK_MAX_BROKEN_TARGET_SHARE = 0.2
+
+
+def bookmark_title_issue(title: str) -> str | None:
+    """Why a bookmark title is not a heading, or None when it looks like one.
+
+    Numbered or upper-case titles are real headings even when long ("3. Vai trò của triết học … ở Việt
+    Nam"); the length and colon rules therefore apply only to unnumbered mixed-case titles.
+    """
+    if BOOKMARK_CITATION.search(title):
+        return 'citation_link'
+    words = title.split()
+    letters = [character for character in title if character.isalpha()]
+    uppercase_ratio = sum(character.isupper() for character in letters) / len(letters) if letters else 0
+    numbered = bool(NAMED_HEADING.match(title) or NUMBERED_HEADING.match(title) or CHAPTER_HEADING.match(title))
+    if re.search(r'[:;]$', title):
+        return 'sentence_like'
+    if numbered or uppercase_ratio >= .75:
+        return 'sentence_like' if len(words) > 32 else None
+    if len(words) > 14:
+        return 'sentence_like'
+    if ':' in title:
+        tail = title.split(':', 1)[1]
+        tail_letters = [character for character in tail if character.isalpha()]
+        tail_upper = sum(character.isupper() for character in tail_letters) / len(tail_letters) if tail_letters else 1
+        if len(tail.split()) >= 3 and tail_upper < .6:
+            # "Kiến thức: Sinh viên hiểu được …" is a learning-objective sentence, not a section.
+            return 'sentence_like'
+    return None
+
+
+def _longest_non_decreasing(values: list[int]) -> set[int]:
+    """Indexes of the longest non-decreasing subsequence (page targets in reading order)."""
+    best = [1] * len(values)
+    previous = [-1] * len(values)
+    for right in range(len(values)):
+        for left in range(right):
+            if values[left] <= values[right] and best[left] + 1 > best[right]:
+                best[right], previous[right] = best[left] + 1, left
+    if not values:
+        return set()
+    cursor = max(range(len(values)), key=lambda index: (best[index], -index))
+    kept: set[int] = set()
+    while cursor >= 0:
+        kept.add(cursor)
+        cursor = previous[cursor]
+    return kept
+
+
+def clean_pdf_bookmarks(sections: list[dict[str, Any]], page_limit: int) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Drop bookmark entries that are not headings and decide whether the remaining tree is usable.
+
+    Returns the cleaned outline (empty when rejected) and a quality report persisted with the run.
+    """
+    original_count = len(sections)
+    issues = [bookmark_title_issue(section['title']) for section in sections]
+    targeted = [index for index, section in enumerate(sections) if section.get('page_start') is not None]
+    in_order = {targeted[index] for index in _longest_non_decreasing([sections[i]['page_start'] for i in targeted])}
+    dropped_by_reason: dict[str, int] = {}
+    kept: list[dict[str, Any]] = []
+    remap: dict[str, str | None] = {}
+    for index, section in enumerate(sections):
+        reason = issues[index]
+        if reason is None and section.get('page_start') is not None and index not in in_order:
+            reason = 'out_of_order'
+        if reason:
+            dropped_by_reason[reason] = dropped_by_reason.get(reason, 0) + 1
+            remap[section['section_key']] = remap.get(section.get('parent_key'), section.get('parent_key'))
+            continue
+        remap[section['section_key']] = section['section_key']
+        kept.append(dict(section))
+
+    # "CHƯƠNG 2" followed by "CHỦ NGHĨA DUY VẬT BIỆN CHỨNG" on the same page is one chapter heading.
+    merged: list[dict[str, Any]] = []
+    for section in kept:
+        previous = merged[-1] if merged else None
+        if (
+            previous is not None and BARE_CHAPTER_LABEL.match(previous['title'])
+            and previous['level'] == section['level'] and previous.get('page_start') == section.get('page_start')
+            and not CHAPTER_HEADING.match(section['title'])
+        ):
+            previous['title'] = f"{previous['title'].rstrip(' .:')}: {section['title']}"
+            remap[section['section_key']] = previous['section_key']
+            dropped_by_reason['merged_chapter_label'] = dropped_by_reason.get('merged_chapter_label', 0) + 1
+            continue
+        merged.append(section)
+
+    def resolve(key: str | None) -> str | None:
+        seen: set[str] = set()
+        while key is not None and remap.get(key) != key and key not in seen:
+            seen.add(key)
+            key = remap.get(key)
+        return key
+
+    renumbered: dict[str, str] = {}
+    cleaned: list[dict[str, Any]] = []
+    for order, section in enumerate(merged, start=1):
+        new_key = _section_key(order)
+        renumbered[section['section_key']] = new_key
+        parent = resolve(section.get('parent_key'))
+        cleaned.append({
+            **section,
+            'section_key': new_key,
+            'order_index': order,
+            'parent_key': renumbered.get(parent) if parent else None,
+        })
+    cleaned = _complete_section_paths(cleaned, page_limit)
+
+    reasons: list[str] = []
+    targets = [section['page_start'] for section in cleaned if section.get('page_start') is not None]
+    sentence_share = sum(issue == 'sentence_like' for issue in issues) / original_count if original_count else 0
+    broken_share = sum(section.get('page_start') is None for section in sections) / original_count if original_count else 0
+    if len(cleaned) < 2:
+        reasons.append('too_few_bookmarks')
+    if page_limit >= 24 and cleaned and page_limit / len(cleaned) > BOOKMARK_MAX_PAGES_PER_ENTRY:
+        reasons.append('too_sparse')
+    if sentence_share > BOOKMARK_MAX_SENTENCE_SHARE:
+        reasons.append('sentence_titles')
+    if page_limit >= 5 and targets and (max(targets) - min(targets) + 1) / page_limit < BOOKMARK_MIN_COVERAGE:
+        reasons.append('partial_coverage')
+    if broken_share > BOOKMARK_MAX_BROKEN_TARGET_SHARE:
+        reasons.append('broken_targets')
+    report = {
+        'decision': 'rejected' if reasons else 'accepted',
+        'reasons': reasons,
+        'original_count': original_count,
+        'kept_count': 0 if reasons else len(cleaned),
+        'dropped_by_reason': dropped_by_reason,
+        'pages_per_bookmark': round(page_limit / len(cleaned), 2) if cleaned else None,
+        'sentence_share': round(sentence_share, 3),
+    }
+    return ([] if reasons else cleaned), report
+
+
 def _pdf_native_outline(reader: PdfReader, page_limit: int) -> list[dict[str, Any]]:
     sections: list[dict[str, Any]] = []
 
@@ -165,19 +311,20 @@ def _extract_pdf(content: bytes, max_pages: int | None = None) -> ExtractedDocum
     text = clean_text('\n\n'.join(pages))
     if not text:
         raise PipelineError('NO_EXTRACTABLE_TEXT', 'No extractable text was found. Scanned PDFs need OCR, which is not included in Sprint 2.', 'extracting')
-    sections = _pdf_native_outline(reader, limit)
+    bookmarks = _pdf_native_outline(reader, limit)
+    sections, bookmark_quality = clean_pdf_bookmarks(bookmarks, limit) if bookmarks else ([], None)
     structure_source = 'pdf_bookmark'
-    if len(sections) < 2:
+    if not sections:
+        # Missing or low-quality bookmarks: a poor native outline is worse than inferred headings.
         sections = infer_document_outline(text, final_page=limit)
         structure_source = 'inferred_heading' if sections else 'unstructured'
-    return ExtractedDocument(
-        text=text,
-        page_count=limit,
-        metadata={
-            'parser': 'pypdf', 'extracted_pages': limit, 'total_pages': total_pages,
-            'structure_source': structure_source, 'outline': sections,
-        }
-    )
+    metadata: dict[str, Any] = {
+        'parser': 'pypdf', 'extracted_pages': limit, 'total_pages': total_pages,
+        'structure_source': structure_source, 'outline': sections,
+    }
+    if bookmark_quality is not None:
+        metadata['bookmark_quality'] = bookmark_quality
+    return ExtractedDocument(text=text, page_count=limit, metadata=metadata)
 
 
 def _extract_docx(content: bytes) -> ExtractedDocument:
@@ -314,19 +461,40 @@ def _looks_like_heading(value: str, running_lines: set[str] | None = None) -> bo
         return False
     if _looks_like_formula(candidate):
         return False
+    # Cover-page furniture: author lines ("ThS. Nguyễn …") and notes in brackets ("(LƯU HÀNH NỘI BỘ)").
+    if re.match(r'^(?i:ths|ts|pgs|gs|tskh|cn|ks)\.\s', candidate) or candidate.startswith(('(', '[')):
+        return False
     if CHAPTER_HEADING.match(candidate):
         return True
+    letters = [character for character in candidate if character.isalpha()]
+    uppercase_ratio = (sum(character.isupper() for character in letters) / len(letters)) if letters else 0
     if NAMED_HEADING.match(candidate) or NUMBERED_HEADING.match(candidate):
         if re.match(r'^(?:\d{1,2}[.)]\s|(?i:bài|mục)\s)', candidate):
             # "1. Phép hội" / "Bài 1. Duyệt đồ thị" are headings; "3. Trong tổng số 2504 sinh viên…",
             # "1. Cho p và q:" or "Bài 1: Vẽ đồ thị…:" are exercise statements.
             return len(words) <= 10 and not re.search(r'[:?;,.]$', candidate)
+        if re.match(r'^[IVXLCDM]{1,7}[.)]\s', candidate):
+            # "II. TRIẾT HỌC …" is a heading; "MC. Nhưng trong trường hợp này …" is prose that
+            # starts with a curve label which happens to be a valid Roman numeral.
+            return uppercase_ratio >= .6 or len(words) <= 6
         return True
-    letters = [character for character in candidate if character.isalpha()]
-    uppercase_ratio = (sum(character.isupper() for character in letters) / len(letters)) if letters else 0
-    # Real all-caps headings have words; "N 2 3 4" or "INPUT OUT PUT" style table labels rarely have two long ones.
-    wordy = sum(len(re.sub(r'[^\w]', '', word)) >= 3 for word in words) >= 2
+    # Real all-caps headings have words; "N 2 3 4", "QD2 QS1 Q0" or "AVC AFCQVC FC" chart labels do not.
+    if sum(bool(re.search(r'\d', word)) for word in words) / len(words) >= .3:
+        return False
+    wordy = sum(_word_like(word) for word in words) >= 2
     return wordy and uppercase_ratio >= 0.75 and not re.search(r'[.!?…:]$', candidate)
+
+
+def _word_like(token: str) -> bool:
+    """A token of at least three letters that can be pronounced (no run of four consonants)."""
+    letters = re.sub(r'[^\w]|[\d_]', '', token)
+    if len(letters) < 3:
+        return False
+    bare = ''.join(
+        character for character in unicodedata.normalize('NFD', letters.upper())
+        if unicodedata.category(character) != 'Mn'
+    )
+    return not re.search(r'[^AEIOUY]{4,}', bare)
 
 
 def _looks_like_formula(candidate: str) -> bool:
@@ -363,7 +531,7 @@ def infer_document_outline(text: str, final_page: int | None = None) -> list[dic
             title = _normalized_heading(raw_line)
             if not _looks_like_heading(title, running_lines):
                 continue
-            normalized = re.sub(r'\W+', ' ', title, flags=re.UNICODE).strip().casefold()
+            normalized = _title_key(title)
             if normalized in by_title:
                 existing = sections[by_title[normalized]]
                 existing['source_locator'] = locator or existing.get('source_locator')
@@ -424,14 +592,11 @@ def attach_document_sections(chunks: list[dict[str, Any]], sections: list[dict[s
     """
     if not sections:
         return chunks
-    by_title = {
-        re.sub(r'\W+', ' ', section['title'], flags=re.UNICODE).strip().casefold(): section
-        for section in sections
-    }
+    by_title = {_title_key(section['title']): section for section in sections}
     for chunk in chunks:
         selected = None
         for title in reversed(chunk.get('heading_path') or []):
-            normalized = re.sub(r'\W+', ' ', title, flags=re.UNICODE).strip().casefold()
+            normalized = _title_key(title)
             if normalized in by_title:
                 selected = by_title[normalized]
                 break
@@ -551,3 +716,241 @@ def chunk_text(text: str, target_words: int = 420, overlap_words: int = 60) -> l
         current_words += len(words)
     append_current()
     return chunks
+
+
+# --- Hierarchical chunking (đoạn con – mục cha – tóm tắt mục) ---------------------------------
+HIERARCHICAL_STRATEGY = 'hierarchical-child-v1'
+
+
+def _text_lines(text: str) -> list[tuple[int, str]]:
+    lines: list[tuple[int, str]] = []
+    offset = 0
+    for line in text.split('\n'):
+        lines.append((offset, line))
+        offset += len(line) + 1
+    return lines
+
+
+def _bookmark_anchors(
+    text: str, sections: list[dict[str, Any]], lines: list[tuple[int, str]],
+) -> tuple[list[tuple[int, str]], set[int], int]:
+    """Locate each bookmark title inside its target page so a section owns text, not whole pages.
+
+    Bookmarks only give a page number, and one page can open several sections. The title is searched
+    on the target page and the next one; when it is not found the page start is used. Anchors never
+    move backwards, so sections keep their reading order.
+    """
+    page_offsets = {
+        int(match.group(1)): match.start()
+        for match in re.finditer(r'^\[Page (\d+)\]', text, flags=re.MULTILINE)
+    }
+    anchors: list[tuple[int, str]] = []
+    heading_lines: set[int] = set()
+    located = 0
+    cursor = 0
+    for section in sorted(sections, key=lambda item: item['order_index']):
+        page = section.get('page_start')
+        start = max(cursor, page_offsets.get(page, cursor)) if page is not None else cursor
+        end = page_offsets.get(page + 2, len(text)) if page is not None else len(text)
+        title = _title_key(section['title'])
+        found_index = None
+        for index, (offset, line) in enumerate(lines):
+            if offset < start:
+                continue
+            if offset >= end:
+                break
+            key = _title_key(line)
+            width = min(len(title), len(key), 30)
+            if width >= 4 and key[:width] == title[:width]:
+                found_index = index
+                break
+        if found_index is None:
+            anchors.append((start, section['section_key']))
+            cursor = start
+            continue
+        located += 1
+        anchor = lines[found_index][0]
+        anchors.append((anchor, section['section_key']))
+        # A wrapped title ("CHƯƠNG 2" / "CHỦ NGHĨA DUY VẬT BIỆN CHỨNG") spans several lines.
+        consumed = ''
+        for offset, line in lines[found_index:found_index + 4]:
+            key = _title_key(line)
+            if not key or not title.startswith(consumed + key):
+                break
+            consumed += key
+            heading_lines.add(offset)
+        cursor = anchor
+    return anchors, heading_lines, located
+
+
+def _word_count(items: list[dict[str, Any]]) -> int:
+    return sum(len(item['text'].split()) for item in items)
+
+
+def _split_run(
+    units: list[dict[str, Any]], target_words: int, max_words: int, overlap_words: int, min_tail_words: int,
+) -> list[tuple[list[dict[str, Any]], int]]:
+    """Group consecutive units of one section run into child chunks: (units, leading overlap unit count)."""
+    expanded: list[dict[str, Any]] = []
+    for unit in units:
+        words = unit['text'].split()
+        if len(words) <= max_words:
+            expanded.append(unit)
+            continue
+        for offset in range(0, len(words), target_words):
+            expanded.append({**unit, 'text': ' '.join(words[offset:offset + target_words])})
+
+    groups: list[tuple[list[dict[str, Any]], int]] = []
+    current: list[dict[str, Any]] = []
+    overlap_count = 0
+    current_words = 0
+    for unit in expanded:
+        words = len(unit['text'].split())
+        fresh_words = current_words - _word_count(current[:overlap_count])
+        too_long = current_words + words > target_words
+        # A short chunk may still take one more sentence, up to the hard maximum.
+        absorbs = current_words < target_words // 2 and current_words + words <= max_words
+        if current and fresh_words > 0 and too_long and not absorbs:
+            groups.append((current, overlap_count))
+            overlap: list[dict[str, Any]] = []
+            overlap_total = 0
+            for previous in reversed(current):
+                size = len(previous['text'].split())
+                if overlap_total + size > overlap_words:
+                    break
+                overlap.insert(0, previous)
+                overlap_total += size
+            current, overlap_count, current_words = list(overlap), len(overlap), overlap_total
+        current.append(unit)
+        current_words += words
+    if len(current) > overlap_count:
+        fresh = current[overlap_count:]
+        if groups and _word_count(fresh) < min_tail_words and _word_count(groups[-1][0]) + _word_count(fresh) <= max_words + min_tail_words:
+            previous_units, previous_overlap = groups[-1]
+            groups[-1] = (previous_units + fresh, previous_overlap)
+        else:
+            groups.append((current, overlap_count))
+    return groups
+
+
+def hierarchical_chunk_text(
+    text: str,
+    sections: list[dict[str, Any]],
+    structure_source: str,
+    target_words: int = 180,
+    max_words: int = 240,
+    overlap_words: int = 30,
+    min_section_words: int = 80,
+    min_tail_words: int = 60,
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Create child chunks that never cross a section boundary.
+
+    * Each section owns the text between its heading and the next heading of any level.
+    * A section whose own text is shorter than ``min_section_words`` is chunked together with its
+      parent, so adjacent short siblings share one chunk instead of producing fragments.
+    * Overlap is applied only inside one section run, so a child chunk belongs to exactly one section.
+
+    Returns the chunks and per-section statistics (own word count, chunk owner).
+    """
+    by_key = {section['section_key']: section for section in sections}
+    lines = _text_lines(text)
+    running_lines = _running_lines(text)
+    use_anchors = structure_source == 'pdf_bookmark' and bool(sections)
+    anchors: list[tuple[int, str]] = []
+    heading_lines: set[int] = set()
+    located = 0
+    if use_anchors:
+        anchors, heading_lines, located = _bookmark_anchors(text, sections, lines)
+    by_title = {_title_key(section['title']): section for section in sections if _title_key(section['title'])}
+
+    units: list[dict[str, Any]] = []
+    locator: str | None = None
+    current_key: str | None = None
+    anchor_index = 0
+    for offset, raw_line in lines:
+        line = raw_line.strip()
+        marker = SOURCE_MARKER.match(line)
+        if marker:
+            locator = f'{marker.group(1).lower()} {marker.group(2)}'
+            line = line[marker.end():].strip()
+        if use_anchors:
+            while anchor_index < len(anchors) and anchors[anchor_index][0] <= offset:
+                current_key = anchors[anchor_index][1]
+                anchor_index += 1
+            if offset in heading_lines:
+                continue
+        if not line:
+            continue
+        if running_lines and _boilerplate_key(line) in running_lines:
+            continue
+        if not use_anchors and len(line) <= 160:
+            # Inferred and DOCX outlines come from heading lines, so the same line switches section.
+            section = by_title.get(_title_key(line))
+            if section is not None:
+                current_key = section['section_key']
+                continue
+        for sentence in _sentences(line):
+            units.append({'text': sentence, 'locator': locator, 'section_key': current_key})
+
+    own_words: dict[str, int] = {key: 0 for key in by_key}
+    for unit in units:
+        if unit['section_key'] is not None:
+            own_words[unit['section_key']] = own_words.get(unit['section_key'], 0) + len(unit['text'].split())
+    owners: dict[str, str] = {}
+    for key, section in by_key.items():
+        parent = section.get('parent_key')
+        owners[key] = parent if own_words.get(key, 0) < min_section_words and parent in by_key else key
+
+    runs: list[tuple[str | None, list[dict[str, Any]]]] = []
+    for unit in units:
+        owner = owners.get(unit['section_key']) if unit['section_key'] is not None else None
+        if runs and runs[-1][0] == owner:
+            runs[-1][1].append(unit)
+        else:
+            runs.append((owner, [unit]))
+
+    chunks: list[dict[str, Any]] = []
+    for owner, run_units in runs:
+        section = by_key.get(owner) if owner else None
+        path = list(section.get('heading_path') or [section['title']]) if section else []
+        prefix = f"Section: {' > '.join(path)}\n\n" if path else ''
+        for group, overlap_count in _split_run(run_units, target_words, max_words, overlap_words, min_tail_words):
+            body = ' '.join(unit['text'] for unit in group).strip()
+            overlap_chars = len(' '.join(unit['text'] for unit in group[:overlap_count])) + 1 if overlap_count else 0
+            content = f'{prefix}{body}'.strip()
+            locators = list(dict.fromkeys(unit['locator'] for unit in group if unit['locator']))
+            first_locator = locators[0] if locators else None
+            last_locator = locators[-1] if locators else None
+            first_page, last_page = _page_number(first_locator), _page_number(last_locator)
+            source_locator = first_locator
+            if first_page is not None and last_page is not None and first_page != last_page:
+                source_locator = f'page {first_page}-{last_page}'
+            chunks.append({
+                'chunk_index': len(chunks),
+                'content': content,
+                'source_locator': source_locator,
+                'source_start': first_locator,
+                'source_end': last_locator,
+                'page_start': first_page,
+                'page_end': last_page,
+                'section_key': owner,
+                'section_title': section['title'] if section else None,
+                'heading_path': path,
+                'section_order': int(section['order_index']) if section else -1,
+                'section_level': int(section['level']) if section else 0,
+                'parent_section_key': section.get('parent_key') if section else None,
+                'source_section_keys': list(dict.fromkeys(unit['section_key'] for unit in group if unit['section_key'])),
+                'node_type': 'child',
+                'body_start': len(prefix),
+                'overlap_chars': overlap_chars,
+                'chunking_strategy': HIERARCHICAL_STRATEGY,
+                'token_estimate': max(1, round(len(content.split()) * 1.3)),
+                'content_hash': hashlib.sha256(content.encode('utf-8')).hexdigest(),
+            })
+    stats = {
+        'own_words': own_words,
+        'owners': owners,
+        'anchored_sections': located if use_anchors else None,
+        'section_count': len(sections),
+    }
+    return chunks, stats

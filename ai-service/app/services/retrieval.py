@@ -1,4 +1,4 @@
-"""Semantic retrieval with neighbour expansion, whole-document scope reads and source preview."""
+"""Semantic retrieval (parent-section context or legacy neighbour expansion), whole-document reads, source preview."""
 from __future__ import annotations
 
 import math
@@ -48,6 +48,9 @@ def search_collection(request: SearchRequest, query_vector: list[float] | None =
         match['similarity'] = round(1 - float(distance), 4)
         semantic_matches.append(match)
 
+    if any(match.get('node_type') in HIERARCHICAL_NODE_TYPES for match in semantic_matches):
+        return hierarchical_search_result(request, collection, semantic_matches)
+
     seeds: list[dict[str, Any]] = []
     seen_sections: set[tuple[int, str]] = set()
     for match in semantic_matches:
@@ -82,6 +85,134 @@ def search_collection(request: SearchRequest, query_vector: list[float] | None =
         if len(matches) >= request.top_k:
             break
     return {'query': request.query, 'matches': matches, 'embedding_model': config.EMBEDDING_MODEL, 'collection': config.COLLECTION_NAME}
+
+
+HIERARCHICAL_NODE_TYPES = {'child', 'section_summary'}
+
+
+def child_body(match: dict[str, Any], *, without_overlap: bool = False) -> str:
+    """Child text without its "Section: …" prefix (and optionally without the overlap it repeats)."""
+    body = str(match.get('content', ''))[int(match.get('body_start') or 0):]
+    if without_overlap:
+        body = body[int(match.get('overlap_chars') or 0):]
+    return body.strip()
+
+
+def section_window(children: list[dict[str, Any]], focus: list[int], budget: int) -> list[dict[str, Any]]:
+    """Consecutive children of one section around the best hit, bounded by a character budget.
+
+    The whole section is returned when it fits. Otherwise the window grows outwards from the best
+    hit (``focus[0]``, the start of the section for a summary-only hit), alternating after/before so
+    the explanation that follows a definition is kept. The window is always contiguous.
+    """
+    sizes = [len(child_body(child, without_overlap=index > 0)) for index, child in enumerate(children)]
+    if sum(sizes) <= budget or not children:
+        return children
+    focus = [index for index in focus if 0 <= index < len(children)] or [0]
+    low = high = focus[0]
+    used = sizes[low]
+    while True:
+        grew = False
+        for index in (high + 1, low - 1):
+            if 0 <= index < len(children) and used + sizes[index] <= budget:
+                used += sizes[index]
+                low, high = min(low, index), max(high, index)
+                grew = True
+        if not grew:
+            break
+    return children[low:high + 1]
+
+
+def hierarchical_search_result(
+    request: SearchRequest, collection: Any, semantic_matches: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Search children (and section summaries), group by section, return bounded parent context.
+
+    Every returned match is a real child chunk with its own vector ID, so citations and grounding
+    checks are unchanged. Summary nodes only route a broad query to its section; their AI-written
+    text is never returned as evidence.
+    """
+    hits = [match for match in semantic_matches if match.get('node_type') != 'section_summary']
+    summary_hits = [match for match in semantic_matches if match.get('node_type') == 'section_summary']
+    groups: list[dict[str, Any]] = []
+    by_group: dict[tuple, dict[str, Any]] = {}
+    for match in sorted(semantic_matches, key=lambda item: -float(item.get('similarity') or 0)):
+        if match.get('node_type') not in HIERARCHICAL_NODE_TYPES:
+            group_key: tuple = ('flat', match['vector_id'])
+        elif match.get('section_key'):
+            group_key = (match['document_id'], match['processing_run_id'], match['section_key'])
+        else:
+            group_key = (match['document_id'], match['processing_run_id'], '')
+        group = by_group.get(group_key)
+        if group is None:
+            if len(groups) >= request.top_k:
+                continue
+            group = {'key': group_key, 'hits': [], 'summary_hit': None}
+            by_group[group_key] = group
+            groups.append(group)
+        if match.get('node_type') == 'section_summary':
+            group['summary_hit'] = group['summary_hit'] or match
+        else:
+            group['hits'].append(match)
+
+    matches: list[dict[str, Any]] = []
+    total = 0
+    for group in groups:
+        if total >= config.PARENT_CONTEXT_TOTAL_CHARS and matches:
+            break
+        key = group['key']
+        if key[0] == 'flat':
+            entries = group['hits']
+        else:
+            document_id, run_id, section_key = key
+            clauses: list[dict[str, Any]] = [
+                {'document_id': str(document_id)},
+                {'processing_run_id': str(run_id)},
+                {'node_type': 'child'},
+                {'section_key': section_key},
+            ]
+            try:
+                section_result = collection.get(where={'$and': clauses}, include=['documents', 'metadatas'])
+            except Exception as exc:
+                raise PipelineError('RETRIEVAL_FAILED', 'ChromaDB could not read the section context.', 'retrieval', 503) from exc
+            children = sorted((
+                match_from_chroma(vector_id, content, metadata, 0.0)
+                for vector_id, content, metadata in zip(
+                    section_result.get('ids', []), section_result.get('documents', []), section_result.get('metadatas', []),
+                )
+            ), key=lambda item: item['chunk_index'])
+            if not children:
+                children = sorted(group['hits'], key=lambda item: item['chunk_index'])
+            position = {child['vector_id']: index for index, child in enumerate(children)}
+            focus = [position[hit['vector_id']] for hit in group['hits'] if hit['vector_id'] in position]
+            budget = min(config.PARENT_CONTEXT_SECTION_CHARS, max(1, config.PARENT_CONTEXT_TOTAL_CHARS - total))
+            entries = section_window(children, focus, budget)
+        hit_by_id = {hit['vector_id']: hit for hit in group['hits']}
+        for entry in entries:
+            hit = hit_by_id.get(entry['vector_id'])
+            entry = dict(entry)
+            entry['is_hit'] = hit is not None
+            entry['context_role'] = 'hit' if hit is not None else 'parent_context'
+            if hit is not None:
+                entry['score'] = hit['score']
+                entry['similarity'] = hit['similarity']
+            else:
+                entry.pop('similarity', None)
+            if group['summary_hit'] is not None:
+                entry['section_summary_similarity'] = group['summary_hit']['similarity']
+            matches.append(entry)
+            total += len(child_body(entry))
+    return {
+        'query': request.query,
+        'matches': matches,
+        # Child hits only, best first: what the source check shows and the topic guard judges.
+        'hits': sorted(hits, key=lambda item: -float(item.get('similarity') or 0))[:request.top_k],
+        'best_summary_similarity': max((float(match['similarity']) for match in summary_hits), default=None),
+        'context_mode': 'parent_section',
+        'section_count': len(groups),
+        'embedding_model': config.EMBEDDING_MODEL,
+        'collection': config.COLLECTION_NAME,
+    }
 
 
 def limit_matches_to_source_pages(matches: list[dict[str, Any]], max_pages: int) -> list[dict[str, Any]]:
@@ -128,11 +259,13 @@ def document_collection_matches(course_id: int, document_ids: list[int]) -> list
 
     # A scope read has no query, so there is no relevance score. The whole-document preview
     # attaches real topic similarity (attach_topic_similarity); generation never reads `score`.
+    # Section summaries are AI-written routing aids, never evidence: whole-document scope reads source chunks only.
     matches = [
         match_from_chroma(vector_id, content, metadata, 0.0)
         for vector_id, content, metadata in zip(
             result.get('ids', []), result.get('documents', []), result.get('metadatas', [])
         )
+        if (metadata or {}).get('node_type') != 'section_summary'
     ]
     # A finalized ingestion normally leaves one run. Selecting the newest run here also prevents
     # duplicate coverage if an older deployment left stale vectors behind.
@@ -211,9 +344,10 @@ def source_preview(request: SourcePreviewRequest) -> dict[str, Any]:
         query_vector = gemini.embed([request.topic], 'RETRIEVAL_QUERY')[0]
         # The topic decision uses the nearest chunks in the selected documents; the representative
         # sample only illustrates the scope, now with its real similarity to the topic.
-        topic_matches = search_collection(SearchRequest(
+        topic_search = search_collection(SearchRequest(
             course_id=request.course_id, query=request.topic, top_k=request.top_k, document_ids=request.document_ids,
-        ), query_vector=query_vector)['matches']
+        ), query_vector=query_vector)
+        topic_matches = topic_search.get('hits', topic_search['matches'])
         _, outline = document_outline.canonical_document_outline(all_matches)
         assessment = topic_guard.assess_topic(
             request.topic, topic_matches, scope_mode='whole_document', outline=outline,
@@ -235,6 +369,10 @@ def source_preview(request: SourcePreviewRequest) -> dict[str, Any]:
         top_k=request.top_k,
         document_ids=request.document_ids,
     ))
+    if 'hits' in retrieved:
+        # Hierarchical data: the preview shows the child chunks that matched (with their section);
+        # generation additionally receives the bounded parent-section context around them.
+        retrieved = {**retrieved, 'context_match_count': len(retrieved['matches']), 'matches': retrieved['hits']}
     assessment = topic_guard.assess_topic(request.topic, retrieved['matches'])
     return build_source_preview(request, retrieved, assessment)
 
@@ -300,6 +438,8 @@ def build_source_preview(
             'document_id': match['document_id'],
             'document_name': match['document_name'],
             'source_locator': match.get('source_locator'),
+            'section_title': match.get('section_title'),
+            'heading_path': match.get('heading_path') or [],
         })
 
     return {
@@ -327,5 +467,8 @@ def build_source_preview(
             'collection': retrieved['collection'],
             'scope_mode': request.scope_mode,
             'total_scope_chunks': total_scope_chunks,
+            'context_mode': retrieved.get('context_mode', 'neighbour_expansion'),
+            'context_match_count': retrieved.get('context_match_count'),
+            'best_summary_similarity': retrieved.get('best_summary_similarity'),
         },
     }

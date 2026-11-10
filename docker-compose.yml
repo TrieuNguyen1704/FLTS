@@ -82,6 +82,9 @@ services:
       CHROMA_STAGING_COLLECTION: ${CHROMA_STAGING_COLLECTION:-flts_document_chunks_staging}
       # Map-stage outputs survive image rebuilds, so a quota failure can resume without repeating successful calls.
       AI_CACHE_PATH: /data/hierarchical-cache.sqlite3
+      # hierarchical = đoạn con – mục cha – tóm tắt mục (H1); flat = pre-H1 ingestion, kept for comparison.
+      CHUNKING_MODE: ${CHUNKING_MODE:-hierarchical}
+      SECTION_SUMMARY_CONCURRENCY: ${SECTION_SUMMARY_CONCURRENCY:-4}
     ports:
       - "${AI_PORT:-8001}:8001"
     depends_on:

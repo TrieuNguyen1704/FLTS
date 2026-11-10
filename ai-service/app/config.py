@@ -23,6 +23,19 @@ GENERATION_RETRY_BASE_SECONDS = float(os.getenv('GEMINI_GENERATION_RETRY_BASE_SE
 # Interactive retrieval/evidence must respond promptly. Long retries are reserved for the queue worker.
 EMBEDDING_QUERY_MAX_RETRIES = int(os.getenv('GEMINI_QUERY_MAX_RETRIES', '1'))
 HIERARCHICAL_CACHE_PATH = os.getenv('AI_CACHE_PATH', '/data/hierarchical-cache.sqlite3')
+# Hierarchical chunking (đoạn con – mục cha – tóm tắt mục). `flat` keeps the pre-H1 ingestion exactly
+# (≈420-word sentence windows, no section summaries) so both strategies can be measured on one corpus.
+CHUNKING_MODE = os.getenv('CHUNKING_MODE', 'hierarchical').strip().lower()
+CHILD_TARGET_WORDS = int(os.getenv('CHILD_TARGET_WORDS', '180'))
+CHILD_MAX_WORDS = int(os.getenv('CHILD_MAX_WORDS', '240'))
+CHILD_OVERLAP_WORDS = int(os.getenv('CHILD_OVERLAP_WORDS', '30'))
+SECTION_MIN_WORDS = int(os.getenv('SECTION_MIN_WORDS', '80'))
+# Parent context handed to generation in topic mode: a whole section when it fits, otherwise a
+# window of consecutive child chunks around the hits; the total is bounded for cost and latency.
+PARENT_CONTEXT_SECTION_CHARS = int(os.getenv('PARENT_CONTEXT_SECTION_CHARS', '6000'))
+PARENT_CONTEXT_TOTAL_CHARS = int(os.getenv('PARENT_CONTEXT_TOTAL_CHARS', '24000'))
+SUMMARY_CONCURRENCY = max(1, int(os.getenv('SECTION_SUMMARY_CONCURRENCY', '4')))
+SUMMARY_PROMPT_VERSION = 'section-summary-v1'
 HIERARCHICAL_PROMPT_VERSION = 'document-outline-v3'
 # Topic guard (see app/services/topic_guard.py). Values are cosine similarities (1 - Chroma cosine
 # distance) of the best retrieved chunk, calibrated on 2026-11-09 with gemini-embedding-2 over five

@@ -137,6 +137,38 @@ Lưu ý: “boilerplate” không đồng nghĩa “không quan trọng”. Ví 
 4. Laravel sinh UUID, lưu binary vào local disk tại `storage/app/documents/{course_id}/...`; Docker volume `document_storage` giúp giữ file khi rebuild image. Bảng `teaching_documents` lưu original name, mime, extension, size, uploader và path.
 5. Upload ghi status `uploaded_pending_processing`; sau upload, `loadCourse()` lấy lại metadata thật từ API. Xử lý là bước riêng: Lecturer gọi `POST /courses/{course}/documents/{document}/processing-runs` → `DocumentProcessingController@start` tạo processing run và dispatch `ProcessTeachingDocument` lên queue `documents`; job gọi FastAPI rồi cập nhật `processing`/`processed`/`failed` (xem mục 13–14).
 
+### 6.4 Xử lý tài liệu: hierarchical chunking (đoạn con – mục cha – tóm tắt mục)
+
+Từ Session H1 (11/2026), pipeline RAG mặc định là **hierarchical chunking (đoạn con – mục cha – tóm tắt mục)**. Biến môi trường `CHUNKING_MODE` của container `ai` chọn chế độ: `hierarchical` (mặc định) hoặc `flat` (pipeline cũ khoảng 420 từ/chunk, giữ lại để so sánh).
+
+1. **Cấu trúc tài liệu** (`ai-service/rag_pipeline.py`).
+   - Với PDF, `clean_pdf_bookmarks` lọc từng bookmark rác (link chú thích, câu mục tiêu bài học, câu văn dài, bookmark lệch thứ tự trang) và gộp "CHƯƠNG 2" với tên chương đi sau trên cùng trang.
+   - Cả cây bookmark bị loại khi quá thưa (> 12 trang/bookmark), quá nửa tiêu đề giống câu văn, phủ dưới 60% tài liệu hoặc trên 20% trang đích lỗi. Khi đó hệ thống dùng `infer_document_outline`.
+   - Quyết định và lý do được lưu trong `extraction.metadata.bookmark_quality` và `pipeline_config.document_structure.bookmark_quality`.
+2. **Đoạn con** (`hierarchical_chunk_text`).
+   - Mỗi mục sở hữu phần văn bản từ tiêu đề của nó đến tiêu đề kế tiếp. Với bookmark, tiêu đề được tìm trong trang đích để biết vị trí chính xác.
+   - Đoạn con dài khoảng 180 từ (tối đa 240), chồng 30 từ, không bao giờ vượt ranh giới mục.
+   - Mục có dưới 80 từ riêng được cắt chung với mục cha.
+3. **Tóm tắt mục** (`app/services/summaries.py`).
+   - Tóm tắt từ dưới lên: mục lá tóm tắt từ văn bản; mục cha tóm tắt từ tóm tắt mục con và phần mở đầu riêng.
+   - Mỗi tóm tắt có các ý chính trích dẫn đoạn con.
+   - Kết quả được cache trong `ai_cache` theo nội dung mục, nên retry không gọi Gemini lại.
+   - Prompt yêu cầu chỉ tóm tắt nội dung có trong đoạn.
+4. **Embedding.**
+   - Đoạn con (`node_type=child`) và tóm tắt (`node_type=section_summary`, id `doc:run:s:<order>`) cùng nằm trong collection Chroma.
+   - Cả hai đi qua staging checkpoint trước khi được promote.
+   - Response của FastAPI chỉ thêm field: `sections[*].summary…`, `chunks[*].node_type…`, `ingestion.chunking_mode/summary_count/total_vectors/provider_usage`.
+5. **Truy xuất theo chủ đề** (`retrieval.search_collection`).
+   - Tìm trên cả đoạn con và tóm tắt mục, gom theo mục.
+   - Ngữ cảnh cho mỗi mục là cả mục nếu ≤ 6.000 ký tự, nếu dài hơn thì là cửa sổ đoạn con liền nhau quanh đoạn trúng. Tổng ngữ cảnh ≤ 24.000 ký tự.
+   - Mỗi nguồn đưa cho Gemini là một đoạn con có `vector_id` thật, nên citation vẫn kiểm chứng được.
+   - Tóm tắt chỉ dùng để chọn mục, không bao giờ là nguồn trích dẫn.
+   - Dữ liệu phẳng cũ vẫn dùng mở rộng chunk lân cận.
+6. **Toàn tài liệu** (`document_outline.build_whole_document_outline`).
+   - Nếu mọi mục có đoạn con đều đã có tóm tắt, dàn ý được dựng từ cây tóm tắt và ý chính, không gọi Gemini cho bước map.
+   - Nếu thiếu tóm tắt, quay về map-reduce cũ.
+   - Reduce và các quality gate giữ nguyên.
+
 ## 7. Database hiện có
 
 | Bảng | Cột/ý nghĩa chính | Quan hệ |
@@ -147,6 +179,8 @@ Lưu ý: “boilerplate” không đồng nghĩa “không quan trọng”. Ví 
 | `course_enrollments` | course_id, student_id, timestamps, unique pair | Pivot cấp quyền Student xem course. Hai foreign key cascade. |
 | `teaching_documents` | course_id, uploaded_by, original/stored name, mime, extension, size, status, error | `belongsTo` course. Upload tạo pending; queue processing cập nhật processing/processed/failed. |
 | `document_processing_runs`, `document_extractions`, `document_chunks`, `document_sections`, `document_vector_references` | Lịch sử xử lý, văn bản chuẩn hóa, chunks (kèm metadata cấu trúc), outline chương/mục và ánh xạ vector Chroma | Cascade theo document/run/chunk; `latest_processing_run_id` giúp UI poll. |
+| `document_sections` (bổ sung H1) | `content_word_count` (số từ mục sở hữu), `summary`, `summary_hash` (SHA-256 của prompt/nội dung mục), `summary_source` (`text`/`children`), `summary_key_points` (JSON ý chính kèm `vector_ids` đoạn con), `summary_vector_id` (vector tóm tắt trong Chroma) | Cây mục cha–con qua `parent_id`. Số vector Chroma của một run = số `document_chunks` + số mục có `summary_vector_id`. |
+| `document_chunks` (bổ sung H1) | `node_type`: `child` cho đoạn con, `NULL` cho chunk phẳng cũ | Mục cha của đoạn con là `document_section_id` (đã có từ migration `000031`). |
 | `jobs` | Hàng đợi database của Laravel | Dùng bởi `queue-worker` và `generation-worker`. |
 | `learning_objects`, `learning_object_versions`, `learning_object_generation_runs` | Học liệu, snapshot phiên bản và từng lần chạy generation nền | Course có nhiều learning object; run lưu params/status/error an toàn. |
 | `quizzes`, `quiz_questions`, `quiz_options` | Nội dung Quiz đã được Lecturer kiểm tra | Cascade từ learning object đến Quiz, câu hỏi và lựa chọn. |
@@ -303,15 +337,17 @@ Bảng mới: `flashcard_progress` (trạng thái FSRS của một student/card)
 
 | Thư mục/file | Vai trò | Nên mở khi |
 |---|---|---|
-| `app/config.py` | Đọc biến môi trường: tên collection Chroma, model Gemini, batch/retry, đường dẫn cache | Đổi cấu hình hoặc tìm giá trị mặc định |
+| `app/config.py` | Đọc biến môi trường: tên collection Chroma, model Gemini, batch/retry, đường dẫn cache, `CHUNKING_MODE`, kích thước đoạn con, giới hạn ngữ cảnh mục cha, ngưỡng TopicGuard | Đổi cấu hình hoặc tìm giá trị mặc định |
 | `app/security.py` | `require_service_token`: chặn mọi endpoint nội bộ thiếu `AI_SERVICE_TOKEN` | Lỗi 401 giữa Laravel và FastAPI |
 | `app/routers/` | Endpoint mỏng: `system` (`/health`), `documents` (process, status, xóa vector, finalize), `retrieval` (search, source-preview, evidence), `learning_objects` (quiz/flashcard/mindmap/slides), `fsrs` | Lần theo một URL mà Laravel gọi |
 | `app/schemas/` | Model Pydantic theo domain: request, bản nháp Gemini trả về, response | Đổi field/validation của một loại học liệu |
 | `app/services/gemini.py` | Gemini client, phân loại lỗi 429/503, retry, `generate_structured_content`, `embed` | Lỗi quota, timeout, embedding |
 | `app/services/vector_store.py` | Kết nối Chroma (active + staging), metadata chunk, xóa vector | Vấn đề lưu/xóa vector |
-| `app/services/ingestion.py` | Khóa theo document, embed vào staging theo batch, promote, finalize | Xử lý tài liệu bị lỗi/treo, retry |
-| `app/services/retrieval.py` | Tìm kiếm ngữ nghĩa + mở rộng chunk lân cận, đọc toàn tài liệu, source preview | Kết quả truy xuất sai/thiếu |
+| `app/services/ingestion.py` | Khóa theo document, chọn `CHUNKING_MODE`, embed đoạn con và tóm tắt mục vào staging theo batch, promote, finalize; báo số lời gọi/token Gemini | Xử lý tài liệu bị lỗi/treo, retry |
+| `app/services/retrieval.py` | Tìm kiếm ngữ nghĩa; với dữ liệu phân cấp: gom theo mục và trả ngữ cảnh mục cha (`hierarchical_search_result`, `section_window`); với dữ liệu phẳng: mở rộng chunk lân cận. Đọc toàn tài liệu (bỏ node tóm tắt), source preview | Kết quả truy xuất sai/thiếu |
+| `app/services/summaries.py` | Tóm tắt mục từ dưới lên khi ingest (Gemini, cache `ai_cache`), ý chính trích dẫn đoạn con | Tóm tắt mục sai/thiếu, chi phí ingest |
+| `app/services/topic_guard.py` | Chặn chủ đề lạc đề: ngưỡng cosine + Gemini phán xét (S1); với dữ liệu phân cấp đo trên đoạn con trúng | Chủ đề đúng bị chặn hoặc lạc đề lọt qua |
 | `app/services/grounding.py` | Cache SQLite (`ai_cache`), kiểm tra citation index, sinh lại khi citation sai | Học liệu bị trích dẫn sai, cache |
-| `app/generators/` | Prompt và ánh xạ output cho từng loại: `quiz`, `flashcard`, `mindmap`, `slides`, `evidence`; `document_outline` (map-reduce toàn tài liệu), `mindmap_structure` (dựng/kiểm tra cây), `quality` (kiểm tra độ phủ, sửa bản nháp) | Chỉnh prompt hoặc chất lượng một loại học liệu |
+| `app/generators/` | Prompt và ánh xạ output cho từng loại: `quiz`, `flashcard`, `mindmap`, `slides`, `evidence`; `document_outline` (dàn ý toàn tài liệu từ cây tóm tắt mục, map-reduce làm dự phòng), `mindmap_structure` (dựng/kiểm tra cây), `quality` (kiểm tra độ phủ, sửa bản nháp) | Chỉnh prompt hoặc chất lượng một loại học liệu |
 
 Quy ước: module gọi chéo nhau qua tên module (ví dụ `gemini.embed(...)`, `config.EMBEDDING_BATCH_SIZE`) để test chỉ cần `monkeypatch` một chỗ. Test nằm ở `ai-service/tests/`, patch đúng module sở hữu hàm (ví dụ `monkeypatch.setattr(gemini, 'gemini_client', ...)`).
