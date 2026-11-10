@@ -1,0 +1,280 @@
+# FLTS: Đồng bộ kiến thức cho agent gia sư
+
+> **File này dành cho ai:** agent gia sư (Antigravity hoặc agent khác) đang dạy một thành viên nhóm hiểu dự án FLTS.
+> **Ai cập nhật:** Claude Code, agent đang sửa code trên repo. Sau mỗi PR được merge, Claude Code thêm một mục vào [§4 Nhật ký kiến thức](#4-nhật-ký-kiến-thức-mới-nhất-ở-trên) và dời [§2 Mốc đồng bộ](#2-mốc-đồng-bộ).
+> **Vấn đề file này giải quyết:** gia sư học dự án từ một bản bàn giao chụp tại một thời điểm, trong khi code vẫn thay đổi. File này ghi lại phần đã đổi so với bản bàn giao, viết sẵn để dạy, và kèm cách tự kiểm tra xem gia sư có đang tụt hậu không.
+
+---
+
+## 0. Câu mở đầu dán vào mỗi phiên Antigravity
+
+```
+Trước khi dạy, hãy đọc TUTOR_SYNC.md ở thư mục gốc repo FLTS và làm đúng "Giao thức đồng bộ" ở mục 1.
+Báo cho anh biết: em đang đồng bộ tới commit nào, có mục nhật ký nào mới so với lần trước,
+và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
+```
+
+---
+
+## 1. Giao thức đồng bộ (gia sư bắt buộc làm đầu mỗi phiên)
+
+1. **Đọc §2 Mốc đồng bộ.** Đây là commit mới nhất mà file này đã giải thích.
+2. **So với `main` thật.** Chạy `git log --oneline -15 main` hoặc nhờ người học chạy.
+   - Nếu commit đầu tiên của `main` **trùng** mốc ở §2, file này đã đầy đủ.
+   - Nếu `main` **mới hơn** mốc, các commit phía trên mốc chưa được giải thích ở đây. Đọc tiêu đề commit, rồi `git show --stat <commit>` để biết file nào đổi. Kiến thức rút ra từ những commit này phải gắn nhãn ❓ **"chưa được Claude Code xác nhận"**, và gia sư nên gợi ý người học hỏi lại Claude Code.
+3. **Đọc §3 Sự thật hiện hành.** Bảng này **ghi đè** mọi con số và mô tả cũ trong bản bàn giao `sample_document/FLTS_SYSTEM_TUTOR_HANDOVER_PROMPT.md` (chụp ngày 09/11/2026, commit `9c903bd`).
+4. **Đọc các mục ở §4** mới hơn lần đồng bộ trước của gia sư. Nếu không nhớ lần trước, đọc hết.
+5. **Kiểm tra code trước khi dạy chi tiết.** Trước khi nói tên hàm, tên file, tên cột hay một con số cụ thể, mở file đó hoặc `grep` để xác nhận. Code ở `main` luôn thắng mọi tài liệu.
+6. **Đọc §5 Việc đang dở** để không dạy một việc chưa làm như thể đã xong.
+
+**Thứ tự tin cậy khi các nguồn mâu thuẫn:**
+1. Source code trên `main`
+2. File này (§3, rồi §4)
+3. Phiên mới nhất trong `SESSION_HANDOVER.md` §6
+4. `README.md`, `docs/CODEBASE_GUIDE_VI.md`
+5. Bản bàn giao gia sư (`sample_document/FLTS_SYSTEM_TUTOR_HANDOVER_PROMPT.md`)
+6. `PROJECT_CONTEXT.md`. Phần nhật ký có ngày trong file này là lịch sử.
+7. `AntigravityTask.md`: nhật ký lịch sử, dừng ở 16/10/2026.
+
+**Gia sư không sửa file này và không sửa code.** Thấy điểm nào sai hoặc thiếu, gia sư viết sẵn một câu hỏi để người học chuyển cho Claude Code.
+
+---
+
+## 2. Mốc đồng bộ
+
+| Mục | Giá trị |
+|---|---|
+| Commit đã giải thích tới | `de3c6d9` (Merge PR #43), ngày 11/11/2026 |
+| Bản bàn giao gia sư làm nền | `sample_document/FLTS_SYSTEM_TUTOR_HANDOVER_PROMPT.md`, commit `9c903bd`, ngày 09/11/2026 |
+| PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43 |
+| Cập nhật lần cuối | 11/11/2026, Claude Code |
+
+---
+
+## 3. Sự thật hiện hành (ghi đè bản bàn giao 09/11)
+
+| Chủ đề | Bản bàn giao 09/11 ghi | Hiện trạng đúng (11/11/2026) | Xem ở |
+|---|---|---|---|
+| Cách cắt tài liệu (chunking) | Khoảng 420 từ/chunk, chồng lấn 60 từ | **Hierarchical chunking**: đoạn con khoảng 180 từ (tối đa 240), chồng lấn 30 từ, không vượt ranh giới mục. Có thêm tóm tắt mục do Gemini viết. Bật/tắt bằng `CHUNKING_MODE=hierarchical\|flat`, mặc định là `hierarchical` | §4 K-03 |
+| Tìm nguồn theo chủ đề | Top-K chunk cộng chunk lân cận | Tìm trên đoạn con và tóm tắt mục, rồi trả **khung ngữ cảnh mục cha**: tối đa 6.000 ký tự mỗi mục, 24.000 ký tự tổng | §4 K-03 |
+| Học liệu toàn tài liệu | Map-reduce trên toàn bộ chunk | Dựng dàn ý từ **cây tóm tắt mục**. Map-reduce chỉ còn là đường dự phòng. Meta học liệu có `outline_source` | §4 K-03 |
+| Mục lục PDF (bookmark) | Lấy bookmark nếu có | Bookmark được **chấm chất lượng**. Bookmark kém thì bị bỏ toàn bộ và hệ thống tự suy luận heading | §4 K-03, K-04 |
+| Chặn chủ đề lạc đề | Không có | **TopicGuard**: ngưỡng cosine 0.48 / 0.60 cộng Gemini phán xét, kiểm ở 3 lớp. Trả 422 `TOPIC_NOT_IN_SOURCE` | §4 K-01 |
+| Gói Gemini | Gói miễn phí, hay bị 429 | **Tier 1 trả phí** từ 10/11/2026. Model **không đổi**: `gemini-embedding-2` (768 chiều), `gemini-3.5-flash-lite` | §4 K-02 |
+| Số test | 69 PHPUnit, 61 pytest | **84 PHPUnit / 634 assertion** và **106 pytest**, chạy thật ngày 10–11/11/2026 | `SESSION_HANDOVER.md` §4 |
+| Dữ liệu trên máy | Có học liệu và giáo trình cũ | Ngày 11/11/2026 đã **xóa toàn bộ học liệu và 3 giáo trình cũ**, giữ tài khoản, khóa học, enrollment. Toán rời rạc đã upload và xử lý lại thành công (doc 17, run 41). Triết học và Kinh tế vi mô đang chờ upload | §4 K-04 |
+| Bảng MySQL mới/đổi | n/a | `document_sections` thêm `content_word_count`, `summary`, `summary_hash`, `summary_source`, `summary_key_points`, `summary_vector_id`. `document_chunks` thêm `node_type` | §4 K-03 |
+| Tài liệu trong `docs/` | 15 file status/evidence/sprint | Đã gỡ 15 file đó. `docs/` còn `CODEBASE_GUIDE_VI.md`, `ADMIN_CONTROL_CENTER_STATUS.md` và `reference/` (tài liệu chính thức .docx/.xlsx). File cũ vẫn còn trong lịch sử Git | §4 K-05 |
+| Mục 15 bản bàn giao (bản đồ tài liệu) | Trỏ tới `docs/LEARNING_OBJECT_RAG_QUALITY_ARCHITECTURE.md`, `docs/RAG_INGESTION_RELIABILITY.md`, `docs/SPRINT_*` | Các file này **không còn**. Nội dung kiến trúc RAG hiện nằm trong `README.md`, `docs/CODEBASE_GUIDE_VI.md` và `PROJECT_CONTEXT.md` mục 54 | §4 K-05 |
+
+---
+
+## 4. Nhật ký kiến thức (mới nhất ở trên)
+
+Mỗi mục có: điều gì thay đổi (nói đơn giản), khái niệm mới cần dạy, file liên quan, điều cũ bị lỗi thời, và câu hỏi kiểm tra.
+
+### K-06 · 11/11/2026 · PR #43 · Tóm tắt mục không còn làm hỏng cả tài liệu
+
+**Chuyện gì xảy ra.** Upload lại Toán rời rạc thì hệ thống báo "xử lý thất bại". Mục `section-0034` chỉ có 4 đoạn con (Source 1–4), nhưng Gemini trích dẫn một Source có số lớn hơn 4, tức là một nguồn không tồn tại. Cơ chế chống trích dẫn bịa cho sửa một lần; sửa vẫn sai thì báo lỗi `UNGROUNDABLE_CITATION`, và lỗi của **một mục** làm hủy **cả tài liệu**. Laravel hiện thông báo "AI output failed grounded quality validation".
+
+**Cách sửa.** Kiểm tra trích dẫn nghiêm ngặt và cho sửa một lần như trước. Nếu vẫn sai, hệ thống gọi lại Gemini với một luật trích dẫn ghi rõ ("chỉ dùng số 1..N") rồi **bỏ mọi số ngoài khoảng**. Hệ thống **không tự đoán lại** số đúng, vì đoán là tạo dẫn chứng giả. Ý chính không còn trích dẫn hợp lệ vẫn được lưu nhưng **không được dùng làm bằng chứng**. Học liệu (Quiz, Flashcard, Slide, Mindmap) vẫn giữ kiểm tra nghiêm ngặt.
+
+**Khái niệm cần dạy:** grounding (neo nội dung vào nguồn), trích dẫn ngoài phạm vi, vì sao "bỏ" an toàn hơn "đoán", tính không tất định của mô hình ngôn ngữ (cùng câu hỏi có thể ra kết quả khác nhau).
+
+**File:** `ai-service/app/services/summaries.py` (hàm `build_section_summaries`, `summary_instruction_with_citation_rule`), `ai-service/app/services/grounding.py`.
+
+**Còn rủi ro:** Gemini quá tải (503) hoặc giới hạn tần suất (429), JSON sai khuôn, quá thời gian 600 giây. Các lỗi này vẫn làm tài liệu thất bại, nhưng bấm "Thử lại" là chạy tiếp, vì phần đã embed và các tóm tắt đã xong được giữ lại.
+
+**Kiểm chứng thật:** Toán rời rạc có 115 mục, 97 tóm tắt, 228 ý chính đều có trích dẫn hợp lệ, 59 lượt gọi Gemini. `section-0034` lặp lại lỗi trích dẫn sai và đã được xử lý đúng.
+
+**Câu hỏi kiểm tra:**
+1. Vì sao tóm tắt mục được "khoan dung" hơn Quiz khi gặp trích dẫn sai?
+2. Tại sao hệ thống không đổi số 7 thành số 4 cho hợp lệ?
+3. Nếu Gemini trả 503 giữa lúc tóm tắt thì điều gì xảy ra, và bấm "Thử lại" có tốn lại tiền embed không?
+
+### K-05 · 11/11/2026 · PR #42 · Đồng bộ tài liệu Markdown
+
+**Thay đổi:**
+- Viết lại `README.md`.
+- `SESSION_HANDOVER.md` thêm Phiên 09–11 và snapshot mới.
+- `PROJECT_CONTEXT.md` thêm mục 54 (hierarchical chunking).
+- `docs/CODEBASE_GUIDE_VI.md` cập nhật mục 6.4 và các mục liên quan.
+- Gỡ 15 file trong `docs/` (người học đã chủ động xóa). Các file đó là snapshot theo sprint, đã lỗi thời.
+
+**Dạy:** khi người học hỏi "tài liệu X ở đâu", trả lời theo bảng §3. File cũ vẫn xem được bằng `git log -- docs/<tên file>`.
+
+### K-04 · 11/11/2026 · PR #41 · Sửa heading nhiễu và dọn dữ liệu RAG
+
+**Thay đổi trong phần suy luận mục lục** (`ai-service/rag_pipeline.py`):
+- Nhãn biểu đồ, dòng bìa sách và câu văn bắt đầu bằng số La Mã **không còn bị coi là tiêu đề**.
+- Tiêu đề trong trang MỤC LỤC được khớp với tiêu đề trong thân sách mà bỏ qua khoảng trắng (`_title_key`).
+- Tiêu đề chung lặp lại như "BÀI TẬP" chỉ tạo mục mới khi nằm ở **chương khác**. Trước đây "INPUT OUT PUT" bị tách thành 13 mục.
+- Khi cắt đoạn, hệ thống **phát lại thứ tự gặp heading** (`inferred_heading_events`) thay vì đoán theo số trang.
+- Bỏ phần trước chương 1 (bìa, lời nói đầu) và các dòng mục lục có dấu chấm dẫn ("……… 12").
+- `label_bookmark_chapters` khôi phục nhãn "CHƯƠNG I" cho bookmark bị mất chữ "Chương".
+
+**Dọn dữ liệu (bước 7 của H1):**
+- Đã xóa 13 học liệu, 3 giáo trình (doc 12, 15, 16), 656 vector và 143 dòng cache.
+- Giữ nguyên 5 tài khoản, 4 khóa học, 5 enrollment và lịch sử học tập.
+- Có backup trước khi xóa.
+
+**Câu hỏi kiểm tra:**
+1. Vì sao "BÀI TẬP" xuất hiện ở mỗi chương lại gây rắc rối cho việc dựng mục lục?
+2. Vì sao phải xóa dữ liệu cũ thay vì giữ song song?
+
+### K-03 · 10–11/11/2026 · PR #40 · Hierarchical chunking (Session H1), trọng tâm cần dạy kỹ
+
+**Ý tưởng bằng ẩn dụ thư viện:**
+- **Đoạn con** giống từng trang ghi chú nhỏ. Đủ ngắn để tìm chính xác, nhưng mỗi trang luôn biết mình thuộc mục nào.
+- **Mục cha** giống một chương sách. Tìm thấy trang ghi chú khớp nhất thì lấy luôn các trang liền kề trong cùng chương, để Gemini có đủ ngữ cảnh.
+- **Tóm tắt mục** giống lời giới thiệu đầu chương. Dùng để tìm theo ý lớn và để dựng dàn ý cho cả cuốn sách.
+
+**Ba tầng và nơi lưu:**
+
+```
+Tầng 3  TÓM TẮT MỤC   MySQL: document_sections.summary, summary_key_points
+                      Chroma: 1 vector, node_type = section_summary
+          │
+Tầng 2  MỤC CHA       MySQL: document_sections (tiêu đề, cấp, parent_id, số từ)
+          │             KHÔNG có cột chứa văn bản của mục
+Tầng 1  ĐOẠN CON      MySQL: document_chunks.content (văn bản gốc thật, ~180 từ)
+                      Chroma: 1 vector/đoạn, node_type = child
+```
+
+**Những điểm người học hay hiểu nhầm (đã từng hỏi):**
+- *"MySQL lưu toàn văn tài liệu ở đâu?"* Không có cột nào lưu toàn văn. File PDF gốc nằm trong Docker volume `flts_document_storage`, đường dẫn ở `teaching_documents.stored_path`. Toàn văn sau khi cắt chính là tất cả dòng `document_chunks` của run mới nhất, xếp theo `chunk_index`. Giữa hai đoạn liền nhau có khoảng 30 từ lặp lại.
+- *"`content` có phải nội dung bị băm không?"* Không. `content` là văn bản **cắt** nguyên từ PDF, đọc được bình thường, mở đầu bằng nhãn `Section: Chương > Mục` do hệ thống thêm. Cột `content_hash` mới là mã băm SHA-256, dùng để nhận ra đoạn trùng.
+- *"Văn bản của mục cha nằm ở đâu?"* Không lưu riêng. Văn bản mục cha là tất cả đoạn con có `document_section_id` trỏ tới mục đó. Khung ngữ cảnh gửi Gemini được ghép **lúc tạo học liệu**, vì nó phụ thuộc vào đoạn nào khớp chủ đề.
+- *"Sao có mục không có đoạn con nào?"* Có hai trường hợp:
+  - Mục chỉ là tiêu đề chương, có 0 từ riêng.
+  - Mục quá ngắn (dưới 80 từ) nên được gộp vào mục cha để tránh đoạn vụn. Ví dụ "1.1.2. Mệnh đề" có 72 từ nên được gộp vào "1.1. LOGIC MỆNH ĐỀ".
+- Mỗi lần xử lý lại sinh một **run** mới. Muốn xem dữ liệu mới nhất thì lọc theo `teaching_documents.latest_processing_run_id`.
+
+**Chấm chất lượng bookmark PDF:**
+- Bỏ các bookmark rác: liên kết trích dẫn, bookmark giống câu văn, bookmark sai thứ tự trang.
+- Bỏ **toàn bộ** cây bookmark khi gặp một trong các trường hợp:
+  - Quá thưa: trung bình hơn 12 trang mới có một mục.
+  - Hơn 50% tiêu đề giống câu văn.
+  - Phủ dưới 60% tài liệu.
+  - Hơn 20% bookmark trỏ hỏng.
+- Bỏ toàn bộ thì hệ thống chuyển sang suy luận heading từ văn bản. Kết quả chấm ghi ở `document_processing_runs.pipeline_config.document_structure.bookmark_quality`.
+
+**Luồng ingestion mới:**
+1. Rút văn bản.
+2. Dựng mục lục: bookmark đã chấm chất lượng, hoặc suy luận heading.
+3. Cắt đoạn con theo mục.
+4. Embed đoạn con.
+5. Tóm tắt mục **từ dưới lên**: mục lá tóm tắt từ văn bản; mục cha tóm tắt từ tóm tắt của mục con cộng phần mở đầu riêng. Kết quả lưu cache trong `ai_cache`.
+6. Embed các tóm tắt.
+7. Ghi vào collection staging, đủ 100% mới chuyển sang active (cơ chế checkpoint cũ vẫn giữ).
+8. Laravel lưu vào MySQL.
+
+Thống kê mỗi lần chạy (số mục, số tóm tắt, lượt gọi và token Gemini) nằm ở `pipeline_config.hierarchical_chunking`.
+
+**Trên giao diện:** "Kiểm tra nguồn" hiện thêm dòng "Mục: …" cho mỗi trích đoạn (`frontend/src/views/LearningObjectsView.vue`). Phần còn lại chạy ở backend.
+
+**Số đo thật khi dựng mục lục:**
+- Triết học: 61 bookmark còn lại 42 mục, 977 đoạn con.
+- Kinh tế vi mô: 42 mục, 265 đoạn con.
+- Toán rời rạc: 115 mục, khoảng 258 đoạn con.
+
+**File chính:**
+
+| File | Vai trò |
+|---|---|
+| `ai-service/rag_pipeline.py` | `hierarchical_chunk_text`, `clean_pdf_bookmarks`, `infer_document_outline` |
+| `ai-service/app/services/summaries.py` | Tóm tắt mục (file mới) |
+| `ai-service/app/schemas/summary.py` | Schema JSON tóm tắt |
+| `ai-service/app/services/ingestion.py` | Điều phối ingestion |
+| `ai-service/app/services/retrieval.py` | `section_window`, `hierarchical_search_result` |
+| `ai-service/app/generators/document_outline.py` | `summary_tree_outline` |
+| `ai-service/app/config.py` | `CHILD_*`, `SECTION_MIN_WORDS`, `PARENT_CONTEXT_*`, `SUMMARY_CONCURRENCY` |
+| `backend/database/migrations/2026_11_11_000032_add_hierarchical_chunking_columns.php` | Migration thêm cột |
+| `backend/app/Jobs/ProcessTeachingDocument.php` | Lưu dữ liệu vào MySQL |
+
+**Truy vấn mẫu cho Navicat** (MySQL `127.0.0.1:3306`, database `flts`):
+
+```sql
+-- Đoạn con kèm mục sở hữu (đổi d.id)
+SELECT c.chunk_index, c.page_start, s.title AS muc, c.content
+FROM document_chunks c
+JOIN teaching_documents d ON d.latest_processing_run_id = c.document_processing_run_id
+LEFT JOIN document_sections s ON s.id = c.document_section_id
+WHERE d.id = 17 ORDER BY c.chunk_index;
+
+-- Cây mục kèm tóm tắt
+SELECT s.order_index, s.level, s.title, s.content_word_count, s.summary, s.summary_key_points
+FROM document_sections s
+JOIN teaching_documents d ON d.latest_processing_run_id = s.document_processing_run_id
+WHERE d.id = 17 ORDER BY s.order_index;
+```
+
+**Vì sao làm H1 (ý trả lời hội đồng):**
+- Chunk 420 từ vừa quá to để tìm chính xác, vừa quá nhỏ để có đủ ngữ cảnh.
+- Tách thành "nhỏ để tìm, lớn để đọc" giải quyết cả hai.
+- Tóm tắt mục giúp tạo học liệu toàn tài liệu rẻ hơn map-reduce, vì tóm tắt được tạo một lần lúc ingest và cache lại, thay vì tạo lại mỗi lần sinh học liệu.
+
+**Câu hỏi kiểm tra:**
+1. Vẽ 3 tầng và nói mỗi tầng lưu ở MySQL hay Chroma.
+2. Vì sao không lưu sẵn văn bản của mục cha?
+3. Đoạn con có được nằm vắt qua 2 mục không? Vì sao?
+4. Khi nào bookmark PDF bị bỏ toàn bộ?
+5. Dàn ý toàn tài liệu lấy từ đâu, và khi nào quay về map-reduce?
+
+### K-02 · 10/11/2026 · PR #36, #37, #39 · Gemini trả phí, sửa lỗi lưu tiêu đề và nhận diện heading
+
+**Thay đổi:**
+- Gemini lên **Tier 1 trả phí**, nên không còn giới hạn 100 lượt embed/phút của gói miễn phí.
+- Tiêu đề quá dài từng làm MySQL báo `Data too long`. Laravel nay cắt bớt tiêu đề trước khi lưu (`ProcessTeachingDocument`).
+- Bộ nhận diện heading không còn coi các dòng sau là tiêu đề:
+  - câu văn, công thức;
+  - dòng bảng chân trị;
+  - chân trang lặp lại;
+  - các chữ "phần trăm", "chương trình".
+
+**Ví dụ số đo:** số mục suy luận của Toán rời rạc giảm từ 525 xuống 127 (4 chương thật). Mindmap toàn tài liệu không còn bị từ chối vì nhánh gốc rác.
+
+### K-01 · 09/11/2026 · PR #38 · TopicGuard: chặn chủ đề không có trong tài liệu (Session S1)
+
+**Vấn đề cũ:** giảng viên gõ chủ đề "Công thức nấu ăn" cho giáo trình Triết học vẫn tạo được Quiz. Gemini bịa nội dung cho đủ số câu.
+
+**Ba lớp chặn:**
+1. **Ngưỡng cosine** (`TOPIC_MIN_SIMILARITY = 0.48`, "phù hợp cao" từ 0.60) cộng **Gemini phán xét** `none | partial | full` kèm lý do tiếng Việt.
+2. **Schema học liệu** có trường `topic_supported`, để Gemini được phép từ chối.
+3. **Laravel** kiểm tra lại khi Tạo, Regenerate và Thử lại. Chủ đề lạc đề bị trả 422 `TOPIC_NOT_IN_SOURCE`.
+
+**Kết quả hiệu chỉnh 09/11:** chặn 21/21 chủ đề lạc đề và không chặn nhầm chủ đề đúng nào. Lưu ý: đo trên **dữ liệu chunking cũ**. Xem §5 về việc hiệu chỉnh lại.
+
+**File:**
+- `ai-service/app/services/topic_guard.py`
+- `backend/app/Services/TopicGuard.php`
+- `ai-service/evaluation/calibrate_topic_guard.py`
+- `ai-service/evaluation/topic_guard_set.json`
+
+**Câu hỏi kiểm tra:**
+1. Vì sao ngưỡng cosine thôi chưa đủ, mà phải thêm Gemini phán xét?
+2. Chủ đề được đánh "một phần" thì có tạo học liệu được không?
+
+---
+
+## 5. Việc đang dở hoặc chưa quyết (không dạy như đã xong)
+
+| Việc | Trạng thái |
+|---|---|
+| Upload và xử lý lại Triết học, Kinh tế vi mô | 📋 Người học tự làm trên giao diện |
+| Hiệu chỉnh lại TopicGuard trên dữ liệu phân cấp (bước 5 của H1) | 📋 Chờ có đủ 3 giáo trình. Ngưỡng 0.48 / 0.60 hiện vẫn là số đo trên dữ liệu cũ |
+| Ghi số liệu thật (thời gian, lượt gọi, token Gemini) của lần rebuild vào `SESSION_HANDOVER.md` | 📋 Chờ sau khi xử lý xong |
+| Lỗi đã thấy, chưa sửa | ❓ Toán rời rạc: chunk 3 ("Các mệnh đề phức hợp…") bị gán vào mục "7. Mệnh đề phức hợp" ở cuối sách. "1.1.1. Mở đầu" không có mục riêng. Bảng chân trị bị rút thành chuỗi số. Kinh tế vi mô: "BÀI 7" bị lồng dưới chương 6. Phần lời nói đầu không thuộc mục lục thì không có tóm tắt |
+| Kế hoạch 8 session cải tiến (S2 → S8, C1–C4) | 📋 Chỉ có trong kế hoạch, chưa có code. Thứ tự: H1 → S2 → S5 → C1–C4 → S7+8a → S3 → S4 → S8b → S6 |
+
+---
+
+## 6. Quy tắc cho Claude Code khi cập nhật file này
+
+Sau mỗi PR được merge, hoặc khi người học xác nhận đã merge:
+1. Thêm một mục `K-xx` ở **đầu** §4. Mục có: ngày, số PR, chuyện gì xảy ra (ngôn ngữ đời thường), khái niệm cần dạy, file chính, điều cũ bị lỗi thời, câu hỏi kiểm tra. Chỉ ghi số liệu đã chạy thật.
+2. Sửa §3 nếu có con số hoặc mô tả mới thay thế cái cũ.
+3. Dời §2 sang commit merge mới nhất.
+4. Cập nhật §5: chuyển việc đã xong ra khỏi bảng, thêm việc mới.
+5. Khi người học hỏi Claude Code một câu cho thấy họ hiểu nhầm, thêm câu đó vào phần "Những điểm người học hay hiểu nhầm" của mục liên quan.
+6. Không ghi API key, mật khẩu thật hay token vào file này.
