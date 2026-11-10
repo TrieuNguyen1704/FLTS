@@ -141,6 +141,61 @@ class SprintTwoRagApiTest extends TestCase
             && str_ends_with($request->url(), '/internal/v1/documents/'.$document->id.'/processing-runs/'.$run->id.'/finalize/'.str_repeat('b', 64)));
     }
 
+    public function test_processing_job_trims_oversized_structure_labels_to_their_columns(): void
+    {
+        [$lecturer, , $document] = $this->ownedDocument();
+        $run = DocumentProcessingRun::create([
+            'teaching_document_id' => $document->id, 'requested_by' => $lecturer->id,
+            'attempt_number' => 1, 'status' => 'queued', 'stage' => 'queued',
+        ]);
+        $document->update(['latest_processing_run_id' => $run->id, 'processing_status' => 'processing']);
+        $path = storage_path('app/'.$document->stored_path);
+        if (!is_dir(dirname($path))) {
+            mkdir(dirname($path), 0777, true);
+        }
+        file_put_contents($path, 'source document content');
+        // A misdetected heading: a whole Vietnamese paragraph promoted to a section title.
+        $longTitle = str_repeat('Chủ nghĩa duy vật biện chứng ', 20);
+        $longLocator = 'page 1 '.str_repeat('đoạn ', 60);
+
+        Http::fake([
+            '*' => Http::response([
+                'embedding_model' => 'gemini-embedding-2',
+                'extraction' => ['normalized_text' => 'Extracted text', 'character_count' => 14, 'page_count' => 1, 'metadata' => []],
+                'sections' => [[
+                    'section_key' => 'section-0001', 'parent_key' => null, 'level' => 1,
+                    'order_index' => 1, 'title' => $longTitle, 'source_locator' => $longLocator,
+                ]],
+                'chunks' => [[
+                    'chunk_index' => 0, 'content' => 'Extracted text', 'source_locator' => $longLocator,
+                    'source_start' => $longLocator, 'source_end' => $longLocator,
+                    'section_key' => 'section-0001', 'section_title' => $longTitle, 'heading_path' => [$longTitle],
+                    'content_hash' => str_repeat('a', 64), 'vector_id' => '1:1:0', 'dimensions' => 768,
+                ]],
+                'vector_store' => ['provider' => 'chromadb', 'collection' => 'flts_document_chunks'],
+            ], 200),
+        ]);
+
+        try {
+            (new ProcessTeachingDocument($run->id))->handle(app(\App\Services\RagService::class));
+        } finally {
+            @unlink($path);
+        }
+
+        $this->assertDatabaseHas('document_processing_runs', ['id' => $run->id, 'status' => 'processed']);
+        $section = $run->fresh()->sections()->firstOrFail();
+        $chunk = $run->fresh()->chunks()->firstOrFail();
+        $this->assertSame(255, mb_strlen($section->title));
+        $this->assertStringStartsWith('Chủ nghĩa duy vật biện chứng', $section->title);
+        $this->assertStringEndsWith('…', $section->title);
+        $this->assertLessThanOrEqual(255, mb_strlen($section->normalized_title));
+        $this->assertLessThanOrEqual(160, mb_strlen($section->source_locator));
+        $this->assertLessThanOrEqual(255, mb_strlen($chunk->section_title));
+        foreach (['source_locator', 'source_start', 'source_end'] as $column) {
+            $this->assertLessThanOrEqual(160, mb_strlen($chunk->{$column}));
+        }
+    }
+
     public function test_terminal_job_failure_marks_the_latest_document_run_as_retryable(): void
     {
         [$lecturer, , $document] = $this->ownedDocument();
