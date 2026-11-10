@@ -93,9 +93,10 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
   * Sinh học liệu 2 chế độ: Topic RAG (Neighbouring expansion) và Whole-document (Map-Reduce mini-outlines, cache SQLite).
   * 4 loại học liệu hoàn chỉnh: Quiz (hẹn giờ cưỡng chế backend), Flashcard (thuật toán FSRS, Test Mode trắc nghiệm), Mindmap (Progressive Viewer), Slides (Interactive Slide Player kèm Speaker notes).
   * Quản trị & Đo lường: Admin Control Center, Audit Log, Student Learning Workspace & Lecturer Analytics Drill-down, KaTeX math normalization.
-* **Độ bao phủ kiểm thử** (đếm từ source ngày 06/11/2026, chưa chạy lại; stack Docker không chạy lúc đếm nên chưa có số assertions mới):
-  * Backend API: **67 test method PHPUnit** trong `backend/tests/Feature` (12 file).
-  * AI Service: **61 hàm `test_` Pytest** trong `ai-service/tests` (lần chạy gần nhất có ghi nhận: 61/61 pass ngày 04/11/2026, xem Phiên làm việc 02).
+* **Độ bao phủ kiểm thử** (chạy thật trên `main` ngày 10/11/2026, xem Phiên làm việc 08):
+  * Backend API: **83 tests, 621 assertions PHPUnit**, OK.
+  * AI Service: **87 test Pytest**, pass (kể cả test tích hợp ChromaDB).
+* **Gemini API:** Tier 1 trả phí từ 10/11/2026 (project FLTS-Project, credit trả trước trong AI Studio), không còn giới hạn free tier 100 lượt embed/phút.
   * Chạy lại: `docker compose exec api php vendor/bin/phpunit` và `docker compose exec ai pytest -q`.
 
 ---
@@ -254,3 +255,31 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
   * Gemini đôi khi khuyên "chọn tài liệu chuyên ngành ẩm thực"; khi chủ đề bị đánh "một phần" thì thông báo `limited` vẫn gợi ý số mục theo số đoạn (ví dụ 12 dù chỉ yêu cầu 3).
   * `docs/CODEBASE_GUIDE_VI.md` mục 20 chưa có `topic_guard.py`.
 * **Lưu ý triển khai:** sau khi merge cần `docker compose up -d --build ai api queue-worker generation-worker web`. Có thể chỉnh `TOPIC_MIN_SIMILARITY`, `TOPIC_HIGH_SIMILARITY`, `TOPIC_JUDGE_ENABLED` bằng biến môi trường của `ai` (chưa thêm vào docker-compose). Không dùng `docker compose down -v`.
+
+### Phiên làm việc 08 — Ngày 10/11/2026 (Gemini trả phí, lỗi ingest và cấu trúc tài liệu)
+* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên. Hai commit sửa lỗi đứng tên Đặng Trung Vương <dangtrungvuong2020@gmail.com> (giao việc cho Vương).
+* **Nhánh và PR (đã merge vào `main`):** `fix/document-section-title-overflow` (PR #36), `fix/heading-detection-false-positives` (PR #37). PR #38 (`fix/off-topic-topic-guard`, Phiên 07) cũng merge cùng ngày; dòng import trong `document_outline.py` bị conflict và đã được ghép đúng (`topic_guard` + `CHAPTER_HEADING`).
+* **Gemini API chuyển sang trả phí (Tier 1):**
+  * Key mới thuộc FLTS-Project (`...afBQ`, billing account `01C5FE-14E904-5566D1`). Nạp trước 800.000 ₫ credit trong AI Studio nhưng project vẫn ở Free tier vì tài khoản Google Cloud còn ở free trial và thẻ Visa ••7743 bị ngân hàng từ chối. Lỗi đo được: `embed_content_free_tier_requests`, giới hạn 100 lượt embed/phút (mỗi chunk tính 1 lượt).
+  * Cách gỡ: khoản "free trial prepayment" tối thiểu chỉ **150.000 ₫** (con số 2.000.000 ₫ trên trang Postpay là ngưỡng thanh toán, không phải khoản bắt nạp). Trả 150.000 ₫ bằng Visa ••7369 → AI Studio báo cả hai project **Tier 1**. Đã kiểm tra: 4 batch × 40 chunk liên tiếp đều thành công (trước đó batch thứ 3 đã bị 429).
+  * Hai ví riêng: 800.000 ₫ (Prepay, trả cho Gemini API) và 150.000 ₫ (Postpay, cho dịch vụ Cloud khác; FLTS không dùng). Không bấm "Request a refund" khoản 150.000 ₫ khi còn dùng tài khoản; được hoàn khi đóng billing account.
+  * Việc còn lại: đặt Visa ••7369 làm thẻ chính và xóa ••7743 (banner "issues with your payments account" vẫn còn); có thể đặt ngân sách cảnh báo trong Budgets & caps. Bài hỏi hoàn tiền đã đăng trên `discuss.ai.google.dev` (mục Gemini API) nay không cần nữa, nên đánh dấu đã giải quyết.
+* **Lỗi 1 — Ingest giáo trình Triết học thất bại dù embedding xong** (`fix(api)`, PR #36):
+  * Nguyên nhân: bộ nhận diện heading coi một đoạn văn dài là tiêu đề; MySQL từ chối khi lưu (`SQLSTATE[22001] Data too long for column 'title'`) nên cả run bị hủy, giao diện chỉ hiện "Processing could not be completed".
+  * Sửa `ProcessTeachingDocument`: cắt `title`, `normalized_title`, `section_title` (255) và `source_locator`, `source_start`, `source_end` (160) bằng `mb_substr`, thêm `…` khi bị cắt.
+  * Tra cứu `failed_jobs` (24 lần lỗi tới nay): 12 do quota Gemini, 8 do timeout 600 giây, 2 do vượt số lần thử, 1 do HTTP 422, 1 do lỗi tiêu đề này. Từ 21/10 ingest có checkpoint nên timeout/quota không còn làm mất phần đã embed.
+* **Lỗi 2 — Mindmap toàn tài liệu Toán rời rạc bị từ chối** (`fix(ai)`, PR #37):
+  * Báo lỗi: `LEARNING_OBJECT_QUALITY_INSUFFICIENT` — "the root preserves only 4/17 canonical top-level document sections; at least 14 are required". Gemini giữ đúng 4 chương thật; 13 nhánh còn lại là heading giả.
+  * Nguyên nhân trong `rag_pipeline.py`: mọi dòng bắt đầu bằng "phần" (phần tử, phần trăm) hoặc "chương" (chương trình) bị coi là chương; chữ số La Mã khớp cả chữ thường (biến `m`, `c`, `i`); dòng bảng chân trị ("0 1"), công thức, số dài và đề bài bị coi là mục; chân trang "MAI THỊ THANH TRÚC n" thành heading; sau trang MỤC LỤC mọi mục thân sách bị gắn vào chương cuối của mục lục; cấp heading bị nhảy thì mục con thành nhánh gốc.
+  * Sửa: từ khóa chương/phần/bài phải kèm số thứ tự (hoặc "Chương nhập môn/mở đầu/tổng quan/kết luận"); La Mã chỉ chữ in hoa; loại công thức, dòng số, đề bài dài hoặc kết thúc bằng `:`/`?`; loại dòng lặp trên ≥30% số trang khỏi cả heading lẫn nội dung chunk; heading thân sách trùng mục lục mở lại đúng nhánh; mục bị nhảy cấp gắn vào heading gần nhất. `document_outline.reliable_root_branches`: khi có chương rõ ràng chỉ bắt buộc giữ các chương, mỗi chương một lần (chọn nhãn đầy đủ hơn), xếp theo số chương.
+  * Đo trên văn bản thật của 5 giáo trình (số mục cũ → mới): Toán rời rạc 525 → 127 (4 chương), Triết học 199 → 56, Kinh tế vi mô 405 → 45, Lịch sử Đảng 88 → 42 (giữ "Chương nhập môn"), KTCT Mác-Lênin 127 → 103. Các chương bị loại đều là dòng rác, không mất chương thật nào.
+* **Kiểm thử (chạy thật trên `main` sau khi merge cả 3 PR):** Pytest **87 passed** (kể cả test Chroma tích hợp, chạy trong mạng của stack); PHPUnit **OK (83 tests, 621 assertions)**. Test mới gồm: tiêu đề tiếng Việt 580 ký tự (fail trên code cũ: lưu 580 ký tự), các dòng lỗi lấy từ giáo trình thật, chân trang + mục lục, nhảy cấp heading, và thứ tự/khử trùng chương.
+* **Trạng thái hệ thống đang chạy:**
+  * Hai bản sửa đã được chép thẳng vào container (`ai`, `api`, `queue-worker`, `generation-worker`) trước khi merge; `document_outline.py` trong container được ghép trên bản topic-guard. Code trong container nay khớp `main`, nhưng image vẫn là bản build cũ, nên lần tới chạy `docker compose up -d --build ai api queue-worker generation-worker` để image khớp source. Không dùng `docker compose down -v`.
+  * Đã xử lý lại tài liệu Toán rời rạc (document 15, run 37: 112 chunk, 18 giây ở Tier 1, 127 mục, 4 chương). Run được tạo qua đúng `DocumentProcessingController::queueRun` (script PHP tạm, đã xóa) vì endpoint retry chỉ nhận tài liệu `failed`.
+  * Dọn branch local: xóa 26 branch đã merge (chỉ ở local, không xóa trên GitHub).
+* **Việc còn lại:**
+  * Mindmap Toán rời rạc (learning object #42) cần bấm "Thử lại" để xác nhận trên giao diện; slide #41 "Chương 1" vẫn trích dẫn chunk của run cũ.
+  * 4 giáo trình còn lại vẫn mang cấu trúc cũ có heading rác cho đến khi được xử lý lại; nên xử lý lại trước khi tạo mindmap toàn tài liệu. Giao diện chưa có nút "Xử lý lại" cho tài liệu đã `processed`.
+  * Chunk đầu (trang mục lục) của Toán rời rạc được gắn vào "CHƯƠNG 3" theo heading cuối trong mục lục; vô hại cho mindmap (nhánh đã xếp theo số chương) nhưng có thể làm trích dẫn của chunk đó khó hiểu.
+  * Giới hạn 15 request/phút của free tier ghi ở Phiên 07 không còn áp dụng sau khi lên Tier 1.
