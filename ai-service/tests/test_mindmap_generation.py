@@ -485,3 +485,18 @@ def test_mindmap_quality_rejects_missing_canonical_chapter_branch() -> None:
     )
 
     assert any('canonical top-level document sections' in issue for issue in issues)
+
+
+def test_reliable_root_branches_enforces_chapters_once_and_in_chapter_order() -> None:
+    from app.generators.document_outline import reliable_root_branches
+
+    sections = [{'path': [root]} for root in [
+        'CHƯƠNG 3: LÝ THUYẾT ĐỒ THỊ',          # a table-of-contents chunk surfaced chapter 3 first
+        'Chương 1', 'phần tử của A đều thuộc B',
+        'Chương 1: Đối tượng nghiên cứu', 'CHƯƠNG II', 'Chương nhập môn',
+    ]]
+    assert reliable_root_branches(sections) == [
+        'Chương nhập môn', 'Chương 1: Đối tượng nghiên cứu', 'CHƯƠNG II', 'CHƯƠNG 3: LÝ THUYẾT ĐỒ THỊ',
+    ]
+    # Without explicit chapters the persisted roots are still enforced as before.
+    assert reliable_root_branches([{'path': ['Giới thiệu']}, {'path': ['Ứng dụng']}]) == ['Giới thiệu', 'Ứng dụng']

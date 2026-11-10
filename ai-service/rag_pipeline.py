@@ -32,7 +32,8 @@ class ExtractedDocument:
 
 def _normalized_heading(value: str) -> str:
     value = unicodedata.normalize('NFKC', value)
-    value = re.sub(r'\.{2,}\s*\d+\s*$', '', value)
+    # Table-of-contents leaders ("Title ........ 12" or a wrapped "Title .......").
+    value = re.sub(r'(?:\s*[.…]){2,}\s*\d*\s*$', '', value)
     return re.sub(r'\s+', ' ', value).strip(' .\t')
 
 
@@ -255,13 +256,22 @@ def clean_text(value: str) -> str:
 
 
 SOURCE_MARKER = re.compile(r'^\[(Page|Paragraph|Table) (\d+)\]\s*', re.IGNORECASE)
-NUMBERED_HEADING = re.compile(r'^(?:\d+(?:\.\d+){0,4}|[IVXLCDM]+)[.)]?\s+\S+', re.IGNORECASE)
-NAMED_HEADING = re.compile(r'^(?:chương|chapter|phần|part|mục|section|bài)\s+[\wIVXLCDM.-]+', re.IGNORECASE)
+# The section keyword must be followed by an ordinal: "Phần 2" is a part, but "phần tử" (element)
+# is ordinary Vietnamese prose. Roman numerals are uppercase only so "i", "v", "m" variables are not headings.
+SECTION_ORDINAL = r'(?:\d{1,3}|[IVXLCDM]{1,7})\b'
+NAMED_HEADING = re.compile(rf'^(?i:chương|chapter|phần|part|mục|section|bài)\s+{SECTION_ORDINAL}')
+CHAPTER_HEADING = re.compile(
+    rf'^(?i:chương|chapter|phần|part)\s+(?:{SECTION_ORDINAL}|(?i:nhập môn|mở đầu|tổng quan|kết luận)\b)'
+)
+# "1.2.", "1.2", "3)" or "IV." followed by a word. Number components stay short so values such as
+# "576.048.1185" and truth-table rows such as "0 1" are not mistaken for numbering.
+NUMBERED_HEADING = re.compile(r'^(?:\d{1,2}(?:\.\d{1,2}){1,4}\.?|\d{1,2}[.)]|[IVXLCDM]{1,7}[.)])\s+[^\W\d_]')
+TABLE_OF_CONTENTS = re.compile(r'^(?:mục lục|table of contents|contents)$', re.IGNORECASE)
 
 
 def _heading_level(value: str) -> int:
     normalized = value.strip()
-    if re.match(r'^(?:chương|chapter|phần|part)\b', normalized, re.IGNORECASE):
+    if CHAPTER_HEADING.match(normalized):
         return 1
     numbered = re.match(r'^(\d+(?:\.\d+)*)', normalized)
     if numbered:
@@ -270,16 +280,68 @@ def _heading_level(value: str) -> int:
     return 2
 
 
-def _looks_like_heading(value: str) -> bool:
+def _boilerplate_key(value: str) -> str:
+    """Identity of a running header/footer line regardless of its page number or spacing."""
+    return re.sub(r'[\W\d_]+', '', unicodedata.normalize('NFKC', value), flags=re.UNICODE).casefold()
+
+
+def _running_lines(text: str, minimum_pages: int = 3, minimum_share: float = .3) -> set[str]:
+    """Short lines repeated on many pages (author name + page number, course title) are page furniture.
+
+    The share threshold keeps genuine headings that recur a few times, such as one "BÀI TẬP" per chapter.
+    """
+    pages: dict[str, set[str]] = {}
+    all_pages: set[str] = set()
+    for block in re.split(r'\n{2,}', text):
+        marker = SOURCE_MARKER.match(block.strip())
+        if not marker or marker.group(1).lower() != 'page':
+            continue
+        all_pages.add(marker.group(2))
+        for line in block.strip()[marker.end():].split('\n'):
+            key = _boilerplate_key(line)
+            if key and len(line.split()) <= 12:
+                pages.setdefault(key, set()).add(marker.group(2))
+    threshold = max(minimum_pages, round(len(all_pages) * minimum_share))
+    return {key for key, seen in pages.items() if len(seen) >= threshold}
+
+
+def _looks_like_heading(value: str, running_lines: set[str] | None = None) -> bool:
     candidate = re.sub(r'\s+', ' ', value).strip()
     words = candidate.split()
     if not candidate or len(candidate) > 160 or len(words) > 18:
         return False
+    if TABLE_OF_CONTENTS.match(candidate) or (running_lines and _boilerplate_key(candidate) in running_lines):
+        return False
+    if _looks_like_formula(candidate):
+        return False
+    if CHAPTER_HEADING.match(candidate):
+        return True
     if NAMED_HEADING.match(candidate) or NUMBERED_HEADING.match(candidate):
+        if re.match(r'^(?:\d{1,2}[.)]\s|(?i:bài|mục)\s)', candidate):
+            # "1. Phép hội" / "Bài 1. Duyệt đồ thị" are headings; "3. Trong tổng số 2504 sinh viên…",
+            # "1. Cho p và q:" or "Bài 1: Vẽ đồ thị…:" are exercise statements.
+            return len(words) <= 10 and not re.search(r'[:?;,.]$', candidate)
         return True
     letters = [character for character in candidate if character.isalpha()]
     uppercase_ratio = (sum(character.isupper() for character in letters) / len(letters)) if letters else 0
-    return len(words) >= 2 and uppercase_ratio >= 0.75 and not re.search(r'[.!?…:]$', candidate)
+    # Real all-caps headings have words; "N 2 3 4" or "INPUT OUT PUT" style table labels rarely have two long ones.
+    wordy = sum(len(re.sub(r'[^\w]', '', word)) >= 3 for word in words) >= 2
+    return wordy and uppercase_ratio >= 0.75 and not re.search(r'[.!?…:]$', candidate)
+
+
+def _looks_like_formula(candidate: str) -> bool:
+    """Equations, set identities and symbol-font residue are content, not structure."""
+    if '=' in candidate or re.search(r'[-]', candidate):
+        return True
+    visible = [character for character in candidate if not character.isspace()]
+    letters = sum(character.isalpha() for character in visible)
+    return bool(visible) and letters / len(visible) < .5
+
+
+def _nearest_parent(parents: dict[int, str], level: int) -> str | None:
+    """Attach to the closest shallower heading even when the document skips a level."""
+    shallower = [key_level for key_level in parents if key_level < level]
+    return parents[max(shallower)] if shallower else None
 
 
 def infer_document_outline(text: str, final_page: int | None = None) -> list[dict[str, Any]]:
@@ -291,6 +353,7 @@ def infer_document_outline(text: str, final_page: int | None = None) -> list[dic
     sections: list[dict[str, Any]] = []
     by_title: dict[str, int] = {}
     parents: dict[int, str] = {}
+    running_lines = _running_lines(text)
     for block in [part.strip() for part in re.split(r'\n{2,}', text) if part.strip()]:
         marker = SOURCE_MARKER.match(block)
         locator = f'{marker.group(1).lower()} {marker.group(2)}' if marker else None
@@ -298,16 +361,20 @@ def infer_document_outline(text: str, final_page: int | None = None) -> list[dic
         body = block[marker.end():].strip() if marker else block
         for raw_line in body.split('\n'):
             title = _normalized_heading(raw_line)
-            if not _looks_like_heading(title):
+            if not _looks_like_heading(title, running_lines):
                 continue
             normalized = re.sub(r'\W+', ' ', title, flags=re.UNICODE).strip().casefold()
             if normalized in by_title:
                 existing = sections[by_title[normalized]]
                 existing['source_locator'] = locator or existing.get('source_locator')
                 existing['page_start'] = page_start if page_start is not None else existing.get('page_start')
+                # The body occurrence re-enters this branch, so later new headings nest under the real
+                # chapter instead of the last chapter listed in the table of contents.
+                parents[existing['level']] = existing['section_key']
+                parents = {key_level: value for key_level, value in parents.items() if key_level <= existing['level']}
                 continue
             level = _heading_level(title)
-            parent_key = parents.get(level - 1)
+            parent_key = _nearest_parent(parents, level)
             key = _section_key(len(sections) + 1)
             sections.append({
                 'section_key': key,
@@ -400,13 +467,17 @@ def chunk_text(text: str, target_words: int = 420, overlap_words: int = 60) -> l
     blocks = [part.strip() for part in re.split(r'\n{2,}', text) if part.strip()]
     units: list[dict[str, Any]] = []
     heading_path: list[str] = []
+    running_lines = _running_lines(text)
 
     for block in blocks:
         marker = SOURCE_MARKER.match(block)
         locator = f'{marker.group(1).lower()} {marker.group(2)}' if marker else None
         body = block[marker.end():].strip() if marker else block
         for line in [line.strip() for line in body.split('\n') if line.strip()]:
-            if _looks_like_heading(line):
+            if running_lines and _boilerplate_key(line) in running_lines:
+                # Page headers/footers are neither headings nor teaching content.
+                continue
+            if _looks_like_heading(line, running_lines):
                 level = _heading_level(line)
                 heading_path = heading_path[:max(0, level - 1)]
                 heading_path.append(re.sub(r'\s+', ' ', line).strip())

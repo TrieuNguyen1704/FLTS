@@ -170,3 +170,60 @@ def test_inferred_outline_preserves_numbered_heading_hierarchy() -> None:
     assert outline[1]['parent_key'] == outline[0]['section_key']
     assert outline[0]['page_end'] == 2
     assert outline[2]['page_end'] == 3
+
+
+def test_vietnamese_prose_and_math_lines_are_not_headings() -> None:
+    from rag_pipeline import _looks_like_heading
+
+    # Real lines from a discrete mathematics textbook that were promoted to chapters or sections.
+    for line in [
+        'phần tử của A đều thuộc B, ký hiệu A ⊂ B.',          # "phần tử" (element) is not "Phần" (part)
+        'phần trăm thay đổi lượng cầu với phần trăm thay đổi giá',
+        'chương trình, biện pháp và chiến lược hoạt động',
+        '0 1', '1 0 0', '576.048.1185.437.9 =10 đối tượng',  # truth-table rows and numbers
+        'A ∪ B = B ∪ A', '5 ==−=A',                          # formulas
+        'm phần tử bằng 1', 'c là hằng số',                  # lowercase variables are not Roman numerals
+        '3. Trong tổng số 2504 sinh viên của một khoa công nghệ thông tin, có 1876 sinh viên',
+        '1. Cho p và q là hai mệnh đề:',
+        'Bài 1: Vẽ đồ thị được cho bởi ma trận trọng số sau:',
+        'MỤC LỤC',
+    ]:
+        assert not _looks_like_heading(line), line
+
+    for line in [
+        'CHƯƠNG 1: CÁC KIẾN THỨC CƠ SỞ', 'Chương II', 'Phần 2 Ứng dụng', 'Chương nhập môn',
+        '1.1. LOGIC MỆNH ĐỀ', '2.4.3.1. Mô hình hóa bằng hệ thức truy hồi', '1. Phép phủ định',
+        'IV. Kết luận', 'Bài 1. Duyệt đồ thị vô hướng theo chiều sâu', 'BÀI TẬP THỰC HÀNH',
+    ]:
+        assert _looks_like_heading(line), line
+
+
+def test_inferred_outline_ignores_running_footers_and_follows_body_after_table_of_contents() -> None:
+    from rag_pipeline import infer_document_outline
+
+    pages = [
+        '[Page 1]\nMAI THỊ THANH TRÚC 1\nMỤC LỤC\nCHƯƠNG 1: CƠ SỞ ........ 2\nCHƯƠNG 2: TỔ HỢP ........ 3',
+        '[Page 2]\nMAI THỊ THANH TRÚC 2\nCHƯƠNG 1: CƠ SỞ\n1. Phép phủ định\nNội dung phép phủ định.',
+        '[Page 3]\nMAI THỊ THANH TRÚC 3\nCHƯƠNG 2: TỔ HỢP\n1. Hoán vị\nNội dung hoán vị.',
+        '[Page 4]\nMAI THỊ THANH TRÚC 4\nNội dung tiếp theo của chương hai.',
+    ]
+    chunks_text = '\n\n'.join(pages)
+    outline = infer_document_outline(chunks_text, final_page=4)
+    by_title = {section['title']: section for section in outline}
+
+    assert not any('THANH TRÚC' in title or title == 'MỤC LỤC' for title in by_title)
+    assert [section['title'] for section in outline if section['level'] == 1] == ['CHƯƠNG 1: CƠ SỞ', 'CHƯƠNG 2: TỔ HỢP']
+    # The body headings nest under the chapter they appear in, not the last chapter listed in the TOC.
+    assert by_title['1. Phép phủ định']['parent_key'] == by_title['CHƯƠNG 1: CƠ SỞ']['section_key']
+    assert by_title['1. Hoán vị']['parent_key'] == by_title['CHƯƠNG 2: TỔ HỢP']['section_key']
+    assert by_title['CHƯƠNG 1: CƠ SỞ']['page_start'] == 2
+
+    chunks = chunk_text(chunks_text, target_words=200, overlap_words=0)
+    assert not any('THANH TRÚC' in chunk['content'] for chunk in chunks)
+
+
+def test_skipped_heading_level_still_attaches_to_nearest_parent() -> None:
+    from rag_pipeline import infer_document_outline
+
+    outline = infer_document_outline('[Page 1]\nCHƯƠNG 4 ĐẠI SỐ BOOLE\n4.4.2.2. Phương pháp Quine McCluskey\nNội dung.')
+    assert outline[1]['parent_key'] == outline[0]['section_key']

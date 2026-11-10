@@ -129,15 +129,16 @@ class ProcessTeachingDocument implements ShouldQueue
                     continue;
                 }
                 $parentKey = $section['parent_key'] ?? null;
+                $title = trim((string) ($section['title'] ?? '')) ?: 'Untitled section';
                 $storedSections[$sectionKey] = DocumentSection::create([
                     'document_processing_run_id' => $run->id,
                     'parent_id' => $parentKey ? ($storedSections[$parentKey]->id ?? null) : null,
                     'section_key' => $sectionKey,
                     'level' => max(1, (int) ($section['level'] ?? 1)),
                     'order_index' => max(1, (int) ($section['order_index'] ?? count($storedSections) + 1)),
-                    'title' => (string) ($section['title'] ?? 'Untitled section'),
-                    'normalized_title' => mb_strtolower(trim((string) ($section['title'] ?? 'Untitled section'))),
-                    'source_locator' => $section['source_locator'] ?? null,
+                    'title' => self::fit($title, 255),
+                    'normalized_title' => self::fit(mb_strtolower($title), 255),
+                    'source_locator' => self::fit($section['source_locator'] ?? null, 160),
                     'page_start' => isset($section['page_start']) ? (int) $section['page_start'] : null,
                     'page_end' => isset($section['page_end']) ? (int) $section['page_end'] : null,
                     'detection_source' => (string) ($section['detection_source'] ?? 'inferred_heading'),
@@ -152,12 +153,12 @@ class ProcessTeachingDocument implements ShouldQueue
                     'document_section_id' => $sectionKey ? ($storedSections[$sectionKey]->id ?? null) : null,
                     'chunk_index' => (int) $chunk['chunk_index'],
                     'content' => (string) $chunk['content'],
-                    'source_locator' => $chunk['source_locator'] ?? null,
-                    'source_start' => $chunk['source_start'] ?? null,
-                    'source_end' => $chunk['source_end'] ?? null,
+                    'source_locator' => self::fit($chunk['source_locator'] ?? null, 160),
+                    'source_start' => self::fit($chunk['source_start'] ?? null, 160),
+                    'source_end' => self::fit($chunk['source_end'] ?? null, 160),
                     'page_start' => isset($chunk['page_start']) ? (int) $chunk['page_start'] : null,
                     'page_end' => isset($chunk['page_end']) ? (int) $chunk['page_end'] : null,
-                    'section_title' => $chunk['section_title'] ?? null,
+                    'section_title' => self::fit($chunk['section_title'] ?? null, 255),
                     'heading_path' => $chunk['heading_path'] ?? null,
                     'chunking_strategy' => $chunk['chunking_strategy'] ?? null,
                     'token_estimate' => isset($chunk['token_estimate']) ? (int) $chunk['token_estimate'] : null,
@@ -179,6 +180,19 @@ class ProcessTeachingDocument implements ShouldQueue
                 'processed_at' => now(),
             ]);
         });
+    }
+
+    /**
+     * Heading detection can promote a long paragraph to a section title. Trim to the column width
+     * so one oversized label cannot discard an ingestion whose embeddings already succeeded.
+     */
+    private static function fit(mixed $value, int $max): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+        $text = (string) $value;
+        return mb_strlen($text) > $max ? rtrim(mb_substr($text, 0, $max - 1)).'…' : $text;
     }
 
     public function failed(Throwable $exception): void
