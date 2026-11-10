@@ -335,3 +335,45 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
   * KTVM vẫn còn vài dòng bìa sách được nhận là tiêu đề ("CĂN BẢN KINH TẾ VI MÔ", "DUY TAN UNIVERSITY", "GIỜ THỨ NỘI DUNG") và cấu trúc thưa (nhiều tiểu mục không được nhận diện).
   * Bookmark Triết học không có chương "CHƯƠNG 1" (chỉ có "TRIẾT HỌC VÀ VAI TRÒ…"). `reliable_root_branches` chỉ bắt buộc 2 chương có nhãn "CHƯƠNG".
   * Đoạn đầu tài liệu (bìa/mục lục trước tiêu đề đầu tiên) không thuộc mục nào nên không có tóm tắt, và không xuất hiện trong dàn ý toàn tài liệu dựng từ tóm tắt.
+
+### Phiên làm việc 10 — Ngày 11/11/2026 (Sửa lỗi outline còn lại của H1 và bước 7: dọn dữ liệu)
+* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên.
+* **Trạng thái đầu phiên:** PR #40 (H1) đã merge. Đã `git pull` và chạy `docker compose up -d --build ai api queue-worker generation-worker web`; migration `000032` chạy trên DB thật (trạng thái `Ran`); `ai` ở `CHUNKING_MODE=hierarchical`.
+* **Nhánh:** `fix/outline-heading-noise`. Commit `fix(ai)` đứng tên Truong Cong Trieu Nguyen; commit `test(ai)` và `docs` đứng tên Dang Trung Vuong.
+* **Vì sao Phiên 09 chỉ ghi lỗi mà không sửa:** prompt H1 yêu cầu "chỉ làm phạm vi H1, lỗi khác ghi vào báo cáo" để PR gọn và dễ review. Tuy vậy, dòng bìa sách của KTVM thuộc tiêu chí "KTVM hết heading rác", lẽ ra phải báo là tiêu chí đó chưa đạt trọn vẹn. Các lỗi được sửa ở phiên này, trước khi xử lý lại dữ liệu, để chỉ tốn Gemini một lần.
+* **Đã sửa (`ai-service/rag_pipeline.py`):**
+  * **Tiêu đề chung lặp theo chương:** "BÀI TẬP", "CÂU HỎI ÔN TẬP" không đánh số, đã có nội dung và gặp lại ở chương khác thì thành mục mới của chương đó. Nhãn lặp trong cùng một chương (ví dụ tiêu đề bảng "INPUT OUT PUT") vẫn là một mục.
+  * **Cắt đoạn phát lại thứ tự tiêu đề:** bước cắt đoạn con dùng lại đúng thứ tự gặp tiêu đề mà bộ suy luận đã ghi (`inferred_heading_events`), thay vì đoán theo số trang (nhiều dòng không có số trang).
+  * **Dòng bìa sách:** khi sách có từ 2 chương trở lên, các mục không đánh số, không có mục con, đứng trước chương đầu tiên bị bỏ.
+  * **Nhãn chương của bookmark:** bookmark gốc cấp 1 thiếu nhãn được bổ sung nhãn chương in ngay dòng trên trong trang ("CHƯƠNG I: TRIẾT HỌC VÀ VAI TRÒ…").
+  * **Dòng mục lục:** dòng có dấu chấm dẫn ("…… 42") không còn được đưa vào đoạn con. Phần đầu tài liệu của Toán rời rạc trước đây là 5 đoạn toàn mục lục; nay không còn.
+* **Đo trên file gốc** (chưa gọi Gemini):
+
+  | Giáo trình | Số mục | Đoạn con | Thay đổi chính |
+  |---|---|---|---|
+  | Triết học | 42 | 977 | 3 chương đều có nhãn (CHƯƠNG I, CHƯƠNG 2, CHƯƠNG III) |
+  | KTVM | 42 | 265 | Hết dòng bìa; "CÂU HỎI ÔN TẬP" và "BÀI TẬP" tách theo chương (434–855 từ mỗi mục) |
+  | Toán rời rạc | 115 | 259 | "BÀI TẬP" tách theo 4 chương; không còn đoạn mục lục |
+
+* **Kiểm thử:** Pytest **105 passed** (thêm 3 test). Collection Chroma tạm của test đã xóa.
+* **Bước 7 (anh chọn: xóa học liệu và 3 tài liệu; anh tự upload và xử lý lại trên giao diện):**
+  * Sao lưu trước khi xóa, trong scratchpad của phiên `C:/Users/ASUS/AppData/Local/Temp/claude/4e601ab09365567e/4bb68a7d-2d20-4405-8028-bbd5046a7283/scratchpad/backup/step7/`:
+    * `flts_mysql_before_step7.sql` (mysqldump);
+    * `flts_chroma_data.tar.gz`, `flts_ai_cache.tar.gz` (tar của volume);
+    * `source_pdfs/` (3 file PDF gốc, đúng tên ban đầu).
+  * Số bản ghi trước khi xóa:
+    * learning object 13 (quiz 5, flashcard 4, slide 2, mindmap 2), version 16, generation run 14, quiz 5, quiz attempt 3;
+    * flashcard progress 23, study session 16, review log 60, flashcard test 3;
+    * vector Chroma 656 (staging 0), dòng `ai_cache` 143.
+  * Cách xóa: script PHP tạm (đã xóa sau khi chạy) dùng Eloquent. Học liệu xóa qua cascade khóa ngoại. 3 tài liệu (12, 15, 16) xóa theo đúng đường của `DocumentController::destroy`: gỡ vector Chroma, xóa file, xóa bản ghi (run, mục, chunk cascade). Xóa 143 dòng cache map/generation (chưa có cache tóm tắt).
+  * Sau khi xóa:
+    * tài liệu, run, mục, chunk, học liệu đều 0; Chroma active 0, staging 0; `ai_cache` 0;
+    * giữ nguyên user 5, course 4, enrollment 5;
+    * `learning_events` 32 được giữ (khóa ngoại `nullOnDelete`, prompt không yêu cầu xóa).
+* **Việc còn lại:**
+  * Merge nhánh này, rebuild `ai`.
+  * Anh upload lại 3 giáo trình vào đúng khóa học (Toán rời rạc: course 5, Triết học: course 8, Kinh Tế Vi Mô: course 9) và bấm xử lý.
+  * Sau đó hiệu chỉnh lại TopicGuard (bước 5) và ghi số liệu xử lý thật: thời gian, số mục, số tóm tắt, số lời gọi/token Gemini trong `pipeline_config.hierarchical_chunking`.
+* **Còn tồn tại, chưa sửa:**
+  * KTVM: bộ suy luận xếp "BÀI 7: THỊ TRƯỜNG ĐỘC QUYỀN HOÀN TOÀN" dưới chương 6, nên phần ôn tập của bài 7 gộp với chương 6. Nhiều tiểu mục KTVM vẫn không được nhận diện.
+  * Phần đầu tài liệu không phải mục lục (bìa, bảng phân bố giờ giảng; khoảng 4 đoạn ở KTVM, 1 đoạn ở Triết học) vẫn được embed nhưng không có tóm tắt.
