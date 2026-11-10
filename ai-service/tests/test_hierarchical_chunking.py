@@ -559,3 +559,35 @@ def test_bookmark_chapter_label_printed_on_the_page_is_restored() -> None:
     chunks, stats = hierarchical_chunk_text(text, labelled, 'pdf_bookmark')
     assert stats['anchored_sections'] == 2
     assert not any('CHƯƠNG I' in chunk['content'][chunk['body_start']:] for chunk in chunks)
+
+
+def test_out_of_range_summary_citations_are_dropped_instead_of_failing_the_document(monkeypatch, tmp_path) -> None:
+    """Gemini kept citing a Source outside 1..N for one section (Toán rời rạc, 11/11/2026)."""
+    monkeypatch.setattr(config, 'HIERARCHICAL_CACHE_PATH', str(tmp_path / 'cache.sqlite3'))
+    calls: list[str] = []
+
+    def provider(instruction, schema, stage):
+        calls.append(stage)
+        return SimpleNamespace(text=json.dumps({
+            'summary': 'Tóm tắt chỉ từ nội dung mục.',
+            'key_points': [
+                {'text': 'Ý có nguồn đúng.', 'citation_indexes': [1, 99]},
+                {'text': 'Ý chỉ có nguồn sai.', 'citation_indexes': [42]},
+            ],
+        }))
+
+    monkeypatch.setattr(gemini, 'generate_structured_content', provider)
+    text, sections = inferred_document()
+    chunks, stats = hierarchical_chunk_text(text, sections, 'inferred_heading')
+
+    records, call_stats = summaries.build_section_summaries(sections, chunks, document_name='gt.pdf', own_words=stats['own_words'])
+
+    leaf = next(record for key, record in records.items() if next(s for s in sections if s['section_key'] == key)['title'] == '1.1. Khái niệm')
+    first_own = next(chunk['chunk_index'] for chunk in chunks if chunk['section_key'] == next(s['section_key'] for s in sections if s['title'] == '1.1. Khái niệm'))
+    # Valid citations survive, out-of-range ones are dropped, never re-mapped to another source.
+    assert leaf['key_points'] == [
+        {'text': 'Ý có nguồn đúng.', 'chunk_indexes': [first_own]},
+        {'text': 'Ý chỉ có nguồn sai.', 'chunk_indexes': []},
+    ]
+    assert call_stats['citation_repairs'] >= 1
+    assert 'section-summary-lenient' in calls
