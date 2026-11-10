@@ -211,6 +211,37 @@ def clean_pdf_bookmarks(sections: list[dict[str, Any]], page_limit: int) -> tupl
     return ([] if reasons else cleaned), report
 
 
+def label_bookmark_chapters(text: str, sections: list[dict[str, Any]], page_limit: int) -> list[dict[str, Any]]:
+    """Restore a chapter label that the bookmark omitted but the page prints.
+
+    Triết học bookmarks "TRIẾT HỌC VÀ VAI TRÒ…" while page 3 prints "CHƯƠNG I" on the line above;
+    the other chapters are bookmarked as "CHƯƠNG 2: …". When at least one top-level bookmark carries
+    a chapter label, an unlabelled top-level title preceded by a bare label line gets that label.
+    """
+    top_level = [section for section in sections if section.get('parent_key') is None]
+    if not any(CHAPTER_HEADING.match(section['title']) for section in top_level):
+        return sections
+    pages = {
+        int(match.group(1)): match
+        for match in re.finditer(r'^\[Page (\d+)\]\n(.*?)(?=^\[Page \d+\]|\Z)', text, flags=re.MULTILINE | re.DOTALL)
+    }
+    changed = False
+    for section in top_level:
+        if CHAPTER_HEADING.match(section['title']) or section.get('page_start') not in pages:
+            continue
+        title = _title_key(section['title'])
+        lines = [line.strip() for line in pages[section['page_start']].group(2).split('\n') if line.strip()]
+        for index, line in enumerate(lines):
+            key = _title_key(line)
+            if len(key) >= 4 and title.startswith(key):
+                label = next((lines[back] for back in range(index - 1, max(-1, index - 3), -1) if BARE_CHAPTER_LABEL.match(lines[back])), None)
+                if label:
+                    section['title'] = f"{label.rstrip(' .:')}: {section['title']}"
+                    changed = True
+                break
+    return _complete_section_paths(sections, page_limit) if changed else sections
+
+
 def _pdf_native_outline(reader: PdfReader, page_limit: int) -> list[dict[str, Any]]:
     sections: list[dict[str, Any]] = []
 
@@ -313,6 +344,8 @@ def _extract_pdf(content: bytes, max_pages: int | None = None) -> ExtractedDocum
         raise PipelineError('NO_EXTRACTABLE_TEXT', 'No extractable text was found. Scanned PDFs need OCR, which is not included in Sprint 2.', 'extracting')
     bookmarks = _pdf_native_outline(reader, limit)
     sections, bookmark_quality = clean_pdf_bookmarks(bookmarks, limit) if bookmarks else ([], None)
+    if sections:
+        sections = label_bookmark_chapters(text, sections, limit)
     structure_source = 'pdf_bookmark'
     if not sections:
         # Missing or low-quality bookmarks: a poor native outline is worse than inferred headings.
@@ -414,6 +447,8 @@ CHAPTER_HEADING = re.compile(
 # "576.048.1185" and truth-table rows such as "0 1" are not mistaken for numbering.
 NUMBERED_HEADING = re.compile(r'^(?:\d{1,2}(?:\.\d{1,2}){1,4}\.?|\d{1,2}[.)]|[IVXLCDM]{1,7}[.)])\s+[^\W\d_]')
 TABLE_OF_CONTENTS = re.compile(r'^(?:mục lục|table of contents|contents)$', re.IGNORECASE)
+# A dot/ellipsis leader followed by a page number: "2.1. TẬP HỢP ........ 17" is a table-of-contents line.
+TABLE_OF_CONTENTS_LEADER = re.compile(r'(?:\.\s?){6,}|(?:…\s?){3,}')
 
 
 def _heading_level(value: str) -> int:
@@ -513,14 +548,32 @@ def _nearest_parent(parents: dict[int, str], level: int) -> str | None:
 
 
 def infer_document_outline(text: str, final_page: int | None = None) -> list[dict[str, Any]]:
+    return _infer_outline(text, final_page)[0]
+
+
+def inferred_heading_events(text: str, final_page: int | None = None) -> tuple[list[dict[str, Any]], list[str | None]]:
+    """The inferred outline plus, for every heading line in reading order, the section it opens.
+
+    Chunking replays these events instead of matching titles again, so a heading repeated in each
+    chapter ("BÀI TẬP") always opens the same section the outline assigned to that occurrence.
+    """
+    return _infer_outline(text, final_page)
+
+
+def _infer_outline(text: str, final_page: int | None = None) -> tuple[list[dict[str, Any]], list[str | None]]:
     """Build a deterministic best-effort hierarchy when the file has no native outline.
 
     Duplicate headings commonly occur once in a printed table of contents and again at the real
     section. The later occurrence wins so ranges point at instructional content, not the TOC.
+    A generic unnumbered heading ("BÀI TẬP", "CÂU HỎI ÔN TẬP") that already owns body text is a new
+    section of the current chapter, not the same section seen again.
     """
     sections: list[dict[str, Any]] = []
     by_title: dict[str, int] = {}
     parents: dict[int, str] = {}
+    has_body: set[str] = set()
+    current_key: str | None = None
+    events: list[str] = []
     running_lines = _running_lines(text)
     for block in [part.strip() for part in re.split(r'\n{2,}', text) if part.strip()]:
         marker = SOURCE_MARKER.match(block)
@@ -530,10 +583,27 @@ def infer_document_outline(text: str, final_page: int | None = None) -> list[dic
         for raw_line in body.split('\n'):
             title = _normalized_heading(raw_line)
             if not _looks_like_heading(title, running_lines):
+                if (
+                    current_key and raw_line.strip() and not TABLE_OF_CONTENTS_LEADER.search(raw_line)
+                    and not (running_lines and _boilerplate_key(raw_line) in running_lines)
+                ):
+                    has_body.add(current_key)
                 continue
             normalized = _title_key(title)
-            if normalized in by_title:
+            numbered = bool(NAMED_HEADING.match(title) or NUMBERED_HEADING.match(title) or CHAPTER_HEADING.match(title))
+            if (
+                normalized in by_title and not numbered
+                and sections[by_title[normalized]]['section_key'] in has_body
+                and parents.get(1) is not None
+                and _root_key(sections, by_title[normalized]) != parents.get(1)
+            ):
+                # Fall through: the exercise/review heading of a later chapter is a new section. A
+                # label repeated inside one chapter (a table header) stays one section.
+                pass
+            elif normalized in by_title:
                 existing = sections[by_title[normalized]]
+                current_key = existing['section_key']
+                events.append(current_key)
                 existing['source_locator'] = locator or existing.get('source_locator')
                 existing['page_start'] = page_start if page_start is not None else existing.get('page_start')
                 # The body occurrence re-enters this branch, so later new headings nest under the real
@@ -556,9 +626,64 @@ def infer_document_outline(text: str, final_page: int | None = None) -> list[dic
                 'confidence': 0.72 if NAMED_HEADING.match(title) or NUMBERED_HEADING.match(title) else 0.58,
             })
             by_title[normalized] = len(sections) - 1
+            current_key = key
+            events.append(key)
             parents[level] = key
             parents = {key_level: value for key_level, value in parents.items() if key_level <= level}
-    return _complete_section_paths(sections, final_page)
+    kept, renamed = _drop_front_matter(sections)
+    return _complete_section_paths(kept, final_page), [renamed.get(key) for key in events]
+
+
+def _root_key(sections: list[dict[str, Any]], index: int) -> str:
+    by_key = {section['section_key']: section for section in sections}
+    section = sections[index]
+    while section.get('parent_key') in by_key:
+        section = by_key[section['parent_key']]
+    return section['section_key']
+
+
+def _renumber_sections(sections: list[dict[str, Any]], removed: set[str]) -> tuple[list[dict[str, Any]], dict[str, str]]:
+    """Remove sections, re-attach their children to the nearest kept ancestor and renumber keys."""
+    by_key = {section['section_key']: section for section in sections}
+
+    def kept_parent(key: str | None) -> str | None:
+        while key is not None and key in removed:
+            key = by_key[key].get('parent_key')
+        return key
+
+    renumbered: dict[str, str] = {}
+    result: list[dict[str, Any]] = []
+    for section in sections:
+        if section['section_key'] in removed:
+            continue
+        order = len(result) + 1
+        renumbered[section['section_key']] = _section_key(order)
+        parent = kept_parent(section.get('parent_key'))
+        result.append({
+            **section, 'section_key': _section_key(order), 'order_index': order,
+            'parent_key': renumbered.get(parent) if parent else None,
+        })
+    return result, renumbered
+
+
+def _drop_front_matter(sections: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], dict[str, str]]:
+    """Cover-page lines before the first chapter are not sections when the book has chapters.
+
+    "CĂN BẢN KINH TẾ VI MÔ", "DUY TAN UNIVERSITY" or a teaching-hours table header are upper-case
+    lines on the cover. When at least two explicit chapters exist, unnumbered sections that appear
+    before the first chapter and have no subsections are dropped; their text stays as preface.
+    """
+    identity = {section['section_key']: section['section_key'] for section in sections}
+    chapter_positions = [index for index, section in enumerate(sections) if CHAPTER_HEADING.match(section['title'])]
+    if len(chapter_positions) < 2:
+        return sections, identity
+    parents = {section.get('parent_key') for section in sections}
+    removed = {
+        section['section_key'] for section in sections[:chapter_positions[0]]
+        if not (NAMED_HEADING.match(section['title']) or NUMBERED_HEADING.match(section['title']))
+        and section['section_key'] not in parents
+    }
+    return _renumber_sections(sections, removed) if removed else (sections, identity)
 
 
 def _sentences(value: str) -> list[str]:
@@ -861,7 +986,24 @@ def hierarchical_chunk_text(
     located = 0
     if use_anchors:
         anchors, heading_lines, located = _bookmark_anchors(text, sections, lines)
-    by_title = {_title_key(section['title']): section for section in sections if _title_key(section['title'])}
+    events: list[str | None] | None = None
+    if structure_source == 'inferred_heading' and sections:
+        replayed, heading_events = inferred_heading_events(text)
+        if [section['title'] for section in replayed] == [section['title'] for section in sections]:
+            events = heading_events
+    event_index = 0
+    by_title: dict[str, list[dict[str, Any]]] = {}
+    for section in sections:
+        if _title_key(section['title']):
+            by_title.setdefault(_title_key(section['title']), []).append(section)
+
+    def section_for(line: str, page: int | None) -> dict[str, Any] | None:
+        candidates = by_title.get(_title_key(line))
+        if not candidates:
+            return None
+        # A repeated heading ("BÀI TẬP" in every chapter) is the occurrence on or before this page.
+        located = [section for section in candidates if section.get('page_start') is not None and page is not None and section['page_start'] <= page]
+        return max(located, key=lambda item: item['page_start']) if located else candidates[0]
 
     units: list[dict[str, Any]] = []
     locator: str | None = None
@@ -883,12 +1025,21 @@ def hierarchical_chunk_text(
             continue
         if running_lines and _boilerplate_key(line) in running_lines:
             continue
-        if not use_anchors and len(line) <= 160:
-            # Inferred and DOCX outlines come from heading lines, so the same line switches section.
-            section = by_title.get(_title_key(line))
+        if events is not None and _looks_like_heading(_normalized_heading(line), running_lines):
+            key = events[event_index] if event_index < len(events) else None
+            event_index += 1
+            if key is not None:
+                current_key = key
+                continue
+        elif events is None and not use_anchors and len(line) <= 160:
+            # DOCX outlines come from heading lines, so the same line switches section.
+            section = section_for(_normalized_heading(line), _page_number(locator))
             if section is not None:
                 current_key = section['section_key']
                 continue
+        if TABLE_OF_CONTENTS_LEADER.search(line) or TABLE_OF_CONTENTS.match(line):
+            # Table-of-contents lines match almost any query and teach nothing; keep them out of chunks.
+            continue
         for sentence in _sentences(line):
             units.append({'text': sentence, 'locator': locator, 'section_key': current_key})
 
