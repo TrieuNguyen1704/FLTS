@@ -20,6 +20,7 @@ from app.schemas.flashcard import FlashcardDraft
 from app.schemas.mindmap import MindmapDraft, MindmapDraftNode, MindmapPathDraft
 from app.schemas.quiz import QuizDraft
 from app.schemas.slide import SlideDraft
+from app.schemas.summary import SectionSummaryDraft
 from app.services import gemini
 from rag_pipeline import PipelineError
 
@@ -152,6 +153,8 @@ def structured_citation_groups(draft: BaseModel) -> list[list[int]]:
         return [item.citation_indexes for item in draft.cards]
     if isinstance(draft, SlideDraft):
         return [item.citation_indexes for item in draft.slides]
+    if isinstance(draft, SectionSummaryDraft):
+        return [item.citation_indexes for item in draft.key_points]
     raise TypeError(f'Citation validation is not implemented for {type(draft).__name__}.')
 
 

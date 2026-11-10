@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 import re
+import threading
 import time
 from typing import Any
 
@@ -54,13 +55,37 @@ def is_provider_unavailable(exception: Exception) -> bool:
     return any(marker in message for marker in ('503', 'UNAVAILABLE', 'high demand', 'INTERNAL'))
 
 
+USAGE_LOCK = threading.Lock()
+# Process-wide provider usage, read before/after an ingestion to report calls and tokens (cost).
+USAGE: dict[str, int] = {
+    'generation_calls': 0, 'prompt_tokens': 0, 'output_tokens': 0,
+    'embedding_requests': 0, 'embedding_items': 0, 'embedding_characters': 0,
+}
+
+
+def record_usage(**values: int) -> None:
+    with USAGE_LOCK:
+        for key, value in values.items():
+            USAGE[key] = USAGE.get(key, 0) + int(value or 0)
+
+
+def usage_snapshot() -> dict[str, int]:
+    with USAGE_LOCK:
+        return dict(USAGE)
+
+
+def usage_since(before: dict[str, int]) -> dict[str, int]:
+    after = usage_snapshot()
+    return {key: after.get(key, 0) - before.get(key, 0) for key in after}
+
+
 def generate_structured_content(instruction: str, schema: type[BaseModel], stage: str):
     """Retry short-lived provider 5xx failures without hiding quota or validation errors."""
     attempts = max(1, config.GENERATION_MAX_RETRIES)
     client = gemini_client()
     for attempt in range(attempts):
         try:
-            return client.models.generate_content(
+            response = client.models.generate_content(
                 model=config.GENERATION_MODEL,
                 contents=instruction,
                 config=types.GenerateContentConfig(
@@ -68,6 +93,13 @@ def generate_structured_content(instruction: str, schema: type[BaseModel], stage
                     response_json_schema=schema.model_json_schema(),
                 ),
             )
+            usage = getattr(response, 'usage_metadata', None)
+            record_usage(
+                generation_calls=1,
+                prompt_tokens=getattr(usage, 'prompt_token_count', 0) or 0,
+                output_tokens=getattr(usage, 'candidates_token_count', 0) or 0,
+            )
+            return response
         except Exception as exc:
             if not is_provider_unavailable(exc) or attempt + 1 >= attempts:
                 raise
@@ -106,6 +138,10 @@ def embed(contents: list[str], task_type: str) -> list[list[float]]:
                     )
                     for item in response.embeddings:
                         vectors.append(list(item.values))
+                    record_usage(
+                        embedding_requests=1, embedding_items=len(batch),
+                        embedding_characters=sum(len(value) for value in batch),
+                    )
                     time.sleep(1.0)
                     break
                 except Exception as exc:
