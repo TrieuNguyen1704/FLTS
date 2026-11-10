@@ -111,6 +111,21 @@ class ProcessTeachingDocument implements ShouldQueue
                 'section_count' => count($sections),
                 'source' => $extraction['metadata']['structure_source'] ?? 'unstructured',
             ];
+            if (is_array($extraction['metadata']['bookmark_quality'] ?? null)) {
+                // Why native PDF bookmarks were accepted or replaced by inferred headings.
+                $pipelineConfig['document_structure']['bookmark_quality'] = $extraction['metadata']['bookmark_quality'];
+            }
+            $ingestion = is_array($payload['ingestion'] ?? null) ? $payload['ingestion'] : [];
+            if (isset($ingestion['chunking_mode'])) {
+                $pipelineConfig['hierarchical_chunking'] = [
+                    'chunking_mode' => (string) $ingestion['chunking_mode'],
+                    'summary_count' => (int) ($ingestion['summary_count'] ?? 0),
+                    'summary_generated' => (int) ($ingestion['summary_generated'] ?? 0),
+                    'summary_cached' => (int) ($ingestion['summary_cached'] ?? 0),
+                    'total_vectors' => (int) ($ingestion['total_vectors'] ?? count($chunks)),
+                    'provider_usage' => is_array($ingestion['provider_usage'] ?? null) ? $ingestion['provider_usage'] : null,
+                ];
+            }
             $run->update(['stage' => 'persisting', 'pipeline_config' => $pipelineConfig]);
             DocumentExtraction::updateOrCreate(
                 ['document_processing_run_id' => $run->id],
@@ -143,6 +158,12 @@ class ProcessTeachingDocument implements ShouldQueue
                     'page_end' => isset($section['page_end']) ? (int) $section['page_end'] : null,
                     'detection_source' => (string) ($section['detection_source'] ?? 'inferred_heading'),
                     'confidence' => (float) ($section['confidence'] ?? 0.5),
+                    'content_word_count' => isset($section['content_word_count']) ? (int) $section['content_word_count'] : null,
+                    'summary' => isset($section['summary']) ? (string) $section['summary'] : null,
+                    'summary_hash' => isset($section['summary_hash']) ? (string) $section['summary_hash'] : null,
+                    'summary_source' => isset($section['summary_source']) ? self::fit($section['summary_source'], 16) : null,
+                    'summary_key_points' => is_array($section['summary_key_points'] ?? null) ? $section['summary_key_points'] : null,
+                    'summary_vector_id' => isset($section['summary_vector_id']) ? self::fit($section['summary_vector_id'], 191) : null,
                 ]);
             }
 
@@ -161,6 +182,7 @@ class ProcessTeachingDocument implements ShouldQueue
                     'section_title' => self::fit($chunk['section_title'] ?? null, 255),
                     'heading_path' => $chunk['heading_path'] ?? null,
                     'chunking_strategy' => $chunk['chunking_strategy'] ?? null,
+                    'node_type' => isset($chunk['node_type']) ? self::fit($chunk['node_type'], 32) : null,
                     'token_estimate' => isset($chunk['token_estimate']) ? (int) $chunk['token_estimate'] : null,
                     'content_hash' => (string) $chunk['content_hash'],
                 ]);

@@ -11,7 +11,7 @@ class DocumentChunk extends Model
     protected $fillable = [
         'document_processing_run_id', 'document_section_id', 'chunk_index', 'content', 'source_locator',
         'source_start', 'source_end', 'page_start', 'page_end', 'section_title',
-        'heading_path', 'chunking_strategy', 'token_estimate', 'content_hash',
+        'heading_path', 'chunking_strategy', 'node_type', 'token_estimate', 'content_hash',
     ];
 
     protected $casts = [
