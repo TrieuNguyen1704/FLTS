@@ -1,6 +1,6 @@
 # Hướng dẫn đọc codebase FLTS
 
-> Bản đầu viết ngày 26/09/2026 cho demo Sprint 1. **Đối chiếu lại với source ngày 04/11/2026** (sau khi tách `ai-service` thành package `app/`). Các mục 12–19 giữ dạng nhật ký theo Sprint nhưng đường dẫn file đã được cập nhật theo cấu trúc hiện tại. Đây vẫn chưa phải tuyên bố MVP hoàn chỉnh; xem mục 9 cho phần chưa triển khai.
+> Bản đầu viết ngày 26/09/2026 cho demo Sprint 1. **Đối chiếu lại với source ngày 04/11/2026** (sau khi tách `ai-service` thành package `app/`) và cập nhật ngày 11/11/2026 sau H1 (hierarchical chunking, mục 6.4). Các tệp trạng thái/bằng chứng theo Sprint từng nằm trong `docs/` đã được gỡ ngày 11/11/2026; khi một mục bên dưới nhắc tới chúng, nội dung nằm trong lịch sử Git. Các mục 12–19 giữ dạng nhật ký theo Sprint nhưng đường dẫn file đã được cập nhật theo cấu trúc hiện tại. Đây vẫn chưa phải tuyên bố MVP hoàn chỉnh; xem mục 9 cho phần chưa triển khai.
 
 ## 1. Bức tranh ngắn gọn
 
@@ -56,7 +56,7 @@ FLTS/
 │   ├── app/Services/                # RagService (gọi FastAPI), FsrsService, LearningEventRecorder
 │   ├── app/Models/, app/Mail/       # Eloquent models; PasswordResetMail, WelcomeMail
 │   ├── database/migrations/, seeders/DatabaseSeeder.php
-│   ├── tests/Feature/               # 12 file feature test (Sprint 1–4, analytics, admin, progress...)
+│   ├── tests/Feature/               # 13 file feature test (Sprint 1–4, analytics, admin, progress, topic guard...)
 │   ├── bootstrap/app.php            # Alias middleware và cấu hình exception API JSON
 │   ├── config/rag.php               # URL, token gọi ai-service và tên embedding model; còn lại phần lớn là scaffold
 │   └── composer.json, phpunit.xml
@@ -69,13 +69,13 @@ FLTS/
 │   │   ├── schemas/                 # Pydantic model theo domain: retrieval, quiz, flashcard, mindmap, slide, fsrs
 │   │   ├── services/                # gemini, vector_store (Chroma), retrieval, ingestion, grounding (cache), citations, fsrs
 │   │   └── generators/              # evidence, quiz, flashcard, mindmap, slides, document_outline, mindmap_structure, quality
-│   ├── tests/                       # pytest (61 test)
+│   ├── tests/                       # pytest (12 file, 105 test; có test hierarchical chunking)
 │   ├── requirements.txt
 │   └── Dockerfile
 ├── sample_document/                 # Bản nháp tài liệu chờ duyệt trước khi đưa vào docs/
 └── docs/
     ├── CODEBASE_GUIDE_VI.md          # File hiện tại
-    ├── *_STATUS.md, *_EVIDENCE.md, SPRINT_*_PLAN.md # Trạng thái, kế hoạch và bằng chứng theo Sprint
+    ├── ADMIN_CONTROL_CENTER_STATUS.md # Phạm vi và giới hạn Admin Control Center
     └── reference/                    # Word/Excel nguồn tham chiếu: US v1.1, Sprint backlog, plan/proposal
 ```
 
@@ -210,7 +210,7 @@ Tài khoản được source seeder đảm bảo: `lecturer@flts.test`, `student
 
 ## 9. Chưa có trong repository hiện tại
 
-Đối chiếu source ngày 04/11/2026:
+Đối chiếu source ngày 11/11/2026:
 
 - OCR cho PDF ảnh (PDF scan trả lỗi `NO_EXTRACTABLE_TEXT`), antivirus/file scanning và đánh giá chất lượng extraction tự động.
 - Xáo trộn câu hỏi/đáp án Quiz, anti-cheat và giới hạn số lần làm lại Quiz.
@@ -218,8 +218,11 @@ Tài khoản được source seeder đảm bảo: `lecturer@flts.test`, `student
 - Production-grade multi-device session: mỗi tài khoản chỉ có một `api_token_hash`, đăng nhập mới thay token cũ.
 - Student xem/tải source document; document endpoint vẫn Lecturer-only.
 - Export học liệu.
+- Re-ranking (PB22) và bộ đánh giá RAG có dataset/ground truth (PB40–42).
+- Lớp học phần trong một khóa học (Epic C1–C4, đã chốt thiết kế trong `sample_document/SESSION_PROMPTS_S1-S8.md`).
+- Nút "Xử lý lại" cho tài liệu đã `processed` trên giao diện; hiện phải xóa và upload lại (endpoint retry chỉ nhận tài liệu `failed`).
 
-Đã có code thật (không còn thuộc danh sách trên): RAG PDF/DOC/DOCX với ChromaDB + Gemini và ingestion có checkpoint; Quiz (timer cưỡng chế ở backend, báo cáo kết quả); Flashcard (FSRS, review/learn/test); Mindmap và Interactive Slides; regenerate learning object và restore version (`LearningObjectController@regenerate/restoreVersion`); learning events, Lecturer analytics và trang tiến độ Student; Admin Control Center với audit log; Background Task Center; Enrollment bằng mã tham gia. Xem các file `docs/*_STATUS.md`/`*_EVIDENCE.md` cho bằng chứng và giới hạn của từng phần.
+Đã có code thật (không còn thuộc danh sách trên): RAG PDF/DOC/DOCX với ChromaDB + Gemini và ingestion có checkpoint; Quiz (timer cưỡng chế ở backend, báo cáo kết quả); Flashcard (FSRS, review/learn/test); Mindmap và Interactive Slides; regenerate learning object và restore version (`LearningObjectController@regenerate/restoreVersion`); learning events, Lecturer analytics và trang tiến độ Student; Admin Control Center với audit log; Background Task Center; Enrollment bằng mã tham gia; TopicGuard chặn chủ đề lạc đề (S1); hierarchical chunking với tóm tắt mục (H1). Bằng chứng và giới hạn của từng phần được ghi trong nhật ký phiên của `SESSION_HANDOVER.md` và `PROJECT_CONTEXT.md`.
 
 ## 10. Câu hỏi thường gặp khi demo
 
@@ -232,7 +235,7 @@ Tài khoản được source seeder đảm bảo: `lecturer@flts.test`, `student
 | “Chỉ ẩn nút upload có đủ bảo mật không?” | Không. Route có `auth.token`, `role:lecturer`; controller còn đối chiếu `course.lecturer_id` với user đang đăng nhập. |
 | “Tại sao dùng token chứ không dùng Laravel Sanctum?” | Source hiện dùng token random tự quản lý, hash trong `users`, một token/account cho demo. Đây là giới hạn đã ghi rõ, chưa phải giải pháp production. |
 | “File nằm ở đâu?” | Laravel local storage `storage/app/documents/{course_id}`; Compose mount volume `document_storage` để file tồn tại qua rebuild container. |
-| “Có test gì?” | Backend có 12 file feature test trong `backend/tests/Feature/` (Sprint 1–4, analytics, admin, tiến độ Student). AI service có 61 test pytest trong `ai-service/tests/`. Chạy cả hai trước demo để có bằng chứng của máy hiện tại. |
+| “Có test gì?” | Backend có 13 file feature test trong `backend/tests/Feature/` (84 test, chạy ngày 10/11/2026). AI service có 105 test pytest trong `ai-service/tests/` (chạy ngày 11/11/2026, cần mạng của stack cho test Chroma tích hợp). Chạy cả hai trước demo để có bằng chứng của máy hiện tại. |
 | “Vì sao tài liệu mới upload vẫn Pending?” | Upload chỉ lưu file; status chuyển `processing` → `processed`/`failed` sau khi Lecturer bấm xử lý và job nền chạy xong. |
 | “Làm sao reset demo?” | `docker compose down -v` xóa dữ liệu; sau đó `docker compose up --build -d` chạy migration + seeder. Cần cảnh báo vì thao tác xóa tất cả upload/course, vector Chroma và cache AI local; tài liệu phải embed lại (tốn quota Gemini). |
 
@@ -267,13 +270,13 @@ Tình trạng document vẫn phải trình bày chính xác: file được lưu 
 
 Các bảng mới cần hiểu là `document_processing_runs` (mỗi lần thử), `document_extractions` (text đã chuẩn hóa), `document_chunks` (đoạn + hash/source), và `document_vector_references` (liên kết chunk MySQL với vector Chroma). `TeachingDocument.latest_processing_run_id` chỉ là con trỏ để UI poll nhanh, không thay thế lịch sử runs.
 
-Đây là implementation checkpoint, không phải tuyên bố RAG hoàn thành: local runtime đã xử lý thành công các PDF có thật bằng `gemini-embedding-2` (768 chiều) và `gemini-2.5-flash` (model sinh hiện tại là `gemini-3.5-flash-lite`, cấu hình qua `GEMINI_GENERATION_MODEL`), nhưng DOCX cần được chạy lại để lưu evidence độc lập; legacy DOC dùng `antiword` nhưng chưa có fixture DOC thật để xác minh fidelity; OCR/evaluation/quiz/publish/analytics vẫn chưa có. Xem `docs/SPRINT_2_EXECUTION_PLAN.md` và `docs/SPRINT_2_E2E_EVIDENCE.md` để biết evidence đã chạy và các blocker.
+Đây là implementation checkpoint, không phải tuyên bố RAG hoàn thành: local runtime đã xử lý thành công các PDF có thật bằng `gemini-embedding-2` (768 chiều) và `gemini-2.5-flash` (model sinh hiện tại là `gemini-3.5-flash-lite`, cấu hình qua `GEMINI_GENERATION_MODEL`), nhưng DOCX cần được chạy lại để lưu evidence độc lập; legacy DOC dùng `antiword` nhưng chưa có fixture DOC thật để xác minh fidelity; OCR/evaluation/quiz/publish/analytics vẫn chưa có. Xem `docs/SPRINT_2_EXECUTION_PLAN.md` và `docs/SPRINT_2_E2E_EVIDENCE.md` để biết evidence đã chạy và các blocker (tệp đã gỡ ngày 11/11/2026, xem lịch sử Git).
 
 ## 14. Bổ sung: batching và rate limit Gemini (05/10/2026)
 
 Trong `ai-service/app/services/gemini.py`, hàm `embed()` không gửi toàn bộ document trong một request: nó chia chunk theo `GEMINI_EMBEDDING_BATCH_SIZE` (mặc định 40), tạo một `types.Content` cho mỗi chunk, rồi gọi Gemini theo từng batch. Nếu provider trả `429`/`RESOURCE_EXHAUSTED`, `embedding_retry_delay()` dùng exponential backoff từ 5 giây, tôn trọng gợi ý `Retry-After` dài hơn và chặn tối đa 60 giây. Document embedding thử tối đa `GEMINI_EMBEDDING_MAX_RETRIES=4`; query tương tác vẫn fail-fast với một lần gọi. Giới hạn này do FLTS cấu hình, không phải số lần bắt buộc của Google.
 
-Lớp reliability mức 1 dùng collection `CHROMA_STAGING_COLLECTION` làm checkpoint bền vững theo batch. `process_document_content()` (trong `app/services/ingestion.py`) tính fingerprint ổn định, bỏ qua staging chunks đã có khi retry và chỉ promote sang `CHROMA_COLLECTION` sau khi đủ toàn bộ chunks. `ProcessTeachingDocument` commit artifacts MySQL trước khi gọi finalize; nếu persistence thất bại, nó chỉ bù trừ vectors của run mới để bảo toàn bản active trước đó. Đây là technical backlog, không phải Product Backlog/User Story mới. Chi tiết tại `docs/RAG_INGESTION_RELIABILITY.md`.
+Lớp reliability mức 1 dùng collection `CHROMA_STAGING_COLLECTION` làm checkpoint bền vững theo batch. `process_document_content()` (trong `app/services/ingestion.py`) tính fingerprint ổn định, bỏ qua staging chunks đã có khi retry và chỉ promote sang `CHROMA_COLLECTION` sau khi đủ toàn bộ chunks. `ProcessTeachingDocument` commit artifacts MySQL trước khi gọi finalize; nếu persistence thất bại, nó chỉ bù trừ vectors của run mới để bảo toàn bản active trước đó. Đây là technical backlog, không phải Product Backlog/User Story mới. Chi tiết tại `docs/RAG_INGESTION_RELIABILITY.md` (tệp đã gỡ ngày 11/11/2026, xem lịch sử Git).
 
 FastAPI còn giữ khóa in-process theo `document_id` (`ACTIVE_DOCUMENT_PROCESSING` trong `app/services/ingestion.py`). Laravel gọi `RagService::documentProcessingStatus()` trước manual retry; nếu request cũ vẫn sống sau khi HTTP caller ngắt, controller trả 409 mà không tạo processing run mới. Khóa này chỉ bao phủ deployment một FastAPI process hiện tại, chưa phải distributed lock cho mô hình nhiều replica.
 
@@ -287,7 +290,7 @@ FastAPI còn giữ khóa in-process theo `document_id` (`ACTIVE_DOCUMENT_PROCESS
 
 Phiên bản không phải bản copy rời để Student chọn: nội dung hiện hành nằm trong `quizzes/quiz_questions/quiz_options`, còn `learning_object_versions.content_payload` là snapshot audit sau mỗi lần Lecturer sửa draft. API trả `current_version`; published quiz không còn được edit. Mọi attempt được lưu độc lập, nên latest/best có thể tính lại từ dữ liệu thật.
 
-Chi tiết test và evidence xem `docs/SPRINT_3_EXECUTION_STATUS.md`. Tại thời điểm Sprint 3, Flashcards, Regenerate, restore version, timer cưỡng chế, analytics và learning-event tracking chưa có; các phần này đã được bổ sung ở các Sprint sau (mục 17–19 và mục 9).
+Chi tiết test và evidence xem `docs/SPRINT_3_EXECUTION_STATUS.md` (tệp đã gỡ ngày 11/11/2026, xem lịch sử Git). Tại thời điểm Sprint 3, Flashcards, Regenerate, restore version, timer cưỡng chế, analytics và learning-event tracking chưa có; các phần này đã được bổ sung ở các Sprint sau (mục 17–19 và mục 9).
 
 ## 16. Quiz background generation và xóa khóa học (06/10/2026)
 
@@ -307,7 +310,7 @@ Frontend giảng viên dùng `FlashcardEditorView.vue`; phía Student dùng `Stu
 
 `max_pages` không cắt file gốc hay xóa vector. FastAPI retrieve Top-K, sau đó giới hạn context theo số source locator/page duy nhất trước khi gửi Gemini để giảm latency/quota. Citation từ model chỉ là index; server mới map index đó về `vector_id`, `document_id`, `document_name`, `source_locator`, tránh model tự bịa nguồn.
 
-Test trọng tâm: `SprintFourFlashcardApiTest.php` và `test_flashcard_generation.py`. Evidence runtime: `docs/SPRINT_4_PHASE1_EVIDENCE.md`.
+Test trọng tâm: `SprintFourFlashcardApiTest.php` và `test_flashcard_generation.py`. Evidence runtime: `docs/SPRINT_4_PHASE1_EVIDENCE.md` (tệp đã gỡ ngày 11/11/2026, xem lịch sử Git).
 
 ## 18. Đường đọc code Sprint 4 — Mindmap và Interactive Slides (16/10/2026)
 
@@ -317,7 +320,7 @@ Mindmap không có bảng riêng: snapshot JSON chứa `root` và `markdown`. Fa
 
 Slide cũng không có bảng riêng: snapshot JSON chứa mảng `slides`. `SlideEditorView.vue` cho sửa title, layout, bullets và speaker notes; controller giữ citation cũ. `SlidePlayer.vue` hỗ trợ nút/phím mũi tên, tiến trình, fullscreen và notes. `detail(..., studentView: true)` xóa `speaker_notes` khỏi response, nên đây là kiểm soát backend chứ không phải ẩn UI.
 
-RBAC giống Quiz/Flashcard: owner Lecturer mới được generate/edit/publish/archive; Student phải enrolled và chỉ thấy published. Test trọng tâm là `SprintFourMindmapSlideApiTest.php`, `test_mindmap_generation.py`, `test_slide_generation.py`; runtime evidence ở `docs/SPRINT_4_MINDMAP_SLIDES_EVIDENCE.md`.
+RBAC giống Quiz/Flashcard: owner Lecturer mới được generate/edit/publish/archive; Student phải enrolled và chỉ thấy published. Test trọng tâm là `SprintFourMindmapSlideApiTest.php`, `test_mindmap_generation.py`, `test_slide_generation.py`; runtime evidence ở `docs/SPRINT_4_MINDMAP_SLIDES_EVIDENCE.md` (tệp đã gỡ ngày 11/11/2026, xem lịch sử Git).
 
 ## 19. Đường đọc Quiz analytics, timer và Flashcard FSRS (17/10/2026)
 
@@ -329,7 +332,7 @@ Luồng ôn Flashcard: `StudentFlashcardView.vue` → `FlashcardPlayer.vue` → 
 
 Bảng mới: `flashcard_progress` (trạng thái FSRS của một student/card), `flashcard_study_sessions` (phiên browse/review/learn), `flashcard_review_logs` (lịch sử rating idempotent bằng request UUID), `flashcard_test_attempts` (snapshot đề, câu trả lời và điểm). Quiz Test và FSRS tách nhau có chủ đích: làm bài kiểm tra không tự thay đổi lịch ôn.
 
-Đọc test theo thứ tự `LearningExperienceApiTest.php` rồi `test_fsrs_schedule.py`. Bằng chứng runtime và giới hạn còn lại ở `docs/LEARNING_EXPERIENCE_STATUS_2026-10-17.md`.
+Đọc test theo thứ tự `LearningExperienceApiTest.php` rồi `test_fsrs_schedule.py`. Bằng chứng runtime và giới hạn còn lại ở `docs/LEARNING_EXPERIENCE_STATUS_2026-10-17.md` (tệp đã gỡ ngày 11/11/2026, xem lịch sử Git).
 
 ## 20. Cấu trúc ai-service sau khi tách module (04/11/2026)
 
