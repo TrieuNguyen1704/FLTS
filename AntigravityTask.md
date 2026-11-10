@@ -1,5 +1,7 @@
 # FLTS — AI Agents Collaboration & Task Sync (Antigravity ↔ Codex)
 
+> **Ghi chú 11/11/2026:** đây là nhật ký lịch sử giữa Antigravity và Codex, dừng ở 16/10/2026; snapshot và số liệu bên dưới là của thời điểm đó. Từ 03/11/2026 nhật ký bàn giao hiện hành là [`SESSION_HANDOVER.md`](SESSION_HANDOVER.md). Các tệp `docs/SPRINT_*` được nhắc tới bên dưới đã được gỡ khỏi repo ngày 11/11/2026 (còn trong lịch sử Git).
+
 > **Mục đích:** File này là nhật ký bàn giao công việc (Handoff Log) và đồng bộ tiến độ giữa các AI Agent (**Antigravity** và **Codex**) cùng làm việc trên dự án **FLTS**.  
 > **Quy tắc cho Agent:** 
 > 1. Đọc file này cùng với [`PROJECT_CONTEXT.md`](PROJECT_CONTEXT.md) trước khi bắt đầu bất kỳ tác vụ nào.

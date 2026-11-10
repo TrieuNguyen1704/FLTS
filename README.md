@@ -1,67 +1,66 @@
 # FLTS — Flipped Learning Teaching System
 
-Repository hiện có các vertical slice đã kiểm chứng cho tài khoản/RBAC, khóa học, tài liệu, xử lý/truy xuất tài liệu, Quiz, Flashcard, Mindmap và Interactive Slides. Quiz hiện có giới hạn thời gian được backend cưỡng chế và báo cáo kết quả cho giảng viên; Flashcard có tiến độ FSRS lưu trên server, chế độ ôn tập, học và kiểm tra. Đây chưa phải toàn bộ MVP; export học liệu và các mục được ghi là chưa triển khai không được xem là hoàn thành.
+**FLTS: A RAG-Based Learning Content Generation Platform for Flipped Learning** — đồ án C1SE.32, Capstone Project 1 (CMU-SE 450), Đại học Duy Tân.
 
-Xem [hướng dẫn đọc toàn bộ codebase bằng tiếng Việt](docs/CODEBASE_GUIDE_VI.md) để phân biệt code framework/dependency với code Sprint 1, và để lần theo các luồng login, phân quyền, course và upload.
+Giảng viên tải giáo trình (PDF/DOC/DOCX) lên khóa học. Hệ thống trích xuất, dựng cây chương/mục, cắt đoạn và embed vào ChromaDB, rồi dùng Gemini sinh **Quiz, Flashcard, Mindmap và Interactive Slides** có trích dẫn nguồn. Mọi học liệu là bản nháp cho tới khi giảng viên duyệt và xuất bản; sinh viên đã tham gia khóa học chỉ thấy bản đã xuất bản.
 
-Thiết kế chunk có cấu trúc, retrieval mở rộng ngữ cảnh và chế độ Mindmap tổng hợp toàn tài liệu được mô tả tại [kiến trúc chất lượng RAG cho Learning Object](docs/LEARNING_OBJECT_RAG_QUALITY_ARCHITECTURE.md). Chế độ toàn tài liệu là tác vụ nền nhiều giai đoạn có cache tiếp tục; không nên đánh đồng với Top-K theo chủ đề.
+> Trạng thái cập nhật ngày **11/11/2026** (sau Midterm). Đây chưa phải toàn bộ MVP: các mục ở phần "Chưa có" bên dưới chưa được triển khai.
 
-Tài liệu xử lý mới (hoặc được xử lý lại có chủ đích) còn lưu outline chương/mục chuẩn hóa từ PDF bookmark, DOCX Heading style hoặc heading được suy luận. Mindmap dùng outline này làm xương sống và trình xem progressive thay vì co toàn bộ cây vào một màn hình. Migration không tự reprocess tài liệu cũ để tránh thay đổi vector và tiêu thụ quota; Learning Object cũ vẫn giữ nguyên cho tới khi Lecturer tạo version mới.
+## Đọc gì trước
 
-Trải nghiệm Student hiện có Dashboard tổng hợp, Course Workspace có lọc học liệu và trang tiến độ lấy từ dữ liệu học thật. Phạm vi, API và bằng chứng kiểm thử được ghi tại [docs/STUDENT_PROGRESS_EXPERIENCE_STATUS.md](docs/STUDENT_PROGRESS_EXPERIENCE_STATUS.md).
+| Tài liệu | Nội dung |
+|---|---|
+| [docs/CODEBASE_GUIDE_VI.md](docs/CODEBASE_GUIDE_VI.md) | Hướng dẫn đọc codebase: cây thư mục, luồng dữ liệu, database, cấu trúc `ai-service` |
+| [SESSION_HANDOVER.md](SESSION_HANDOVER.md) | Quy tắc làm việc (nhánh, PR, commit), hiện trạng kỹ thuật và nhật ký từng phiên |
+| [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) | Bối cảnh dự án, User Story, quyết định kỹ thuật và nhật ký triển khai theo thời gian |
+| [docs/ADMIN_CONTROL_CENTER_STATUS.md](docs/ADMIN_CONTROL_CENTER_STATUS.md) | Phạm vi và giới hạn của Admin Control Center |
 
-Trạng thái closeout có bằng chứng thực tế, giới hạn còn lại và điểm bắt đầu Sprint 2: [docs/SPRINT_1_CLOSEOUT_STATUS.md](docs/SPRINT_1_CLOSEOUT_STATUS.md).
+Các file trạng thái/bằng chứng theo Sprint cũ trong `docs/` (Sprint 1–4, Priority 3/4, RAG reliability, kiến trúc chất lượng RAG...) đã được gỡ khỏi repo ngày 11/11/2026; nội dung vẫn còn trong lịch sử Git và đã được tóm tắt trong `PROJECT_CONTEXT.md` và `SESSION_HANDOVER.md`.
 
-## Sprint 2 RAG vertical slice (05/10/2026)
+## Tính năng đã có
 
-This section records the Sprint 2 slice as of 05/10/2026; later work is described in the sections below. Sprint 2 is still not reported as complete: PB22 Re-ranking has not been implemented (retrieval uses Chroma similarity plus neighbouring-chunk expansion, with no re-ranking step). The Sprint 2 slice added a real Laravel database queue/worker, FastAPI PDF/DOC/DOCX parser, text cleaning/chunking, local ChromaDB, Gemini embedding/generation integration, and Lecturer-only retrieval/evidence APIs. The current runtime uses `gemini-embedding-2` with 768-dimensional vectors and `gemini-3.5-flash-lite`; batching and bounded rate-limit retry are configured for document embedding. See [the execution-plan progress log](docs/SPRINT_2_EXECUTION_PLAN.md).
+- **Tài khoản và phân quyền:** đăng ký Lecturer/Student, đăng nhập bằng bearer token tự quản lý (DB chỉ lưu SHA-256), khôi phục mật khẩu qua email (Mailpit khi chạy local), RBAC Lecturer/Student/Admin.
+- **Khóa học và tài liệu:** tạo/sửa/xóa khóa học, sinh viên tham gia bằng mã tham gia, upload PDF/DOC/DOCX (tối đa 10 MB), xử lý tài liệu chạy nền qua `queue-worker`.
+- **Pipeline RAG — hierarchical chunking (đoạn con – mục cha – tóm tắt mục):**
+  - Dựng cây chương/mục từ bookmark PDF (có kiểm tra chất lượng, bookmark kém thì chuyển sang suy luận heading), Heading style của DOCX hoặc heading suy luận.
+  - Đoạn con khoảng 180 từ không vượt ranh giới mục; mỗi mục có tóm tắt do Gemini viết từ dưới lên, kèm ý chính trích dẫn đoạn con.
+  - Embedding `gemini-embedding-2` (768 chiều) lưu trong ChromaDB, có checkpoint staging để retry không embed lại.
+  - Truy xuất theo chủ đề trả ngữ cảnh mục cha có giới hạn; chế độ toàn tài liệu dựng dàn ý từ cây tóm tắt mục (map-reduce là đường dự phòng).
+  - Cờ `CHUNKING_MODE=hierarchical|flat` giữ pipeline phẳng cũ để so sánh.
+- **Chặn chủ đề lạc đề (TopicGuard):** ngưỡng độ tương đồng cosine và Gemini phán xét; chủ đề không có trong tài liệu bị từ chối kèm lý do tiếng Việt.
+- **4 loại học liệu:** sinh bằng `gemini-3.5-flash-lite` qua `generation-worker`, xem trước, sửa (tạo version), regenerate, khôi phục version, xuất bản.
+  - Quiz có hẹn giờ được backend cưỡng chế và báo cáo kết quả cho giảng viên.
+  - Flashcard dùng lịch ôn FSRS, có chế độ học và kiểm tra.
+  - Mindmap có trình xem mở dần theo nhánh; Slides có trình chiếu kèm ghi chú người nói.
+- **Học tập và đo lường:** không gian học của sinh viên, trang tiến độ, learning events, analytics cho giảng viên.
+- **Quản trị:** Admin Control Center, quản lý tài khoản có kiểm tra ảnh hưởng, audit log.
 
-For the Lecturer's evidence-backed response, the AI receives only the current course's retrieved chunks and returns validated source indexes; the service maps those indexes back to authoritative Chroma vector metadata. If Gemini temporarily rate-limits an interactive query, the UI receives a retryable message rather than waiting through long background-style retries. E-mail addresses found in retrieved source text are redacted from the browser-facing RAG result.
+## Chưa có
 
-`gemini-3.5-flash-lite` is the currently verified generation model for the active free-tier key. Moving to a higher-quality paid Gemini model is a future configuration decision: benchmark structured-output compatibility, grounded quality, latency, quota and cost before changing `GEMINI_GENERATION_MODEL`. Do not change the embedding model or vector dimension without a planned Chroma re-index.
-
-For the repeatable live-provider verification procedure and the record fields required at Sprint Review, use [the Sprint 2 E2E evidence runbook](docs/SPRINT_2_E2E_EVIDENCE.md).
-
-Document embedding now has a level-1 resumable ingestion reliability layer: each successful batch is checkpointed in a separate Chroma staging collection, retries embed only missing chunks, and incomplete documents never enter retrieval. This is a technical-backlog improvement, not a new Product Backlog/User Story commitment. See [the Vietnamese reliability design and limitations](docs/RAG_INGESTION_RELIABILITY.md).
-
-Embedding retries default to four attempts with bounded exponential backoff (`5s`, `10s`, `20s` when Gemini supplies no longer delay). FastAPI permits only one active request per document, and Laravel checks that lock before creating a manual retry run. These values can be overridden with `GEMINI_EMBEDDING_MAX_RETRIES`, `GEMINI_EMBEDDING_RETRY_BASE_SECONDS`, and `GEMINI_EMBEDDING_RETRY_MAX_SECONDS`; recreate `ai` after changing them.
-
-## Sprint 3 Quiz learning objects (06/10/2026)
-
-The current Sprint 3 branch adds the core Quiz learning-object vertical slice: grounded Quiz generation, strict structured-output validation, Lecturer preview/edit/version/publish, Student published-course workspace, attempts, scoring, immediate grounded feedback and retakes with latest/best scores. See [the verified Sprint 3 implementation status](docs/SPRINT_3_EXECUTION_STATUS.md).
-
-Lecturer flow: open a course with at least one processed document, select **Tạo và quản lý Quiz**, submit the generation request, continue working while the background worker runs, then review/edit and publish the completed draft. Student flow: open **Khóa học của tôi**, choose a course and published Quiz, submit answers, review explanations/citations and retake when needed.
-
-Quiz generation returns `202 Accepted` immediately and is processed by the dedicated `generation-worker`. The UI polls `queued → generating → completed/failed`, offers a safe retry after failure and never exposes internal cURL/provider diagnostics. Document ingestion remains on the separate `queue-worker` queue so a large embedding job cannot sit in front of an interactive Quiz job.
-
-PB25 Flashcards được hoàn thành ngày 16/10/2026 như carry-over từ Sprint 3 sang Sprint 4 Phase 1. Xem [bằng chứng Flashcard vertical slice](docs/SPRINT_4_PHASE1_EVIDENCE.md). PB32 Regenerate đã có code từ 20/10/2026: Lecturer có thể regenerate Quiz/Flashcard/Mindmap/Slides thành version draft mới và restore một version cũ (`LearningObjectController@regenerate`, `@restoreVersion`); xem [trạng thái Priority 3/4](docs/PRIORITY_3_4_EXECUTION_STATUS.md). Từ 17/10/2026, Quiz time limit có đồng hồ đếm ngược, lưu nháp và cưỡng chế hạn nộp tại backend; giảng viên có trang báo cáo kết quả theo sinh viên/lượt làm.
-
-## Sprint 4 Phase 1 — Flashcard (16/10/2026)
-
-Lecturer mở thư viện học liệu của một course có document đã processed, chọn tab **Flashcard**, cấu hình topic/difficulty/số thẻ/`max_pages`, rồi tiếp tục làm việc trong khi `generation-worker` xử lý. Kết quả draft có thể xem trước, chỉnh sửa thành version mới và xuất bản. Student đã enroll chỉ nhìn thấy bộ published; có thể dùng bàn phím để lật/chuyển/đánh giá thẻ, ôn theo lịch FSRS, đánh dấu thẻ, học bằng câu hỏi lựa chọn, làm bài kiểm tra và xem tiến độ được lưu trên server.
-
-Chi tiết triển khai, contract, migration và bằng chứng kiểm thử ngày 17/10/2026: [docs/LEARNING_EXPERIENCE_STATUS_2026-10-17.md](docs/LEARNING_EXPERIENCE_STATUS_2026-10-17.md).
-
-Admin Control Center cung cấp dashboard vận hành, quản lý tài khoản có kiểm tra ảnh hưởng và audit trail cho thay đổi quyền truy cập. Xem [trạng thái Package B](docs/ADMIN_CONTROL_CENTER_STATUS.md).
-
-Mindmap và Interactive Slides đã có vertical slice thật: Lecturer tạo bất đồng bộ từ tài liệu processed, review/edit/publish; Student đã enrolled xem bản published bằng sơ đồ tương tác hoặc trình chiếu. Xem [bằng chứng Sprint 4 Mindmap/Slides](docs/SPRINT_4_MINDMAP_SLIDES_EVIDENCE.md). Generation phụ thuộc Gemini nên có thể gặp tải cao; dùng trạng thái tác vụ và nút thử lại, không chờ giữ request trình duyệt.
-
-After `Copy-Item .env.example .env`, edit the ignored `.env` and set a newly generated `GEMINI_API_KEY`; the key must never be committed. Also set a different high-entropy `AI_SERVICE_TOKEN` for this local stack. Without either value, containers still start, but internal RAG requests intentionally fail instead of using a predictable default or pretending they succeeded.
+- Re-ranking (PB22) và bộ đánh giá RAG/dataset có ground truth (PB40–42).
+- OCR cho PDF scan (PDF ảnh trả lỗi `NO_EXTRACTABLE_TEXT`).
+- Lớp học phần trong một khóa học (Epic C1–C4, đã chốt thiết kế, chưa làm).
+- Nút "Xử lý lại" cho tài liệu đã `processed` trên giao diện (hiện phải xóa rồi upload lại).
+- Export học liệu, thông báo thời gian thực qua WebSocket, đăng nhập nhiều thiết bị cùng lúc.
 
 ## Yêu cầu
 
 - Windows 10/11 với Docker Desktop đang chạy và Docker Compose v2.
-- Cổng `8080`, `8000`, `8001`, `8025`, `3306` còn trống (có thể đổi bằng `.env`).
+- Các cổng `8080`, `8000`, `8001`, `8002`, `8025`, `3306` còn trống (có thể đổi trong `.env`).
+- Một `GEMINI_API_KEY` hợp lệ. Dự án đang dùng key Tier 1 trả phí; free tier giới hạn 100 lượt embed/phút nên dễ lỗi 429 khi xử lý giáo trình lớn.
 
-## Chạy demo
+## Chạy hệ thống
 
 ```powershell
 Copy-Item .env.example .env
+# Sửa .env: đặt GEMINI_API_KEY và một AI_SERVICE_TOKEN ngẫu nhiên, đủ dài. Không commit .env.
 docker compose up --build -d
 docker compose ps
 ```
 
-Chờ trạng thái `api`, `ai`, `chroma`, `mysql`, `mailpit` là healthy và `queue-worker`, `generation-worker`, `web` là running, rồi mở `http://localhost:8080`. Mailpit chỉ dùng cho email reset mật khẩu khi chạy local tại `http://localhost:8025`.
+Chờ `api`, `ai`, `chroma`, `mysql`, `mailpit` ở trạng thái healthy và `queue-worker`, `generation-worker`, `web` ở trạng thái running, rồi mở `http://localhost:8080`. Thiếu `GEMINI_API_KEY` hoặc `AI_SERVICE_TOKEN` thì container vẫn chạy, nhưng mọi yêu cầu RAG sẽ báo lỗi cấu hình thay vì giả là đã xử lý.
+
+Container `api` tự chạy `php artisan migrate --force` mỗi lần khởi động. Trước khi rebuild với migration mới, sao lưu MySQL (`mysqldump`) và chạy thử migration trên bản sao.
 
 Tài khoản seed:
 
@@ -71,52 +70,51 @@ Tài khoản seed:
 | Student | `student@flts.test` | `DemoPass123!` |
 | Administrator | `admin@flts.test` | `DemoPass123!` |
 
-Khóa học `FLIP-101` đã được cấp quyền cho `student@flts.test`.
+Seeder tạo khóa học demo `FLIP-101` và cấp quyền cho `student@flts.test`.
 
-## Bổ sung Sprint 1 đã kiểm chứng (26/09/2026)
-
-- Người dùng có thể tự đăng ký **Lecturer** hoặc **Student**; Admin được seed hoặc được Admin khác gán role, không thể tự đăng ký role Admin.
-- Password recovery tạo token một lần, hết hạn sau một giờ. Với Docker local, email được xem trong Mailpit, không gửi ra Internet.
-- Admin có Account Management để tìm danh sách, đổi role/status của tài khoản khác. Suspend thu hồi token đang hoạt động; Admin không thể tự hạ role/tự suspend.
-- Lecturer có thể sửa course, tìm kiếm document theo tên và tải xuống document của course mình sở hữu.
-- `uploaded_pending_processing` chỉ có nghĩa file đã lưu. Lecturer phải chủ động trigger processing; chỉ run `processed` có bằng chứng extraction/chunk/vector thành công. Nếu Gemini chưa được cấu hình, hệ thống trả lỗi cấu hình thay vì giả là đã xử lý.
-
-## API và kiểm tra nhanh
+## Kiểm thử
 
 ```powershell
-Invoke-RestMethod http://localhost:8000/api/health
-Invoke-RestMethod http://localhost:8001/health
 docker compose exec api php vendor/bin/phpunit
 docker compose exec ai pytest -q
+cd frontend; npm run build
 ```
 
-Laravel API ở `http://localhost:8000/api`; giao diện Vue ở `http://localhost:8080`. Giao diện proxy `/api` vào Laravel nên không cần cấu hình CORS cho demo local.
+Kết quả gần nhất (chạy thật ngày 10–11/11/2026): PHPUnit **84 tests / 634 assertions**, Pytest **105 passed**, `npm run build` thành công. Pytest cần chạy trong mạng của stack vì có test tích hợp ChromaDB. CI trên GitHub chạy `php -l`, PHPUnit và `npm run build`, chưa chạy pytest.
+
+## Cấu hình RAG đáng chú ý (container `ai`)
+
+| Biến | Mặc định | Ý nghĩa |
+|---|---|---|
+| `GEMINI_EMBEDDING_MODEL` / `GEMINI_GENERATION_MODEL` | `gemini-embedding-2` / `gemini-3.5-flash-lite` | Không đổi model embedding khi chưa có kế hoạch embed lại toàn bộ Chroma |
+| `CHUNKING_MODE` | `hierarchical` | `flat` = pipeline chunk phẳng khoảng 420 từ trước H1 |
+| `SECTION_SUMMARY_CONCURRENCY` | `4` | Số luồng tóm tắt mục song song khi xử lý tài liệu |
+| `TOPIC_MIN_SIMILARITY` / `TOPIC_HIGH_SIMILARITY` | `0.48` / `0.60` | Ngưỡng TopicGuard; sẽ hiệu chỉnh lại trên dữ liệu phân cấp |
+| `GEMINI_EMBEDDING_MAX_RETRIES`, `GEMINI_EMBEDDING_RETRY_BASE_SECONDS`, `GEMINI_EMBEDDING_RETRY_MAX_SECONDS` | `4`, `5`, `60` | Retry có backoff khi Gemini trả 429 |
+
+Đổi biến môi trường thì phải tạo lại container `ai` (`docker compose up -d ai`).
 
 ## Dừng và reset
 
 ```powershell
-docker compose down
+docker compose down      # dừng, giữ dữ liệu
+docker compose down -v   # XÓA toàn bộ MySQL, file tài liệu, vector Chroma và ai_cache
 ```
 
-Lệnh trên giữ dữ liệu MySQL và tệp đã tải. Để xóa hoàn toàn dữ liệu demo (không thể khôi phục bằng Docker), dùng:
-
-```powershell
-docker compose down -v
-```
-
-Sau reset, chạy lại `docker compose up --build -d`; migration và seeder sẽ tạo lại tài khoản/khoá học demo.
+`down -v` không khôi phục được. Embed lại giáo trình tốn quota Gemini, nên chỉ dùng khi thật sự cần reset.
 
 ## Giới hạn đã biết
 
-- Upload giới hạn 10 MB mặc định (`DOCUMENT_MAX_KB=10240` trong `.env`), chỉ chấp nhận phần mở rộng PDF/DOC/DOCX.
-- Trạng thái `uploaded_pending_processing` nghĩa là tệp đã lưu nhưng **chưa** được trích xuất, chunk, embedding hoặc RAG xử lý.
-- Sprint 2 dùng Google Gemini (`gemini-embedding-2`, vector 768 chiều; `gemini-3.5-flash-lite`) và ChromaDB local. Một `GEMINI_API_KEY` hợp lệ cùng `AI_SERVICE_TOKEN` riêng chỉ được đặt trong `.env` bị Git ignore. Không commit hoặc chia sẻ lại secret; nếu key từng được gửi qua chat, hãy rotate nó trong Google AI Studio.
-- API dùng bearer token có hiệu lực đến đăng xuất hoặc lần đăng nhập mới của cùng tài khoản. Đây là lựa chọn tối thiểu cho demo, không phải cơ chế production.
-- Xóa khóa học là thao tác vĩnh viễn, yêu cầu Lecturer sở hữu khóa học nhập đúng mã khóa học. Backend chặn xóa khi còn tác vụ đang chạy và chỉ xóa database/file sau khi dọn vector thành công.
+- Upload giới hạn 10 MB mặc định (`DOCUMENT_MAX_KB=10240`), chỉ nhận PDF/DOC/DOCX.
+- `uploaded_pending_processing` nghĩa là file đã lưu nhưng **chưa** được trích xuất/embed; giảng viên phải bấm xử lý.
+- Cây mục suy luận từ heading là best-effort. Ví dụ, giáo trình Kinh Tế Vi Mô vẫn có tiểu mục không được nhận diện, và "BÀI 7" bị xếp dưới chương 6.
+- Mỗi tài khoản chỉ có một token đăng nhập; đăng nhập mới thay token cũ.
+- Xóa khóa học là vĩnh viễn và phải nhập đúng mã khóa học; backend chặn xóa khi còn tác vụ đang chạy.
 
 ## Cấu trúc
 
-- `frontend/` — Vue 3 + Vite, build thành Nginx static site.
-- `backend/` — Laravel 12 API (PHP 8.4): xác thực bearer token/RBAC, course/enrollment, document và processing run, 4 loại học liệu (Quiz, Flashcard, Mindmap, Slides) với version/publish/regenerate/restore, Quiz attempt có hẹn giờ, FSRS cho Flashcard, learning events/analytics, Admin Control Center; queue `queue-worker` (xử lý tài liệu) và `generation-worker` (sinh học liệu); migration/seed/test PHPUnit.
-- `ai-service/` — FastAPI internal service (package `app/`): trích xuất PDF/DOCX/DOC, outline, chunking, embedding Gemini và ChromaDB có checkpoint, retrieval RAG mở rộng ngữ cảnh, sinh 4 loại học liệu có grounding/citation, lập lịch FSRS; browser không gọi trực tiếp.
-- `docs/DEMO_2026-09-28.md` — kịch bản và bằng chứng demo.
+- `frontend/` — Vue 3 + Vite, build thành site tĩnh phục vụ bằng Nginx; proxy `/api` sang Laravel.
+- `backend/` — Laravel 12 (PHP 8.4): xác thực, RBAC, khóa học, tài liệu, học liệu và version, Quiz attempt, FSRS, analytics, Admin; hai worker `queue-worker` (xử lý tài liệu) và `generation-worker` (sinh học liệu).
+- `ai-service/` — FastAPI nội bộ (`rag_pipeline.py` + package `app/`): trích xuất, cây mục, hierarchical chunking, tóm tắt mục, embedding, truy xuất, TopicGuard, sinh học liệu có grounding; trình duyệt không gọi trực tiếp.
+- `docs/` — hướng dẫn codebase, trạng thái Admin, tài liệu tham chiếu (`docs/reference/`).
+- `sample_document/` — bản nháp tài liệu và prompt session chờ duyệt.

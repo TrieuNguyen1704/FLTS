@@ -1,7 +1,9 @@
 # FLTS Project Master Context / AI Agent Handoff
 
 > Purpose: This file is the single handoff context for any AI agent joining the FLTS project. Read it before proposing changes, writing code, updating documents, designing experiments, or planning sprints.
-> Initial snapshot date: 2026-09-25. Latest repository verification/decision update: 2026-10-02.
+> Initial snapshot date: 2026-09-25. Latest repository verification/decision update: 2026-11-11 (see section 54).
+>
+> **Ghi chú 11/11/2026:** các tệp trạng thái/bằng chứng cũ trong `docs/` (`SPRINT_*`, `*_STATUS.md`, `*_EVIDENCE.md`, `DEMO_2026-09-28.md`, `DEVELOPMENT.md`, `PROJECT_PROGRESS.md`, `RAG_INGESTION_RELIABILITY.md`, `LEARNING_OBJECT_RAG_QUALITY_ARCHITECTURE.md`...) đã được gỡ khỏi repo. Các mục nhật ký bên dưới vẫn nhắc tới chúng như bằng chứng tại thời điểm đó; nội dung còn trong lịch sử Git. Tài liệu hiện hành: `README.md`, `SESSION_HANDOVER.md`, `docs/CODEBASE_GUIDE_VI.md`, `docs/ADMIN_CONTROL_CENTER_STATUS.md`.
 
 ## 0. Agent Operating Rules
 
@@ -127,7 +129,7 @@ Critical invariant: **Students must never see draft learning objects.**
 | Application Backend | Laravel / PHP |
 | AI Service | Python / FastAPI |
 | Relational DB | MySQL |
-| Vector Storage | ChromaDB local for the Sprint 2 vertical slice; image/client versions must be pinned before implementation |
+| Vector Storage | ChromaDB 0.5.23 local (cosine space): active collection `flts_document_chunks` + staging checkpoint collection. Since H1 (11/2026) it stores child chunks (`node_type=child`) and section summaries (`node_type=section_summary`) |
 | External AI | Google Gemini API. Current runtime defaults: embedding `gemini-embedding-2` (768 dimensions) and generation `gemini-3.5-flash-lite`, configured via `GEMINI_EMBEDDING_MODEL` / `GEMINI_GENERATION_MODEL` (`.env.example`, `docker-compose.yml`, `ai-service/app/config.py`). The 02/10/2026 decision originally chose `text-embedding-004` and `gemini-1.5-flash` (see sections 28, 30 and 48). |
 | DevOps | Docker / Docker Compose, Git/GitHub, CI/CD foundation |
 | Tools | Trello, Zalo, Google Drive, Postman, MySQL Workbench, VS Code |
@@ -963,9 +965,9 @@ These items should be reconciled in future document revisions:
 ### TBD / must not be invented
 
 - Exact parsing libraries. *(Đã chốt trong code: pypdf cho PDF, python-docx cho DOCX, antiword cho DOC; xem `ai-service/requirements.txt` và `ai-service/rag_pipeline.py`.)*
-- Exact chunking strategy and parameters.
-- Exact retrieval similarity metric/top-k.
-- Whether/how re-ranking is implemented in MVP.
+- Exact chunking strategy and parameters. *(Đã chốt trong code từ H1, 11/2026: hierarchical chunking (đoạn con – mục cha – tóm tắt mục), đoạn con khoảng 180 từ/tối đa 240, chồng 30 từ, không vượt ranh giới mục; cờ `CHUNKING_MODE=flat` giữ chunk phẳng khoảng 420 từ để so sánh. Tham số nghiên cứu cuối cùng vẫn chờ bộ đánh giá S3.)*
+- Exact retrieval similarity metric/top-k. *(Hiện dùng cosine của Chroma; Top-K theo request 3–15; ngữ cảnh mục cha ≤ 6.000 ký tự/mục, ≤ 24.000 ký tự tổng. Chưa có đánh giá nghiên cứu.)*
+- Whether/how re-ranking is implemented in MVP. *(PB22 chưa làm; dự kiến session S4 sau bộ đánh giá S3.)*
 - Exact research baselines and proposed method.
 - Exact dataset size and annotation process.
 - Exact evaluation metrics/thresholds.
@@ -1098,7 +1100,7 @@ This is a repository-verified implementation update, not an assertion that every
 - Docker PHPUnit execution passed **7 tests and 49 assertions**. Browser verification logged successful Lecturer, Administrator, and Student login/route outcomes. A Mailpit API check observed one reset email after a real local reset request. `frontend` production build and PHP syntax checks also passed in this working session.
 - PB13/US-13 must remain **partial**: metadata and accurate `uploaded_pending_processing` display exist, but no extractor/worker/pipeline can transition status or persist a processing error. Those missing acceptance criteria are explicit Sprint 2 PB13 carry-over, not a completed RAG claim.
 - The local Excel lock file pattern `docs/reference/~$*.xlsx` is ignored. No source Word/Excel plan was edited and no `Actual` time was filled.
-- The canonical current handoff/status document is `docs/SPRINT_1_CLOSEOUT_STATUS.md`.
+- The canonical current handoff/status document is `docs/SPRINT_1_CLOSEOUT_STATUS.md`. *(Đã gỡ ngày 11/11/2026; tài liệu bàn giao hiện hành là `SESSION_HANDOVER.md`.)*
 
 ## 28. Sprint 2 Gemini and Vector Store Decision — 2026-10-02
 
@@ -1402,3 +1404,43 @@ This records implementation and local runtime evidence on branch `feature/sprint
 - Frontend trước đây coi mọi terminal task chưa có trong Map là một chuyển trạng thái mới. Store hiện lưu trạng thái của mọi task đã quan sát và chỉ phát toast khi chính trình duyệt đã thấy task chuyển từ `pending/queued/processing/generating` sang `completed/processed/failed`.
 - Task lịch sử lần đầu xuất hiện ở trạng thái kết thúc được đăng ký im lặng. Lịch sử/audit vẫn giữ nguyên; không xóa generation run và không thay đổi API hay dữ liệu.
 
+## 54. Cập nhật sau Midterm — 24/10 đến 11/11/2026
+
+Tóm tắt; chi tiết từng phiên ở `SESSION_HANDOVER.md` mục 6 (Phiên 01–11).
+
+- **Tổ chức và tài liệu (03–06/11):**
+  - Lập ma trận phân vai 4 thành viên và `SESSION_HANDOVER.md`.
+  - Rà PB01–PB42 so với code: PB22 Re-ranking và PB40–PB42 (Research) chưa làm.
+  - Soạn bản nháp Jira và Sprint 3/4 trong `sample_document/`.
+  - Sửa các tài liệu mô tả sai stack (Laravel 12, PHP 8.4, token tự quản lý, pypdf/python-docx/antiword).
+- **Kỹ thuật (04–07/11):**
+  - Tách `ai-service/main.py` thành package `app/`, không đổi API.
+  - Sửa Background Task Center và depth regenerate Mindmap.
+  - Làm lại giao diện bằng design tokens sáng/tối.
+  - Quy ước: commit không gắn nhãn AI; anh Triều Nguyên commit thay thành viên khi được giao.
+- **S1 — chặn chủ đề lạc đề (09/11, PR #38):**
+  - TopicGuard: ngưỡng cosine `TOPIC_MIN_SIMILARITY=0.48` + Gemini phán xét `none|partial|full`.
+  - Laravel trả `TOPIC_NOT_IN_SOURCE` (422) khi chủ đề không có trong nguồn.
+  - Kết quả hiệu chỉnh: chặn 21/21 chủ đề lạc đề, không chặn nhầm chủ đề đúng nào.
+- **Gemini Tier 1 trả phí (10/11):** hết giới hạn free tier 100 lượt embed/phút.
+- **Sửa ingestion (10/11):**
+  - Tiêu đề quá dài được cắt cho vừa cột (PR #36).
+  - Loại heading giả trong outline suy luận (PR #37).
+- **Sau Midterm, nhận góp ý của thầy:** thêm Epic Lớp học phần (C1–C4) vào kế hoạch (`sample_document/SESSION_PROMPTS_S1-S8.md`): mỗi lớp có sinh viên và bộ học liệu riêng; tài liệu và vector dùng chung ở mức khóa học. Chưa triển khai.
+- **H1 — hierarchical chunking (đoạn con – mục cha – tóm tắt mục), PR #40 và #41 (10–11/11):**
+  - Kiểm tra chất lượng bookmark PDF: lọc từng mục rác, loại cả cây khi kém. Gộp K1 vào H1.
+  - Đoạn con khoảng 180 từ không vượt ranh giới mục.
+  - Tóm tắt mục từ dưới lên bằng Gemini, có ý chính trích dẫn đoạn con, cache trong `ai_cache`.
+  - Truy xuất theo chủ đề trả ngữ cảnh mục cha có giới hạn; chế độ toàn tài liệu dựng dàn ý từ cây tóm tắt (map-reduce là dự phòng).
+  - Migration `000032` chỉ thêm cột (tóm tắt mục, `node_type`); đã chạy thử trên bản dump và chạy trên DB thật.
+  - Source preview hiển thị tên mục.
+  - PR #41 tách "BÀI TẬP/CÂU HỎI ÔN TẬP" theo chương, bỏ dòng bìa sách, khôi phục nhãn "CHƯƠNG I", loại dòng mục lục khỏi đoạn con.
+- **Dữ liệu (11/11):**
+  - Sao lưu DB và các volume Chroma/`ai_cache`.
+  - Xóa toàn bộ học liệu (13) và 3 giáo trình cũ (Toán rời rạc, Triết học, Kinh Tế Vi Mô; 656 vector).
+  - Giữ tài khoản, khóa học, enrollment.
+  - Giáo trình được upload và xử lý lại thủ công trên giao diện.
+- **Kiểm thử gần nhất:** PHPUnit 84 tests / 634 assertions; Pytest 105 passed; `npm run build` thành công.
+- **Việc tiếp theo:**
+  - Hiệu chỉnh lại TopicGuard trên dữ liệu phân cấp.
+  - Rồi theo thứ tự S2 → S5 → C1–C4 → S7+8a → S3 → S4 → S8b → S6.

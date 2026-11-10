@@ -2,7 +2,7 @@
 
 > **LƯU Ý DÀNH CHO CÁC AGENT AI (Antigravity, Codex, Claude, ChatGPT...):**
 > 1. Đọc kỹ tài liệu này trước khi thực hiện bất kỳ yêu cầu nào từ User.
-> 2. **Chế độ làm việc hiện tại:** Tập trung hoàn thiện hồ sơ tài liệu (Document Ver 1.0) cho buổi **Midterm Capstone 1**. Tuyệt đối **KHÔNG** tự ý chỉnh sửa, can thiệp mã nguồn, database hay cấu hình hệ thống đang hoạt động ổn định.
+> 2. **Chế độ làm việc hiện tại (từ 11/2026, sau Midterm):** thực hiện lần lượt các session cải thiện theo `sample_document/SESSION_PROMPTS_S1-S8.md`. Chỉ sửa mã nguồn, database hay cấu hình trong đúng phạm vi prompt của session đang làm; mọi thao tác xóa/reset dữ liệu thật phải sao lưu trước và được anh Triều Nguyên xác nhận.
 > 3. **Quy trình xuất bản tài liệu:** Mọi tài liệu soạn thảo mới bắt buộc lưu trữ bản thảo (draft) tại thư mục `sample_document/`. Chỉ sau khi User (anh Trương Công Triều Nguyên) kiểm tra và xác nhận đồng ý chính thức, tài liệu mới được đưa vào thư mục `docs/`.
 > 4. **QUY TẮC NHÁNH VÀ PULL REQUEST (BẮT BUỘC):** Tuyệt đối **KHÔNG ĐƯỢC** tự ý push thẳng vào nhánh `main` và **KHÔNG ĐƯỢC** tự ý merge. Mọi công việc/thay đổi bắt buộc phải tạo một nhánh mới (ví dụ: `docs/<tên-nhiệm-vụ>`, `feat/<tên-tính-năng>`), commit rõ ràng theo Conventional Commits, và chỉ push nhánh đó lên GitHub (`git push -u origin <tên-nhánh>`). Sau đó thông báo để User (anh Triều Nguyên) tự tay tạo Pull Request, review và merge trên GitHub.
 > 5. **Cập nhật sau mỗi phiên làm việc:** Bất kỳ Agent AI nào kết thúc một phiên làm việc đều phải cập nhật lại mục **"Nhật ký phiên làm việc"** và **"Trạng thái tài liệu"** trong file này trước khi bàn giao.
@@ -13,7 +13,7 @@
 * **Đề tài:** **FLTS: A RAG-Based Learning Content Generation Platform for Flipped Learning** *(Hệ thống tạo học liệu hỗ trợ mô hình Lớp học đảo ngược dựa trên RAG)*.
 * **Mã lớp / Đồ án:** **C1SE.32** — Capstone Project 1, học phần **CMU-SE 450**, Viện Đào tạo Quốc tế (International School), **Đại học Duy Tân (DTU)**.
 * **Thời gian thực hiện:** 03/09/2026 – 05/12/2026.
-* **Mốc kiểm tra hiện tại:** **Midterm Evaluation (Bảo vệ giữa kỳ)**.
+* **Giai đoạn hiện tại:** Sau Midterm Evaluation; đang làm các session cải thiện. Đã xong S1 (chặn chủ đề lạc đề, PR #38) và H1 (hierarchical chunking, PR #40, sửa outline PR #41). Tiếp theo: build lại dữ liệu RAG trên giao diện, hiệu chỉnh TopicGuard, rồi S2.
 * **Giảng viên hướng dẫn (Mentor):** ThS. Trương Đình Huy (*MSc Huy, Truong Dinh*).
 
 ---
@@ -89,13 +89,22 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
   7. `mailpit` (Mailpit SMTP, port 8025/1025)
   8. `web` (Vue 3 + Vite, Nginx reverse proxy, port 8080)
 * **Tính năng thực tế đã vận hành:**
-  * Ingestion 2 tầng tin cậy: Checkpoint qua Chroma staging collection, exponential backoff chống 429 rate limit.
-  * Sinh học liệu 2 chế độ: Topic RAG (Neighbouring expansion) và Whole-document (Map-Reduce mini-outlines, cache SQLite).
+  * Ingestion tin cậy: checkpoint qua Chroma staging collection, exponential backoff chống 429 rate limit.
+  * **Hierarchical chunking (đoạn con – mục cha – tóm tắt mục)** từ H1 (`CHUNKING_MODE=hierarchical`, mặc định):
+    * kiểm tra chất lượng bookmark PDF;
+    * đoạn con khoảng 180 từ không vượt ranh giới mục;
+    * tóm tắt mục bằng Gemini (cache trong `ai_cache`).
+  * Sinh học liệu 2 chế độ:
+    * Theo chủ đề: tìm trên đoạn con và tóm tắt, trả ngữ cảnh mục cha có giới hạn.
+    * Toàn tài liệu: dàn ý dựng từ cây tóm tắt mục; map-reduce là đường dự phòng.
+  * TopicGuard (S1): ngưỡng cosine + Gemini phán xét, chặn chủ đề không có trong tài liệu.
   * 4 loại học liệu hoàn chỉnh: Quiz (hẹn giờ cưỡng chế backend), Flashcard (thuật toán FSRS, Test Mode trắc nghiệm), Mindmap (Progressive Viewer), Slides (Interactive Slide Player kèm Speaker notes).
   * Quản trị & Đo lường: Admin Control Center, Audit Log, Student Learning Workspace & Lecturer Analytics Drill-down, KaTeX math normalization.
-* **Độ bao phủ kiểm thử** (chạy thật trên `main` ngày 10/11/2026, xem Phiên làm việc 08):
-  * Backend API: **83 tests, 621 assertions PHPUnit**, OK.
-  * AI Service: **87 test Pytest**, pass (kể cả test tích hợp ChromaDB).
+* **Độ bao phủ kiểm thử** (chạy thật ngày 10–11/11/2026 trên nhánh H1 và nhánh sửa outline trước khi merge, xem Phiên 09–10):
+  * Backend API: **84 tests, 634 assertions PHPUnit**, OK (13 file feature test).
+  * AI Service: **105 test Pytest**, pass (12 file test, kể cả test tích hợp ChromaDB; chạy trong mạng `flts_default`).
+  * Frontend: `npm run build` thành công.
+* **Dữ liệu hiện tại:** ngày 11/11/2026 đã xóa toàn bộ học liệu và 3 giáo trình cũ để build lại theo kiến trúc phân cấp (Phiên 10). Tài khoản, khóa học, enrollment giữ nguyên. Anh Triều Nguyên upload lại giáo trình và xử lý trên giao diện.
 * **Gemini API:** Tier 1 trả phí từ 10/11/2026 (project FLTS-Project, credit trả trước trong AI Studio), không còn giới hạn free tier 100 lượt embed/phút.
   * Chạy lại: `docker compose exec api php vendor/bin/phpunit` và `docker compose exec ai pytest -q`.
 
@@ -377,3 +386,22 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
 * **Còn tồn tại, chưa sửa:**
   * KTVM: bộ suy luận xếp "BÀI 7: THỊ TRƯỜNG ĐỘC QUYỀN HOÀN TOÀN" dưới chương 6, nên phần ôn tập của bài 7 gộp với chương 6. Nhiều tiểu mục KTVM vẫn không được nhận diện.
   * Phần đầu tài liệu không phải mục lục (bìa, bảng phân bố giờ giảng; khoảng 4 đoạn ở KTVM, 1 đoạn ở Triết học) vẫn được embed nhưng không có tóm tắt.
+
+### Phiên làm việc 11 — Ngày 11/11/2026 (Rebuild sau PR #41 và đồng bộ tài liệu Markdown)
+* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên.
+* **Rebuild:**
+  * PR #41 (`fix/outline-heading-noise`) đã merge. Đã `git pull` trên `main` và `docker compose up -d --build ai`; PR #41 chỉ đổi `ai-service`, các container khác đã build từ PR #40.
+  * Xác nhận: 8 service chạy (các service có healthcheck đều healthy); `ai` ở `CHUNKING_MODE=hierarchical` và có các bản sửa outline; `http://localhost:8080` trả 200.
+* **Nhánh:** `docs/sync-project-markdown`.
+* **Tài liệu đã đồng bộ với hiện trạng ngày 11/11/2026:**
+  * `README.md`: viết lại theo hiện trạng (tính năng, phần chưa có, cấu hình RAG, kiểm thử) và bỏ liên kết tới file đã xóa.
+  * `SESSION_HANDOVER.md`: chế độ làm việc sau Midterm, giai đoạn hiện tại, snapshot kỹ thuật, nhật ký phiên.
+  * `PROJECT_CONTEXT.md`: ngày cập nhật, hướng kiến trúc, quyết định đã chốt, mục 54 tóm tắt tháng 11; đánh dấu các tham chiếu tới file đã xóa.
+  * `docs/CODEBASE_GUIDE_VI.md`: số test, cây `docs/`, mục 9 "Chưa có", câu hỏi demo; bỏ liên kết tới file đã xóa.
+  * `docs/ADMIN_CONTROL_CENTER_STATUS.md`: ghi chú rằng số test trong file là số tại thời điểm đó.
+  * `AntigravityTask.md`: ghi chú đây là nhật ký lịch sử đến 16/10/2026.
+  * Ngoài repo: bảng trạng thái trong `sample_document/SESSION_PROMPTS_S1-S8.md` (file chưa track, không commit).
+* **File đã xóa:** anh Triều Nguyên xóa thủ công 15 file trạng thái/bằng chứng cũ trong `docs/` (Sprint 1–4, Priority 3/4, RAG reliability, kiến trúc chất lượng RAG, DEMO, DEVELOPMENT, PROJECT_PROGRESS...); việc xóa được đưa vào commit của nhánh này. Nội dung vẫn còn trong lịch sử Git.
+* **Việc tiếp theo:**
+  * Anh upload lại 3 giáo trình (Toán rời rạc: course 5, Triết học: course 8, Kinh Tế Vi Mô: course 9) và xử lý trên giao diện.
+  * Hiệu chỉnh lại TopicGuard trên dữ liệu mới (bước 5 của H1) và ghi số liệu xử lý thật.

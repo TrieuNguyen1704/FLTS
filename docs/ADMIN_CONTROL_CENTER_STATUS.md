@@ -37,7 +37,7 @@ Package B bám theo PB08/US-08 và PB09/US-09 trong Product Backlog: kiểm soá
 - Dashboard, bộ lọc tài khoản và chi tiết phạm vi sử dụng phản ánh dữ liệu database thật.
 - Đổi vai trò tạo audit log với dữ liệu trước/sau và thu hồi token cũ.
 
-Kết quả đã chạy ngày 21/10/2026:
+Kết quả đã chạy ngày 21/10/2026 (số liệu tại thời điểm đó; số test toàn dự án hiện tại xem `README.md` mục Kiểm thử):
 
 - PHPUnit local và Docker: **64 tests / 476 assertions**, pass.
 - Pytest trong container AI: **39 tests**, pass; còn một dependency deprecation warning từ Starlette/AnyIO.
