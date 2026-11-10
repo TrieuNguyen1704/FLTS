@@ -3,9 +3,9 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
-from app.schemas.common import QuizCitation
+from app.schemas.common import QuizCitation, require_topic_supported, topic_supported_field
 
 
 class MindmapGenerationRequest(BaseModel):
@@ -47,6 +47,17 @@ class MindmapPathDraft(BaseModel):
     # A large maxItems combined with the nested path array makes Gemini's constrained-decoding
     # grammar exceed its complexity budget. The server enforces the upper bound after parsing.
     items: list[MindmapPathItem] = Field(min_length=2)
+
+
+class MindmapTopicPathDraft(MindmapPathDraft):
+    """Final mindmap draft with the topic-refusal field.
+
+    A subclass instead of a new field on MindmapPathDraft: the whole-document map stage caches
+    MindmapPathDraft results in the ai_cache volume, and those entries must stay reusable.
+    """
+    model_config = ConfigDict(json_schema_extra=require_topic_supported)
+
+    topic_supported: bool = topic_supported_field()
 
 
 class MindmapNode(BaseModel):

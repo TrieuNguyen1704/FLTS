@@ -7,9 +7,10 @@ from typing import Any
 from app import config
 from app.generators import document_outline
 from app.generators.quality import generated_item_quality_issues, repair_structured_items_if_needed
+from app.schemas.common import TOPIC_REFUSAL_RULE, TOPIC_REFUSAL_RULE_WHOLE_DOCUMENT
 from app.schemas.retrieval import SearchRequest
 from app.schemas.slide import SlideDraft, SlideGenerationRequest, SlideItem, SlidePayload
-from app.services import grounding, retrieval
+from app.services import grounding, retrieval, topic_guard
 from app.services.citations import authoritative_citations
 from app.services.retrieval import limit_matches_to_source_pages
 from rag_pipeline import PipelineError
@@ -22,6 +23,7 @@ def generate_topic_slides(request: SlideGenerationRequest) -> dict[str, Any]:
     matches = limit_matches_to_source_pages(retrieved['matches'], request.max_pages)
     if not matches:
         raise PipelineError('NO_GROUNDED_CONTEXT', 'No processed chunks matched this slide topic.', 'generation', 422)
+    topic_guard.ensure_topic_supported(request.topic, retrieved['matches'])
     context = '\n\n'.join(f'[Source {index}] {match["content"]}' for index, match in enumerate(matches, start=1))
     instruction = (
         'Create a Vietnamese interactive lecture slide deck using only the numbered source chunks below.\n'
@@ -33,7 +35,8 @@ def generate_topic_slides(request: SlideGenerationRequest) -> dict[str, Any]:
         '3. Use title for the opening slide, summary for the final slide, and bullet_points for the remaining slides.\n'
         '4. Do not return source metadata; the server maps citation_indexes to authoritative retrieval metadata.\n'
         '5. Correct malformed notation and wrap mathematical expressions in standard LaTeX $...$ or $$...$$.\n'
-        '6. Do not add facts absent from the context, and do not repeat the same concept across several slides.\n\n'
+        '6. Do not add facts absent from the context, and do not repeat the same concept across several slides.\n'
+        f'7. {TOPIC_REFUSAL_RULE}\n\n'
         f'Source chunks:\n{context}'
     )
     raw_draft, citation_repaired = grounding.grounded_generation_direct(
@@ -80,7 +83,8 @@ def generate_whole_document_slides(request: SlideGenerationRequest) -> dict[str,
         'supported applications/examples, then synthesis. Do not repeat one concept across multiple slides.\n'
         '- Every slide needs 3-5 concise bullet_points, useful speaker_notes, and valid citation_indexes referencing '
         '[Evidence] numbers. Use title layout first, summary last, and bullet_points between them.\n'
-        '- Return exactly the requested slide count and remain strictly grounded.\n\n'
+        '- Return exactly the requested slide count and remain strictly grounded.\n'
+        f'- {TOPIC_REFUSAL_RULE_WHOLE_DOCUMENT}\n\n'
         f'Complete document outline:\n{outline}'
     )
     raw, cache_hit, citation_repaired = grounding.grounded_generation_cached(

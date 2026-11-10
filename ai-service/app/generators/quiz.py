@@ -7,10 +7,10 @@ from typing import Any
 from app import config
 from app.generators import document_outline
 from app.generators.quality import generated_item_quality_issues, repair_structured_items_if_needed
-from app.schemas.common import QuizCitation
+from app.schemas.common import TOPIC_REFUSAL_RULE, TOPIC_REFUSAL_RULE_WHOLE_DOCUMENT, QuizCitation
 from app.schemas.quiz import QuizDraft, QuizGenerationRequest, QuizOutput, QuizQuestionOutput
 from app.schemas.retrieval import SearchRequest
-from app.services import grounding, retrieval
+from app.services import grounding, retrieval, topic_guard
 from app.services.citations import authoritative_citations
 from rag_pipeline import PipelineError
 
@@ -25,6 +25,7 @@ def generate_topic_quiz(request: QuizGenerationRequest) -> dict[str, Any]:
     matches = retrieved['matches']
     if not matches:
         raise PipelineError('NO_GROUNDED_CONTEXT', 'No processed chunks matched this quiz topic.', 'generation', 422)
+    topic_guard.ensure_topic_supported(request.topic, matches)
     context = '\n\n'.join(
         f'[Source {index}] [Hierarchy] {" > ".join(match.get("heading_path") or []) or "not detected"}\n{match["content"]}'
         for index, match in enumerate(matches, start=1)
@@ -39,7 +40,8 @@ def generate_topic_quiz(request: QuizGenerationRequest) -> dict[str, Any]:
         '3. LaTeX Formatting: Enclose all mathematical notations, equations, variables, set operations, and expressions in standard LaTeX using $...$ (or $$...$$ for block display) in question text, options, and explanations.\n'
         '4. Natural Presentation: Use clear, unambiguous, high-quality Vietnamese. Ensure questions and options are pedagogically sound and logically consistent.\n'
         '5. Strict Structure: Each question must have exactly four distinct options, one zero-based correct_index (0-3), and an evidence-backed explanation.\n\n'
-        '6. Coverage: Questions must assess distinct supported concepts or reasoning skills; do not paraphrase the same fact repeatedly.\n\n'
+        '6. Coverage: Questions must assess distinct supported concepts or reasoning skills; do not paraphrase the same fact repeatedly.\n'
+        f'7. {TOPIC_REFUSAL_RULE}\n\n'
         f'Source chunks:\n{context}'
     )
     raw_draft, citation_repaired = grounding.grounded_generation_direct(
@@ -103,7 +105,8 @@ def generate_whole_document_quiz(request: QuizGenerationRequest) -> dict[str, An
         'change the cognitive work: easy recalls, medium applies/explains, hard compares or reasons across supported ideas.\n'
         '- Each question has exactly four distinct options, one correct_index, an evidence-backed explanation, and valid '
         'citation_indexes referencing [Evidence] numbers. Do not invent knowledge or citations.\n'
-        '- Return exactly the requested number of questions, but prioritize meaningful curricular coverage over superficial wording variation.\n\n'
+        '- Return exactly the requested number of questions, but prioritize meaningful curricular coverage over superficial wording variation.\n'
+        f'- {TOPIC_REFUSAL_RULE_WHOLE_DOCUMENT}\n\n'
         f'Complete document outline:\n{outline}'
     )
     raw, cache_hit, citation_repaired = grounding.grounded_generation_cached(

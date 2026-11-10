@@ -11,6 +11,7 @@ use App\Models\LearningObject;
 use App\Models\LearningObjectGenerationRun;
 use App\Models\LearningObjectVersion;
 use App\Models\Quiz;
+use App\Services\TopicGuard;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -73,6 +74,9 @@ class LearningObjectController
             'time_limit_minutes' => $data['time_limit_minutes'] ?? null,
             'passing_score' => $data['passing_score'] ?? 60,
         ];
+        if ($rejection = $this->topicRejection($course, 'quiz', $parameters)) {
+            return $rejection;
+        }
 
         [$learningObject, $run] = DB::transaction(function () use ($request, $course, $data, $parameters) {
             $object = LearningObject::create([
@@ -137,6 +141,9 @@ class LearningObjectController
             'requested_title' => $data['title'] ?? null,
             'requested_description' => $data['description'] ?? null,
         ];
+        if ($rejection = $this->topicRejection($course, 'flashcard', $parameters)) {
+            return $rejection;
+        }
 
         [$learningObject, $run] = DB::transaction(function () use ($request, $course, $data, $parameters) {
             $object = LearningObject::create([
@@ -179,6 +186,9 @@ class LearningObjectController
             ? $learningObject->quiz()->exists()
             : $learningObject->versions()->exists();
         abort_unless($latest->status === 'failed' && !$hasPersistedContent, 422, 'Only a failed generation can be retried.');
+        if ($rejection = $this->topicRejection($course, $learningObject->type, $latest->generation_params ?? [])) {
+            return $rejection;
+        }
 
         $run = $learningObject->generationRuns()->create([
             'request_id' => (string) Str::uuid(),
@@ -231,6 +241,9 @@ class LearningObjectController
         }
         $parameters['document_ids'] = $documentIds;
         abort_unless(!empty($parameters['topic']), 422, 'A topic is required to regenerate this learning object.');
+        if ($rejection = $this->topicRejection($course, $learningObject->type, $parameters)) {
+            return $rejection;
+        }
 
         $run = $learningObject->generationRuns()->create([
             'request_id' => $data['request_id'],
@@ -662,6 +675,9 @@ class LearningObjectController
         if ($type === 'mindmap') {
             $parameters['target_node_count'] = $data['target_node_count'] ?? 30;
         }
+        if ($rejection = $this->topicRejection($course, $type, $parameters)) {
+            return $rejection;
+        }
         [$object, $run] = DB::transaction(function () use ($request, $course, $data, $parameters, $type) {
             $label = $type === 'mindmap' ? 'Mindmap' : 'Slides';
             $object = LearningObject::create([
@@ -857,6 +873,12 @@ class LearningObjectController
             'started_at' => $run->started_at,
             'finished_at' => $run->finished_at,
         ];
+    }
+
+    /** Every path that queues generation (create, regenerate, retry) must pass the server-side topic check. */
+    private function topicRejection(Course $course, string $type, array $parameters): ?JsonResponse
+    {
+        return app(TopicGuard::class)->rejection($course, $type, $parameters);
     }
 
     private function ensureObjectCourse(Course $course, LearningObject $object): void

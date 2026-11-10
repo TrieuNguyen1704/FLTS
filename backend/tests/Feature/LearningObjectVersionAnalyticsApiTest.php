@@ -10,11 +10,19 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
+use Tests\FakesTopicGuard;
 use Tests\TestCase;
 
 class LearningObjectVersionAnalyticsApiTest extends TestCase
 {
     use RefreshDatabase;
+    use FakesTopicGuard;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->fakeSupportedTopic();
+    }
 
     public function test_regeneration_is_queued_without_replacing_published_version(): void
     {

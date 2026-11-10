@@ -5,12 +5,13 @@ namespace App\Http\Controllers;
 use App\Models\Course;
 use App\Services\RagService;
 use App\Services\RagServiceException;
+use App\Services\TopicGuard;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class LearningObjectSourcePreviewController
 {
-    public function store(Request $request, Course $course, RagService $rag): JsonResponse
+    public function store(Request $request, Course $course, RagService $rag, TopicGuard $topicGuard): JsonResponse
     {
         abort_unless($request->user()->id === $course->lecturer_id, 403);
 
@@ -47,10 +48,11 @@ class LearningObjectSourcePreviewController
         }
 
         try {
-            return response()->json($rag->previewSources($course, [
-                ...$data,
-                'document_ids' => $documentIds,
-            ]));
+            $parameters = [...$data, 'document_ids' => $documentIds];
+            $preview = $rag->previewSources($course, $parameters);
+            // Generation reuses this verdict instead of asking the AI service a second time.
+            $topicGuard->remember($course, $parameters, $preview);
+            return response()->json($preview);
         } catch (RagServiceException $exception) {
             $message = $exception->getCode() === 429
                 ? 'The source check is temporarily rate limited. Please retry shortly.'

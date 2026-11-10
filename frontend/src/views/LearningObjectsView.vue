@@ -322,6 +322,10 @@ function applySuggestedOutput() {
   activeForm.value[activeSettings.value.outputKey] = sourcePreview.value.suggested_max_output
 }
 
+function topicSupportLabel(value) {
+  return ({ full: 'Có', partial: 'Một phần', none: 'Không có' })[value] || 'Chưa đánh giá'
+}
+
 function relevanceLabel(relevance) {
   return ({ high: 'Phù hợp cao', medium: 'Phù hợp khá', low: 'Phù hợp thấp' })[relevance] || 'Chưa đánh giá'
 }
@@ -344,7 +348,9 @@ async function generate() {
     return
   }
   if (!canGenerateFromPreview.value) {
-    error.value = 'Nguồn hiện tại chưa đủ liên quan. Hãy điều chỉnh chủ đề hoặc tài liệu rồi kiểm tra lại.'
+    error.value = sourcePreview.value?.topic_supported === 'none'
+      ? 'Chủ đề không nằm trong tài liệu nguồn đã chọn. Hãy nhập chủ đề thuộc nội dung tài liệu rồi kiểm tra lại.'
+      : 'Nguồn hiện tại chưa đủ liên quan. Hãy điều chỉnh chủ đề hoặc tài liệu rồi kiểm tra lại.'
     return
   }
   submitting.value = true
@@ -498,7 +504,7 @@ onBeforeUnmount(() => window.clearInterval(pollTimer))
             <div>
               <span class="generation-summary__eyebrow">Bước kiểm tra trước khi tạo</span>
               <h3 id="source-preview-title">Kiểm tra nguồn RAG</h3>
-              <p>Hệ thống tìm các đoạn liên quan trong tài liệu đã xử lý. Bước này không sinh học liệu và không gọi Gemini để viết nội dung.</p>
+              <p>Hệ thống tìm các đoạn liên quan trong tài liệu đã xử lý, rồi dùng AI đánh giá chủ đề có thực sự nằm trong tài liệu hay không. Bước này không sinh học liệu.</p>
             </div>
             <BaseButton type="button" variant="secondary" :loading="sourcePreviewLoading" :disabled="!processedDocuments.length || sourcePreviewLoading" @click="checkSources">
               {{ hasCurrentSourcePreview ? 'Kiểm tra lại' : 'Kiểm tra nguồn' }}
@@ -523,6 +529,10 @@ onBeforeUnmount(() => window.clearInterval(pollTimer))
             </div>
 
             <dl class="source-preview__metrics">
+              <div v-if="sourcePreview.topic_supported">
+                <dt>Chủ đề trong tài liệu</dt>
+                <dd>{{ topicSupportLabel(sourcePreview.topic_supported) }}</dd>
+              </div>
               <div>
                 <dt>{{ sourcePreview.retrieval?.scope_mode === 'whole_document' ? 'Đoạn đại diện' : 'Đoạn tìm thấy' }}</dt>
                 <dd>{{ sourcePreview.match_count }}</dd>
@@ -543,7 +553,7 @@ onBeforeUnmount(() => window.clearInterval(pollTimer))
                   <span class="relevance-label" :class="`relevance-label--${match.relevance}`">{{ relevanceLabel(match.relevance) }}</span>
                 </summary>
                 <p>{{ match.excerpt }}</p>
-                <small>Điểm truy xuất {{ Number(match.score).toFixed(3) }} — dùng để so sánh tương đối giữa các đoạn, không phải phần trăm chính xác.</small>
+                <small>Độ tương đồng {{ Number(match.similarity ?? match.score).toFixed(3) }} — dùng để so sánh tương đối giữa các đoạn, không phải phần trăm chính xác.</small>
               </details>
             </div>
           </div>

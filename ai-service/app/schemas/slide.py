@@ -3,9 +3,9 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
-from app.schemas.common import QuizCitation
+from app.schemas.common import QuizCitation, require_topic_supported, topic_supported_field
 
 
 class SlideGenerationRequest(BaseModel):
@@ -28,6 +28,9 @@ class SlideDraftItem(BaseModel):
 
 
 class SlideDraft(BaseModel):
+    model_config = ConfigDict(json_schema_extra=require_topic_supported)
+
+    topic_supported: bool = topic_supported_field()
     title: str = Field(min_length=3, max_length=255)
     description: str = Field(default='', max_length=2000)
     slides: list[SlideDraftItem] = Field(min_length=5, max_length=10)
