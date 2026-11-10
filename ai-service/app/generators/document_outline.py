@@ -1,6 +1,7 @@
 """Whole-document map stage: batch every chunk and build a reusable grounded outline."""
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from app import config
@@ -12,7 +13,7 @@ from app.generators.mindmap_structure import (
 )
 from app.schemas.mindmap import MindmapPathDraft
 from app.services import grounding, retrieval
-from rag_pipeline import PipelineError
+from rag_pipeline import CHAPTER_HEADING, PipelineError
 
 
 def context_batches(matches: list[dict[str, Any]], max_characters: int = 60000) -> list[list[dict[str, Any]]]:
@@ -58,6 +59,48 @@ def canonical_document_outline(matches: list[dict[str, Any]]) -> tuple[list[dict
         for section in sections
     ]
     return sections, '\n'.join(lines)
+
+
+def reliable_root_branches(canonical_sections: list[dict[str, Any]]) -> list[str]:
+    """Root branches the mindmap must preserve.
+
+    Inferred outlines can still promote a stray line to the root. When the document has explicit
+    chapters, only those are enforced, so the quality gate never demands that noise be kept.
+    """
+    roots = list(dict.fromkeys(section['path'][0] for section in canonical_sections if section.get('path')))
+    chapters = [root for root in roots if CHAPTER_HEADING.match(root)]
+    if len(chapters) < 2:
+        return roots
+    numbered: dict[int, str] = {}
+    unnumbered: list[str] = []
+    for chapter in chapters:
+        ordinal = chapter_ordinal(chapter)
+        if ordinal is None:
+            unnumbered.append(chapter)
+        elif len(chapter) > len(numbered.get(ordinal, '')):
+            # A table of contents and a body heading split over two lines give "Chương 1" and
+            # "Chương 1: Đối tượng…"; keep one branch per chapter, the more descriptive label.
+            numbered[ordinal] = chapter
+    # Table-of-contents chunks can surface a later chapter first; the chapter number is the source order.
+    # Unnumbered chapters open ("Chương nhập môn") or close ("Chương kết luận") the book in practice.
+    closing = [chapter for chapter in unnumbered if re.search(r'(?i)kết luận|conclusion', chapter)]
+    opening = [chapter for chapter in unnumbered if chapter not in closing]
+    return opening + [numbered[ordinal] for ordinal in sorted(numbered)] + closing
+
+
+def chapter_ordinal(title: str) -> int | None:
+    match = re.match(r'^\S+\s+(\d{1,3}|[IVXLCDM]{1,7})\b', title.strip())
+    if not match:
+        return None
+    value = match.group(1)
+    if value.isdigit():
+        return int(value)
+    numerals = {'I': 1, 'V': 5, 'X': 10, 'L': 50, 'C': 100, 'D': 500, 'M': 1000}
+    total = 0
+    for index, character in enumerate(value):
+        current = numerals[character]
+        total += -current if index + 1 < len(value) and numerals[value[index + 1]] > current else current
+    return total
 
 
 def structure_aware_context_batches(matches: list[dict[str, Any]], max_characters: int = 60000) -> list[list[dict[str, Any]]]:
@@ -141,9 +184,7 @@ def build_whole_document_outline(
         'outline_node_count': outline_node_count,
         'canonical_section_count': len(canonical_sections),
         'canonical_outline': canonical_outline,
-        'canonical_branches': list(dict.fromkeys(
-            section['path'][0] for section in canonical_sections if section.get('path')
-        )),
+        'canonical_branches': reliable_root_branches(canonical_sections),
         'structure_source': 'persisted_outline' if canonical_sections else 'provider_inferred',
     }
 
