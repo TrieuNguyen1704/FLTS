@@ -330,6 +330,12 @@ function relevanceLabel(relevance) {
   return ({ high: 'Phù hợp cao', medium: 'Phù hợp khá', low: 'Phù hợp thấp' })[relevance] || 'Chưa đánh giá'
 }
 
+// Hierarchical chunking: each source excerpt belongs to one section of the document outline.
+function sectionLabel(match) {
+  const path = Array.isArray(match.heading_path) ? match.heading_path.filter(Boolean) : []
+  return path.length ? path.join(' › ') : (match.section_title || '')
+}
+
 async function generate() {
   const form = activeForm.value
   error.value = ''
@@ -549,7 +555,11 @@ onBeforeUnmount(() => window.clearInterval(pollTimer))
             <div v-if="sourcePreview.matches.length" class="source-preview__matches">
               <details v-for="(match, index) in sourcePreview.matches" :key="match.vector_id" class="source-preview__match" :open="index === 0">
                 <summary>
-                  <span><strong>{{ match.document_name }}</strong><small>{{ match.source_locator || 'Không xác định vị trí' }}</small></span>
+                  <span>
+                    <strong>{{ match.document_name }}</strong>
+                    <small v-if="sectionLabel(match)" :title="sectionLabel(match)">Mục: {{ sectionLabel(match) }}</small>
+                    <small>{{ match.source_locator || 'Không xác định vị trí' }}</small>
+                  </span>
                   <span class="relevance-label" :class="`relevance-label--${match.relevance}`">{{ relevanceLabel(match.relevance) }}</span>
                 </summary>
                 <p>{{ match.excerpt }}</p>
