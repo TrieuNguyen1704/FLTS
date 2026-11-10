@@ -131,12 +131,15 @@ def main() -> None:
                 retrieved = with_retry(retrieval.search_collection, SearchRequest(
                     course_id=course_id, query=topic, top_k=args.top_k, document_ids=[document_id],
                 ))
-                matches = retrieved['matches']
+                # Hierarchical data: judge the child chunks that matched, exactly like the source
+                # check does; the parent-section context only feeds generation.
+                matches = retrieved.get('hits', retrieved['matches'])
                 row = {
                     'course': course['key'], 'course_id': course_id, 'document_id': document_id,
                     'label': label, 'topic': topic,
                     'best_similarity': round(topic_guard.best_similarity(matches), 4),
                     'best_legacy_score': round(max((float(m['score']) for m in matches), default=0), 4),
+                    'best_summary_similarity': retrieved.get('best_summary_similarity'),
                 }
                 if not args.no_judge:
                     for scope in ('topic', 'whole_document'):
@@ -168,6 +171,7 @@ def main() -> None:
         'embedding_model': config.EMBEDDING_MODEL,
         'generation_model': config.GENERATION_MODEL,
         'top_k': args.top_k,
+        'chunking_mode': config.CHUNKING_MODE,
         'configured_min_similarity': config.TOPIC_MIN_SIMILARITY,
         'rows': rows,
         'summary': summary,
