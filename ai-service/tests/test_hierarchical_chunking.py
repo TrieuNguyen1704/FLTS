@@ -495,3 +495,67 @@ def test_whole_document_outline_falls_back_to_map_reduce_when_a_summary_is_missi
     assert meta['outline_source'] == 'map_reduce'
     assert calls == ['document-outline-map-1']
     assert evidence
+
+
+# --- Follow-up fixes: repeated headings, front matter, table of contents, chapter labels ------
+def chapters_with_exercises() -> str:
+    return (
+        '[Page 1]\nCĂN BẢN KINH TẾ VI MÔ\nDUY TAN UNIVERSITY\nMỤC LỤC\n'
+        'CHƯƠNG 1: NHẬP MÔN ........................ 2\n'
+        'CHƯƠNG 2: CUNG CẦU ......................... 4\n\n'
+        '[Page 2]\nCHƯƠNG 1: NHẬP MÔN\n' + sentences('Nhập môn', 12) + '\n'
+        'BÀI TẬP\n' + sentences('Bài tập một', 10) + '\n'
+        'INPUT OUT PUT\n' + sentences('Bảng một', 8) + '\n'
+        'INPUT OUT PUT\n' + sentences('Bảng hai', 8) + '\n\n'
+        '[Page 4]\nCHƯƠNG 2: CUNG CẦU\n' + sentences('Cung cầu', 12) + '\n'
+        'BÀI TẬP\n' + sentences('Bài tập hai', 10)
+    )
+
+
+def test_repeated_exercise_headings_become_one_section_per_chapter() -> None:
+    text = chapters_with_exercises()
+    sections = infer_document_outline(text, final_page=4)
+    paths = [' > '.join(section['heading_path']) for section in sections]
+    assert 'CHƯƠNG 1: NHẬP MÔN > BÀI TẬP' in paths
+    assert 'CHƯƠNG 2: CUNG CẦU > BÀI TẬP' in paths
+    # A label repeated inside one chapter (a table header) stays a single section.
+    assert sum(path.endswith('INPUT OUT PUT') for path in paths) == 1
+    # Cover lines before the first chapter are not sections.
+    assert not any('DUY TAN' in path or 'CĂN BẢN' in path for path in paths)
+
+    chunks, _ = hierarchical_chunk_text(text, sections, 'inferred_heading', min_section_words=20)
+    by_key = {section['section_key']: ' > '.join(section['heading_path']) for section in sections}
+    for chunk in chunks:
+        body = chunk['content'][chunk['body_start']:]
+        if 'Bài tập hai' in body:
+            assert by_key[chunk['section_key']] == 'CHƯƠNG 2: CUNG CẦU > BÀI TẬP'
+        if 'Bài tập một' in body:
+            assert by_key[chunk['section_key']] == 'CHƯƠNG 1: NHẬP MÔN > BÀI TẬP'
+
+
+def test_table_of_contents_lines_are_not_embedded_as_child_chunks() -> None:
+    text = chapters_with_exercises()
+    sections = infer_document_outline(text, final_page=4)
+    chunks, _ = hierarchical_chunk_text(text, sections, 'inferred_heading')
+    assert chunks
+    assert not any('......' in chunk['content'] for chunk in chunks)
+
+
+def test_bookmark_chapter_label_printed_on_the_page_is_restored() -> None:
+    from rag_pipeline import label_bookmark_chapters
+
+    text = (
+        '[Page 3]\nPHÂN BỐ THỜI GIAN\nCHƯƠNG I\nTRIẾT HỌC VÀ V AI TRÒ CỦA TRIẾT HỌC\nTRONG ĐỜI SỐNG XÃ HỘI\nNội dung.\n\n'
+        '[Page 9]\nCHƯƠNG 2\nCHỦ NGHĨA DUY VẬT BIỆN CHỨNG\nNội dung.'
+    )
+    sections = [
+        {**bookmark(1, 'TRIẾT HỌC VÀ VAI TRÒ CỦA TRIẾT HỌC TRONG ĐỜI SỐNG XÃ HỘI', 3), 'heading_path': ['x']},
+        {**bookmark(2, 'CHƯƠNG 2: CHỦ NGHĨA DUY VẬT BIỆN CHỨNG', 9), 'heading_path': ['y']},
+    ]
+    labelled = label_bookmark_chapters(text, sections, 10)
+    assert labelled[0]['title'] == 'CHƯƠNG I: TRIẾT HỌC VÀ VAI TRÒ CỦA TRIẾT HỌC TRONG ĐỜI SỐNG XÃ HỘI'
+    assert labelled[0]['heading_path'] == [labelled[0]['title']]
+    # The label line and the wrapped title lines are headings, not chunk content.
+    chunks, stats = hierarchical_chunk_text(text, labelled, 'pdf_bookmark')
+    assert stats['anchored_sections'] == 2
+    assert not any('CHƯƠNG I' in chunk['content'][chunk['body_start']:] for chunk in chunks)
