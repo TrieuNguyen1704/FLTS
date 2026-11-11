@@ -44,9 +44,9 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 
 | Mục | Giá trị |
 |---|---|
-| Commit đã giải thích tới | `ffcfd89` (Merge PR #49), ngày 11/11/2026 |
+| Commit đã giải thích tới | `d44f672` (Merge PR #51), ngày 11/11/2026 |
 | Bản bàn giao gia sư làm nền | `sample_document/FLTS_SYSTEM_TUTOR_HANDOVER_PROMPT.md`, commit `9c903bd`, ngày 09/11/2026 |
-| PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43, #44 (chỉ thêm file này), #45, #46, #47, #48, #49 |
+| PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43, #44 (chỉ thêm file này), #45, #46, #47, #48, #49, #50, #51 |
 | Cập nhật lần cuối | 11/11/2026, Claude Code |
 
 ---
@@ -61,7 +61,7 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 | Mục lục PDF (bookmark) | Lấy bookmark nếu có | Bookmark được **chấm chất lượng**. Bookmark kém thì bị bỏ toàn bộ và hệ thống tự suy luận heading | §4 K-03, K-04 |
 | Chặn chủ đề lạc đề | Không có | **TopicGuard**: ngưỡng cosine 0.48 / 0.60 cộng Gemini phán xét, kiểm ở 3 lớp. Trả 422 `TOPIC_NOT_IN_SOURCE` | §4 K-01 |
 | Gói Gemini | Gói miễn phí, hay bị 429 | **Tier 1 trả phí** từ 10/11/2026. Model **không đổi**: `gemini-embedding-2` (768 chiều), `gemini-3.5-flash-lite` | §4 K-02 |
-| Số test | 69 PHPUnit, 61 pytest | **110 PHPUnit / 905 assertion** và **109 pytest** trên `main` sau PR #48, chạy thật ngày 11/11/2026 | `SESSION_HANDOVER.md` §4 |
+| Số test | 69 PHPUnit, 61 pytest | **178 PHPUnit / 1099 assertion** và **109 pytest** trên `main` sau PR #51, chạy thật ngày 11/11/2026 | `SESSION_HANDOVER.md` §4 |
 | Lớp học phần | Không có; sinh viên ghi danh thẳng vào khóa | Khóa học → **lớp học phần** → sinh viên. Mỗi khóa có ít nhất một lớp (mặc định "Lớp 1"); mã tham gia thuộc về lớp. Tài liệu và vector vẫn ở mức khóa | §4 K-09 |
 | CI GitHub | `php -l`, PHPUnit, `npm run build` | Thêm job pytest cho ai-service, dựng ChromaDB làm service container, không cần khóa Gemini | §4 K-08 |
 | Rate limit và bảo mật nhập liệu | Không có rate limit | Có giới hạn cho đăng nhập, đăng ký, đặt lại mật khẩu, tạo học liệu, source-preview. Vượt ngưỡng trả 429 `RATE_LIMITED`. Mật khẩu mới cần chữ và số | §4 K-07 |
@@ -75,6 +75,24 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 ## 4. Nhật ký kiến thức (mới nhất ở trên)
 
 Mỗi mục có: điều gì thay đổi (nói đơn giản), khái niệm mới cần dạy, file liên quan, điều cũ bị lỗi thời, và câu hỏi kiểm tra.
+
+### K-12 · 11/11/2026 · PR #50, #51 · Sửa `AppModal` và kiểm thử cách ly lớp học phần (Epic C4)
+
+**Chuyện gì xảy ra.**
+- PR #50 sửa `AppModal`: nhận `v-model` là bản ghi (không chỉ Boolean), có thêm `hideConfirm`, `cancelLabel`.
+- PR #51 thêm bộ kiểm thử chứng minh các lớp tách biệt nhau, kèm file bằng chứng E2E.
+
+**Khái niệm cần dạy.**
+- **Ma trận cách ly:** 5 vai trò × 12 thao tác = 60 ô, mỗi ô một test (PHPUnit data provider). Mỗi ô ghi mã HTTP kỳ vọng: 403 khi vai trò không được dùng route, 404 khi sinh viên chạm học liệu lớp khác.
+- **Kiểm thử ràng buộc ở tầng database:** ghi thẳng vào DB, bỏ qua controller, để chứng minh luật "một sinh viên một lớp" do database giữ chứ không chỉ do code.
+- **E2E có dọn dữ liệu:** dữ liệu kiểm thử mang tiền tố `E2E-C4`, đếm số bản ghi trước và sau để chứng minh không để lại rác.
+- **Bài học SQLite và MySQL:** test chạy SQLite nhưng production chạy MySQL. Hai hệ thống xử lý cascade khóa ngoại khác nhau, nên C4 tìm ra một lỗi mà toàn bộ test SQLite không bắt được (xem §5).
+
+**File chính:** `backend/tests/Feature/ClassIsolationMatrixTest.php`, `ClassSectionConstraintsTest.php`, `sample_document/CLASS_SECTIONS_E2E_EVIDENCE.md`, `frontend/src/components/AppModal.vue`.
+
+**Câu hỏi kiểm tra:**
+1. Vì sao cùng một lệnh xóa khóa học lại chạy được trên SQLite nhưng lỗi trên MySQL?
+2. Dữ liệu E2E được dọn thế nào, và làm sao biết đã dọn sạch?
 
 ### K-11 · 11/11/2026 · PR #49 · Giao diện lớp học phần (Epic C3)
 
@@ -366,10 +384,8 @@ WHERE d.id = 17 ORDER BY s.order_index;
 | Hiệu chỉnh lại TopicGuard trên dữ liệu phân cấp (bước 5 của H1) | 📋 Chờ có đủ 3 giáo trình. Ngưỡng 0.48 / 0.60 hiện vẫn là số đo trên dữ liệu cũ |
 | Ghi số liệu thật (thời gian, lượt gọi, token Gemini) của lần rebuild vào `SESSION_HANDOVER.md` | 📋 Chờ sau khi xử lý xong |
 | Lỗi đã thấy, chưa sửa | ❓ Toán rời rạc: chunk 3 ("Các mệnh đề phức hợp…") bị gán vào mục "7. Mệnh đề phức hợp" ở cuối sách. "1.1.1. Mở đầu" không có mục riêng. Bảng chân trị bị rút thành chuỗi số. Kinh tế vi mô: "BÀI 7" bị lồng dưới chương 6. Phần lời nói đầu không thuộc mục lục thì không có tóm tắt |
-| C4 · Kiểm thử cách ly và E2E (nhánh `test/class-isolation-e2e`) | ⏳ Đã push, **chưa merge**. Ma trận 60 ô, test ràng buộc, E2E 26/26. Chưa dạy như đã xong; chi tiết ở `SESSION_HANDOVER.md` Phiên 17 |
-| Sửa `AppModal` (nhánh `fix/app-modal-props`) | ⏳ Đã push, **chưa merge** |
-| ❗ Lỗi: xóa khóa học còn sinh viên/học liệu thất bại trên MySQL | 🐞 **Chưa sửa.** Khóa ngoại `class_section_id` RESTRICT chặn cascade; vector và file có thể bị xóa trước khi DB từ chối. Xem `sample_document/CLASS_SECTIONS_E2E_EVIDENCE.md` mục 3.3. Không dạy như hành vi đúng |
-| Kế hoạch còn lại (S7+8a, S3, S4, S8b, S6) | 📋 Chưa có code. S1, H1, S2, S5, C1–C3 đã merge; C4 chờ merge; tiếp theo là S7+8a |
+| ❗ Lỗi xóa khóa học còn sinh viên/học liệu trên MySQL (nhánh `fix/course-delete-with-sections`) | ⏳ **Đã sửa, chưa merge.** Trên `main` lỗi vẫn còn. Bản sửa: xóa học liệu và enrollment trước, dọn vector trong transaction, xóa file sau commit; CI thêm PHPUnit trên MySQL. Chi tiết ở `SESSION_HANDOVER.md` Phiên 18 |
+| Kế hoạch còn lại (S7+8a, S3, S4, S8b, S6) | 📋 Chưa có code. S1, H1, S2, S5, C1–C4 đã merge; tiếp theo là S7+8a |
 
 ---
 

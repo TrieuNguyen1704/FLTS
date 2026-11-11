@@ -13,7 +13,7 @@
 * **Đề tài:** **FLTS: A RAG-Based Learning Content Generation Platform for Flipped Learning** *(Hệ thống tạo học liệu hỗ trợ mô hình Lớp học đảo ngược dựa trên RAG)*.
 * **Mã lớp / Đồ án:** **C1SE.32** — Capstone Project 1, học phần **CMU-SE 450**, Viện Đào tạo Quốc tế (International School), **Đại học Duy Tân (DTU)**.
 * **Thời gian thực hiện:** 03/09/2026 – 05/12/2026.
-* **Giai đoạn hiện tại:** Sau Midterm Evaluation; đang làm các session cải thiện. Đã xong S1 (chặn chủ đề lạc đề, PR #38) và H1 (hierarchical chunking, PR #40, sửa outline PR #41). Đã merge S2 (rate limit và bảo mật nhập liệu, PR #45) và S5 (dọn nợ kỹ thuật, PR #46). C1 (Lớp học phần: dữ liệu và API) đã merge (PR #47) và đã rebuild. C2 (học liệu, phân quyền, analytics theo lớp) đã merge (PR #48). C3 (giao diện lớp học phần) đã merge (PR #49). C4 (kiểm thử cách ly và E2E) đã push, chờ merge; nhánh sửa `AppModal` (`fix/app-modal-props`) chờ merge. Lỗi cần sửa trước khi demo: xóa khóa học còn sinh viên/học liệu thất bại trên MySQL (Phiên 17). Tiếp theo: S7+8a. Song song: upload Triết học, Kinh tế vi mô và hiệu chỉnh TopicGuard.
+* **Giai đoạn hiện tại:** Sau Midterm Evaluation; đang làm các session cải thiện. Đã xong S1 (chặn chủ đề lạc đề, PR #38) và H1 (hierarchical chunking, PR #40, sửa outline PR #41). Đã merge S2 (rate limit và bảo mật nhập liệu, PR #45) và S5 (dọn nợ kỹ thuật, PR #46). C1 (Lớp học phần: dữ liệu và API) đã merge (PR #47) và đã rebuild. C2 (học liệu, phân quyền, analytics theo lớp) đã merge (PR #48). C3 (giao diện lớp học phần) đã merge (PR #49). C4 (PR #51) và sửa `AppModal` (PR #50) đã merge. Bản sửa lỗi xóa khóa học trên MySQL (Phiên 18) đã push, chờ merge. Epic Lớp học phần hoàn tất. Tiếp theo: S7+8a. Song song: upload Triết học, Kinh tế vi mô và hiệu chỉnh TopicGuard.
 * **Giảng viên hướng dẫn (Mentor):** ThS. Trương Đình Huy (*MSc Huy, Truong Dinh*).
 
 ---
@@ -101,8 +101,8 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
   * 4 loại học liệu hoàn chỉnh: Quiz (hẹn giờ cưỡng chế backend), Flashcard (thuật toán FSRS, Test Mode trắc nghiệm), Mindmap (Progressive Viewer), Slides (Interactive Slide Player kèm Speaker notes).
   * Quản trị & Đo lường: Admin Control Center, Audit Log, Student Learning Workspace & Lecturer Analytics Drill-down, KaTeX math normalization.
 * **Bảo mật đầu vào (S2, PR #45):** rate limit cho đăng nhập, đăng ký, đặt lại mật khẩu, tạo học liệu và source-preview; giới hạn metadata learning event; kiểm tra `q`; mật khẩu mới cần chữ và số; topic gửi Gemini nằm trong khối dữ liệu có phân cách.
-* **Độ bao phủ kiểm thử** (chạy thật ngày 11/11/2026 trên nhánh C4, xem Phiên 17):
-  * Backend API: **178 tests, 1099 assertions PHPUnit**, OK (19 file feature test).
+* **Độ bao phủ kiểm thử** (chạy thật ngày 11/11/2026, xem Phiên 18):
+  * Backend API: **179 tests, 1103 assertions PHPUnit**, OK trên **cả SQLite và MySQL 8.4** (19 file feature test).
   * AI Service: **109 test Pytest**, pass (13 file test, kể cả test tích hợp ChromaDB; chạy trong mạng `flts_default`).
   * CI GitHub (sau S5): `php -l`, PHPUnit, `npm run build` và pytest với ChromaDB service container.
   * Frontend: `npm run build` thành công.
@@ -605,3 +605,24 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
   * **File bằng chứng:** `sample_document/CLASS_SECTIONS_E2E_EVIDENCE.md` (bản nháp, chờ anh duyệt rồi chuyển sang `docs/`).
   * **Kết quả test thật:** PHPUnit **178 tests / 1099 assertions OK** (thêm 68 test).
 * **Đề xuất:** thêm job CI chạy PHPUnit trên MySQL. `phpunit.xml` đang ép dùng SQLite, nên các lỗi phụ thuộc thứ tự khóa ngoại như trên không bị bắt.
+
+### Phiên làm việc 18 — Ngày 11/11/2026 (Sửa lỗi xóa khóa học trên MySQL và chạy PHPUnit trên MySQL)
+* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên.
+* **Nhánh:** `fix/course-delete-with-sections`, tạo từ `main` tại `d44f672` (sau PR #50, #51).
+* **Commit đứng tên:** Tra Van Minh Khoa (người đứng tên migration C1 gây ra lỗi; anh Triều Nguyên chưa chỉ định người khác).
+* **Lỗi (tìm ở C4, Phiên 17):** trên MySQL, xóa khóa học còn sinh viên hoặc học liệu bị từ chối với `ERROR 1451`, do khóa ngoại `class_section_id` RESTRICT chặn cascade xóa `class_sections`. Trước khi bị từ chối, controller đã xóa vector Chroma và file.
+* **Cách sửa** (`CourseController@destroy`, không cần migration):
+  1. Trong transaction: xóa học liệu và enrollment của khóa trước, rồi mới xóa khóa.
+  2. Gọi dọn vector Chroma **bên trong** transaction: Chroma lỗi thì mọi dòng đã xóa được rollback, API trả 503 "Dữ liệu chưa bị thay đổi".
+  3. Xóa file **sau khi** commit. File không xóa được chỉ ghi log cảnh báo, không chặn việc xóa đã hoàn tất.
+* **Vì sao PHPUnit không bắt được:** `tests/CreatesApplication.php` luôn ép SQLite `:memory:`, một rào an toàn có chủ đích để PHPUnit không xóa trắng DB demo. Trong lúc làm, lần chạy đầu với cấu hình MySQL thực ra **vẫn chạy SQLite**; kết quả đó đã bị loại.
+* **Chạy PHPUnit trên MySQL:**
+  * `backend/phpunit.mysql.xml` bật `FLTS_TEST_DB=mysql`. `CreatesApplication` chỉ dùng MySQL khi có biến này **và** `DB_DATABASE` kết thúc bằng `_test`, nên DB demo `flts` vẫn được bảo vệ.
+  * CI có thêm job `backend-mysql` (MySQL 8.4 service container).
+  * Lần chạy MySQL đầu tiên lộ thêm 1 test so thứ tự key JSON bằng `assertSame` (MySQL trả key JSON theo thứ tự riêng). Đây không phải lỗi ứng dụng; test đổi sang `assertEquals`.
+* **Kết quả test thật:**
+  * Test tái hiện trên MySQL: **fail khi chưa sửa** (đúng `1451`), **pass sau khi sửa**.
+  * Thêm test: Chroma lỗi thì enrollment, học liệu và lớp đều được giữ lại.
+  * Toàn bộ suite: **179 tests / 1103 assertions OK trên SQLite và trên MySQL 8.4**.
+* **Kiểm tra trên stack** (sau khi rebuild `api`, `queue-worker`, `generation-worker`, `web`): tạo khóa tạm `E2E-FIX` có 2 lớp và 1 sinh viên, xóa qua `DELETE /api/courses/{id}` → **200**. Số bản ghi `courses`/`class_sections`/`course_enrollments` trước 4/5/11, trong lúc chạy 5/7/12, sau 4/5/11.
+* `web` cũng đã rebuild với bản sửa `AppModal` (PR #50).

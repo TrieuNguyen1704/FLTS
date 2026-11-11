@@ -215,7 +215,8 @@ class SprintThreeQuizApiTest extends TestCase
             ->assertJsonPath('learning_object.generation.attempt_number', 2);
 
         $retry = LearningObjectGenerationRun::findOrFail($response->json('learning_object.generation.id'));
-        $this->assertSame($parameters, $retry->generation_params);
+        // assertEquals, not assertSame: a MySQL JSON column returns the same keys in its own order.
+        $this->assertEquals($parameters, $retry->generation_params);
         Queue::assertPushed(GenerateQuizLearningObject::class, fn ($job) => $job->runId === $retry->id);
     }
 

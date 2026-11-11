@@ -67,6 +67,7 @@ MSYS_NO_PATHCONV=1 docker run --rm --network none --entrypoint php -e APP_KEY=ba
 
 ### 3.3 Lỗi tìm thấy: không xóa được khóa học còn sinh viên hoặc học liệu trên MySQL
 
+- **Trạng thái (11/11/2026, Phiên 18):** **đã sửa** trên nhánh `fix/course-delete-with-sections` (chờ merge). `destroy` xóa học liệu và enrollment trước, dọn vector trong cùng transaction, xóa file sau commit. Test tái hiện fail trên MySQL khi chưa sửa và pass sau khi sửa; xác nhận lại trên stack thật.
 - **Mức độ:** cao. **Giao cho:** người phụ trách C1 (migration) và `CourseController@destroy`.
 - **Tái hiện** trên MySQL 8.4 tạm, đã chạy toàn bộ migration:
 

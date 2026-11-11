@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Same suite as phpunit.xml, against MySQL instead of in-memory SQLite.
+  SQLite and MySQL order foreign-key cascades differently (see SESSION_HANDOVER, Phiên 17-18),
+  so CI runs both. DB_HOST, DB_PORT, DB_DATABASE, DB_USERNAME and DB_PASSWORD come from the environment.
+-->
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" bootstrap="vendor/autoload.php" colors="true">
+  <testsuites><testsuite name="Feature"><directory>tests/Feature</directory></testsuite></testsuites>
+  <php>
+    <env name="APP_ENV" value="testing" force="true"/>
+    <env name="DB_CONNECTION" value="mysql" force="true"/>
+    <!-- Opt-in read by tests/CreatesApplication.php; DB_DATABASE must end in "_test". -->
+    <env name="FLTS_TEST_DB" value="mysql" force="true"/>
+    <env name="CACHE_STORE" value="array" force="true"/>
+    <env name="SESSION_DRIVER" value="array" force="true"/>
+  </php>
+</phpunit>
