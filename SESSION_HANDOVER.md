@@ -13,7 +13,7 @@
 * **Đề tài:** **FLTS: A RAG-Based Learning Content Generation Platform for Flipped Learning** *(Hệ thống tạo học liệu hỗ trợ mô hình Lớp học đảo ngược dựa trên RAG)*.
 * **Mã lớp / Đồ án:** **C1SE.32** — Capstone Project 1, học phần **CMU-SE 450**, Viện Đào tạo Quốc tế (International School), **Đại học Duy Tân (DTU)**.
 * **Thời gian thực hiện:** 03/09/2026 – 05/12/2026.
-* **Giai đoạn hiện tại:** Sau Midterm Evaluation; đang làm các session cải thiện. Đã xong S1 (chặn chủ đề lạc đề, PR #38) và H1 (hierarchical chunking, PR #40, sửa outline PR #41). Đã merge S2 (rate limit và bảo mật nhập liệu, PR #45) và S5 (dọn nợ kỹ thuật, PR #46). C1 (Lớp học phần: dữ liệu và API) đã merge (PR #47) và đã rebuild. C2 (học liệu, phân quyền, analytics theo lớp) đã merge (PR #48). C3 (giao diện lớp học phần) đã push và đã rebuild `web` để anh test local, chờ merge. Tiếp theo: C4. Song song: upload Triết học, Kinh tế vi mô và hiệu chỉnh TopicGuard.
+* **Giai đoạn hiện tại:** Sau Midterm Evaluation; đang làm các session cải thiện. Đã xong S1 (chặn chủ đề lạc đề, PR #38) và H1 (hierarchical chunking, PR #40, sửa outline PR #41). Đã merge S2 (rate limit và bảo mật nhập liệu, PR #45) và S5 (dọn nợ kỹ thuật, PR #46). C1 (Lớp học phần: dữ liệu và API) đã merge (PR #47) và đã rebuild. C2 (học liệu, phân quyền, analytics theo lớp) đã merge (PR #48). C3 (giao diện lớp học phần) đã merge (PR #49). C4 (kiểm thử cách ly và E2E) đã push, chờ merge; nhánh sửa `AppModal` (`fix/app-modal-props`) chờ merge. Lỗi cần sửa trước khi demo: xóa khóa học còn sinh viên/học liệu thất bại trên MySQL (Phiên 17). Tiếp theo: S7+8a. Song song: upload Triết học, Kinh tế vi mô và hiệu chỉnh TopicGuard.
 * **Giảng viên hướng dẫn (Mentor):** ThS. Trương Đình Huy (*MSc Huy, Truong Dinh*).
 
 ---
@@ -101,8 +101,8 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
   * 4 loại học liệu hoàn chỉnh: Quiz (hẹn giờ cưỡng chế backend), Flashcard (thuật toán FSRS, Test Mode trắc nghiệm), Mindmap (Progressive Viewer), Slides (Interactive Slide Player kèm Speaker notes).
   * Quản trị & Đo lường: Admin Control Center, Audit Log, Student Learning Workspace & Lecturer Analytics Drill-down, KaTeX math normalization.
 * **Bảo mật đầu vào (S2, PR #45):** rate limit cho đăng nhập, đăng ký, đặt lại mật khẩu, tạo học liệu và source-preview; giới hạn metadata learning event; kiểm tra `q`; mật khẩu mới cần chữ và số; topic gửi Gemini nằm trong khối dữ liệu có phân cách.
-* **Độ bao phủ kiểm thử** (chạy thật ngày 11/11/2026 trên nhánh C2, xem Phiên 15):
-  * Backend API: **110 tests, 905 assertions PHPUnit**, OK (17 file feature test).
+* **Độ bao phủ kiểm thử** (chạy thật ngày 11/11/2026 trên nhánh C4, xem Phiên 17):
+  * Backend API: **178 tests, 1099 assertions PHPUnit**, OK (19 file feature test).
   * AI Service: **109 test Pytest**, pass (13 file test, kể cả test tích hợp ChromaDB; chạy trong mạng `flts_default`).
   * CI GitHub (sau S5): `php -l`, PHPUnit, `npm run build` và pytest với ChromaDB service container.
   * Frontend: `npm run build` thành công.
@@ -590,3 +590,18 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
   * `AppModal` không có prop `hide-confirm`. Hộp thêm sinh viên (có từ trước) vẫn hiện nút "Xác nhận" không làm gì.
   * Một số `AppModal` cũ truyền object vào `v-model` kiểu Boolean, nên Vue có thể in cảnh báo kiểu prop. Các modal mới của C3 dùng Boolean.
   * Trang tổng quan khóa học vẫn đếm học liệu và sinh viên của cả khóa (có chủ đích); chỉ tab Học liệu và Sinh viên theo lớp.
+
+### Phiên làm việc 17 — Ngày 11/11/2026 (Sửa lỗi `AppModal` và Epic Lớp học phần C4: kiểm thử cách ly và E2E)
+* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên.
+* **Phần 1: sửa lỗi có từ trước (đã báo ở Phiên 16).**
+  * Nhánh `fix/app-modal-props`, commit đứng tên Le The Khanh Hung (người phụ trách frontend), đã push và chờ PR.
+  * `AppModal.vue` nhận `v-model` là Boolean **hoặc object** (hết cảnh báo kiểu prop ở các hộp thoại truyền bản ghi), và có thêm `hideConfirm`, `cancelLabel`. Hộp "Thêm sinh viên vào lớp" không còn nút "Xác nhận" vô tác dụng và nút đóng ghi "Đóng".
+  * `npm run build` thành công. Container `web` đang chạy chưa có bản sửa này; cần rebuild `web` sau khi merge.
+* **Phần 2: C4.** Nhánh `test/class-isolation-e2e`, tạo từ `main` tại `ffcfd89`. Commit đứng tên Dang Trung Vuong. Không sửa code ứng dụng.
+  * **Ma trận cách ly** `ClassIsolationMatrixTest.php`: 5 vai trò (chủ khóa, giảng viên khác, SV lớp A, SV lớp B, SV chưa vào khóa) × 12 thao tác (quiz, flashcard study, flashcard test, mindmap, slide, source preview, analytics, learning event, danh sách SV của lớp, tạo, regenerate, retry). Kết quả **60/60 ô đúng mã kỳ vọng**; không có lỗi cách ly.
+  * **Ràng buộc** `ClassSectionConstraintsTest.php`: 7 test ở tầng database (unique một lớp mỗi khóa, FK chặn xóa lớp còn sinh viên hoặc học liệu, NOT NULL, mã lớp đã đóng, xóa khóa xóa lớp, và một test tái hiện xóa khóa qua API).
+  * **Lỗi tìm thấy (mức cao, chưa sửa, cần giao người phụ trách C1):** trên **MySQL**, xóa khóa học còn sinh viên hoặc học liệu bị từ chối với `ERROR 1451`. Khóa ngoại `class_section_id` (`RESTRICT`) chặn cascade xóa `class_sections`. SQLite xử lý cascade theo thứ tự khác nên PHPUnit không bắt được. Nghiêm trọng hơn, `CourseController@destroy` xóa vector Chroma và file **trước** khi xóa DB, nên khi DB từ chối, khóa còn nhưng vector và file đã mất. Tái hiện, nguyên nhân và hướng sửa ở `sample_document/CLASS_SECTIONS_E2E_EVIDENCE.md` mục 3.3.
+  * **E2E trên stack** (qua `http://localhost:8080/api`, Gemini thật, course 9): 2 lớp `E2E-C4`, 2 sinh viên vào bằng 2 mã, mỗi lớp một quiz (60, 61), làm bài, analytics và bảng so sánh tách đúng. **26/26 điểm kiểm tra đạt.** Đã dọn: số bản ghi ở 7 bảng sau bằng trước (`users` 10, `class_sections` 5, `course_enrollments` 11, `learning_objects` 10, `learning_object_generation_runs` 10, `quiz_attempts` 3, `learning_events` 37).
+  * **File bằng chứng:** `sample_document/CLASS_SECTIONS_E2E_EVIDENCE.md` (bản nháp, chờ anh duyệt rồi chuyển sang `docs/`).
+  * **Kết quả test thật:** PHPUnit **178 tests / 1099 assertions OK** (thêm 68 test).
+* **Đề xuất:** thêm job CI chạy PHPUnit trên MySQL. `phpunit.xml` đang ép dùng SQLite, nên các lỗi phụ thuộc thứ tự khóa ngoại như trên không bị bắt.

@@ -14,9 +14,9 @@
 | 3 | `FLTS S5 · Dọn nợ kỹ thuật` | `chore/tech-debt-cleanup` | Minh Khoa (code do Khánh Hưng đứng tên) | ✅ Đã merge (PR #46) |
 | 4 | `FLTS C1 · Lớp học phần: nền dữ liệu & API` | `feat/class-sections-foundation` | Minh Khoa + Triều Nguyên (code), Trung Vương (tài liệu) | ✅ Đã merge (PR #47) |
 | 5 | `FLTS C2 · Lớp học phần: học liệu, phân quyền & analytics` | `feat/class-scoped-learning` | Triều Nguyên | ✅ Đã merge (PR #48) |
-| 6 | `FLTS C3 · Lớp học phần: giao diện` | `feat/class-sections-ui` | Khánh Hưng | ✅ Đã push, chờ PR |
-| 7 | `FLTS C4 · Lớp học phần: kiểm thử cách ly & E2E` | `test/class-isolation-e2e` | Trung Vương | ▶ Tiếp theo |
-| 8 | `FLTS S7+8a · Giới hạn upload & cảnh báo trang trống` | `feat/upload-limits-empty-page-warning` | Khánh Hưng | |
+| 6 | `FLTS C3 · Lớp học phần: giao diện` | `feat/class-sections-ui` | Khánh Hưng | ✅ Đã merge (PR #49) |
+| 7 | `FLTS C4 · Lớp học phần: kiểm thử cách ly & E2E` | `test/class-isolation-e2e` | Trung Vương | ✅ Đã push, chờ PR |
+| 8 | `FLTS S7+8a · Giới hạn upload & cảnh báo trang trống` | `feat/upload-limits-empty-page-warning` | Khánh Hưng | ▶ Tiếp theo |
 | 9 | `FLTS S3 · Bộ đánh giá RAG (PB40–42)` | `feat/rag-evaluation-suite` | Trung Vương | |
 | 10 | `FLTS S4 · Re-ranking (PB22)` | `feat/retrieval-reranking` | Trung Vương | |
 | 11 | `FLTS S8b · OCR hybrid` | `feat/hybrid-ocr` | Triều Nguyên | |
