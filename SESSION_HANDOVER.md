@@ -546,7 +546,10 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
 
 * **Kết quả test thật:** PHPUnit **110 tests / 905 assertions OK**. Thêm 4 test trong `ClassScopedLearningApiTest.php`: chọn lớp khi tạo, cách ly sinh viên giữa 2 lớp, analytics không trộn lớp, regenerate giữ lớp. 106 test cũ pass mà không phải sửa. `npm run build` thành công.
 * **Lỗi tìm thấy trong lúc làm (đã sửa trong nhánh):** gọi `->when(...)` trên quan hệ belongsToMany rồi dùng `wherePivot` bên trong sẽ bị chuyển xuống query builder thường, biến thành điều kiện `where pivot = ...` và luôn trả rỗng. Analytics dùng `if` thường thay cho `when`.
-* **Chưa làm:** kiểm tra thủ công trên stack (2 lớp, 2 sinh viên, mỗi lớp một quiz). C2 không có migration nên rebuild an toàn, nhưng kiểm tra này tạo dữ liệu thật và gọi Gemini nên chờ anh Triều Nguyên đồng ý.
+* **Kiểm tra thủ công trên stack** (anh Triều Nguyên đồng ý; đã rebuild `api`, `queue-worker`, `generation-worker` từ nhánh C2): **19/19 điểm kiểm tra đạt**, gọi Gemini thật.
+  * Dữ liệu tạo trên course 9 (Kinh Tế Vi Mô), tài liệu 18: lớp mới **"Lớp 2 (kiểm thử C2)"** (id 5, mã `KT02`); 2 sinh viên kiểm thử `c2test-a@flts.test` (id 15, Lớp 1) và `c2test-b@flts.test` (id 16, Lớp 2), mật khẩu `C2test2026`; quiz 3 câu **58** ("Cung và cầu trên thị trường", Lớp 1) và **59** ("Độ co giãn của cầu theo giá", Lớp 2), cả hai đã publish; sinh viên A có một lượt làm quiz 58.
+  * Kết quả: tạo quiz đúng lớp; tạo không chọn lớp trên khóa 2 lớp nhận 422 tiếng Việt; mỗi sinh viên chỉ thấy quiz của lớp mình; sinh viên A mở hoặc bắt đầu quiz 59 nhận 404; analytics Lớp 1 có 1 lượt làm, Lớp 2 có 0; endpoint so sánh lớp và trang kết quả quiz chỉ tính sinh viên của lớp sở hữu quiz.
+  * Dữ liệu kiểm thử được giữ lại để anh xem trên giao diện; có thể xóa sau (bớt 2 sinh viên khỏi lớp, xóa 2 quiz, rồi xóa lớp `KT02`).
 * **Phát hiện nhưng chưa sửa:**
   * Giao diện hiện tại chưa gửi `class_section_id`. Khóa có từ 2 lớp sẽ không tạo được học liệu từ web cho tới C3 (API trả 422 rõ ràng).
   * Lịch sử quiz attempt và flashcard của một sinh viên vẫn gắn với học liệu. Việc chuyển sinh viên giữa các lớp nằm ngoài phạm vi Epic.
