@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Course;
 use App\Models\LearningObject;
+use App\Services\ClassSectionScope;
 use App\Models\QuizAttempt;
 use App\Services\LearningEventRecorder;
 use Illuminate\Http\JsonResponse;
@@ -241,7 +242,8 @@ class QuizAttemptController
     private function ensureStudentAccess(Request $request, Course $course, LearningObject $object): void
     {
         abort_unless($object->course_id === $course->id && $object->status === 'published' && $object->type === 'quiz', 404);
-        abort_unless($course->students()->where('users.id', $request->user()->id)->exists(), 403);
+        // Enrolled in the course (403) and the object belongs to the student's own section (404).
+        app(ClassSectionScope::class)->ensureStudentCanReach($course, $request->user(), $object);
     }
 
     private function publishedQuiz(LearningObject $object)

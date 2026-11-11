@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Course;
 use App\Models\LearningObject;
+use App\Services\ClassSectionScope;
 use App\Services\LearningEventRecorder;
 use Closure;
 use Illuminate\Http\JsonResponse;
@@ -24,7 +25,8 @@ class LearningEventController
     public function store(Request $request, Course $course, LearningObject $learningObject, LearningEventRecorder $recorder): JsonResponse
     {
         abort_unless($learningObject->course_id === $course->id && $learningObject->status === 'published', 404);
-        abort_unless($course->students()->where('users.id', $request->user()->id)->exists(), 403);
+        // Enrolled in the course (403) and the object belongs to the student's own section (404).
+        app(ClassSectionScope::class)->ensureStudentCanReach($course, $request->user(), $learningObject);
         $data = $request->validate([
             'event_type' => ['required', 'string', 'in:'.implode(',', self::CLIENT_EVENTS)],
             'request_id' => ['required', 'uuid'],

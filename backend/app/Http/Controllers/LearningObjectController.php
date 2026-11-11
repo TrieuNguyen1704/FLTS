@@ -11,6 +11,7 @@ use App\Models\LearningObject;
 use App\Models\LearningObjectGenerationRun;
 use App\Models\LearningObjectVersion;
 use App\Models\Quiz;
+use App\Services\ClassSectionScope;
 use App\Services\TopicGuard;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -22,9 +23,13 @@ class LearningObjectController
     public function index(Request $request, Course $course): JsonResponse
     {
         $this->ensureCourseAccess($request, $course);
-        $query = $course->learningObjects()->with(['creator:id,name', 'quiz', 'latestVersion', 'publishedVersion', 'latestGenerationRun'])->withMax('versions', 'version_number');
+        $query = $course->learningObjects()->with(['creator:id,name', 'classSection', 'quiz', 'latestVersion', 'publishedVersion', 'latestGenerationRun'])->withMax('versions', 'version_number');
+        $scope = app(ClassSectionScope::class);
         if ($request->user()->role === 'student') {
-            $query->where('status', 'published');
+            // A student only lists published objects of their own section.
+            $query->where('status', 'published')->where('class_section_id', $scope->studentSectionId($course, $request->user()));
+        } elseif ($section = $scope->optionalFilter($request, $course)) {
+            $query->where('class_section_id', $section->id);
         }
 
         $objects = $query->latest()->get()->map(fn (LearningObject $object) => $this->summary($object));
@@ -48,6 +53,7 @@ class LearningObjectController
             'passing_score' => ['nullable', 'integer', 'min:0', 'max:100'],
             'request_id' => ['required', 'uuid'],
         ]);
+        $section = app(ClassSectionScope::class)->sectionForCreation($request, $course);
         $documentIds = array_values(array_unique($data['document_ids'] ?? []));
         if (($data['scope_mode'] ?? 'topic') === 'whole_document' && $documentIds === []) {
             return response()->json(['message' => 'Select at least one processed document for whole-document synthesis.'], 422);
@@ -78,9 +84,10 @@ class LearningObjectController
             return $rejection;
         }
 
-        [$learningObject, $run] = DB::transaction(function () use ($request, $course, $data, $parameters) {
+        [$learningObject, $run] = DB::transaction(function () use ($request, $course, $data, $parameters, $section) {
             $object = LearningObject::create([
                 'course_id' => $course->id,
+                'class_section_id' => $section->id,
                 'type' => 'quiz',
                 'title' => ($data['title'] ?? null) ?: 'Quiz: '.$data['topic'],
                 'description' => $data['description'] ?? null,
@@ -116,6 +123,7 @@ class LearningObjectController
             'scope_mode' => ['nullable', 'in:topic,whole_document'],
             'request_id' => ['required', 'uuid'],
         ]);
+        $section = app(ClassSectionScope::class)->sectionForCreation($request, $course);
         $documentIds = array_values(array_unique($data['document_ids'] ?? []));
         if (($data['scope_mode'] ?? 'topic') === 'whole_document' && $documentIds === []) {
             return response()->json(['message' => 'Select at least one processed document for whole-document synthesis.'], 422);
@@ -145,9 +153,10 @@ class LearningObjectController
             return $rejection;
         }
 
-        [$learningObject, $run] = DB::transaction(function () use ($request, $course, $data, $parameters) {
+        [$learningObject, $run] = DB::transaction(function () use ($request, $course, $data, $parameters, $section) {
             $object = LearningObject::create([
                 'course_id' => $course->id,
+                'class_section_id' => $section->id,
                 'type' => 'flashcard',
                 'title' => ($data['title'] ?? null) ?: 'Flashcard: '.$data['topic'],
                 'description' => $data['description'] ?? null,
@@ -289,6 +298,7 @@ class LearningObjectController
         $this->ensureObjectCourse($course, $learningObject);
         $this->ensureCourseAccess($request, $course);
         if ($request->user()->role === 'student') {
+            app(ClassSectionScope::class)->ensureStudentCanReach($course, $request->user(), $learningObject);
             abort_unless($learningObject->status === 'published', 404);
         }
         return response()->json(['learning_object' => $this->detail($learningObject, $request->user()->role === 'student')]);
@@ -491,7 +501,9 @@ class LearningObjectController
             ?? $object->versions()->latest('version_number')->first()?->content_payload
             ?? [];
         return [
-            'id' => $object->id, 'course_id' => $object->course_id, 'type' => $object->type,
+            'id' => $object->id, 'course_id' => $object->course_id,
+            'class_section_id' => $object->class_section_id, 'class_section' => ClassSectionScope::present($object->classSection),
+            'type' => $object->type,
             'title' => $object->title, 'description' => $object->description, 'status' => $object->status,
             'published_at' => $object->published_at, 'created_at' => $object->created_at,
             'creator' => $object->creator, 'total_questions' => $object->quiz?->total_questions,
@@ -653,6 +665,7 @@ class LearningObjectController
             'top_k' => ['nullable', 'integer', 'min:3', 'max:15'], 'max_pages' => ['nullable', 'integer', 'min:1', 'max:10'],
             'request_id' => ['required', 'uuid'],
         ], $typeRules));
+        $section = app(ClassSectionScope::class)->sectionForCreation($request, $course);
         $documentIds = array_values(array_unique($data['document_ids'] ?? []));
         if (($data['scope_mode'] ?? 'topic') === 'whole_document' && $documentIds === []) {
             return response()->json(['message' => 'Select at least one processed document for whole-document synthesis.'], 422);
@@ -678,10 +691,10 @@ class LearningObjectController
         if ($rejection = $this->topicRejection($course, $type, $parameters)) {
             return $rejection;
         }
-        [$object, $run] = DB::transaction(function () use ($request, $course, $data, $parameters, $type) {
+        [$object, $run] = DB::transaction(function () use ($request, $course, $data, $parameters, $type, $section) {
             $label = $type === 'mindmap' ? 'Mindmap' : 'Slides';
             $object = LearningObject::create([
-                'course_id' => $course->id, 'type' => $type, 'title' => ($data['title'] ?? null) ?: $label.': '.$data['topic'],
+                'course_id' => $course->id, 'class_section_id' => $section->id, 'type' => $type, 'title' => ($data['title'] ?? null) ?: $label.': '.$data['topic'],
                 'description' => $data['description'] ?? null, 'status' => 'draft', 'created_by' => $request->user()->id,
             ]);
             $run = $object->generationRuns()->create(['request_id' => $data['request_id'], 'attempt_number' => 1, 'status' => 'queued', 'generation_params' => $parameters]);
