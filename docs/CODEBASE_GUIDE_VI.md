@@ -27,7 +27,7 @@ Lưu ý: upload vẫn chỉ ghi `uploaded_pending_processing`; tài liệu chỉ
 FLTS/
 ├── .env.example                    # Mẫu port, MySQL, Gemini key, AI_SERVICE_TOKEN, giới hạn upload
 ├── docker-compose.yml              # 8 service + volumes mysql_data, document_storage, chroma_data, ai_cache
-├── .github/workflows/ci.yml        # CI: php -l, PHPUnit, npm run build (chưa chạy pytest)
+├── .github/workflows/ci.yml        # CI: php -l, PHPUnit, npm run build, pytest (có ChromaDB service)
 ├── README.md                       # Hướng dẫn chạy demo nhanh và trạng thái theo Sprint
 ├── PROJECT_CONTEXT.md              # Bối cảnh/ranh giới dự án đã được nhóm ghi nhận
 ├── SESSION_HANDOVER.md             # Quy tắc làm việc (branch/PR) và nhật ký phiên cho AI agent
@@ -235,7 +235,7 @@ Tài khoản được source seeder đảm bảo: `lecturer@flts.test`, `student
 | “Chỉ ẩn nút upload có đủ bảo mật không?” | Không. Route có `auth.token`, `role:lecturer`; controller còn đối chiếu `course.lecturer_id` với user đang đăng nhập. |
 | “Tại sao dùng token chứ không dùng Laravel Sanctum?” | Source hiện dùng token random tự quản lý, hash trong `users`, một token/account cho demo. Đây là giới hạn đã ghi rõ, chưa phải giải pháp production. |
 | “File nằm ở đâu?” | Laravel local storage `storage/app/documents/{course_id}`; Compose mount volume `document_storage` để file tồn tại qua rebuild container. |
-| “Có test gì?” | Backend có 13 file feature test trong `backend/tests/Feature/` (84 test, chạy ngày 10/11/2026). AI service có 105 test pytest trong `ai-service/tests/` (chạy ngày 11/11/2026, cần mạng của stack cho test Chroma tích hợp). Chạy cả hai trước demo để có bằng chứng của máy hiện tại. |
+| “Có test gì?” | Backend có 14 file feature test trong `backend/tests/Feature/` (95 test / 731 assertion, chạy ngày 11/11/2026). AI service có 109 test pytest trong `ai-service/tests/` (chạy ngày 11/11/2026, cần ChromaDB thật cho một test tích hợp). CI chạy cả hai. Chạy cả hai trước demo để có bằng chứng của máy hiện tại. |
 | “Vì sao tài liệu mới upload vẫn Pending?” | Upload chỉ lưu file; status chuyển `processing` → `processed`/`failed` sau khi Lecturer bấm xử lý và job nền chạy xong. |
 | “Làm sao reset demo?” | `docker compose down -v` xóa dữ liệu; sau đó `docker compose up --build -d` chạy migration + seeder. Cần cảnh báo vì thao tác xóa tất cả upload/course, vector Chroma và cache AI local; tài liệu phải embed lại (tốn quota Gemini). |
 

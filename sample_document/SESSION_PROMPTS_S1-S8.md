@@ -10,9 +10,9 @@
 |---|---|---|---|---|
 | – | `FLTS S1 · Chặn chủ đề lạc đề` | `fix/off-topic-topic-guard` | Triều Nguyên | ✅ Đã merge (PR #38) |
 | 1 | `FLTS H1 · Hierarchical chunking & build lại dữ liệu RAG` | `feat/hierarchical-chunking` | Triều Nguyên | ✅ Đã merge (PR #40, #41); còn hiệu chỉnh TopicGuard |
-| 2 | `FLTS S2 · Rate limit & bảo mật nhập liệu` | `fix/rate-limit-input-hardening` | Minh Khoa | ✅ Đã push, chờ PR |
-| 3 | `FLTS S5 · Dọn nợ kỹ thuật` | `chore/tech-debt-cleanup` | Minh Khoa | ▶ Tiếp theo |
-| 4 | `FLTS C1 · Lớp học phần: nền dữ liệu & API` | `feat/class-sections-foundation` | Minh Khoa | |
+| 2 | `FLTS S2 · Rate limit & bảo mật nhập liệu` | `fix/rate-limit-input-hardening` | Minh Khoa | ✅ Đã merge (PR #45) |
+| 3 | `FLTS S5 · Dọn nợ kỹ thuật` | `chore/tech-debt-cleanup` | Minh Khoa (code do Khánh Hưng đứng tên) | ✅ Đã push, chờ PR |
+| 4 | `FLTS C1 · Lớp học phần: nền dữ liệu & API` | `feat/class-sections-foundation` | Minh Khoa | ▶ Tiếp theo |
 | 5 | `FLTS C2 · Lớp học phần: học liệu, phân quyền & analytics` | `feat/class-scoped-learning` | Triều Nguyên | |
 | 6 | `FLTS C3 · Lớp học phần: giao diện` | `feat/class-sections-ui` | Khánh Hưng | |
 | 7 | `FLTS C4 · Lớp học phần: kiểm thử cách ly & E2E` | `test/class-isolation-e2e` | Trung Vương | |
