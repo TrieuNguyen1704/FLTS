@@ -5,6 +5,8 @@ import AppModal from '../components/AppModal.vue'
 import AppState from '../components/AppState.vue'
 import BaseButton from '../components/BaseButton.vue'
 import BaseInput from '../components/BaseInput.vue'
+import ClassSectionPicker from '../components/ClassSectionPicker.vue'
+import { useClassSections } from '../composables/useClassSections'
 import { courseService } from '../services/courseService'
 import { documentService } from '../services/documentService'
 import { learningObjectService } from '../services/learningObjectService'
@@ -14,6 +16,14 @@ import { createRequestId } from '../utils/uuid'
 
 const route = useRoute()
 const router = useRouter()
+// New learning objects are created for the selected class section; the list follows it too.
+const {
+  sections: classSections,
+  selectedId: selectedSectionId,
+  selected: selectedSection,
+  load: loadSections,
+  select: selectSection,
+} = useClassSections(route.params.courseId)
 const course = ref(null)
 const documents = ref([])
 const objects = ref([])
@@ -39,7 +49,8 @@ const slideForm = reactive({ title: '', topic: '', difficulty: 'medium', slide_c
 const forms = { quiz: quizForm, flashcard: flashcardForm, mindmap: mindmapForm, slide: slideForm }
 const activeForm = computed(() => forms[activeType.value])
 const processedDocuments = computed(() => documents.value.filter((document) => document.processing_status === 'processed'))
-const visibleObjects = computed(() => objects.value.filter((object) => object.type === activeType.value))
+const visibleObjects = computed(() => objects.value.filter((object) => object.type === activeType.value
+  && (selectedSectionId.value == null || object.class_section_id === selectedSectionId.value)))
 const hasPendingGeneration = computed(() => objects.value.some((object) => ['queued', 'generating'].includes(object.generation?.status)))
 
 const sourceScopeOptions = [
@@ -223,7 +234,10 @@ async function load() {
       courseService.get(route.params.courseId),
       learningObjectService.list(route.params.courseId),
       documentService.list(route.params.courseId),
+      loadSections(),
     ])
+    // A link from the course page or the task center names the section to open.
+    if (route.query.class_section_id) selectSection(Number(route.query.class_section_id))
     course.value = courseResult.course
     objects.value = objectResult.learning_objects || []
     documents.value = documentResult.documents || []
@@ -261,6 +275,7 @@ function generationPayload(form, type) {
     document_ids: form.document_ids.map(Number),
     request_id: createRequestId(),
     scope_mode: form.scope_mode,
+    class_section_id: selectedSectionId.value,
   }
   if (type === 'flashcard') return { ...common, card_count: Number(form.card_count), max_pages: Number(form.max_pages) }
   if (type === 'mindmap') return {
@@ -415,6 +430,7 @@ onBeforeUnmount(() => window.clearInterval(pollTimer))
   <template v-else>
     <section class="page-heading">
       <div><span class="eyebrow">{{ course.code }} · BIÊN SOẠN HỌC LIỆU</span><h1>Thư viện học liệu</h1><p>Tạo, kiểm tra và xuất bản nội dung học tập từ tài liệu đã xử lý của khóa học.</p></div>
+      <ClassSectionPicker v-if="classSections.length" :sections="classSections" :model-value="selectedSectionId" label="Lớp" @update:model-value="selectSection" />
     </section>
 
     <div class="learning-tabs" role="tablist" aria-label="Loại học liệu">
@@ -425,7 +441,7 @@ onBeforeUnmount(() => window.clearInterval(pollTimer))
     </div>
 
     <section class="learning-panel">
-      <header class="section-header"><div><h2>Tạo {{ typeLabel(activeType) }} mới</h2><p>Chọn chủ đề và tài liệu nguồn. Kết quả được lưu ở trạng thái bản nháp để giảng viên kiểm tra.</p></div></header>
+      <header class="section-header"><div><h2>Tạo {{ typeLabel(activeType) }} mới cho {{ selectedSection?.name || 'lớp đang chọn' }}</h2><p>Chọn chủ đề và tài liệu nguồn dùng chung của khóa học. Học liệu thuộc riêng lớp này và được lưu ở trạng thái bản nháp để giảng viên kiểm tra.</p></div></header>
       <form class="generation-form" @submit.prevent="generate">
         <template v-if="activeType === 'quiz'">
           <BaseInput v-model="quizForm.title" label="Tiêu đề (không bắt buộc)" placeholder="Ví dụ: Kiểm tra tuần 1" />
@@ -590,7 +606,7 @@ onBeforeUnmount(() => window.clearInterval(pollTimer))
     </section>
 
     <section class="content-section">
-      <header class="section-header"><div><h2>{{ typeLabel(activeType) }} trong khóa học</h2><p>Chỉ học liệu đã xuất bản mới hiển thị cho sinh viên.</p></div><span class="count-chip">{{ visibleObjects.length }} mục</span></header>
+      <header class="section-header"><div><h2>{{ typeLabel(activeType) }} của {{ selectedSection?.name || 'khóa học' }}</h2><p>Chỉ học liệu đã xuất bản mới hiển thị cho sinh viên của lớp này.</p></div><span class="count-chip">{{ visibleObjects.length }} mục</span></header>
       <div v-if="visibleObjects.length" class="learning-object-list">
         <article v-for="object in visibleObjects" :key="object.id" class="learning-card">
           <div class="learning-card__header"><span class="status-chip" :class="`status-chip--${object.status}`">{{ generationLabel(object) }}</span><span v-if="object.current_version" class="object-spec">Phiên bản {{ object.current_version }} · {{ object.type === 'flashcard' ? `${object.total_cards} thẻ` : object.type === 'mindmap' ? `${object.total_nodes} nút` : object.type === 'slide' ? `${object.total_slides} slide` : `${object.total_questions} câu` }}</span></div>

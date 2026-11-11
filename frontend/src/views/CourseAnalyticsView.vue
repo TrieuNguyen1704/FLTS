@@ -3,11 +3,22 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppState from '../components/AppState.vue'
 import BaseButton from '../components/BaseButton.vue'
+import ClassSectionPicker from '../components/ClassSectionPicker.vue'
+import { useClassSections } from '../composables/useClassSections'
 import { analyticsService } from '../services/analyticsService'
 
 const route = useRoute()
 const router = useRouter()
 const courseId = route.params.courseId
+// "Tất cả lớp" (null) shows the whole course; a section narrows every tab to that class.
+const {
+  sections: classSections,
+  selectedId: selectedSectionId,
+  selected: selectedSection,
+  load: loadSections,
+  select: selectSection,
+} = useClassSections(courseId, { allowAll: true })
+const comparison = ref([])
 const analytics = ref(null)
 const loading = ref(true)
 const error = ref('')
@@ -40,13 +51,18 @@ const eventLabels = {
   slide_completed: 'Hoàn thành Slide',
 }
 const engagementLabels = { completed: 'Đã hoàn thành', started: 'Đang học', not_started: 'Chưa bắt đầu' }
-const filterQuery = computed(() => ({ from: filters.from, to: filters.to }))
+const filterQuery = computed(() => ({ from: filters.from, to: filters.to, class_section_id: selectedSectionId.value }))
 
 async function loadOverview() {
   loading.value = true
   error.value = ''
   try {
-    analytics.value = await analyticsService.course(courseId, filterQuery.value)
+    const [overview, sections] = await Promise.all([
+      analyticsService.course(courseId, filterQuery.value),
+      analyticsService.classSections(courseId, { from: filters.from, to: filters.to }),
+    ])
+    analytics.value = overview
+    comparison.value = sections.class_sections || []
   } catch (requestError) {
     error.value = requestError.message || 'Không thể tải dữ liệu học tập.'
   } finally {
@@ -76,6 +92,13 @@ async function loadActivity() {
   } finally {
     activityLoading.value = false
   }
+}
+
+async function changeSection(sectionId) {
+  selectSection(sectionId)
+  students.value = { data: [], meta: {} }
+  activity.value = { data: [], meta: {} }
+  await applyFilters()
 }
 
 async function applyFilters() {
@@ -155,7 +178,10 @@ function activityDescription(item) {
   return value == null ? eventLabels[item.event_type] || item.event_type : `${eventLabels[item.event_type] || item.event_type} · ${score(value)}`
 }
 
-onMounted(loadOverview)
+onMounted(async () => {
+  try { await loadSections() } catch { /* The page still works for the whole course. */ }
+  await loadOverview()
+})
 </script>
 
 <template>
@@ -169,11 +195,12 @@ onMounted(loadOverview)
       <div>
         <span class="eyebrow">PHÂN TÍCH HỌC TẬP</span>
         <h1>{{ analytics.course.name }}</h1>
-        <p>Theo dõi mức độ tham gia, tiến độ học liệu và kết quả Quiz từ dữ liệu đã ghi nhận.</p>
+        <p>Theo dõi mức độ tham gia, tiến độ học liệu và kết quả Quiz từ dữ liệu đã ghi nhận. Đang xem: <strong>{{ selectedSection?.name || 'Tất cả lớp' }}</strong>.</p>
       </div>
     </header>
 
     <section class="filter-bar" aria-label="Bộ lọc thời gian">
+      <ClassSectionPicker v-if="classSections.length > 1" :sections="classSections" :model-value="selectedSectionId" allow-all @update:model-value="changeSection" />
       <label>Từ ngày<input v-model="filters.from" type="date" /></label>
       <label>Đến ngày<input v-model="filters.to" type="date" /></label>
       <BaseButton variant="secondary" @click="applyFilters">Áp dụng</BaseButton>
@@ -194,6 +221,26 @@ onMounted(loadOverview)
         <article><span>Lượt làm Quiz</span><strong>{{ number(analytics.summary.quiz_attempts) }}</strong><small>Điểm trung bình {{ score(analytics.summary.average_quiz_score) }}</small></article>
         <article><span>Lượt mở học liệu</span><strong>{{ number(analytics.summary.content_opens) }}</strong></article>
         <article><span>Hoạt động gần nhất</span><strong class="metric-date">{{ formatDate(analytics.summary.last_activity_at) }}</strong></article>
+      </div>
+
+      <div v-if="comparison.length > 1" class="section-block">
+        <header><div><h2>So sánh các lớp</h2><p>Số liệu của từng lớp được tính riêng, không cộng dồn giữa các lớp. Chọn một hàng để xem chi tiết lớp đó.</p></div></header>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Lớp</th><th>Sinh viên</th><th>Có hoạt động</th><th>Học liệu đã xuất bản</th><th>Tỷ lệ hoàn thành</th><th>Lượt làm Quiz</th><th>Điểm Quiz TB</th></tr></thead>
+            <tbody>
+              <tr v-for="row in comparison" :key="row.id" class="clickable-row" :class="{ 'row--selected': row.id === selectedSectionId }" tabindex="0" @click="changeSection(row.id)" @keydown.enter="changeSection(row.id)">
+                <td><strong>{{ row.name }}</strong><span class="subtext">Mã lớp {{ row.code }}</span></td>
+                <td>{{ number(row.enrolled_students) }}</td>
+                <td>{{ number(row.active_students) }}</td>
+                <td>{{ number(row.published_learning_objects) }}</td>
+                <td>{{ number(row.completion_rate) }}%</td>
+                <td>{{ number(row.quiz_attempts) }}</td>
+                <td>{{ score(row.average_quiz_score) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <div class="section-block">
@@ -359,7 +406,7 @@ onMounted(loadOverview)
 </template>
 
 <style scoped>
-.back-link{border:0;background:none;color:var(--color-accent);font-weight:650;padding:0;margin-bottom:18px;cursor:pointer}.page-heading{padding:24px 0 20px;border-bottom:1px solid var(--color-border)}.page-heading h1{margin:5px 0;font-size:2rem}.page-heading p,.section-block p,.section-intro p{color:var(--color-text-2);margin:0}.filter-bar{display:flex;align-items:end;gap:12px;padding:18px 0}.filter-bar label{display:grid;gap:6px;font-size:.8rem;font-weight:650}.filter-bar input,.toolbar input,.toolbar select{height:40px;border:1px solid var(--color-border);background:var(--color-surface);padding:0 11px;color:var(--color-text)}.data-note{margin-left:auto;color:var(--color-text-2);font-size:.78rem}.inline-error{border-left:3px solid var(--color-danger);background:var(--color-danger-bg);color:var(--color-danger);padding:10px 12px;margin-bottom:14px;font-size:.84rem}.analytics-tabs{display:flex;border-bottom:1px solid var(--color-border);gap:24px}.analytics-tabs button{border:0;border-bottom:3px solid transparent;background:none;padding:13px 2px 11px;font-weight:650;color:var(--color-text-2);cursor:pointer}.analytics-tabs button.active{color:var(--color-accent);border-bottom-color:var(--color-accent)}.tab-panel{padding-top:22px}.metric-grid{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--color-border);background:var(--color-surface)}.metric-grid article{padding:18px 20px;border-right:1px solid var(--color-border);border-bottom:1px solid var(--color-border);min-height:104px}.metric-grid article:nth-child(3n){border-right:0}.metric-grid article:nth-last-child(-n+3){border-bottom:0}.metric-grid span,.detail-metrics span{display:block;color:var(--color-text-2);font-size:.8rem}.metric-grid strong{display:block;font-size:1.65rem;margin-top:8px}.metric-grid small{display:block;color:var(--color-text-2);margin-top:4px}.metric-grid .metric-date{font-size:1.05rem}.section-block{margin-top:22px;border:1px solid var(--color-border);background:var(--color-surface)}.section-block--flush{margin-top:0}.section-block>header{padding:18px 20px}.section-block h2,.section-intro h2{margin:0 0 4px;font-size:1.2rem}.section-intro{margin-bottom:14px}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse}th,td{padding:13px 16px;border-top:1px solid var(--color-border);text-align:left;font-size:.82rem;vertical-align:middle}th{background:var(--color-surface-2);color:var(--color-text-2);font-size:.72rem;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap}.clickable-row{cursor:pointer}.clickable-row:hover,.clickable-row:focus{background:var(--color-accent-subtle);outline:none}.subtext{display:block;color:var(--color-text-2);font-size:.75rem;margin-top:3px}.empty-cell{text-align:center;color:var(--color-text-2);padding:32px}.toolbar{display:flex;gap:10px;margin-bottom:14px}.toolbar input{min-width:280px}.toolbar select{min-width:210px}.status,.engagement{display:inline-flex;padding:3px 8px;font-size:.72rem;font-weight:650;background:var(--color-surface-2)}.status--published,.engagement--completed{color:var(--color-success);background:var(--color-success-bg)}.status--draft,.engagement--started{color:var(--color-warning);background:var(--color-warning-bg)}.status--archived,.engagement--not_started{color:var(--color-text-2);background:var(--color-surface-2)}.pagination{display:flex;justify-content:flex-end;align-items:center;gap:12px;padding:14px 16px;border-top:1px solid var(--color-border);font-size:.8rem}.pagination button{border:1px solid var(--color-border);background:var(--color-surface);padding:7px 11px;cursor:pointer}.pagination button:disabled{opacity:.45;cursor:not-allowed}.activity-list{border:1px solid var(--color-border);background:var(--color-surface)}.activity-list>button{width:100%;display:grid;grid-template-columns:145px 1fr 260px;gap:18px;text-align:left;border:0;border-bottom:1px solid var(--color-border);background:var(--color-surface);padding:15px 18px;cursor:pointer}.activity-list>button:hover{background:var(--color-accent-subtle)}.activity-list time,.activity-list small{color:var(--color-text-2)}.empty-activity{padding:36px;text-align:center;color:var(--color-text-2)}.drawer-backdrop{position:fixed;inset:0;background:rgba(16,28,52,.36);z-index:1000;display:flex;justify-content:flex-end}.detail-drawer{width:min(680px,94vw);height:100%;overflow:auto;background:var(--color-surface);box-shadow:-12px 0 28px rgba(16,28,52,.16);padding:24px}.drawer-header{display:flex;justify-content:space-between;gap:20px;padding-bottom:18px;border-bottom:1px solid var(--color-border)}.drawer-header h2{margin:4px 0 0}.close-button{border:0;background:none;font-size:2rem;line-height:1;cursor:pointer}.drawer-subtitle{color:var(--color-text-2)}.detail-metrics{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--color-border);margin:18px 0}.detail-metrics>div{padding:14px;border-right:1px solid var(--color-border)}.detail-metrics>div:last-child{border-right:0}.detail-metrics strong{display:block;margin-top:5px}.drawer-section{margin-top:24px}.drawer-section h3{font-size:1rem;margin:0 0 10px}.compact-list{border-top:1px solid var(--color-border)}.compact-list article{display:grid;grid-template-columns:1fr auto;gap:7px 14px;padding:13px 2px;border-bottom:1px solid var(--color-border)}.compact-list article>div span{display:block;color:var(--color-text-2);font-size:.75rem;margin-top:3px}.compact-list article>small{grid-column:1/-1;color:var(--color-text-2)}.student-entry{cursor:pointer}.student-entry:hover{background:var(--color-surface-2)}.compact-table{border-top:1px solid var(--color-border)}.compact-table>div{display:grid;grid-template-columns:1fr auto auto;gap:12px;padding:11px 0;border-bottom:1px solid var(--color-border);font-size:.8rem}.compact-table time{color:var(--color-text-2)}
+.back-link{border:0;background:none;color:var(--color-accent);font-weight:650;padding:0;margin-bottom:18px;cursor:pointer}.page-heading{padding:24px 0 20px;border-bottom:1px solid var(--color-border)}.page-heading h1{margin:5px 0;font-size:2rem}.page-heading p,.section-block p,.section-intro p{color:var(--color-text-2);margin:0}.filter-bar{display:flex;align-items:end;gap:12px;padding:18px 0}.filter-bar label{display:grid;gap:6px;font-size:.8rem;font-weight:650}.filter-bar input,.toolbar input,.toolbar select{height:40px;border:1px solid var(--color-border);background:var(--color-surface);padding:0 11px;color:var(--color-text)}.data-note{margin-left:auto;color:var(--color-text-2);font-size:.78rem}.inline-error{border-left:3px solid var(--color-danger);background:var(--color-danger-bg);color:var(--color-danger);padding:10px 12px;margin-bottom:14px;font-size:.84rem}.analytics-tabs{display:flex;border-bottom:1px solid var(--color-border);gap:24px}.analytics-tabs button{border:0;border-bottom:3px solid transparent;background:none;padding:13px 2px 11px;font-weight:650;color:var(--color-text-2);cursor:pointer}.analytics-tabs button.active{color:var(--color-accent);border-bottom-color:var(--color-accent)}.tab-panel{padding-top:22px}.metric-grid{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--color-border);background:var(--color-surface)}.metric-grid article{padding:18px 20px;border-right:1px solid var(--color-border);border-bottom:1px solid var(--color-border);min-height:104px}.metric-grid article:nth-child(3n){border-right:0}.metric-grid article:nth-last-child(-n+3){border-bottom:0}.metric-grid span,.detail-metrics span{display:block;color:var(--color-text-2);font-size:.8rem}.metric-grid strong{display:block;font-size:1.65rem;margin-top:8px}.metric-grid small{display:block;color:var(--color-text-2);margin-top:4px}.metric-grid .metric-date{font-size:1.05rem}.section-block{margin-top:22px;border:1px solid var(--color-border);background:var(--color-surface)}.section-block--flush{margin-top:0}.section-block>header{padding:18px 20px}.section-block h2,.section-intro h2{margin:0 0 4px;font-size:1.2rem}.section-intro{margin-bottom:14px}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse}th,td{padding:13px 16px;border-top:1px solid var(--color-border);text-align:left;font-size:.82rem;vertical-align:middle}th{background:var(--color-surface-2);color:var(--color-text-2);font-size:.72rem;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap}.clickable-row{cursor:pointer}.clickable-row:hover,.clickable-row:focus{background:var(--color-accent-subtle);outline:none}.row--selected{background:var(--color-accent-subtle);box-shadow:inset 3px 0 0 var(--color-accent)}.subtext{display:block;color:var(--color-text-2);font-size:.75rem;margin-top:3px}.empty-cell{text-align:center;color:var(--color-text-2);padding:32px}.toolbar{display:flex;gap:10px;margin-bottom:14px}.toolbar input{min-width:280px}.toolbar select{min-width:210px}.status,.engagement{display:inline-flex;padding:3px 8px;font-size:.72rem;font-weight:650;background:var(--color-surface-2)}.status--published,.engagement--completed{color:var(--color-success);background:var(--color-success-bg)}.status--draft,.engagement--started{color:var(--color-warning);background:var(--color-warning-bg)}.status--archived,.engagement--not_started{color:var(--color-text-2);background:var(--color-surface-2)}.pagination{display:flex;justify-content:flex-end;align-items:center;gap:12px;padding:14px 16px;border-top:1px solid var(--color-border);font-size:.8rem}.pagination button{border:1px solid var(--color-border);background:var(--color-surface);padding:7px 11px;cursor:pointer}.pagination button:disabled{opacity:.45;cursor:not-allowed}.activity-list{border:1px solid var(--color-border);background:var(--color-surface)}.activity-list>button{width:100%;display:grid;grid-template-columns:145px 1fr 260px;gap:18px;text-align:left;border:0;border-bottom:1px solid var(--color-border);background:var(--color-surface);padding:15px 18px;cursor:pointer}.activity-list>button:hover{background:var(--color-accent-subtle)}.activity-list time,.activity-list small{color:var(--color-text-2)}.empty-activity{padding:36px;text-align:center;color:var(--color-text-2)}.drawer-backdrop{position:fixed;inset:0;background:rgba(16,28,52,.36);z-index:1000;display:flex;justify-content:flex-end}.detail-drawer{width:min(680px,94vw);height:100%;overflow:auto;background:var(--color-surface);box-shadow:-12px 0 28px rgba(16,28,52,.16);padding:24px}.drawer-header{display:flex;justify-content:space-between;gap:20px;padding-bottom:18px;border-bottom:1px solid var(--color-border)}.drawer-header h2{margin:4px 0 0}.close-button{border:0;background:none;font-size:2rem;line-height:1;cursor:pointer}.drawer-subtitle{color:var(--color-text-2)}.detail-metrics{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--color-border);margin:18px 0}.detail-metrics>div{padding:14px;border-right:1px solid var(--color-border)}.detail-metrics>div:last-child{border-right:0}.detail-metrics strong{display:block;margin-top:5px}.drawer-section{margin-top:24px}.drawer-section h3{font-size:1rem;margin:0 0 10px}.compact-list{border-top:1px solid var(--color-border)}.compact-list article{display:grid;grid-template-columns:1fr auto;gap:7px 14px;padding:13px 2px;border-bottom:1px solid var(--color-border)}.compact-list article>div span{display:block;color:var(--color-text-2);font-size:.75rem;margin-top:3px}.compact-list article>small{grid-column:1/-1;color:var(--color-text-2)}.student-entry{cursor:pointer}.student-entry:hover{background:var(--color-surface-2)}.compact-table{border-top:1px solid var(--color-border)}.compact-table>div{display:grid;grid-template-columns:1fr auto auto;gap:12px;padding:11px 0;border-bottom:1px solid var(--color-border);font-size:.8rem}.compact-table time{color:var(--color-text-2)}
 @media(max-width:900px){.metric-grid{grid-template-columns:repeat(2,1fr)}.metric-grid article:nth-child(3n){border-right:1px solid var(--color-border)}.metric-grid article:nth-child(2n){border-right:0}.metric-grid article:nth-last-child(-n+3){border-bottom:1px solid var(--color-border)}.metric-grid article:nth-last-child(-n+2){border-bottom:0}.data-note{display:none}.activity-list>button{grid-template-columns:120px 1fr}.activity-list small{grid-column:2}}
 @media(max-width:640px){.filter-bar,.toolbar{align-items:stretch;flex-direction:column}.toolbar input,.toolbar select{min-width:0;width:100%}.analytics-tabs{overflow:auto;gap:16px}.analytics-tabs button{white-space:nowrap}.metric-grid{grid-template-columns:1fr}.metric-grid article{border-right:0!important;border-bottom:1px solid var(--color-border)!important}.metric-grid article:last-child{border-bottom:0!important}.detail-metrics{grid-template-columns:1fr}.detail-metrics>div{border-right:0;border-bottom:1px solid var(--color-border)}.detail-metrics>div:last-child{border-bottom:0}.activity-list>button{grid-template-columns:1fr;gap:5px}.activity-list small{grid-column:1}.compact-table>div{grid-template-columns:1fr auto}.compact-table time{grid-column:1/-1}}
 </style>
