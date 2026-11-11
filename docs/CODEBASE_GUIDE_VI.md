@@ -219,7 +219,7 @@ Tài khoản được source seeder đảm bảo: `lecturer@flts.test`, `student
 - Student xem/tải source document; document endpoint vẫn Lecturer-only.
 - Export học liệu.
 - Re-ranking (PB22) và bộ đánh giá RAG có dataset/ground truth (PB40–42).
-- Lớp học phần trong một khóa học (Epic C1–C4, đã chốt thiết kế trong `sample_document/SESSION_PROMPTS_S1-S8.md`).
+- Lớp học phần theo đầy đủ thiết kế trong `sample_document/SESSION_PROMPTS_S1-S8.md`. C1 (bảng `class_sections`, API quản lý lớp, tham gia bằng mã lớp) đang chờ merge; học liệu và analytics theo lớp (C2), giao diện (C3), kiểm thử cách ly (C4) chưa làm.
 - Nút "Xử lý lại" cho tài liệu đã `processed` trên giao diện; hiện phải xóa và upload lại (endpoint retry chỉ nhận tài liệu `failed`).
 
 Đã có code thật (không còn thuộc danh sách trên): RAG PDF/DOC/DOCX với ChromaDB + Gemini và ingestion có checkpoint; Quiz (timer cưỡng chế ở backend, báo cáo kết quả); Flashcard (FSRS, review/learn/test); Mindmap và Interactive Slides; regenerate learning object và restore version (`LearningObjectController@regenerate/restoreVersion`); learning events, Lecturer analytics và trang tiến độ Student; Admin Control Center với audit log; Background Task Center; Enrollment bằng mã tham gia; TopicGuard chặn chủ đề lạc đề (S1); hierarchical chunking với tóm tắt mục (H1). Bằng chứng và giới hạn của từng phần được ghi trong nhật ký phiên của `SESSION_HANDOVER.md` và `PROJECT_CONTEXT.md`.
@@ -235,7 +235,7 @@ Tài khoản được source seeder đảm bảo: `lecturer@flts.test`, `student
 | “Chỉ ẩn nút upload có đủ bảo mật không?” | Không. Route có `auth.token`, `role:lecturer`; controller còn đối chiếu `course.lecturer_id` với user đang đăng nhập. |
 | “Tại sao dùng token chứ không dùng Laravel Sanctum?” | Source hiện dùng token random tự quản lý, hash trong `users`, một token/account cho demo. Đây là giới hạn đã ghi rõ, chưa phải giải pháp production. |
 | “File nằm ở đâu?” | Laravel local storage `storage/app/documents/{course_id}`; Compose mount volume `document_storage` để file tồn tại qua rebuild container. |
-| “Có test gì?” | Backend có 14 file feature test trong `backend/tests/Feature/` (95 test / 731 assertion, chạy ngày 11/11/2026). AI service có 109 test pytest trong `ai-service/tests/` (chạy ngày 11/11/2026, cần ChromaDB thật cho một test tích hợp). CI chạy cả hai. Chạy cả hai trước demo để có bằng chứng của máy hiện tại. |
+| “Có test gì?” | Backend có 16 file feature test trong `backend/tests/Feature/` (106 test / 839 assertion, chạy ngày 11/11/2026 trên nhánh C1). AI service có 109 test pytest trong `ai-service/tests/` (chạy ngày 11/11/2026, cần ChromaDB thật cho một test tích hợp). CI chạy cả hai. Chạy cả hai trước demo để có bằng chứng của máy hiện tại. |
 | “Vì sao tài liệu mới upload vẫn Pending?” | Upload chỉ lưu file; status chuyển `processing` → `processed`/`failed` sau khi Lecturer bấm xử lý và job nền chạy xong. |
 | “Làm sao reset demo?” | `docker compose down -v` xóa dữ liệu; sau đó `docker compose up --build -d` chạy migration + seeder. Cần cảnh báo vì thao tác xóa tất cả upload/course, vector Chroma và cache AI local; tài liệu phải embed lại (tốn quota Gemini). |
 

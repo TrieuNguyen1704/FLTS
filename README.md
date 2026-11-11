@@ -39,7 +39,7 @@ Các file trạng thái/bằng chứng theo Sprint cũ trong `docs/` (Sprint 1�
 
 - Re-ranking (PB22) và bộ đánh giá RAG/dataset có ground truth (PB40–42).
 - OCR cho PDF scan (PDF ảnh trả lỗi `NO_EXTRACTABLE_TEXT`).
-- Lớp học phần trong một khóa học (Epic C1–C4, đã chốt thiết kế, chưa làm).
+- Lớp học phần: C1 (dữ liệu và API quản lý lớp) đang chờ merge. Chưa có học liệu và analytics theo lớp (C2), giao diện quản lý lớp (C3), kiểm thử cách ly (C4).
 - Nút "Xử lý lại" cho tài liệu đã `processed` trên giao diện (hiện phải xóa rồi upload lại).
 - Export học liệu, thông báo thời gian thực qua WebSocket, đăng nhập nhiều thiết bị cùng lúc.
 
@@ -80,7 +80,7 @@ docker compose exec ai pytest -q
 cd frontend; npm run build
 ```
 
-Kết quả gần nhất (chạy thật ngày 11/11/2026, nhánh S5): PHPUnit **95 tests / 731 assertions**, Pytest **109 passed**, `npm run build` thành công. Pytest cần ChromaDB thật cho một test tích hợp, nên chạy trong mạng của stack. CI trên GitHub chạy `php -l`, PHPUnit, `npm run build` và pytest (job `ai-service` dựng ChromaDB làm service container, mọi lời gọi Gemini đều được mock).
+Kết quả gần nhất (chạy thật ngày 11/11/2026, nhánh C1): PHPUnit **106 tests / 839 assertions**, Pytest **109 passed**, `npm run build` thành công. Pytest cần ChromaDB thật cho một test tích hợp, nên chạy trong mạng của stack. CI trên GitHub chạy `php -l`, PHPUnit, `npm run build` và pytest (job `ai-service` dựng ChromaDB làm service container, mọi lời gọi Gemini đều được mock).
 
 ## Cấu hình RAG đáng chú ý (container `ai`)
 

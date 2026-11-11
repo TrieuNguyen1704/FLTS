@@ -13,7 +13,7 @@
 * **Đề tài:** **FLTS: A RAG-Based Learning Content Generation Platform for Flipped Learning** *(Hệ thống tạo học liệu hỗ trợ mô hình Lớp học đảo ngược dựa trên RAG)*.
 * **Mã lớp / Đồ án:** **C1SE.32** — Capstone Project 1, học phần **CMU-SE 450**, Viện Đào tạo Quốc tế (International School), **Đại học Duy Tân (DTU)**.
 * **Thời gian thực hiện:** 03/09/2026 – 05/12/2026.
-* **Giai đoạn hiện tại:** Sau Midterm Evaluation; đang làm các session cải thiện. Đã xong S1 (chặn chủ đề lạc đề, PR #38) và H1 (hierarchical chunking, PR #40, sửa outline PR #41). Đã merge S2 (rate limit và bảo mật nhập liệu, PR #45). S5 (dọn nợ kỹ thuật) đã push, chờ merge. Tiếp theo: C1 (Lớp học phần). Song song: upload Triết học, Kinh tế vi mô và hiệu chỉnh TopicGuard.
+* **Giai đoạn hiện tại:** Sau Midterm Evaluation; đang làm các session cải thiện. Đã xong S1 (chặn chủ đề lạc đề, PR #38) và H1 (hierarchical chunking, PR #40, sửa outline PR #41). Đã merge S2 (rate limit và bảo mật nhập liệu, PR #45) và S5 (dọn nợ kỹ thuật, PR #46). C1 (Lớp học phần: dữ liệu và API) đã push, chờ merge và chờ anh đồng ý rebuild. Tiếp theo: C2. Song song: upload Triết học, Kinh tế vi mô và hiệu chỉnh TopicGuard.
 * **Giảng viên hướng dẫn (Mentor):** ThS. Trương Đình Huy (*MSc Huy, Truong Dinh*).
 
 ---
@@ -101,8 +101,8 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
   * 4 loại học liệu hoàn chỉnh: Quiz (hẹn giờ cưỡng chế backend), Flashcard (thuật toán FSRS, Test Mode trắc nghiệm), Mindmap (Progressive Viewer), Slides (Interactive Slide Player kèm Speaker notes).
   * Quản trị & Đo lường: Admin Control Center, Audit Log, Student Learning Workspace & Lecturer Analytics Drill-down, KaTeX math normalization.
 * **Bảo mật đầu vào (S2, PR #45):** rate limit cho đăng nhập, đăng ký, đặt lại mật khẩu, tạo học liệu và source-preview; giới hạn metadata learning event; kiểm tra `q`; mật khẩu mới cần chữ và số; topic gửi Gemini nằm trong khối dữ liệu có phân cách.
-* **Độ bao phủ kiểm thử** (chạy thật ngày 11/11/2026 trên nhánh S5, xem Phiên 13):
-  * Backend API: **95 tests, 731 assertions PHPUnit**, OK (14 file feature test).
+* **Độ bao phủ kiểm thử** (chạy thật ngày 11/11/2026 trên nhánh C1, xem Phiên 14):
+  * Backend API: **106 tests, 839 assertions PHPUnit**, OK (16 file feature test).
   * AI Service: **109 test Pytest**, pass (13 file test, kể cả test tích hợp ChromaDB; chạy trong mạng `flts_default`).
   * CI GitHub (sau S5): `php -l`, PHPUnit, `npm run build` và pytest với ChromaDB service container.
   * Frontend: `npm run build` thành công.
@@ -454,3 +454,51 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
   * `RagService::generateEvidence` và các endpoint RAG khác của `DocumentProcessingController` có cùng kiểu bắt lỗi như source-preview: `ConnectionException` có thể lọt thành 500, và thông báo vẫn bằng tiếng Anh.
   * Từ S2: route cần đăng nhập giờ xác thực token trước khi bind model. Request không có token tới tài nguyên không tồn tại nhận 401 thay vì 404. Đây là hành vi đúng hơn nhưng cần biết khi viết test.
 * **Việc tiếp theo:** merge PR S5, rồi mở **C1 · Lớp học phần: nền dữ liệu & API** (Minh Khoa). Phần còn lại của H1 không đổi: upload Triết học và Kinh tế vi mô, hiệu chỉnh TopicGuard.
+
+### Phiên làm việc 14 — Ngày 11/11/2026 (Epic Lớp học phần C1: nền dữ liệu và API quản lý lớp)
+* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên.
+* **Nhánh:** `feat/class-sections-foundation`, tạo từ `main` sau khi PR #46 (S5) được merge.
+* **Commit đứng tên:** Tra Van Minh Khoa (migration, backfill, model, seeder và test của phần này); Truong Cong Trieu Nguyen (API quản lý lớp, tham gia bằng mã lớp, response, test API); Dang Trung Vuong (tài liệu).
+* **Quyết định thêm trong phiên (anh Triều Nguyên đồng ý):** tên và mã lớp do giảng viên tự đặt, không trùng trong một khóa. Mã lớp chỉ gồm chữ không dấu, số, `.`, `-`, `_`. Lớp mặc định khi backfill và khi tạo khóa mới là "Lớp 1", mã `L01`; giảng viên đổi tên được.
+* **Dữ liệu (migration `2026_11_11_000033_create_class_sections`):**
+  * Bảng `class_sections`: `course_id`, `name`, `code`, `enrollment_code` (unique toàn hệ thống), `is_enrollment_open`. Unique (`course_id`, `code`) và (`course_id`, `name`).
+  * `class_section_id` trên `course_enrollments` (bắt buộc, chặn xóa lớp còn sinh viên), `learning_objects` (bắt buộc, chặn xóa lớp còn học liệu), `learning_events` (nullable, set null khi xóa lớp). Unique (`course_id`, `student_id`) giữ nguyên, nên một sinh viên chỉ thuộc một lớp mỗi khóa.
+  * Backfill: mỗi khóa có một lớp "Lớp 1" nhận mã tham gia và trạng thái đóng/mở của khóa; mọi enrollment, học liệu, event của khóa gán vào lớp đó. Cột `courses.enrollment_code` và `is_enrollment_open` **giữ lại** và được đồng bộ theo lớp chính. Việc xóa hai cột này để sau khi xong Epic.
+* **Tương thích ngược (cho tới C2/C3):**
+  * Khóa học mới tự tạo "Lớp 1" mang mã tham gia của khóa.
+  * "Lớp chính" là lớp có id nhỏ nhất của khóa. Enrollment, học liệu, event được tạo mà không chỉ định lớp sẽ tự vào lớp chính (hook trên model, pivot `CourseEnrollment`).
+  * Endpoint cũ ở mức khóa (`enrollments`, `enrollment-code/regenerate`, `enrollment-code/toggle`) thao tác trên lớp chính. Frontend hiện tại chạy bình thường.
+  * Response chỉ thêm field. Riêng response cho sinh viên **không còn** `course.enrollment_code` / `is_enrollment_open`, để sinh viên lớp này không thấy mã của lớp khác. Frontend không dùng hai field này ở phía sinh viên.
+* **Endpoint mới cho C2/C3** (đều cần token giảng viên chủ khóa; người khác nhận 403; lớp của khóa khác nhận 404):
+
+  | Method | Đường dẫn | Ghi chú |
+  |---|---|---|
+  | GET | `/api/courses/{course}/class-sections` | `class_sections[]` kèm `students_count`, `learning_objects_count` |
+  | POST | `/api/courses/{course}/class-sections` | Body `name`, `code`; trả 201 |
+  | PATCH | `/api/courses/{course}/class-sections/{classSection}` | Đổi `name` và/hoặc `code` |
+  | DELETE | `/api/courses/{course}/class-sections/{classSection}` | 422 nếu còn sinh viên, còn học liệu, hoặc là lớp cuối cùng |
+  | POST | `…/{classSection}/enrollment-code/regenerate` | Mã mới cho lớp |
+  | PATCH | `…/{classSection}/enrollment-code/toggle` | Đóng/mở tham gia |
+  | GET | `…/{classSection}/students` | Danh sách sinh viên của lớp |
+  | POST | `…/{classSection}/students` | Body `student_id`; 201 khi thêm mới, 200 nếu đã ở lớp này, 422 nếu đã ở lớp khác cùng khóa |
+  | DELETE | `…/{classSection}/students/{student}` | Bớt sinh viên khỏi lớp; 404 nếu không ở lớp này |
+
+  * Đổi ở endpoint cũ: `POST /api/courses/join` tìm lớp theo mã và trả thêm `class_section`. Sinh viên đã ở lớp khác cùng khóa nhận 422. `GET /api/courses`, `GET /api/courses/{course}` trả `class_sections` cho giảng viên/admin và `class_section` (lớp của mình) cho sinh viên. `GET /api/courses/{course}/students` có `class_section` cho từng sinh viên.
+* **Chạy thử migration trên bản dump DB thật** (MySQL 8.4 tạm, mạng riêng, đã xóa sau khi chạy; bản dump giữ trong scratchpad của phiên):
+
+  | | Trước | Sau |
+  |---|---|---|
+  | Khóa học | 4 | 4 |
+  | Lớp học phần | – | 4 (mỗi khóa một "Lớp 1", mã tham gia và trạng thái giống khóa) |
+  | Enrollment | 5 | 5 (0 dòng thiếu lớp) |
+  | Học liệu | 8 | 8 (0 dòng thiếu lớp) |
+  | Learning event | 32 | 32 (0 dòng thiếu lớp) |
+
+  * Phân bổ: course 5 (MTH-254) 2 sinh viên, 4 học liệu; course 8 (PHI_101) 2 sinh viên; course 9 (KTE-101) 4 học liệu; course 16 (FLIP-101) 1 sinh viên.
+  * Đã thử `migrate:rollback --step=1` rồi `migrate` lại: dữ liệu giữ nguyên, lớp được tạo lại đúng.
+* **Kết quả test thật:** PHPUnit **106 tests / 839 assertions OK** (thêm 4 test trong `ClassSectionFoundationTest.php`, 7 test trong `ClassSectionApiTest.php`). `npm run build` thành công. ai-service không đổi.
+* **Chưa rebuild** `api`, `queue-worker`, `generation-worker`: rebuild sẽ chạy migration thẳng vào MySQL thật, nên chờ anh Triều Nguyên đồng ý.
+* **Lưu ý cho người chạy test local:** nếu `vendor/` được cài trước khi `composer.json` có namespace `Database\Seeders`, cần chạy `composer dump-autoload` một lần. CI và image Docker không bị ảnh hưởng.
+* **Phát hiện nhưng chưa sửa:**
+  * Trong test SQLite, `->change()` dựng lại bảng `learning_objects` bên trong transaction, nên `ON DELETE SET NULL` xóa `learning_events.learning_object_id`. MySQL không bị (đã xác nhận bằng chạy thử). Chỉ ảnh hưởng test có dùng lại migration.
+  * Học liệu chưa được lọc theo lớp: sinh viên vẫn thấy học liệu của cả khóa. Đây là việc của C2.

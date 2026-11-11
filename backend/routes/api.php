@@ -5,6 +5,7 @@ use App\Http\Controllers\AdminAuditLogController;
 use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\BackgroundTaskController;
+use App\Http\Controllers\ClassSectionController;
 use App\Http\Controllers\CourseController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DocumentProcessingController;
@@ -43,6 +44,18 @@ Route::middleware('auth.token')->group(function () {
     Route::post('/courses/{course}/enrollments', [CourseController::class, 'enroll'])->middleware('role:lecturer');
     Route::delete('/courses/{course}/enrollments/{student}', [CourseController::class, 'unenroll'])->middleware('role:lecturer');
     Route::post('/courses/join', [CourseController::class, 'join'])->middleware('role:student');
+    // Epic "Lớp học phần" C1: class sections of a course, managed by the course owner only.
+    Route::prefix('/courses/{course}/class-sections')->middleware('role:lecturer')->scopeBindings()->group(function () {
+        Route::get('/', [ClassSectionController::class, 'index']);
+        Route::post('/', [ClassSectionController::class, 'store']);
+        Route::patch('/{classSection}', [ClassSectionController::class, 'update']);
+        Route::delete('/{classSection}', [ClassSectionController::class, 'destroy']);
+        Route::post('/{classSection}/enrollment-code/regenerate', [ClassSectionController::class, 'regenerateEnrollmentCode']);
+        Route::patch('/{classSection}/enrollment-code/toggle', [ClassSectionController::class, 'toggleEnrollment']);
+        Route::get('/{classSection}/students', [ClassSectionController::class, 'students']);
+        Route::post('/{classSection}/students', [ClassSectionController::class, 'addStudent']);
+        Route::delete('/{classSection}/students/{student}', [ClassSectionController::class, 'removeStudent'])->withoutScopedBindings();
+    });
     Route::get('/student/progress', [StudentProgressController::class, 'dashboard'])->middleware('role:student');
     Route::get('/student/courses/{course}/progress', [StudentProgressController::class, 'course'])->middleware('role:student');
     Route::post('/courses/{course}/enrollment-code/regenerate', [CourseController::class, 'regenerateEnrollmentCode'])->middleware('role:lecturer');
