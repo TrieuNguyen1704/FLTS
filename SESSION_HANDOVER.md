@@ -13,7 +13,7 @@
 * **Đề tài:** **FLTS: A RAG-Based Learning Content Generation Platform for Flipped Learning** *(Hệ thống tạo học liệu hỗ trợ mô hình Lớp học đảo ngược dựa trên RAG)*.
 * **Mã lớp / Đồ án:** **C1SE.32** — Capstone Project 1, học phần **CMU-SE 450**, Viện Đào tạo Quốc tế (International School), **Đại học Duy Tân (DTU)**.
 * **Thời gian thực hiện:** 03/09/2026 – 05/12/2026.
-* **Giai đoạn hiện tại:** Sau Midterm Evaluation; đang làm các session cải thiện. Đã xong S1 (chặn chủ đề lạc đề, PR #38) và H1 (hierarchical chunking, PR #40, sửa outline PR #41). Đã merge S2 (rate limit và bảo mật nhập liệu, PR #45) và S5 (dọn nợ kỹ thuật, PR #46). C1 (Lớp học phần: dữ liệu và API) đã push, chờ merge và chờ anh đồng ý rebuild. Tiếp theo: C2. Song song: upload Triết học, Kinh tế vi mô và hiệu chỉnh TopicGuard.
+* **Giai đoạn hiện tại:** Sau Midterm Evaluation; đang làm các session cải thiện. Đã xong S1 (chặn chủ đề lạc đề, PR #38) và H1 (hierarchical chunking, PR #40, sửa outline PR #41). Đã merge S2 (rate limit và bảo mật nhập liệu, PR #45) và S5 (dọn nợ kỹ thuật, PR #46). C1 (Lớp học phần: dữ liệu và API) đã merge (PR #47) và đã rebuild. C2 (học liệu, phân quyền, analytics theo lớp) đã push, chờ merge. Tiếp theo: C3 (giao diện). Song song: upload Triết học, Kinh tế vi mô và hiệu chỉnh TopicGuard.
 * **Giảng viên hướng dẫn (Mentor):** ThS. Trương Đình Huy (*MSc Huy, Truong Dinh*).
 
 ---
@@ -101,8 +101,8 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
   * 4 loại học liệu hoàn chỉnh: Quiz (hẹn giờ cưỡng chế backend), Flashcard (thuật toán FSRS, Test Mode trắc nghiệm), Mindmap (Progressive Viewer), Slides (Interactive Slide Player kèm Speaker notes).
   * Quản trị & Đo lường: Admin Control Center, Audit Log, Student Learning Workspace & Lecturer Analytics Drill-down, KaTeX math normalization.
 * **Bảo mật đầu vào (S2, PR #45):** rate limit cho đăng nhập, đăng ký, đặt lại mật khẩu, tạo học liệu và source-preview; giới hạn metadata learning event; kiểm tra `q`; mật khẩu mới cần chữ và số; topic gửi Gemini nằm trong khối dữ liệu có phân cách.
-* **Độ bao phủ kiểm thử** (chạy thật ngày 11/11/2026 trên nhánh C1, xem Phiên 14):
-  * Backend API: **106 tests, 839 assertions PHPUnit**, OK (16 file feature test).
+* **Độ bao phủ kiểm thử** (chạy thật ngày 11/11/2026 trên nhánh C2, xem Phiên 15):
+  * Backend API: **110 tests, 905 assertions PHPUnit**, OK (17 file feature test).
   * AI Service: **109 test Pytest**, pass (13 file test, kể cả test tích hợp ChromaDB; chạy trong mạng `flts_default`).
   * CI GitHub (sau S5): `php -l`, PHPUnit, `npm run build` và pytest với ChromaDB service container.
   * Frontend: `npm run build` thành công.
@@ -502,3 +502,51 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
 * **Phát hiện nhưng chưa sửa:**
   * Trong test SQLite, `->change()` dựng lại bảng `learning_objects` bên trong transaction, nên `ON DELETE SET NULL` xóa `learning_events.learning_object_id`. MySQL không bị (đã xác nhận bằng chạy thử). Chỉ ảnh hưởng test có dùng lại migration.
   * Học liệu chưa được lọc theo lớp: sinh viên vẫn thấy học liệu của cả khóa. Đây là việc của C2.
+
+### Phiên làm việc 15 — Ngày 11/11/2026 (Epic Lớp học phần C2: học liệu, phân quyền và analytics theo lớp)
+* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên.
+* **Nhánh:** `feat/class-scoped-learning`, tạo từ `main` sau khi PR #47 (C1) được merge và rebuild.
+* **Commit đứng tên:** Truong Cong Trieu Nguyen (code, test, tài liệu), theo prompt C2.
+* **Không có migration mới.** C2 chỉ dùng các cột C1 đã thêm.
+* **Cách làm:** service mới `app/Services/ClassSectionScope.php` là nơi duy nhất quyết định phạm vi lớp:
+  * `ensureStudentCanReach`: sinh viên phải thuộc khóa (nếu không thì 403) và học liệu phải thuộc lớp của sinh viên (nếu không thì **404**, giống học liệu không tồn tại, để không lộ học liệu của lớp khác).
+  * `sectionForCreation`: lớp của học liệu mới. Khóa có **một** lớp thì không cần gửi `class_section_id`, nên frontend hiện tại vẫn tạo học liệu được. Khóa có **từ hai lớp** thì bắt buộc gửi; lớp không thuộc khóa nhận 422.
+  * `optionalFilter`: bộ lọc `?class_section_id=` cho giảng viên; lớp của khóa khác nhận 404.
+* **Thay đổi API cho C3** (chỉ thêm field hoặc tham số, không bỏ field nào):
+
+  | Endpoint | Thay đổi |
+  |---|---|
+  | `POST …/learning-objects/quizzes`, `/flashcards`, `/mindmaps`, `/slides` | Nhận `class_section_id`. Bắt buộc khi khóa có từ 2 lớp; lỗi `errors.class_section_id` bằng tiếng Việt |
+  | `GET …/learning-objects` | Giảng viên lọc được bằng `?class_section_id=`. Sinh viên chỉ thấy học liệu đã publish của lớp mình |
+  | Payload học liệu (danh sách, chi tiết) | Thêm `class_section_id` và `class_section {id, name, code}` |
+  | `GET …/learning-objects/{id}`, quiz attempts, flashcard study/test, `…/events` | Sinh viên lớp khác nhận 404. Event lưu `class_section_id` theo học liệu |
+  | `GET /api/student/progress`, `/api/student/courses/{course}/progress` | Chỉ tính học liệu của lớp sinh viên; mỗi khóa có `class_section` |
+  | `GET …/learning-analytics`, `/students`, `/activity` | Nhận `?class_section_id=`; `show` trả thêm `class_section`. Danh sách sinh viên có `class_section_id`, tỷ lệ hoàn thành của mỗi sinh viên tính theo học liệu của lớp mình |
+  | `GET …/learning-analytics/class-sections` (**mới**) | So sánh các lớp: `enrolled_students`, `active_students`, `published_learning_objects`, `completions`, `completion_rate`, `quiz_attempts`, `average_quiz_score` |
+  | `GET …/learning-analytics/students/{student}` | Chỉ liệt kê học liệu thuộc lớp của sinh viên; thêm `class_section` |
+  | `GET …/learning-analytics/learning-objects/{id}`, `…/quiz-results` | Mẫu số là sinh viên **của lớp sở hữu học liệu**; quiz-results thêm `quiz.class_section` |
+  | `GET /api/background-tasks` | Task tạo học liệu có `class_section_id`, `class_section_name`; `target_url` của task chưa xong mở danh sách đã lọc `class_section_id` |
+
+* **Rà soát 11 controller:**
+
+  | Controller | Kết luận |
+  |---|---|
+  | `LearningObjectController` | **Giới hạn theo lớp:** tạo (chọn lớp), danh sách (sinh viên theo lớp, giảng viên lọc), xem chi tiết. Sửa, publish, regenerate, retry, restore version, archive, xóa giữ nguyên lớp vì thao tác trên chính học liệu đó (có test regenerate) |
+  | `QuizAttemptController` | **Giới hạn theo lớp** (start, saveDraft, submit, history) |
+  | `FlashcardStudyController` | **Giới hạn theo lớp** (dashboard, session, review, star, test, history) |
+  | `LearningEventController` | **Giới hạn theo lớp**; event ghi `class_section_id` |
+  | `StudentProgressController` | **Giới hạn theo lớp** |
+  | `LearningAnalyticsController` | **Giới hạn theo lớp** (bộ lọc, mẫu số theo lớp, endpoint so sánh) |
+  | `LecturerQuizResultController` | **Giới hạn theo lớp** (mẫu số là lớp của quiz) |
+  | `BackgroundTaskController` | **Thêm thông tin lớp** cho task học liệu. Task xử lý tài liệu **cố ý giữ mức khóa** |
+  | `CourseController` | **Cố ý giữ mức khóa**; thông tin lớp đã thêm ở C1 |
+  | `DocumentController` | **Cố ý giữ mức khóa**: tài liệu dùng chung cho mọi lớp (quyết định của Epic) |
+  | `DocumentProcessingController` | **Cố ý giữ mức khóa**: chunk, vector, retrieval test dùng chung |
+  | `LearningObjectSourcePreviewController` (ngoài danh sách 11) | **Cố ý giữ mức khóa**: chỉ giảng viên dùng, tài liệu nguồn chọn ở mức khóa. TopicGuard không đổi |
+
+* **Kết quả test thật:** PHPUnit **110 tests / 905 assertions OK**. Thêm 4 test trong `ClassScopedLearningApiTest.php`: chọn lớp khi tạo, cách ly sinh viên giữa 2 lớp, analytics không trộn lớp, regenerate giữ lớp. 106 test cũ pass mà không phải sửa. `npm run build` thành công.
+* **Lỗi tìm thấy trong lúc làm (đã sửa trong nhánh):** gọi `->when(...)` trên quan hệ belongsToMany rồi dùng `wherePivot` bên trong sẽ bị chuyển xuống query builder thường, biến thành điều kiện `where pivot = ...` và luôn trả rỗng. Analytics dùng `if` thường thay cho `when`.
+* **Chưa làm:** kiểm tra thủ công trên stack (2 lớp, 2 sinh viên, mỗi lớp một quiz). C2 không có migration nên rebuild an toàn, nhưng kiểm tra này tạo dữ liệu thật và gọi Gemini nên chờ anh Triều Nguyên đồng ý.
+* **Phát hiện nhưng chưa sửa:**
+  * Giao diện hiện tại chưa gửi `class_section_id`. Khóa có từ 2 lớp sẽ không tạo được học liệu từ web cho tới C3 (API trả 422 rõ ràng).
+  * Lịch sử quiz attempt và flashcard của một sinh viên vẫn gắn với học liệu. Việc chuyển sinh viên giữa các lớp nằm ngoài phạm vi Epic.
