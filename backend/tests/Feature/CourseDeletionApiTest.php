@@ -91,6 +91,29 @@ class CourseDeletionApiTest extends TestCase
         Storage::disk('local')->assertExists($path);
     }
 
+    public function test_vector_cleanup_failure_rolls_back_enrollments_and_learning_objects(): void
+    {
+        Storage::fake('local');
+        Http::fake(['*' => Http::response(['detail' => ['code' => 'VECTOR_DELETE_FAILED']], 503)]);
+        [$owner, , $student, $course, $ownerToken] = $this->actors();
+        $course->students()->attach($student->id);
+        $object = \App\Models\LearningObject::create([
+            'course_id' => $course->id, 'type' => 'quiz', 'title' => 'Kept', 'status' => 'draft', 'created_by' => $owner->id,
+        ]);
+        TeachingDocument::create([
+            'course_id' => $course->id, 'uploaded_by' => $owner->id, 'original_name' => 'source.pdf',
+            'stored_path' => "documents/{$course->id}/source.pdf", 'mime_type' => 'application/pdf', 'extension' => 'pdf',
+            'size_bytes' => 6, 'processing_status' => 'processed',
+        ]);
+
+        $this->withToken($ownerToken)->deleteJson("/api/courses/{$course->id}", ['confirmation' => $course->code])->assertStatus(503);
+
+        // Rows deleted before the vector call are rolled back with it.
+        $this->assertDatabaseHas('course_enrollments', ['course_id' => $course->id, 'student_id' => $student->id]);
+        $this->assertDatabaseHas('learning_objects', ['id' => $object->id]);
+        $this->assertSame(1, $course->classSections()->count());
+    }
+
     private function actors(): array
     {
         $owner = User::create(['name' => 'Owner', 'email' => 'owner@delete.test', 'password' => bcrypt('Password123!'), 'role' => 'lecturer']);

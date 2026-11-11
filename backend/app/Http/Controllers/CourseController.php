@@ -9,6 +9,7 @@ use App\Services\RagService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
 
@@ -242,22 +243,34 @@ class CourseController
         }
 
         $documents = $course->documents()->get(['stored_path', 'processing_status']);
-        if ($documents->whereIn('processing_status', ['processed', 'failed'])->isNotEmpty()) {
-            try {
-                // External vector cleanup happens before destructive database changes; failure leaves the course intact.
-                $rag->deleteCourseVectors($course);
-            } catch (Throwable $exception) {
-                report($exception);
-                return response()->json(['message' => 'Chưa thể xóa khóa học vì kho tìm kiếm đang không khả dụng. Dữ liệu chưa bị thay đổi.'], 503);
-            }
+        $hasVectors = $documents->whereIn('processing_status', ['processed', 'failed'])->isNotEmpty();
+
+        try {
+            DB::transaction(function () use ($course, $rag, $hasVectors) {
+                // Rows that point at class sections go first. Enrollments and learning objects reference a
+                // section with ON DELETE RESTRICT, and MySQL rejects the course -> class_sections cascade
+                // while they still exist (SQLite happens to order the cascade differently).
+                $course->learningObjects()->delete();
+                DB::table('course_enrollments')->where('course_id', $course->id)->delete();
+                $course->delete();
+                // Vectors are removed last inside the transaction: if Chroma fails, every row above is
+                // rolled back, so the course is never left without its search index or the reverse.
+                if ($hasVectors) {
+                    $rag->deleteCourseVectors($course);
+                }
+            });
+        } catch (Throwable $exception) {
+            report($exception);
+            return response()->json(['message' => 'Chưa thể xóa khóa học vì kho tìm kiếm hoặc cơ sở dữ liệu đang không khả dụng. Dữ liệu chưa bị thay đổi.'], 503);
         }
 
+        // Files go only after the database commit. A file that cannot be removed is logged and left as an
+        // orphan on disk instead of blocking a deletion that already happened.
         $paths = $documents->pluck('stored_path')->filter()->values()->all();
         if ($paths !== [] && !Storage::disk('local')->delete($paths)) {
-            return response()->json(['message' => 'Chưa thể xóa các tệp của khóa học. Dữ liệu khóa học chưa bị thay đổi.'], 503);
+            Log::warning('Course deleted but some document files could not be removed.', ['course_id' => $course->id, 'paths' => $paths]);
         }
 
-        DB::transaction(fn () => $course->delete());
         return response()->json(['message' => 'Đã xóa khóa học và dữ liệu liên quan.']);
     }
 

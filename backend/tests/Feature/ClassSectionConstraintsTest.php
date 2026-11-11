@@ -96,9 +96,9 @@ class ClassSectionConstraintsTest extends TestCase
     }
 
     /**
-     * Reproduction for C4 (see SESSION_HANDOVER Phiên 17): deleting a course through the API while it
-     * still has enrolled students and learning objects. The course cascade must not be blocked by the
-     * restrict foreign keys from enrollments and learning objects to class sections.
+     * Regression for the C4 finding (SESSION_HANDOVER Phiên 17-18): deleting a course through the API while
+     * it still has enrolled students and learning objects. On MySQL the restrict foreign keys from those rows
+     * to class sections used to block the course cascade (ERROR 1451); run with phpunit.mysql.xml to cover it.
      */
     public function test_deleting_a_course_with_students_and_learning_objects_through_the_api(): void
     {
