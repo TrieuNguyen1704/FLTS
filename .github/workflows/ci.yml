@@ -84,3 +84,38 @@ jobs:
           echo "ChromaDB did not become ready" >&2
           exit 1
       - run: pytest -q
+
+  backend-mysql:
+    # The same PHPUnit suite against MySQL 8.4: SQLite orders foreign-key cascades differently and
+    # once hid a course deletion that MySQL rejects (SESSION_HANDOVER, Phiên 17-18).
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci
+          MYSQL_DATABASE: flts_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pci"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: '3306'
+      DB_DATABASE: flts_test
+      DB_USERNAME: root
+      DB_PASSWORD: ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql, fileinfo
+      - uses: ramsey/composer-install@v3
+        with:
+          working-directory: backend
+      - run: vendor/bin/phpunit -c phpunit.mysql.xml
