@@ -44,9 +44,9 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 
 | Mục | Giá trị |
 |---|---|
-| Commit đã giải thích tới | `f3b174f` (Merge PR #45), ngày 11/11/2026 |
+| Commit đã giải thích tới | `3844ae7` (Merge PR #46), ngày 11/11/2026 |
 | Bản bàn giao gia sư làm nền | `sample_document/FLTS_SYSTEM_TUTOR_HANDOVER_PROMPT.md`, commit `9c903bd`, ngày 09/11/2026 |
-| PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43, #44 (chỉ thêm file này), #45 |
+| PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43, #44 (chỉ thêm file này), #45, #46 |
 | Cập nhật lần cuối | 11/11/2026, Claude Code |
 
 ---
@@ -61,7 +61,8 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 | Mục lục PDF (bookmark) | Lấy bookmark nếu có | Bookmark được **chấm chất lượng**. Bookmark kém thì bị bỏ toàn bộ và hệ thống tự suy luận heading | §4 K-03, K-04 |
 | Chặn chủ đề lạc đề | Không có | **TopicGuard**: ngưỡng cosine 0.48 / 0.60 cộng Gemini phán xét, kiểm ở 3 lớp. Trả 422 `TOPIC_NOT_IN_SOURCE` | §4 K-01 |
 | Gói Gemini | Gói miễn phí, hay bị 429 | **Tier 1 trả phí** từ 10/11/2026. Model **không đổi**: `gemini-embedding-2` (768 chiều), `gemini-3.5-flash-lite` | §4 K-02 |
-| Số test | 69 PHPUnit, 61 pytest | **94 PHPUnit / 727 assertion** và **109 pytest** trên `main` sau PR #45, chạy thật ngày 11/11/2026 | `SESSION_HANDOVER.md` §4 |
+| Số test | 69 PHPUnit, 61 pytest | **95 PHPUnit / 731 assertion** và **109 pytest** trên `main` sau PR #46, chạy thật ngày 11/11/2026 | `SESSION_HANDOVER.md` §4 |
+| CI GitHub | `php -l`, PHPUnit, `npm run build` | Thêm job pytest cho ai-service, dựng ChromaDB làm service container, không cần khóa Gemini | §4 K-08 |
 | Rate limit và bảo mật nhập liệu | Không có rate limit | Có giới hạn cho đăng nhập, đăng ký, đặt lại mật khẩu, tạo học liệu, source-preview. Vượt ngưỡng trả 429 `RATE_LIMITED`. Mật khẩu mới cần chữ và số | §4 K-07 |
 | Dữ liệu trên máy | Có học liệu và giáo trình cũ | Ngày 11/11/2026 đã **xóa toàn bộ học liệu và 3 giáo trình cũ**, giữ tài khoản, khóa học, enrollment. Toán rời rạc đã upload và xử lý lại thành công (doc 17, run 41). Triết học và Kinh tế vi mô đang chờ upload | §4 K-04 |
 | Bảng MySQL mới/đổi | n/a | `document_sections` thêm `content_word_count`, `summary`, `summary_hash`, `summary_source`, `summary_key_points`, `summary_vector_id`. `document_chunks` thêm `node_type` | §4 K-03 |
@@ -73,6 +74,24 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 ## 4. Nhật ký kiến thức (mới nhất ở trên)
 
 Mỗi mục có: điều gì thay đổi (nói đơn giản), khái niệm mới cần dạy, file liên quan, điều cũ bị lỗi thời, và câu hỏi kiểm tra.
+
+### K-08 · 11/11/2026 · PR #46 · Dọn nợ kỹ thuật (Session S5)
+
+**Chuyện gì xảy ra.** Một loạt lỗi nhỏ tích tụ từ các sprint trước được dọn trong một PR.
+
+**Khái niệm cần dạy.**
+- **Nhãn phải phản ánh sự thật:** mỗi lần xử lý tài liệu lưu `pipeline_config.chunking`. Trước đây Laravel ghi cứng `paragraph-window-v1`, một chiến lược đã bỏ từ lâu. Giờ run bắt đầu với `pending`, và job ghi lại đúng các `chunking_strategy` mà ai-service trả về (ví dụ `hierarchical-child-v1`).
+- **Không phải exception nào cũng là `RuntimeException`:** khi ai-service tắt, Laravel ném `ConnectionException`. Lớp này không kế thừa `RuntimeException`, nên `catch (\RuntimeException)` bỏ sót và người dùng nhận lỗi 500. Source-preview giờ bắt cả hai và trả 503 kèm thông báo tiếng Việt.
+- **CI chạy pytest:** GitHub Actions dựng ChromaDB làm "service container" cho một test tích hợp. Mọi lời gọi Gemini trong test đều được mock, nên CI không cần khóa API.
+- **File sinh ra khi chạy không nên commit:** `backend/.phpunit.result.cache` được gỡ khỏi Git và đưa vào `.gitignore`.
+
+**File chính:** `backend/app/Http/Controllers/DocumentProcessingController.php`, `backend/app/Jobs/ProcessTeachingDocument.php`, `backend/app/Http/Controllers/LearningObjectSourcePreviewController.php`, `.github/workflows/ci.yml`, `backend/database/seeders/DatabaseSeeder.php`.
+
+**Điều cũ bị lỗi thời.** "CI chưa chạy pytest." Nhãn `paragraph-window-v1` trong `pipeline_config` của các run **cũ** vẫn còn trong DB, vì không sửa dữ liệu cũ.
+
+**Câu hỏi kiểm tra:**
+1. Vì sao `catch (\RuntimeException)` không bắt được lỗi khi ai-service tắt?
+2. Job pytest trong CI cần những gì để chạy, và vì sao không cần `GEMINI_API_KEY`?
 
 ### K-07 · 11/11/2026 · PR #45 · Rate limit và bảo mật nhập liệu (Session S2)
 
@@ -286,8 +305,8 @@ WHERE d.id = 17 ORDER BY s.order_index;
 | Hiệu chỉnh lại TopicGuard trên dữ liệu phân cấp (bước 5 của H1) | 📋 Chờ có đủ 3 giáo trình. Ngưỡng 0.48 / 0.60 hiện vẫn là số đo trên dữ liệu cũ |
 | Ghi số liệu thật (thời gian, lượt gọi, token Gemini) của lần rebuild vào `SESSION_HANDOVER.md` | 📋 Chờ sau khi xử lý xong |
 | Lỗi đã thấy, chưa sửa | ❓ Toán rời rạc: chunk 3 ("Các mệnh đề phức hợp…") bị gán vào mục "7. Mệnh đề phức hợp" ở cuối sách. "1.1.1. Mở đầu" không có mục riêng. Bảng chân trị bị rút thành chuỗi số. Kinh tế vi mô: "BÀI 7" bị lồng dưới chương 6. Phần lời nói đầu không thuộc mục lục thì không có tóm tắt |
-| S5 · Dọn nợ kỹ thuật (nhánh `chore/tech-debt-cleanup`) | ⏳ Đã push, **chưa merge**. Gồm: nhãn chunking lấy từ ai-service, source-preview trả 503 tiếng Việt khi ai-service tắt, CI chạy pytest, bỏ track `.phpunit.result.cache`. Chưa dạy như đã xong |
-| Kế hoạch còn lại (C1–C4, S7+8a, S3, S4, S8b, S6) | 📋 Chưa có code. S1, H1, S2 đã merge; S5 chờ merge; tiếp theo là C1 |
+| C1 · Lớp học phần: dữ liệu và API (nhánh `feat/class-sections-foundation`) | ⏳ Đã push, **chưa merge, chưa rebuild** (rebuild chạy migration vào DB thật, chờ anh Triều Nguyên đồng ý). Gồm bảng `class_sections`, lớp mặc định "Lớp 1", API quản lý lớp, tham gia bằng mã lớp. Chưa dạy như đã xong; chi tiết ở `SESSION_HANDOVER.md` Phiên 14 |
+| Kế hoạch còn lại (C2–C4, S7+8a, S3, S4, S8b, S6) | 📋 Chưa có code. S1, H1, S2, S5 đã merge; C1 chờ merge; tiếp theo là C2 |
 
 ---
 
