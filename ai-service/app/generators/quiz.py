@@ -7,7 +7,7 @@ from typing import Any
 from app import config
 from app.generators import document_outline
 from app.generators.quality import generated_item_quality_issues, repair_structured_items_if_needed
-from app.schemas.common import TOPIC_REFUSAL_RULE, TOPIC_REFUSAL_RULE_WHOLE_DOCUMENT, QuizCitation
+from app.schemas.common import topic_data_block, TOPIC_REFUSAL_RULE, TOPIC_REFUSAL_RULE_WHOLE_DOCUMENT, QuizCitation
 from app.schemas.quiz import QuizDraft, QuizGenerationRequest, QuizOutput, QuizQuestionOutput
 from app.schemas.retrieval import SearchRequest
 from app.services import grounding, retrieval, topic_guard
@@ -32,8 +32,8 @@ def generate_topic_quiz(request: QuizGenerationRequest) -> dict[str, Any]:
     )
     instruction = (
         'Create a Vietnamese single-choice educational quiz using only the numbered source chunks below.\n'
-        f'- Topic: {request.topic}\n'
-        f'- Question count: {request.question_count} | Difficulty: {request.difficulty}\n\n'
+        + topic_data_block(request.topic)
+        + f'- Question count: {request.question_count} | Difficulty: {request.difficulty}\n\n'
         'REQUIREMENTS:\n'
         '1. Grounding: Rely strictly on the conceptual facts in the provided source chunks. Each question must include valid citation_indexes referencing the supporting [Source] numbers.\n'
         '2. Formula & Notation Auditing (Auto-Correction): Textbooks may contain typos, font encoding artifacts, missing brackets, or malformed expressions. NEVER copy broken or garbled formulas verbatim. Intelligently detect, correct, and restore all mathematical, logical, chemical, or technical notations to their canonical, mathematically sound forms.\n'
@@ -100,7 +100,8 @@ def generate_whole_document_quiz(request: QuizGenerationRequest) -> dict[str, An
     )
     instruction = (
         'Create a Vietnamese single-choice quiz from the complete grounded document outline below.\n'
-        f'- Topic: {request.topic} | Difficulty: {request.difficulty} | Questions: {request.question_count}.\n'
+        + topic_data_block(request.topic)
+        + f'- Difficulty: {request.difficulty} | Questions: {request.question_count}.\n'
         '- Distribute questions across distinct major sections instead of repeatedly testing one definition. Difficulty must '
         'change the cognitive work: easy recalls, medium applies/explains, hard compares or reasons across supported ideas.\n'
         '- Each question has exactly four distinct options, one correct_index, an evidence-backed explanation, and valid '
