@@ -119,7 +119,7 @@ function navigateToTask(task) {
             <div class="task-card__body">
               <div class="task-card__title" :title="task.title">{{ task.title }}</div>
               <div v-if="task.course_name" class="task-card__course">
-                {{ task.course_code }}: {{ task.course_name }}
+                {{ task.course_code }}: {{ task.course_name }}<template v-if="task.class_section_name"> · {{ task.class_section_name }}</template>
               </div>
 
               <!-- Indeterminate progress bar for active tasks -->
