@@ -120,7 +120,9 @@ class DocumentProcessingController
             $attempt = ((int) $document->processingRuns()->max('attempt_number')) + 1;
             $pipelineConfig = [
                 'parser' => 'pypdf/python-docx',
-                'chunking' => 'paragraph-window-v1',
+                // The real strategy is decided by ai-service; ProcessTeachingDocument replaces this
+                // placeholder with the chunking_strategy values the pipeline actually returned.
+                'chunking' => 'pending',
                 // Record the selected model with each run so environment changes do not rewrite history.
                 'embedding_model' => (string) config('rag.embedding_model'),
             ];
