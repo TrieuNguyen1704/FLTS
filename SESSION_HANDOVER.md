@@ -13,7 +13,7 @@
 * **Đề tài:** **FLTS: A RAG-Based Learning Content Generation Platform for Flipped Learning** *(Hệ thống tạo học liệu hỗ trợ mô hình Lớp học đảo ngược dựa trên RAG)*.
 * **Mã lớp / Đồ án:** **C1SE.32** — Capstone Project 1, học phần **CMU-SE 450**, Viện Đào tạo Quốc tế (International School), **Đại học Duy Tân (DTU)**.
 * **Thời gian thực hiện:** 03/09/2026 – 05/12/2026.
-* **Giai đoạn hiện tại:** Sau Midterm Evaluation; đang làm các session cải thiện. Đã xong S1 (chặn chủ đề lạc đề, PR #38) và H1 (hierarchical chunking, PR #40, sửa outline PR #41). Tiếp theo: build lại dữ liệu RAG trên giao diện, hiệu chỉnh TopicGuard, rồi S2.
+* **Giai đoạn hiện tại:** Sau Midterm Evaluation; đang làm các session cải thiện. Đã xong S1 (chặn chủ đề lạc đề, PR #38) và H1 (hierarchical chunking, PR #40, sửa outline PR #41). Đã merge S2 (rate limit và bảo mật nhập liệu, PR #45). S5 (dọn nợ kỹ thuật) đã push, chờ merge. Tiếp theo: C1 (Lớp học phần). Song song: upload Triết học, Kinh tế vi mô và hiệu chỉnh TopicGuard.
 * **Giảng viên hướng dẫn (Mentor):** ThS. Trương Đình Huy (*MSc Huy, Truong Dinh*).
 
 ---
@@ -100,9 +100,11 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
   * TopicGuard (S1): ngưỡng cosine + Gemini phán xét, chặn chủ đề không có trong tài liệu.
   * 4 loại học liệu hoàn chỉnh: Quiz (hẹn giờ cưỡng chế backend), Flashcard (thuật toán FSRS, Test Mode trắc nghiệm), Mindmap (Progressive Viewer), Slides (Interactive Slide Player kèm Speaker notes).
   * Quản trị & Đo lường: Admin Control Center, Audit Log, Student Learning Workspace & Lecturer Analytics Drill-down, KaTeX math normalization.
-* **Độ bao phủ kiểm thử** (chạy thật ngày 10–11/11/2026 trên nhánh H1 và nhánh sửa outline trước khi merge, xem Phiên 09–10):
-  * Backend API: **84 tests, 634 assertions PHPUnit**, OK (13 file feature test).
-  * AI Service: **105 test Pytest**, pass (12 file test, kể cả test tích hợp ChromaDB; chạy trong mạng `flts_default`).
+* **Bảo mật đầu vào (S2, PR #45):** rate limit cho đăng nhập, đăng ký, đặt lại mật khẩu, tạo học liệu và source-preview; giới hạn metadata learning event; kiểm tra `q`; mật khẩu mới cần chữ và số; topic gửi Gemini nằm trong khối dữ liệu có phân cách.
+* **Độ bao phủ kiểm thử** (chạy thật ngày 11/11/2026 trên nhánh S5, xem Phiên 13):
+  * Backend API: **95 tests, 731 assertions PHPUnit**, OK (14 file feature test).
+  * AI Service: **109 test Pytest**, pass (13 file test, kể cả test tích hợp ChromaDB; chạy trong mạng `flts_default`).
+  * CI GitHub (sau S5): `php -l`, PHPUnit, `npm run build` và pytest với ChromaDB service container.
   * Frontend: `npm run build` thành công.
 * **Dữ liệu hiện tại:** ngày 11/11/2026 đã xóa toàn bộ học liệu và 3 giáo trình cũ để build lại theo kiến trúc phân cấp (Phiên 10). Tài khoản, khóa học, enrollment giữ nguyên. Anh Triều Nguyên upload lại giáo trình và xử lý trên giao diện.
 * **Gemini API:** Tier 1 trả phí từ 10/11/2026 (project FLTS-Project, credit trả trước trong AI Studio), không còn giới hạn free tier 100 lượt embed/phút.
@@ -432,3 +434,23 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
   * `npm run build` thành công.
   * Đã rebuild: `docker compose up -d --build ai api queue-worker generation-worker web`.
 * **Việc còn lại của H1 vẫn giữ nguyên:** upload Triết học và Kinh tế vi mô, hiệu chỉnh TopicGuard.
+
+### Phiên làm việc 13 — Ngày 11/11/2026 (Session S5: dọn nợ kỹ thuật)
+* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên.
+* **Nhánh:** `chore/tech-debt-cleanup`, tạo từ `main` sau khi PR #45 (S2) được merge.
+* **Commit đứng tên:** Le The Khanh Hung (code, test, CI); Tra Van Minh Khoa (tài liệu).
+* **Đối chiếu 7 điểm trong prompt S5 với source:**
+  1. **Nhãn chunking sai — đã sửa.** `DocumentProcessingController::queueRun` ghi cứng `paragraph-window-v1`. Giờ run bắt đầu với `chunking: pending`, và `ProcessTeachingDocument` ghi lại các giá trị `chunking_strategy` mà ai-service thật sự trả về (ví dụ `hierarchical-child-v1`). Dữ liệu cũ trong DB không bị sửa.
+  2. **`backend/.phpunit.result.cache` bị track — đã sửa.** Gỡ khỏi index, thêm vào `.gitignore` cùng `backend/storage/framework/testing/`.
+  3. **CI chưa chạy pytest — đã sửa.** Thêm job `ai-service` (Python 3.12, cài `requirements.txt`, `pytest -q`). Test tích hợp ChromaDB chạy với `chromadb/chroma:0.5.23` làm service container thay vì bị skip. Không cấu hình `GEMINI_API_KEY` vì mọi lời gọi Gemini trong test đều được mock. Đã kiểm tra: không có mạng thì 108 pass và chỉ test Chroma lỗi; có Chroma và không có khóa Gemini thì **109 passed**. YAML hợp lệ. CI thật sẽ chạy khi tạo PR.
+  4. **Mô tả course seed lỗi thời — đã sửa.** Seeder vẫn dùng `firstOrCreate`, nên chạy lại không tạo bản trùng và không ghi đè khóa học đã có. Khóa học demo đang có trong DB vẫn giữ mô tả cũ.
+  5. **Điểm 1.0 cứng ở chế độ toàn tài liệu — đã xử lý từ S1.** Kiểm tra lại trên `main`: `retrieval.py` không còn gán cứng, preview dùng độ tương đồng thật (`attach_topic_similarity`).
+  6. **Source-preview trả 500 khi ai-service tắt — đã sửa.** `ConnectionException` không phải `RuntimeException` nên trước đây lọt thành 500. Giờ trả 503 kèm thông báo tiếng Việt, không lộ chi tiết cURL. Thông báo 429 cũng chuyển sang tiếng Việt. Có test mới.
+  7. **`topic_guard.py` chưa có trong mục 20 của CODEBASE_GUIDE — không cần làm.** Dòng này đã có sẵn trên `main`.
+* **Kết quả test thật:** PHPUnit **95 tests / 731 assertions OK**, Pytest **109 passed**, `npm run build` thành công.
+* **Rebuild:** `docker compose up -d --build api queue-worker generation-worker` (ai-service không đổi). API `/api/health` trả 200.
+* **Tài liệu cập nhật:** `README.md`, `docs/CODEBASE_GUIDE_VI.md`, `SESSION_HANDOVER.md`, `TUTOR_SYNC.md` (K-07 cho PR #45), bảng trạng thái trong `sample_document/SESSION_PROMPTS_S1-S8.md`.
+* **Phát hiện nhưng chưa sửa (ngoài phạm vi):**
+  * `RagService::generateEvidence` và các endpoint RAG khác của `DocumentProcessingController` có cùng kiểu bắt lỗi như source-preview: `ConnectionException` có thể lọt thành 500, và thông báo vẫn bằng tiếng Anh.
+  * Từ S2: route cần đăng nhập giờ xác thực token trước khi bind model. Request không có token tới tài nguyên không tồn tại nhận 401 thay vì 404. Đây là hành vi đúng hơn nhưng cần biết khi viết test.
+* **Việc tiếp theo:** merge PR S5, rồi mở **C1 · Lớp học phần: nền dữ liệu & API** (Minh Khoa). Phần còn lại của H1 không đổi: upload Triết học và Kinh tế vi mô, hiệu chỉnh TopicGuard.

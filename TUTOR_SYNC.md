@@ -44,9 +44,9 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 
 | Mục | Giá trị |
 |---|---|
-| Commit đã giải thích tới | `de3c6d9` (Merge PR #43), ngày 11/11/2026 |
+| Commit đã giải thích tới | `f3b174f` (Merge PR #45), ngày 11/11/2026 |
 | Bản bàn giao gia sư làm nền | `sample_document/FLTS_SYSTEM_TUTOR_HANDOVER_PROMPT.md`, commit `9c903bd`, ngày 09/11/2026 |
-| PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43 |
+| PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43, #44 (chỉ thêm file này), #45 |
 | Cập nhật lần cuối | 11/11/2026, Claude Code |
 
 ---
@@ -61,7 +61,8 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 | Mục lục PDF (bookmark) | Lấy bookmark nếu có | Bookmark được **chấm chất lượng**. Bookmark kém thì bị bỏ toàn bộ và hệ thống tự suy luận heading | §4 K-03, K-04 |
 | Chặn chủ đề lạc đề | Không có | **TopicGuard**: ngưỡng cosine 0.48 / 0.60 cộng Gemini phán xét, kiểm ở 3 lớp. Trả 422 `TOPIC_NOT_IN_SOURCE` | §4 K-01 |
 | Gói Gemini | Gói miễn phí, hay bị 429 | **Tier 1 trả phí** từ 10/11/2026. Model **không đổi**: `gemini-embedding-2` (768 chiều), `gemini-3.5-flash-lite` | §4 K-02 |
-| Số test | 69 PHPUnit, 61 pytest | **84 PHPUnit / 634 assertion** và **106 pytest**, chạy thật ngày 10–11/11/2026 | `SESSION_HANDOVER.md` §4 |
+| Số test | 69 PHPUnit, 61 pytest | **94 PHPUnit / 727 assertion** và **109 pytest** trên `main` sau PR #45, chạy thật ngày 11/11/2026 | `SESSION_HANDOVER.md` §4 |
+| Rate limit và bảo mật nhập liệu | Không có rate limit | Có giới hạn cho đăng nhập, đăng ký, đặt lại mật khẩu, tạo học liệu, source-preview. Vượt ngưỡng trả 429 `RATE_LIMITED`. Mật khẩu mới cần chữ và số | §4 K-07 |
 | Dữ liệu trên máy | Có học liệu và giáo trình cũ | Ngày 11/11/2026 đã **xóa toàn bộ học liệu và 3 giáo trình cũ**, giữ tài khoản, khóa học, enrollment. Toán rời rạc đã upload và xử lý lại thành công (doc 17, run 41). Triết học và Kinh tế vi mô đang chờ upload | §4 K-04 |
 | Bảng MySQL mới/đổi | n/a | `document_sections` thêm `content_word_count`, `summary`, `summary_hash`, `summary_source`, `summary_key_points`, `summary_vector_id`. `document_chunks` thêm `node_type` | §4 K-03 |
 | Tài liệu trong `docs/` | 15 file status/evidence/sprint | Đã gỡ 15 file đó. `docs/` còn `CODEBASE_GUIDE_VI.md`, `ADMIN_CONTROL_CENTER_STATUS.md` và `reference/` (tài liệu chính thức .docx/.xlsx). File cũ vẫn còn trong lịch sử Git | §4 K-05 |
@@ -72,6 +73,26 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 ## 4. Nhật ký kiến thức (mới nhất ở trên)
 
 Mỗi mục có: điều gì thay đổi (nói đơn giản), khái niệm mới cần dạy, file liên quan, điều cũ bị lỗi thời, và câu hỏi kiểm tra.
+
+### K-07 · 11/11/2026 · PR #45 · Rate limit và bảo mật nhập liệu (Session S2)
+
+**Chuyện gì xảy ra.** Trước PR này, API không giới hạn số request. Một người có thể đoán mật khẩu liên tục, hoặc bấm tạo học liệu liên tục và đốt tiền Gemini (gói trả phí). Chủ đề giảng viên gõ được chèn thẳng vào prompt, nên có thể chứa câu lệnh kiểu "bỏ qua mọi quy tắc".
+
+**Khái niệm cần dạy.**
+- **Rate limit (throttle):** đếm số request theo một khóa (email, IP, hoặc id người dùng) trong một khoảng thời gian, vượt ngưỡng thì trả **429 Too Many Requests**. Laravel định nghĩa limiter có tên bằng `RateLimiter::for(...)` và gắn vào route bằng middleware `throttle:<tên>`.
+- **Ngưỡng đã chọn:** đăng nhập 5/phút theo email + IP; đăng ký 20/giờ theo IP; xin link đặt lại mật khẩu 3/phút theo email; tạo, regenerate, retry học liệu dùng chung 6/phút và 60/giờ cho mỗi giảng viên; source-preview 20/phút. Ngưỡng theo IP để rộng vì cả lớp có thể dùng chung một IP.
+- **Thứ tự middleware:** Laravel tự xếp `ThrottleRequests` lên trước các middleware không có trong danh sách ưu tiên. Lúc đầu throttle chạy trước bước xác thực token, nên không biết ai đang gọi và mọi giảng viên dùng chung một khóa IP. Đã sửa bằng `prependToPriorityList` để `AuthenticateToken` chạy trước.
+- **Kiểm tra dữ liệu vào:** metadata của learning event tối đa 20 key, 3 cấp, 2048 byte; tham số `q` khi tìm sinh viên là chuỗi tối đa 100 ký tự; mật khẩu mới `Password::min(8)->letters()->numbers()`.
+- **Prompt injection:** dữ liệu người dùng bị model hiểu nhầm thành lệnh. Cách giảm: đặt topic trong khối `<requested_topic>` dưới dạng chuỗi JSON (escape `<` `>`) và dặn model coi đó là dữ liệu.
+
+**File chính:** `backend/bootstrap/app.php`, `backend/routes/api.php`, `backend/app/Http/Controllers/LearningEventController.php`, `AuthController.php`, `CourseController.php`, `ai-service/app/schemas/common.py` (`topic_data_block`), `ai-service/app/generators/*.py`, test `backend/tests/Feature/RateLimitInputHardeningApiTest.php`, `ai-service/tests/test_topic_prompt_isolation.py`.
+
+**Điều cũ bị lỗi thời.** "Hệ thống chưa có rate limit." Mật khẩu chỉ cần 8 ký tự. Gọi không kèm token tới tài nguyên không tồn tại giờ nhận 401 thay vì 404.
+
+**Câu hỏi kiểm tra:**
+1. Vì sao rate limit tạo học liệu đếm theo id giảng viên mà không đếm theo IP?
+2. Nếu bỏ dòng `prependToPriorityList`, điều gì sẽ xảy ra khi hai giảng viên cùng tạo học liệu?
+3. Tài khoản demo có mật khẩu `DemoPass123!` có bị chặn đăng nhập bởi chính sách mật khẩu mới không? Vì sao?
 
 ### K-06 · 11/11/2026 · PR #43 · Tóm tắt mục không còn làm hỏng cả tài liệu
 
@@ -265,7 +286,8 @@ WHERE d.id = 17 ORDER BY s.order_index;
 | Hiệu chỉnh lại TopicGuard trên dữ liệu phân cấp (bước 5 của H1) | 📋 Chờ có đủ 3 giáo trình. Ngưỡng 0.48 / 0.60 hiện vẫn là số đo trên dữ liệu cũ |
 | Ghi số liệu thật (thời gian, lượt gọi, token Gemini) của lần rebuild vào `SESSION_HANDOVER.md` | 📋 Chờ sau khi xử lý xong |
 | Lỗi đã thấy, chưa sửa | ❓ Toán rời rạc: chunk 3 ("Các mệnh đề phức hợp…") bị gán vào mục "7. Mệnh đề phức hợp" ở cuối sách. "1.1.1. Mở đầu" không có mục riêng. Bảng chân trị bị rút thành chuỗi số. Kinh tế vi mô: "BÀI 7" bị lồng dưới chương 6. Phần lời nói đầu không thuộc mục lục thì không có tóm tắt |
-| Kế hoạch 8 session cải tiến (S2 → S8, C1–C4) | 📋 Chỉ có trong kế hoạch, chưa có code. Thứ tự: H1 → S2 → S5 → C1–C4 → S7+8a → S3 → S4 → S8b → S6 |
+| S5 · Dọn nợ kỹ thuật (nhánh `chore/tech-debt-cleanup`) | ⏳ Đã push, **chưa merge**. Gồm: nhãn chunking lấy từ ai-service, source-preview trả 503 tiếng Việt khi ai-service tắt, CI chạy pytest, bỏ track `.phpunit.result.cache`. Chưa dạy như đã xong |
+| Kế hoạch còn lại (C1–C4, S7+8a, S3, S4, S8b, S6) | 📋 Chưa có code. S1, H1, S2 đã merge; S5 chờ merge; tiếp theo là C1 |
 
 ---
 

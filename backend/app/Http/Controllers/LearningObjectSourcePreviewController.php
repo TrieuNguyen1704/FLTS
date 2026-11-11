@@ -6,11 +6,14 @@ use App\Models\Course;
 use App\Services\RagService;
 use App\Services\RagServiceException;
 use App\Services\TopicGuard;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class LearningObjectSourcePreviewController
 {
+    private const UNAVAILABLE_MESSAGE = 'Hệ thống kiểm tra nguồn tạm thời không phản hồi. Vui lòng thử lại sau ít phút.';
+
     public function store(Request $request, Course $course, RagService $rag, TopicGuard $topicGuard): JsonResponse
     {
         abort_unless($request->user()->id === $course->lecturer_id, 403);
@@ -55,11 +58,12 @@ class LearningObjectSourcePreviewController
             return response()->json($preview);
         } catch (RagServiceException $exception) {
             $message = $exception->getCode() === 429
-                ? 'The source check is temporarily rate limited. Please retry shortly.'
-                : 'Source preview is temporarily unavailable.';
+                ? 'Dịch vụ AI đang bị giới hạn lượt gọi. Vui lòng thử lại sau ít phút.'
+                : self::UNAVAILABLE_MESSAGE;
             return response()->json(['message' => $message], $exception->getCode());
-        } catch (\RuntimeException) {
-            return response()->json(['message' => 'Source preview is temporarily unavailable.'], 503);
+        } catch (ConnectionException|\RuntimeException) {
+            // ConnectionException (ai-service stopped or unreachable) is not a RuntimeException and used to surface as 500.
+            return response()->json(['message' => self::UNAVAILABLE_MESSAGE], 503);
         }
     }
 }

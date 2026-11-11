@@ -6,6 +6,7 @@ use App\Models\Course;
 use App\Models\TeachingDocument;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -83,8 +84,21 @@ class LearningObjectSourcePreviewApiTest extends TestCase
             'topic' => 'vector space', 'learning_object_type' => 'quiz',
             'requested_count' => 5, 'top_k' => 8,
         ])->assertStatus(503)
-            ->assertJsonPath('message', 'Source preview is temporarily unavailable.')
+            ->assertJsonPath('message', 'Hệ thống kiểm tra nguồn tạm thời không phản hồi. Vui lòng thử lại sau ít phút.')
             ->assertJsonMissingPath('detail');
+    }
+
+    public function test_source_preview_returns_503_in_vietnamese_when_ai_service_is_unreachable(): void
+    {
+        [, $course, , $token] = $this->courseFixture();
+        Http::fake(fn () => throw new ConnectionException('cURL error 7: Failed to connect to ai port 8001'));
+
+        $this->withToken($token)->postJson("/api/courses/{$course->id}/learning-objects/source-preview", [
+            'topic' => 'vector space', 'learning_object_type' => 'quiz',
+            'requested_count' => 5, 'top_k' => 8,
+        ])->assertStatus(503)
+            ->assertJsonPath('message', 'Hệ thống kiểm tra nguồn tạm thời không phản hồi. Vui lòng thử lại sau ít phút.')
+            ->assertDontSee('cURL error', false);
     }
 
     private function courseFixture(): array

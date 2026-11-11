@@ -80,7 +80,7 @@ docker compose exec ai pytest -q
 cd frontend; npm run build
 ```
 
-Kết quả gần nhất (chạy thật ngày 10–11/11/2026): PHPUnit **84 tests / 634 assertions**, Pytest **105 passed**, `npm run build` thành công. Pytest cần chạy trong mạng của stack vì có test tích hợp ChromaDB. CI trên GitHub chạy `php -l`, PHPUnit và `npm run build`, chưa chạy pytest.
+Kết quả gần nhất (chạy thật ngày 11/11/2026, nhánh S5): PHPUnit **95 tests / 731 assertions**, Pytest **109 passed**, `npm run build` thành công. Pytest cần ChromaDB thật cho một test tích hợp, nên chạy trong mạng của stack. CI trên GitHub chạy `php -l`, PHPUnit, `npm run build` và pytest (job `ai-service` dựng ChromaDB làm service container, mọi lời gọi Gemini đều được mock).
 
 ## Cấu hình RAG đáng chú ý (container `ai`)
 

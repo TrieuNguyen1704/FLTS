@@ -13,3 +13,5 @@ docs/reference/~$*.xlsx
 __pycache__/
 # Illustrative (synthetic) examples, local reference only
 sample_document/examples/
+backend/.phpunit.result.cache
+backend/storage/framework/testing/

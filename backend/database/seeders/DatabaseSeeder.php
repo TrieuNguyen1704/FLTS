@@ -23,7 +23,7 @@ class DatabaseSeeder extends Seeder
         ]);
         $course = Course::firstOrCreate(['lecturer_id' => $lecturer->id, 'code' => 'FLIP-101'], [
             'name' => 'Flipped Learning Foundations',
-            'description' => 'Demo course seeded for Sprint 1. Document processing is not implemented.',
+            'description' => 'Demo course for the FLTS walkthrough: upload a PDF or DOCX, process it, then generate quizzes, flashcards, mindmaps and slides.',
         ]);
         // The seeded enrollment is the concrete Student-access example used by the demo.
         $course->students()->syncWithoutDetaching([$student->id]);

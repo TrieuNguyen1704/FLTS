@@ -221,6 +221,8 @@ class SprintTwoRagApiTest extends TestCase
         $this->assertSame(4, $run->chunks()->count() + DocumentSection::where('document_processing_run_id', $run->id)->whereNotNull('summary_vector_id')->count());
         $this->assertSame('hierarchical', $run->pipeline_config['hierarchical_chunking']['chunking_mode']);
         $this->assertSame(4, $run->pipeline_config['hierarchical_chunking']['total_vectors']);
+        // The run label comes from the strategies ai-service returned, not a hard-coded placeholder.
+        $this->assertSame('hierarchical-child-v1', $run->pipeline_config['chunking']);
         $this->assertSame('accepted', $run->pipeline_config['document_structure']['bookmark_quality']['decision']);
     }
 

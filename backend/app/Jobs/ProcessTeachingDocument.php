@@ -98,6 +98,10 @@ class ProcessTeachingDocument implements ShouldQueue
             }
 
             $pipelineConfig = $run->pipeline_config ?? [];
+            $strategies = collect($chunks)->pluck('chunking_strategy')->filter(fn ($value) => is_string($value) && $value !== '')
+                ->unique()->sort()->values()->all();
+            // Label the run with what ai-service really produced (e.g. hierarchical-child-v1 + summary nodes).
+            $pipelineConfig['chunking'] = $strategies === [] ? 'unknown' : implode('+', $strategies);
             if (isset($payload['ingestion']) && is_array($payload['ingestion'])) {
                 $pipelineConfig['ingestion_checkpoint'] = [
                     'checkpoint_id' => $payload['ingestion']['checkpoint_id'] ?? null,
