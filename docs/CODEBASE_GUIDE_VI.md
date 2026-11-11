@@ -219,7 +219,7 @@ Tài khoản được source seeder đảm bảo: `lecturer@flts.test`, `student
 - Student xem/tải source document; document endpoint vẫn Lecturer-only.
 - Export học liệu.
 - Re-ranking (PB22) và bộ đánh giá RAG có dataset/ground truth (PB40–42).
-- Lớp học phần theo đầy đủ thiết kế trong `sample_document/SESSION_PROMPTS_S1-S8.md`. C1 (bảng `class_sections`, API quản lý lớp, tham gia bằng mã lớp) đã merge; C2 (học liệu, phân quyền, analytics theo lớp, `app/Services/ClassSectionScope.php`) đang chờ merge; giao diện (C3) và kiểm thử cách ly đầu-cuối (C4) chưa làm.
+- Lớp học phần theo đầy đủ thiết kế trong `sample_document/SESSION_PROMPTS_S1-S8.md`. C1 (bảng `class_sections`, API quản lý lớp, tham gia bằng mã lớp) và C2 (học liệu, phân quyền, analytics theo lớp, `app/Services/ClassSectionScope.php`) đã merge; C3 (giao diện: `useClassSections`, `ClassSectionPicker`, `ClassSectionManager`) đang chờ merge; kiểm thử cách ly đầu-cuối (C4) chưa làm.
 - Nút "Xử lý lại" cho tài liệu đã `processed` trên giao diện; hiện phải xóa và upload lại (endpoint retry chỉ nhận tài liệu `failed`).
 
 Đã có code thật (không còn thuộc danh sách trên): RAG PDF/DOC/DOCX với ChromaDB + Gemini và ingestion có checkpoint; Quiz (timer cưỡng chế ở backend, báo cáo kết quả); Flashcard (FSRS, review/learn/test); Mindmap và Interactive Slides; regenerate learning object và restore version (`LearningObjectController@regenerate/restoreVersion`); learning events, Lecturer analytics và trang tiến độ Student; Admin Control Center với audit log; Background Task Center; Enrollment bằng mã tham gia; TopicGuard chặn chủ đề lạc đề (S1); hierarchical chunking với tóm tắt mục (H1). Bằng chứng và giới hạn của từng phần được ghi trong nhật ký phiên của `SESSION_HANDOVER.md` và `PROJECT_CONTEXT.md`.

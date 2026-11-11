@@ -44,9 +44,9 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 
 | Mục | Giá trị |
 |---|---|
-| Commit đã giải thích tới | `4cb39d8` (Merge PR #47), ngày 11/11/2026 |
+| Commit đã giải thích tới | `53acf9a` (Merge PR #48), ngày 11/11/2026 |
 | Bản bàn giao gia sư làm nền | `sample_document/FLTS_SYSTEM_TUTOR_HANDOVER_PROMPT.md`, commit `9c903bd`, ngày 09/11/2026 |
-| PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43, #44 (chỉ thêm file này), #45, #46, #47 |
+| PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43, #44 (chỉ thêm file này), #45, #46, #47, #48 |
 | Cập nhật lần cuối | 11/11/2026, Claude Code |
 
 ---
@@ -61,7 +61,7 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 | Mục lục PDF (bookmark) | Lấy bookmark nếu có | Bookmark được **chấm chất lượng**. Bookmark kém thì bị bỏ toàn bộ và hệ thống tự suy luận heading | §4 K-03, K-04 |
 | Chặn chủ đề lạc đề | Không có | **TopicGuard**: ngưỡng cosine 0.48 / 0.60 cộng Gemini phán xét, kiểm ở 3 lớp. Trả 422 `TOPIC_NOT_IN_SOURCE` | §4 K-01 |
 | Gói Gemini | Gói miễn phí, hay bị 429 | **Tier 1 trả phí** từ 10/11/2026. Model **không đổi**: `gemini-embedding-2` (768 chiều), `gemini-3.5-flash-lite` | §4 K-02 |
-| Số test | 69 PHPUnit, 61 pytest | **106 PHPUnit / 839 assertion** và **109 pytest** trên `main` sau PR #47, chạy thật ngày 11/11/2026 | `SESSION_HANDOVER.md` §4 |
+| Số test | 69 PHPUnit, 61 pytest | **110 PHPUnit / 905 assertion** và **109 pytest** trên `main` sau PR #48, chạy thật ngày 11/11/2026 | `SESSION_HANDOVER.md` §4 |
 | Lớp học phần | Không có; sinh viên ghi danh thẳng vào khóa | Khóa học → **lớp học phần** → sinh viên. Mỗi khóa có ít nhất một lớp (mặc định "Lớp 1"); mã tham gia thuộc về lớp. Tài liệu và vector vẫn ở mức khóa | §4 K-09 |
 | CI GitHub | `php -l`, PHPUnit, `npm run build` | Thêm job pytest cho ai-service, dựng ChromaDB làm service container, không cần khóa Gemini | §4 K-08 |
 | Rate limit và bảo mật nhập liệu | Không có rate limit | Có giới hạn cho đăng nhập, đăng ký, đặt lại mật khẩu, tạo học liệu, source-preview. Vượt ngưỡng trả 429 `RATE_LIMITED`. Mật khẩu mới cần chữ và số | §4 K-07 |
@@ -75,6 +75,27 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 ## 4. Nhật ký kiến thức (mới nhất ở trên)
 
 Mỗi mục có: điều gì thay đổi (nói đơn giản), khái niệm mới cần dạy, file liên quan, điều cũ bị lỗi thời, và câu hỏi kiểm tra.
+
+### K-10 · 11/11/2026 · PR #48 · Học liệu, phân quyền và analytics theo lớp (Epic C2)
+
+**Chuyện gì xảy ra.** Sau C1, lớp đã có trong dữ liệu nhưng học liệu vẫn dùng chung cả khóa. C2 làm cho mỗi lớp có bộ học liệu riêng, sinh viên chỉ học được học liệu của lớp mình, và analytics không trộn số liệu giữa các lớp.
+
+**Khái niệm cần dạy.**
+- **Một nơi quyết định phạm vi:** `app/Services/ClassSectionScope.php`. Mọi controller phía sinh viên gọi `ensureStudentCanReach`: không thuộc khóa thì 403, học liệu thuộc lớp khác thì **404**.
+- **Vì sao trả 404 thay vì 403:** 403 tiết lộ rằng học liệu có tồn tại nhưng thuộc lớp khác; 404 trả lời như thể không có.
+- **Chọn lớp khi tạo học liệu:** khóa chỉ có một lớp thì không cần gửi `class_section_id`, nên giao diện cũ không gãy. Khóa có từ hai lớp thì bắt buộc gửi, thiếu thì 422.
+- **Mẫu số đúng trong analytics:** tỷ lệ hoàn thành của một quiz chia cho số sinh viên **của lớp sở hữu quiz**, không phải cả khóa. Endpoint mới `learning-analytics/class-sections` so sánh các lớp cạnh nhau.
+- **Bẫy của Laravel đã gặp:** `->when()` trên quan hệ belongsToMany được chuyển xuống query builder thường, nên `wherePivot` bên trong biến thành `where pivot = ...` và luôn trả rỗng. Phải dùng `if` thường.
+- **Phần cố ý giữ ở mức khóa:** tài liệu, xử lý tài liệu, source preview, TopicGuard.
+
+**File chính:** `backend/app/Services/ClassSectionScope.php`, `LearningObjectController.php`, `QuizAttemptController.php`, `FlashcardStudyController.php`, `LearningEventController.php`, `StudentProgressController.php`, `LearningAnalyticsController.php`, `LecturerQuizResultController.php`, `BackgroundTaskController.php`, test `ClassScopedLearningApiTest.php`.
+
+**Điều cũ bị lỗi thời.** "Sinh viên trong khóa thấy mọi học liệu đã publish": giờ chỉ thấy học liệu của lớp mình.
+
+**Câu hỏi kiểm tra:**
+1. Sinh viên lớp A mở link quiz của lớp B nhận mã HTTP nào? Vì sao không phải 403?
+2. Khi nào giảng viên bắt buộc phải gửi `class_section_id` lúc tạo học liệu?
+3. Vì sao tỷ lệ hoàn thành của một quiz không chia cho tổng số sinh viên của khóa?
 
 ### K-09 · 11/11/2026 · PR #47 · Lớp học phần: nền dữ liệu và API (Epic C1)
 
@@ -327,8 +348,8 @@ WHERE d.id = 17 ORDER BY s.order_index;
 | Hiệu chỉnh lại TopicGuard trên dữ liệu phân cấp (bước 5 của H1) | 📋 Chờ có đủ 3 giáo trình. Ngưỡng 0.48 / 0.60 hiện vẫn là số đo trên dữ liệu cũ |
 | Ghi số liệu thật (thời gian, lượt gọi, token Gemini) của lần rebuild vào `SESSION_HANDOVER.md` | 📋 Chờ sau khi xử lý xong |
 | Lỗi đã thấy, chưa sửa | ❓ Toán rời rạc: chunk 3 ("Các mệnh đề phức hợp…") bị gán vào mục "7. Mệnh đề phức hợp" ở cuối sách. "1.1.1. Mở đầu" không có mục riêng. Bảng chân trị bị rút thành chuỗi số. Kinh tế vi mô: "BÀI 7" bị lồng dưới chương 6. Phần lời nói đầu không thuộc mục lục thì không có tóm tắt |
-| C2 · Học liệu, phân quyền, analytics theo lớp (nhánh `feat/class-scoped-learning`) | ⏳ Đã push, **chưa merge**. Sinh viên chỉ thấy học liệu của lớp mình (lớp khác trả 404), analytics lọc và so sánh theo lớp. Chưa dạy như đã xong; chi tiết ở `SESSION_HANDOVER.md` Phiên 15 |
-| Kế hoạch còn lại (C3, C4, S7+8a, S3, S4, S8b, S6) | 📋 Chưa có code. S1, H1, S2, S5, C1 đã merge; C2 chờ merge; tiếp theo là C3 (giao diện) |
+| C3 · Giao diện lớp học phần (nhánh `feat/class-sections-ui`) | ⏳ Đã push, **chưa merge**. Tab Lớp học phần, ô chọn lớp, analytics so sánh lớp, tên lớp ở phía sinh viên. Chưa dạy như đã xong; chi tiết ở `SESSION_HANDOVER.md` Phiên 16 |
+| Kế hoạch còn lại (C4, S7+8a, S3, S4, S8b, S6) | 📋 Chưa có code. S1, H1, S2, S5, C1, C2 đã merge; C3 chờ merge; tiếp theo là C4 (kiểm thử cách ly đầu-cuối) |
 
 ---
 

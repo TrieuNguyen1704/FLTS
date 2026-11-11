@@ -13,7 +13,7 @@
 * **Đề tài:** **FLTS: A RAG-Based Learning Content Generation Platform for Flipped Learning** *(Hệ thống tạo học liệu hỗ trợ mô hình Lớp học đảo ngược dựa trên RAG)*.
 * **Mã lớp / Đồ án:** **C1SE.32** — Capstone Project 1, học phần **CMU-SE 450**, Viện Đào tạo Quốc tế (International School), **Đại học Duy Tân (DTU)**.
 * **Thời gian thực hiện:** 03/09/2026 – 05/12/2026.
-* **Giai đoạn hiện tại:** Sau Midterm Evaluation; đang làm các session cải thiện. Đã xong S1 (chặn chủ đề lạc đề, PR #38) và H1 (hierarchical chunking, PR #40, sửa outline PR #41). Đã merge S2 (rate limit và bảo mật nhập liệu, PR #45) và S5 (dọn nợ kỹ thuật, PR #46). C1 (Lớp học phần: dữ liệu và API) đã merge (PR #47) và đã rebuild. C2 (học liệu, phân quyền, analytics theo lớp) đã push, chờ merge. Tiếp theo: C3 (giao diện). Song song: upload Triết học, Kinh tế vi mô và hiệu chỉnh TopicGuard.
+* **Giai đoạn hiện tại:** Sau Midterm Evaluation; đang làm các session cải thiện. Đã xong S1 (chặn chủ đề lạc đề, PR #38) và H1 (hierarchical chunking, PR #40, sửa outline PR #41). Đã merge S2 (rate limit và bảo mật nhập liệu, PR #45) và S5 (dọn nợ kỹ thuật, PR #46). C1 (Lớp học phần: dữ liệu và API) đã merge (PR #47) và đã rebuild. C2 (học liệu, phân quyền, analytics theo lớp) đã merge (PR #48). C3 (giao diện lớp học phần) đã push và đã rebuild `web` để anh test local, chờ merge. Tiếp theo: C4. Song song: upload Triết học, Kinh tế vi mô và hiệu chỉnh TopicGuard.
 * **Giảng viên hướng dẫn (Mentor):** ThS. Trương Đình Huy (*MSc Huy, Truong Dinh*).
 
 ---
@@ -553,3 +553,40 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
 * **Phát hiện nhưng chưa sửa:**
   * Giao diện hiện tại chưa gửi `class_section_id`. Khóa có từ 2 lớp sẽ không tạo được học liệu từ web cho tới C3 (API trả 422 rõ ràng).
   * Lịch sử quiz attempt và flashcard của một sinh viên vẫn gắn với học liệu. Việc chuyển sinh viên giữa các lớp nằm ngoài phạm vi Epic.
+
+### Phiên làm việc 16 — Ngày 11/11/2026 (Epic Lớp học phần C3: giao diện)
+* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên.
+* **Nhánh:** `feat/class-sections-ui`, tạo từ `main` sau khi PR #48 (C2) được merge.
+* **Commit đứng tên:** Le The Khanh Hung (code và tài liệu), theo prompt C3.
+* **Không sửa backend, không thêm thư viện.** Dùng design tokens và base components có sẵn; style mới dùng biến màu chung nên chạy được cả theme sáng/tối; bố cục co lại trên màn hình hẹp.
+* **Phần dùng chung mới (`frontend/src/`):**
+  * `services/classSectionService.js`: gọi 9 endpoint lớp của C1.
+  * `composables/useClassSections.js`: tải danh sách lớp và **nhớ lớp đang chọn theo từng khóa** trong `localStorage` (khóa `flts.classSection.<courseId>`, mọi lần đọc/ghi đều bọc try/catch). Mặc định chọn lớp đầu tiên; analytics có thêm lựa chọn "Tất cả lớp".
+  * `components/ClassSectionPicker.vue`: ô chọn lớp.
+  * `components/ClassSectionManager.vue`: bảng lớp (tên, mã lớp, mã tham gia bấm để sao chép, trạng thái, số sinh viên, số học liệu) với các thao tác Chọn, Sửa, Đóng/Mở tham gia, Đổi mã, Xóa, và form tạo/sửa lớp. Lỗi của API (xóa lớp còn sinh viên, còn học liệu, lớp cuối cùng; trùng tên/mã) hiện bằng tiếng Việt.
+* **Màn hình đã sửa:**
+
+  | Màn hình | Thay đổi |
+  |---|---|
+  | `CourseDetailView` (giảng viên) | Thanh "Lớp đang chọn" dưới phần đầu trang; tab mới **Lớp học phần**; tab Học liệu và Sinh viên lọc theo lớp đang chọn (số trên tab cũng theo lớp); thẻ mã tham gia, đổi mã, đóng/mở dùng API của lớp; "Thêm sinh viên vào lớp" / "Bớt khỏi lớp" dùng API của lớp; hộp thêm sinh viên liệt kê riêng những sinh viên **đã thuộc lớp khác** với nhãn "Không thể thêm"; nút tạo học liệu mang theo lớp đang chọn |
+  | `LearningObjectsView` | Ô chọn lớp ở đầu trang; tiêu đề form ghi **"Tạo Quiz mới cho {lớp}"**; gửi `class_section_id` khi tạo; danh sách chỉ hiện học liệu của lớp; nhận `?class_section_id=` từ trang khóa học và Task Center |
+  | `CourseAnalyticsView` | Bộ lọc lớp (có "Tất cả lớp", hiện khi khóa có từ 2 lớp); bảng **So sánh các lớp** ở tab Tổng quan, bấm một hàng để lọc theo lớp đó |
+  | `StudentDashboardView` | Hộp tham gia đổi thành "Mã tham gia lớp"; thông báo sau khi tham gia ghi tên khóa và tên lớp; thẻ khóa học hiện tên lớp |
+  | `StudentCourseView` | Dòng đầu trang hiện tên lớp |
+  | `BackgroundTaskCenter` | Task tạo học liệu hiện tên lớp |
+
+* **Kiểm tra:**
+  * `npm run build` thành công (chỉ còn cảnh báo kích thước chunk có từ trước).
+  * Đã rebuild `web`; `http://localhost:8080` trả 200 và bundle chứa các chuỗi giao diện mới.
+  * **Không mở được trình duyệt trong phiên này** (không có công cụ trình duyệt; WebFetch không truy cập được localhost), nên chưa kiểm tra lỗi console và giao diện bằng mắt. Thay vào đó đã chạy kịch bản ở mức API, gọi đúng các endpoint mà màn hình mới gọi, trên course 9: **11/11 điểm kiểm tra đạt**:
+    * Tab Lớp học phần có 2 lớp kèm mã và số đếm.
+    * 2 sinh viên mới `c3test-a@flts.test` và `c3test-b@flts.test` (mật khẩu `C3test2026`) tự tham gia bằng 2 mã và vào đúng lớp. Sinh viên A nhập mã lớp kia nhận 422.
+    * Dashboard của mỗi sinh viên hiện đúng tên lớp; mỗi sinh viên chỉ thấy quiz của lớp mình (58 hoặc 59).
+    * Bảng so sánh có 2 hàng (Lớp 1: 2 sinh viên, 1 lượt làm quiz; Lớp 2: 2 sinh viên, 0 lượt); analytics lọc lớp 2 chỉ tính lớp 2.
+    * Task Center có tên lớp.
+  * Bước "mỗi lớp tạo và publish một quiz" dùng lại quiz 58 và 59 của bài kiểm tra C2 để không gọi thêm Gemini.
+* **Anh Triều Nguyên cần kiểm tra bằng trình duyệt:** các màn hình ở bảng trên, theme tối, màn hình hẹp, và console không có lỗi.
+* **Phát hiện nhưng chưa sửa:**
+  * `AppModal` không có prop `hide-confirm`. Hộp thêm sinh viên (có từ trước) vẫn hiện nút "Xác nhận" không làm gì.
+  * Một số `AppModal` cũ truyền object vào `v-model` kiểu Boolean, nên Vue có thể in cảnh báo kiểu prop. Các modal mới của C3 dùng Boolean.
+  * Trang tổng quan khóa học vẫn đếm học liệu và sinh viên của cả khóa (có chủ đích); chỉ tab Học liệu và Sinh viên theo lớp.

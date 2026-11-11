@@ -11,4 +11,5 @@ export const analyticsService = {
   student: (courseId, studentId, query = {}) => withQuery(`/courses/${courseId}/learning-analytics/students/${studentId}`, query),
   learningObject: (courseId, objectId, query = {}) => withQuery(`/courses/${courseId}/learning-analytics/learning-objects/${objectId}`, query),
   activity: (courseId, query = {}) => withQuery(`/courses/${courseId}/learning-analytics/activity`, query),
+  classSections: (courseId, query = {}) => withQuery(`/courses/${courseId}/learning-analytics/class-sections`, query),
 }

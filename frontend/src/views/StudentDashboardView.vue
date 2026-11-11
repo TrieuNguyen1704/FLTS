@@ -49,14 +49,17 @@ function openJoinModal() {
 async function handleJoinCourse() {
   const code = joinCode.value.trim().toUpperCase()
   if (!code) {
-    joinError.value = 'Vui lòng nhập mã ghi danh.'
+    joinError.value = 'Vui lòng nhập mã tham gia lớp.'
     return
   }
   joinError.value = ''
   joining.value = true
   try {
     const response = await courseService.joinCourse(code)
-    toast.show(response.message || 'Đã tham gia khóa học thành công.')
+    const sectionName = response.class_section?.name
+    toast.show(sectionName
+      ? `Đã tham gia ${response.course?.name || 'khóa học'} · ${sectionName}.`
+      : response.message || 'Đã tham gia khóa học thành công.')
     showJoinModal.value = false
     await loadProgress()
   } catch (requestError) {
@@ -117,7 +120,7 @@ onMounted(loadProgress)
         <div v-if="courses.length" class="student-course-list">
           <article v-for="course in courses" :key="course.id" class="student-course-row">
             <div class="student-course-row__main">
-              <span class="course-code">{{ course.code }}</span>
+              <span class="course-code">{{ course.code }}<template v-if="course.class_section"> · {{ course.class_section.name }}</template></span>
               <h3>{{ course.name }}</h3>
               <p>{{ course.lecturer?.name || 'Chưa cập nhật giảng viên' }}</p>
               <div class="progress-line" aria-hidden="true"><span :style="{ width: `${course.summary.completion_rate}%` }" /></div>
@@ -135,7 +138,7 @@ onMounted(loadProgress)
         <AppState
           v-else
           title="Chưa có khóa học nào"
-          message="Nhập mã ghi danh do giảng viên cung cấp để bắt đầu học."
+          message="Nhập mã tham gia lớp do giảng viên cung cấp để vào đúng lớp học phần của bạn."
           action-label="Tham gia khóa học"
           @action="openJoinModal"
         />
@@ -165,7 +168,7 @@ onMounted(loadProgress)
   >
     <div class="join-modal-content">
       <p>Nhập mã do giảng viên cung cấp, ví dụ <code>FLTS-ABC123</code>.</p>
-      <BaseInput v-model="joinCode" label="Mã ghi danh" placeholder="FLTS-XXXXXX" :error="joinError" required @keyup.enter="handleJoinCourse" />
+      <BaseInput v-model="joinCode" label="Mã tham gia lớp" placeholder="FLTS-XXXXXX" :error="joinError" required @keyup.enter="handleJoinCourse" />
     </div>
   </AppModal>
 </template>

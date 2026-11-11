@@ -70,7 +70,7 @@ onMounted(load)
   <template v-else-if="course">
     <section class="student-course-header">
       <div>
-        <span class="eyebrow">{{ course.code }} · KHÔNG GIAN HỌC TẬP</span>
+        <span class="eyebrow">{{ course.code }}<template v-if="course.class_section"> · {{ course.class_section.name }}</template> · KHÔNG GIAN HỌC TẬP</span>
         <h1>{{ course.name }}</h1>
         <p>{{ course.description || 'Học và ôn tập với các nội dung do giảng viên xuất bản.' }}</p>
         <span class="lecturer-name">Giảng viên: <strong>{{ course.lecturer?.name || 'Chưa cập nhật' }}</strong></span>
