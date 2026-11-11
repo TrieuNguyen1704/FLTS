@@ -26,7 +26,9 @@ export async function apiRequest(path, options = {}) {
   if (!response.ok) {
     const fallbackMessage = response.status === 413
       ? 'Tệp tin đã chọn vượt quá giới hạn tải lên tối đa 10 MB.'
-      : `Yêu cầu thất bại (${response.status})`
+      : response.status === 429
+        ? 'Bạn thao tác quá nhanh. Vui lòng chờ một lát rồi thử lại.'
+        : `Yêu cầu thất bại (${response.status})`
     throw new ApiError(data.message || fallbackMessage, response.status, data.errors || {})
   }
 

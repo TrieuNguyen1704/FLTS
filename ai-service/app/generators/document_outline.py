@@ -11,6 +11,7 @@ from app.generators.mindmap_structure import (
     mindmap_path_contract,
     mindmap_path_draft_to_tree,
 )
+from app.schemas.common import topic_data_block
 from app.schemas.mindmap import MindmapPathDraft
 from app.services import grounding, retrieval, topic_guard, vector_store
 from app.services.vector_store import match_from_chroma
@@ -267,7 +268,8 @@ def build_whole_document_outline(
         instruction = (
             'Analyze this consecutive section of a teaching document and create a detailed Vietnamese knowledge outline. '
             'This outline will be reused to produce several learning-object types; it is not the final output.\n'
-            f'- Requested theme: {topic} | Difficulty: {difficulty}.\n'
+            + topic_data_block(topic)
+            + f'- Difficulty: {difficulty}.\n'
             f'- Batch {batch_number}/{len(batches)}; use up to {min(max(depth, 3), 4)} hierarchy levels.\n'
             '- Preserve every supported chapter/section heading and expand it with definitions, arguments, relationships, '
             'formulas, examples, and conclusions found in this batch.\n'

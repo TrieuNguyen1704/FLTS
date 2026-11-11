@@ -16,7 +16,7 @@ from app.generators.mindmap_structure import (
     mindmap_quality_issues,
     normalize_mindmap_node,
 )
-from app.schemas.common import TOPIC_REFUSAL_RULE, TOPIC_REFUSAL_RULE_WHOLE_DOCUMENT
+from app.schemas.common import topic_data_block, TOPIC_REFUSAL_RULE, TOPIC_REFUSAL_RULE_WHOLE_DOCUMENT
 from app.schemas.mindmap import (
     MindmapDraft,
     MindmapGenerationRequest,
@@ -50,7 +50,8 @@ def repair_mindmap_if_needed(
         'Repair the Vietnamese mindmap below using only the grounded evidence. Preserve correct content and citations, '
         'but expand missing instructional detail and remove duplicates. The requested node count is a planning guide, '
         'not an exact quota: include as many nodes as the evidence genuinely needs.\n'
-        f'- Theme: {request.topic} | Difficulty: {request.difficulty} | Maximum depth: {request.depth}.\n'
+        + topic_data_block(request.topic)
+        + f'- Difficulty: {request.difficulty} | Maximum depth: {request.depth}.\n'
         f'- Quality problems detected by the server: {"; ".join(issues)}.\n'
         f'- The current draft has {current_node_count} nodes at depth {current_depth}. Primarily regroup and enrich that '
         f'evidence-backed structure; return no more than {maximum_path_items} hierarchy paths. This is a usability '
@@ -114,7 +115,8 @@ def generate_whole_document_mindmap(request: MindmapGenerationRequest) -> dict[s
     ) if outline_meta['canonical_outline'] else ''
     reduce_instruction = (
         'Create the final Vietnamese whole-document mindmap by merging all numbered section outlines below.\n'
-        f'- Theme: {request.topic} | Difficulty: {request.difficulty} | Maximum depth: {request.depth}.\n'
+        + topic_data_block(request.topic)
+        + f'- Difficulty: {request.difficulty} | Maximum depth: {request.depth}.\n'
         f'- Use approximately {request.target_node_count} nodes only as a planning guide. The real requirement is to '
         'represent every supported major chapter and the meaningful subtopics needed to understand it.\n'
         '- Preserve the document hierarchy and order where pedagogically meaningful. Merge duplicates, but retain every major chapter.\n'
@@ -191,7 +193,8 @@ def generate_topic_mindmap(request: MindmapGenerationRequest) -> dict[str, Any]:
     ) if topic_branches else ''
     instruction = (
         'Create a Vietnamese hierarchical knowledge mindmap using only the numbered source chunks below.\n'
-        f'- Topic: {request.topic} | Difficulty: {request.difficulty} | Maximum tree depth: {request.depth}\n'
+        + topic_data_block(request.topic)
+        + f'- Difficulty: {request.difficulty} | Maximum tree depth: {request.depth}\n'
         f'- Context is limited to at most {request.max_pages} distinct source pages or locators.\n\n'
         'REQUIREMENTS:\n'
         '1. Return one meaningful root and 2-6 main branches. Expand each supported main branch with the definitions, '

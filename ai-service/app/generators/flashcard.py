@@ -6,7 +6,7 @@ from typing import Any
 from app import config
 from app.generators import document_outline
 from app.generators.quality import generated_item_quality_issues, repair_structured_items_if_needed
-from app.schemas.common import TOPIC_REFUSAL_RULE, TOPIC_REFUSAL_RULE_WHOLE_DOCUMENT, QuizCitation
+from app.schemas.common import topic_data_block, TOPIC_REFUSAL_RULE, TOPIC_REFUSAL_RULE_WHOLE_DOCUMENT, QuizCitation
 from app.schemas.flashcard import FlashcardCardOutput, FlashcardDraft, FlashcardGenerationRequest, FlashcardOutput
 from app.schemas.retrieval import SearchRequest
 from app.services import grounding, retrieval, topic_guard
@@ -30,8 +30,8 @@ def generate_topic_flashcards(request: FlashcardGenerationRequest) -> dict[str, 
     context = '\n\n'.join(f'[Source {index}] {match["content"]}' for index, match in enumerate(matches, start=1))
     instruction = (
         'Create Vietnamese study flashcards using only the numbered source chunks below.\n'
-        f'- Topic: {request.topic}\n'
-        f'- Card count: {request.card_count} | Difficulty: {request.difficulty}\n'
+        + topic_data_block(request.topic)
+        + f'- Card count: {request.card_count} | Difficulty: {request.difficulty}\n'
         f'- Context is limited to at most {request.max_pages} distinct source pages or locators.\n\n'
         'REQUIREMENTS:\n'
         '1. Each card must test one useful concept, definition, theorem, formula, or relationship grounded in the supplied sources.\n'
@@ -100,7 +100,8 @@ def generate_whole_document_flashcards(request: FlashcardGenerationRequest) -> d
     )
     instruction = (
         'Create Vietnamese retrieval-practice flashcards from the complete grounded document outline below.\n'
-        f'- Topic: {request.topic} | Difficulty: {request.difficulty} | Cards: {request.card_count}.\n'
+        + topic_data_block(request.topic)
+        + f'- Difficulty: {request.difficulty} | Cards: {request.card_count}.\n'
         '- Cover distinct major sections and a balanced mix of concepts, relationships, formulas, and applications. '
         'Do not create several cards that test the same fact with different wording.\n'
         '- front is a concise recall prompt, back is a complete answer, hint aids recall without revealing the answer, '

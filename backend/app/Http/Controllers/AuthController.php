@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -21,7 +22,7 @@ class AuthController
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'password' => ['required', 'string', 'max:72', 'confirmed', Password::min(8)->letters()->numbers()],
             'role' => ['required', 'in:lecturer,student'],
         ]);
 
@@ -99,7 +100,7 @@ class AuthController
         $data = $request->validate([
             'email' => ['required', 'email'],
             'token' => ['required', 'string', 'size:64'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'password' => ['required', 'string', 'max:72', 'confirmed', Password::min(8)->letters()->numbers()],
         ]);
         $email = strtolower($data['email']);
         $record = DB::table('password_reset_tokens')->where('email', $email)->first();

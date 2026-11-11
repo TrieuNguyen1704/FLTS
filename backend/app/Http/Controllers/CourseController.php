@@ -75,7 +75,8 @@ class CourseController
     public function availableStudents(Request $request, Course $course): JsonResponse
     {
         $this->ensureOwner($request, $course);
-        $search = trim((string) $request->query('q', ''));
+        $validated = $request->validate(['q' => ['nullable', 'string', 'max:100']]);
+        $search = trim((string) ($validated['q'] ?? ''));
 
         $query = User::query()
             ->where('role', 'student')

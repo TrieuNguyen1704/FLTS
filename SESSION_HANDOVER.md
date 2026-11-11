@@ -405,3 +405,30 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
 * **Việc tiếp theo:**
   * Anh upload lại 3 giáo trình (Toán rời rạc: course 5, Triết học: course 8, Kinh Tế Vi Mô: course 9) và xử lý trên giao diện.
   * Hiệu chỉnh lại TopicGuard trên dữ liệu mới (bước 5 của H1) và ghi số liệu xử lý thật.
+
+### Phiên làm việc 12 — Ngày 11/11/2026 (Session S2: rate limit và bảo mật nhập liệu)
+* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên.
+* **Nhánh:** `fix/rate-limit-input-hardening`.
+* **Commit đứng tên:** Tra Van Minh Khoa (phần S2); Le The Khanh Hung (commit đưa tài liệu Midterm vào repo).
+* **Đã làm:**
+  * **Rate limit** (`backend/bootstrap/app.php`, `backend/routes/api.php`). Limiter có tên, trả 429 với `code: RATE_LIMITED`, `retry_after` và thông báo tiếng Việt:
+    * Đăng nhập: 5 lần/phút theo email + IP, 30 lần/phút theo IP.
+    * Đăng ký: 20 lần/giờ theo IP.
+    * Yêu cầu link đặt lại mật khẩu: 3 lần/phút theo email, 30 lần/giờ theo IP. Gửi mật khẩu mới: 10 lần/phút theo IP.
+    * Tạo, regenerate, retry học liệu: dùng chung 6 lần/phút và 60 lần/giờ cho mỗi giảng viên.
+    * Source-preview: 20 lần/phút cho mỗi giảng viên.
+    * Ngưỡng theo IP được đặt rộng vì cả lớp có thể dùng chung một IP (NAT).
+    * `AuthenticateToken` được đưa vào danh sách ưu tiên middleware, đứng trước `ThrottleRequests`. Nếu thiếu bước này, Laravel chạy throttle trước khi xác thực, và mọi giảng viên dùng chung một khóa IP. Hệ quả phụ: route cần đăng nhập giờ xác thực token trước khi bind model, nên request không có token tới khóa học không tồn tại nhận 401 thay vì 404.
+    * Cache của limiter dùng store `file` mặc định trong container `api`. Đã kiểm tra trên stack thật: 5 lần đăng nhập sai nhận 422, lần thứ 6 nhận 429.
+  * **Metadata learning event**: tối đa 20 key (tính cả các cấp lồng), sâu 3 cấp, 2048 byte JSON. Vượt ngưỡng nhận 422.
+  * **Tham số `q`** ở `availableStudents`: phải là chuỗi, dài tối đa 100 ký tự.
+  * **Mật khẩu mới** (đăng ký, đặt lại): `Password::min(8)->letters()->numbers()`, tối đa 72 ký tự (giới hạn của bcrypt). Mật khẩu cũ và tài khoản demo (`DemoPass123!`) không bị ảnh hưởng.
+  * **Prompt injection**: `topic_data_block()` trong `ai-service/app/schemas/common.py` đặt topic vào khối `<requested_topic>` dưới dạng chuỗi JSON, có escape `<` và `>`, kèm câu dặn model coi topic là dữ liệu. Áp dụng cho 9 prompt trong `quiz`, `flashcard`, `mindmap`, `slides`, `document_outline`. TopicGuard đã có cơ chế tương tự từ trước. Model, schema và contract API không đổi. Vì prompt đổi, cache Gemini cũ của các học liệu này sẽ không còn khớp.
+  * Frontend: `api.js` có thông báo tiếng Việt dự phòng khi nhận 429.
+  * Tài liệu: đưa vào repo các file thiết kế CSDL và kiến trúc, `Review Midterm.xlsx`, prompt bàn giao gia sư, `SESSION_PROMPTS_S1-S8.md`, và cập nhật `TemplateDocument.docx`.
+* **Kết quả test thật:**
+  * PHPUnit **94 tests / 727 assertions OK**. Thêm 10 test mới trong `tests/Feature/RateLimitInputHardeningApiTest.php`.
+  * Pytest **109 passed** (106 cũ + 3 mới trong `tests/test_topic_prompt_isolation.py`), chạy trong mạng `flts_default`.
+  * `npm run build` thành công.
+  * Đã rebuild: `docker compose up -d --build ai api queue-worker generation-worker web`.
+* **Việc còn lại của H1 vẫn giữ nguyên:** upload Triết học và Kinh tế vi mô, hiệu chỉnh TopicGuard.

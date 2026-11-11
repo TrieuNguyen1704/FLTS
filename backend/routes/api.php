@@ -19,10 +19,10 @@ use App\Http\Controllers\StudentProgressController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', fn () => response()->json(['status' => 'ok', 'service' => 'laravel-api']));
-Route::post('/auth/register', [AuthController::class, 'register']);
-Route::post('/auth/login', [AuthController::class, 'login']);
-Route::post('/auth/password-reset/request', [AuthController::class, 'requestPasswordReset']);
-Route::post('/auth/password-reset', [AuthController::class, 'resetPassword']);
+Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:auth-register');
+Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:auth-login');
+Route::post('/auth/password-reset/request', [AuthController::class, 'requestPasswordReset'])->middleware('throttle:auth-password-reset-request');
+Route::post('/auth/password-reset', [AuthController::class, 'resetPassword'])->middleware('throttle:auth-password-reset');
 
 // Every product route below resolves the bearer token before a controller can trust $request->user().
 Route::middleware('auth.token')->group(function () {
@@ -62,13 +62,13 @@ Route::middleware('auth.token')->group(function () {
     // Sprint 3 learning objects remain course-scoped. Controllers enforce ownership/enrollment and hide draft answers from Students.
     Route::get('/courses/{course}/learning-objects', [LearningObjectController::class, 'index'])->middleware('role:lecturer,student');
     Route::get('/courses/{course}/learning-objects/{learningObject}', [LearningObjectController::class, 'show'])->middleware('role:lecturer,student');
-    Route::post('/courses/{course}/learning-objects/source-preview', [LearningObjectSourcePreviewController::class, 'store'])->middleware('role:lecturer');
-    Route::post('/courses/{course}/learning-objects/quizzes', [LearningObjectController::class, 'storeQuiz'])->middleware('role:lecturer');
-    Route::post('/courses/{course}/learning-objects/flashcards', [LearningObjectController::class, 'storeFlashcards'])->middleware('role:lecturer');
-    Route::post('/courses/{course}/learning-objects/mindmaps', [LearningObjectController::class, 'storeMindmap'])->middleware('role:lecturer');
-    Route::post('/courses/{course}/learning-objects/slides', [LearningObjectController::class, 'storeSlides'])->middleware('role:lecturer');
-    Route::post('/courses/{course}/learning-objects/{learningObject}/generation-runs/retry', [LearningObjectController::class, 'retryGeneration'])->middleware('role:lecturer');
-    Route::post('/courses/{course}/learning-objects/{learningObject}/regenerate', [LearningObjectController::class, 'regenerate'])->middleware('role:lecturer');
+    Route::post('/courses/{course}/learning-objects/source-preview', [LearningObjectSourcePreviewController::class, 'store'])->middleware(['role:lecturer', 'throttle:ai-source-preview']);
+    Route::post('/courses/{course}/learning-objects/quizzes', [LearningObjectController::class, 'storeQuiz'])->middleware(['role:lecturer', 'throttle:ai-generation']);
+    Route::post('/courses/{course}/learning-objects/flashcards', [LearningObjectController::class, 'storeFlashcards'])->middleware(['role:lecturer', 'throttle:ai-generation']);
+    Route::post('/courses/{course}/learning-objects/mindmaps', [LearningObjectController::class, 'storeMindmap'])->middleware(['role:lecturer', 'throttle:ai-generation']);
+    Route::post('/courses/{course}/learning-objects/slides', [LearningObjectController::class, 'storeSlides'])->middleware(['role:lecturer', 'throttle:ai-generation']);
+    Route::post('/courses/{course}/learning-objects/{learningObject}/generation-runs/retry', [LearningObjectController::class, 'retryGeneration'])->middleware(['role:lecturer', 'throttle:ai-generation']);
+    Route::post('/courses/{course}/learning-objects/{learningObject}/regenerate', [LearningObjectController::class, 'regenerate'])->middleware(['role:lecturer', 'throttle:ai-generation']);
     Route::get('/courses/{course}/learning-objects/{learningObject}/versions', [LearningObjectController::class, 'versions'])->middleware('role:lecturer');
     Route::post('/courses/{course}/learning-objects/{learningObject}/versions/{version}/restore', [LearningObjectController::class, 'restoreVersion'])->middleware('role:lecturer');
     Route::patch('/courses/{course}/learning-objects/{learningObject}', [LearningObjectController::class, 'update'])->middleware('role:lecturer');
