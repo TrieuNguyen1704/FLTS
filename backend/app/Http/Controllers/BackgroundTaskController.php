@@ -63,7 +63,7 @@ class BackgroundTaskController
                 ];
             });
 
-        $generationRuns = LearningObjectGenerationRun::with(['learningObject.course', 'learningObject.quiz', 'learningObject.latestVersion'])
+        $generationRuns = LearningObjectGenerationRun::with(['learningObject.course', 'learningObject.classSection', 'learningObject.quiz', 'learningObject.latestVersion'])
             ->whereHas('learningObject', fn ($q) => $q->whereIn('course_id', $courseIds))
             ->latest('id')
             ->limit(20)
@@ -98,6 +98,8 @@ class BackgroundTaskController
                     'course_name' => $course?->name,
                     'course_code' => $course?->code,
                     'resource_id' => $lo?->id,
+                    'class_section_id' => $lo?->class_section_id,
+                    'class_section_name' => $lo?->classSection?->name,
                     'title' => $lo?->title ?? $objectLabel.' #'.$run->learning_object_id,
                     'status' => $status,
                     'is_active' => $isActive,
@@ -112,7 +114,7 @@ class BackgroundTaskController
                     'target_url' => $course
                         ? ($status === 'completed' && $lo
                             ? "/lecturer/courses/{$course->id}/{$editorPaths[$objectType]}/{$lo->id}"
-                            : "/lecturer/courses/{$course->id}/learning-objects?type={$objectType}")
+                            : "/lecturer/courses/{$course->id}/learning-objects?type={$objectType}&class_section_id={$lo?->class_section_id}")
                         : null,
                 ];
             });

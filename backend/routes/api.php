@@ -109,5 +109,6 @@ Route::middleware('auth.token')->group(function () {
         Route::get('/students/{student}', [LearningAnalyticsController::class, 'student']);
         Route::get('/learning-objects/{learningObject}', [LearningAnalyticsController::class, 'learningObject']);
         Route::get('/activity', [LearningAnalyticsController::class, 'activity']);
+        Route::get('/class-sections', [LearningAnalyticsController::class, 'classSections']);
     });
 });

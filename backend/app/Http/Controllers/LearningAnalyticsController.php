@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ClassSection;
 use App\Models\Course;
 use App\Models\FlashcardStudySession;
 use App\Models\FlashcardTestAttempt;
@@ -9,6 +10,7 @@ use App\Models\LearningEvent;
 use App\Models\LearningObject;
 use App\Models\QuizAttempt;
 use App\Models\User;
+use App\Services\ClassSectionScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -31,8 +33,8 @@ class LearningAnalyticsController
 
         $eventRows = $this->eventQuery($course, $filters)->get();
         $quizAttempts = $this->quizAttemptQuery($course, $filters)->get();
-        $objects = $course->learningObjects()->orderBy('title')->get();
-        $enrolledStudents = $course->students()->count();
+        $objects = $this->objectsQuery($course, $filters)->orderBy('title')->get();
+        $enrolledStudents = $this->studentsQuery($course, $filters)->count();
         $activeStudentIds = $eventRows->pluck('user_id')
             ->merge($quizAttempts->pluck('student_id'))
             ->unique();
@@ -46,6 +48,7 @@ class LearningAnalyticsController
 
         return response()->json([
             'course' => ['id' => $course->id, 'name' => $course->name, 'code' => $course->code],
+            'class_section' => ClassSectionScope::present($filters['class_section'] ?? null),
             'summary' => [
                 'enrolled_students' => $enrolledStudents,
                 'active_students' => $activeStudentIds->count(),
@@ -74,7 +77,7 @@ class LearningAnalyticsController
         $filters = $this->validatedFilters($request, true);
         $this->validateObjectFilter($course, $filters);
 
-        $students = $course->students()
+        $students = $this->studentsQuery($course, $filters)
             ->when($filters['search'] ?? null, function ($query, $search) {
                 $query->where(function ($nested) use ($search) {
                     $nested->where('users.name', 'like', "%{$search}%")
@@ -86,16 +89,17 @@ class LearningAnalyticsController
         $studentIds = $students->pluck('id');
         $events = $this->eventQuery($course, $filters)->whereIn('user_id', $studentIds)->get();
         $attempts = $this->quizAttemptQuery($course, $filters)->whereIn('student_id', $studentIds)->get();
-        $totalObjects = $course->learningObjects()->where('status', 'published')
+        // Each student is measured against the published objects of their own section.
+        $publishedBySection = $this->objectsQuery($course, $filters)->where('status', 'published')
             ->when($filters['learning_object_id'] ?? null, fn ($query, $id) => $query->whereKey($id))
-            ->count();
+            ->get(['id', 'class_section_id'])->countBy('class_section_id');
 
         $rows = $students->map(fn (User $student) => $this->studentSummary(
             $student,
             $events->where('user_id', $student->id),
             $attempts->where('student_id', $student->id),
-            $totalObjects,
-        ));
+            (int) ($publishedBySection[$student->pivot->class_section_id] ?? 0),
+        ) + ['class_section_id' => (int) $student->pivot->class_section_id]);
 
         $activity = $filters['activity'] ?? 'all';
         $rows = $rows->filter(fn (array $row) => match ($activity) {
@@ -125,10 +129,12 @@ class LearningAnalyticsController
         $attempts = $this->quizAttemptQuery($course, $filters)->where('student_id', $student->id)->get();
         $sessions = $this->flashcardSessionQuery($course, $filters)->where('student_id', $student->id)->get();
         $tests = $this->flashcardTestQuery($course, $filters)->where('student_id', $student->id)->get();
-        $objects = $course->learningObjects()->orderBy('title')->get();
+        $section = $course->sectionOf($student);
+        $objects = $course->learningObjects()->where('class_section_id', $section?->id)->orderBy('title')->get();
 
         return response()->json([
             'student' => ['id' => $student->id, 'name' => $student->name, 'email' => $student->email],
+            'class_section' => ClassSectionScope::present($section),
             'summary' => $this->studentSummary($student, $events, $attempts, $objects->where('status', 'published')->count()),
             'learning_objects' => $objects->map(function (LearningObject $object) use ($events, $attempts, $sessions, $tests) {
                 $objectEvents = $events->where('learning_object_id', $object->id);
@@ -184,7 +190,8 @@ class LearningAnalyticsController
         $filters = $this->validatedFilters($request);
         $filters['learning_object_id'] = $learningObject->id;
 
-        $students = $course->students()->orderBy('users.name')->get();
+        // Only students of the object's section can open it, so they are the denominator.
+        $students = $course->students()->wherePivot('class_section_id', $learningObject->class_section_id)->orderBy('users.name')->get();
         $events = $this->eventQuery($course, $filters)->get();
         $attempts = $this->quizAttemptQuery($course, $filters)->get();
         $sessions = $this->flashcardSessionQuery($course, $filters)->get();
@@ -198,6 +205,7 @@ class LearningAnalyticsController
                 'title' => $learningObject->title,
                 'type' => $learningObject->type,
                 'status' => $learningObject->status,
+                'class_section' => ClassSectionScope::present($learningObject->classSection),
             ],
             'summary' => [
                 'enrolled_students' => $students->count(),
@@ -240,6 +248,42 @@ class LearningAnalyticsController
                 $priority = ['completed' => 0, 'started' => 1, 'not_started' => 2];
                 return sprintf('%d-%s', $priority[$row['engagement_status']], mb_strtolower($row['name']));
             })->values(),
+        ]);
+    }
+
+    /** Side-by-side comparison of every section of the course; numbers never mix sections. */
+    public function classSections(Request $request, Course $course): JsonResponse
+    {
+        $this->authorizeOwner($request, $course);
+        $filters = $this->validatedFilters($request);
+
+        $rows = $course->classSections()->get()->map(function (ClassSection $section) use ($course, $filters) {
+            $scoped = ['class_section' => $section] + $filters;
+            $events = $this->eventQuery($course, $scoped)->get();
+            $attempts = $this->quizAttemptQuery($course, $scoped)->get();
+            $students = $this->studentsQuery($course, $scoped)->count();
+            $published = $this->objectsQuery($course, $scoped)->where('status', 'published')->count();
+            $completedPairs = $events->whereIn('event_type', self::COMPLETION_EVENTS)
+                ->filter(fn ($event) => $event->learning_object_id)
+                ->unique(fn ($event) => $event->user_id.'-'.$event->learning_object_id)
+                ->count();
+            $active = $events->pluck('user_id')->merge($attempts->pluck('student_id'))->unique()->count();
+            $possible = $students * $published;
+
+            return ClassSectionScope::present($section) + [
+                'enrolled_students' => $students,
+                'active_students' => $active,
+                'published_learning_objects' => $published,
+                'completions' => $events->whereIn('event_type', self::COMPLETION_EVENTS)->count(),
+                'completion_rate' => $possible > 0 ? round(($completedPairs / $possible) * 100, 1) : 0,
+                'quiz_attempts' => $attempts->count(),
+                'average_quiz_score' => $attempts->isEmpty() ? null : round((float) $attempts->avg('score'), 2),
+            ];
+        })->values();
+
+        return response()->json([
+            'course' => ['id' => $course->id, 'name' => $course->name, 'code' => $course->code],
+            'class_sections' => $rows,
         ]);
     }
 
@@ -334,6 +378,7 @@ class LearningAnalyticsController
     private function eventQuery(Course $course, array $filters)
     {
         return LearningEvent::query()->where('course_id', $course->id)
+            ->when($filters['class_section'] ?? null, fn ($query, ClassSection $section) => $query->where('class_section_id', $section->id))
             ->when($filters['from'] ?? null, fn ($query, $date) => $query->where('occurred_at', '>=', $date))
             ->when($filters['to'] ?? null, fn ($query, $date) => $query->where('occurred_at', '<=', $date.' 23:59:59'))
             ->when($filters['learning_object_id'] ?? null, fn ($query, $id) => $query->where('learning_object_id', $id));
@@ -344,6 +389,7 @@ class LearningAnalyticsController
         return QuizAttempt::query()->with(['quiz.learningObject'])->where('status', 'completed')
             ->whereHas('quiz.learningObject', function ($query) use ($course, $filters) {
                 $query->where('course_id', $course->id)
+                    ->when($filters['class_section'] ?? null, fn ($nested, ClassSection $section) => $nested->where('class_section_id', $section->id))
                     ->when($filters['learning_object_id'] ?? null, fn ($nested, $id) => $nested->whereKey($id));
             })
             ->when($filters['from'] ?? null, fn ($query, $date) => $query->where('submitted_at', '>=', $date))
@@ -353,7 +399,8 @@ class LearningAnalyticsController
     private function flashcardSessionQuery(Course $course, array $filters)
     {
         return FlashcardStudySession::query()->with('learningObject')
-            ->whereHas('learningObject', fn ($query) => $query->where('course_id', $course->id))
+            ->whereHas('learningObject', fn ($query) => $query->where('course_id', $course->id)
+                ->when($filters['class_section'] ?? null, fn ($nested, ClassSection $section) => $nested->where('class_section_id', $section->id)))
             ->when($filters['learning_object_id'] ?? null, fn ($query, $id) => $query->where('learning_object_id', $id))
             ->when($filters['from'] ?? null, fn ($query, $date) => $query->where('started_at', '>=', $date))
             ->when($filters['to'] ?? null, fn ($query, $date) => $query->where('started_at', '<=', $date.' 23:59:59'));
@@ -362,7 +409,8 @@ class LearningAnalyticsController
     private function flashcardTestQuery(Course $course, array $filters)
     {
         return FlashcardTestAttempt::query()
-            ->whereHas('learningObject', fn ($query) => $query->where('course_id', $course->id))
+            ->whereHas('learningObject', fn ($query) => $query->where('course_id', $course->id)
+                ->when($filters['class_section'] ?? null, fn ($nested, ClassSection $section) => $nested->where('class_section_id', $section->id)))
             ->when($filters['learning_object_id'] ?? null, fn ($query, $id) => $query->where('learning_object_id', $id))
             ->when($filters['from'] ?? null, fn ($query, $date) => $query->where('started_at', '>=', $date))
             ->when($filters['to'] ?? null, fn ($query, $date) => $query->where('started_at', '<=', $date.' 23:59:59'));
@@ -374,6 +422,7 @@ class LearningAnalyticsController
             'from' => ['nullable', 'date'],
             'to' => ['nullable', 'date', 'after_or_equal:from'],
             'learning_object_id' => ['nullable', 'integer'],
+            'class_section_id' => ['nullable', 'integer'],
         ];
         if ($withListing) {
             $rules += [
@@ -384,7 +433,26 @@ class LearningAnalyticsController
             ];
         }
         if ($withEventType) $rules['event_type'] = ['nullable', 'string', 'max:64'];
-        return $request->validate($rules);
+        $filters = $request->validate($rules);
+        // Resolved against the route course: a section of another course is a 404.
+        $filters['class_section'] = app(ClassSectionScope::class)->optionalFilter($request, $request->route('course'));
+        return $filters;
+    }
+
+    private function objectsQuery(Course $course, array $filters)
+    {
+        return $course->learningObjects()
+            ->when($filters['class_section'] ?? null, fn ($query, ClassSection $section) => $query->where('class_section_id', $section->id));
+    }
+
+    private function studentsQuery(Course $course, array $filters)
+    {
+        // Not ->when(): it is forwarded to the plain query builder, where wherePivot becomes a dynamic where on a "pivot" column.
+        $query = $course->students();
+        if (($section = $filters['class_section'] ?? null) instanceof ClassSection) {
+            $query->wherePivot('class_section_id', $section->id);
+        }
+        return $query;
     }
 
     private function validateObjectFilter(Course $course, array $filters): void
