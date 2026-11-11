@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ClassSection;
 use App\Models\Course;
 use App\Models\FlashcardProgress;
 use App\Models\FlashcardStudySession;
@@ -10,6 +11,7 @@ use App\Models\LearningEvent;
 use App\Models\LearningObject;
 use App\Models\QuizAttempt;
 use App\Models\User;
+use App\Services\ClassSectionScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -75,7 +77,13 @@ class StudentProgressController
                     ->with(['publishedVersion.quiz', 'quiz']),
             ])
             ->latest('course_enrollments.created_at')
-            ->get();
+            ->get()
+            ->each(function (Course $course) {
+                // Progress counts only the published objects of the student's own section.
+                $sectionId = (int) $course->pivot->class_section_id;
+                $course->setRelation('learningObjects', $course->learningObjects
+                    ->filter(fn (LearningObject $object) => (int) $object->class_section_id === $sectionId)->values());
+            });
     }
 
     private function loadProgressData(User $student, Collection $courses): array
@@ -124,6 +132,7 @@ class StudentProgressController
             'code' => $course->code,
             'description' => $course->description,
             'lecturer' => $course->lecturer,
+            'class_section' => ClassSectionScope::present(ClassSection::find($course->pivot?->class_section_id)),
             'summary' => [
                 'total_learning_objects' => $objects->count(),
                 'completed_learning_objects' => $objects->where('engagement_status', 'completed')->count(),

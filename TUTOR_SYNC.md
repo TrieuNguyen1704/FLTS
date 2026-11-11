@@ -44,9 +44,9 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 
 | Mục | Giá trị |
 |---|---|
-| Commit đã giải thích tới | `3844ae7` (Merge PR #46), ngày 11/11/2026 |
+| Commit đã giải thích tới | `4cb39d8` (Merge PR #47), ngày 11/11/2026 |
 | Bản bàn giao gia sư làm nền | `sample_document/FLTS_SYSTEM_TUTOR_HANDOVER_PROMPT.md`, commit `9c903bd`, ngày 09/11/2026 |
-| PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43, #44 (chỉ thêm file này), #45, #46 |
+| PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43, #44 (chỉ thêm file này), #45, #46, #47 |
 | Cập nhật lần cuối | 11/11/2026, Claude Code |
 
 ---
@@ -61,7 +61,8 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 | Mục lục PDF (bookmark) | Lấy bookmark nếu có | Bookmark được **chấm chất lượng**. Bookmark kém thì bị bỏ toàn bộ và hệ thống tự suy luận heading | §4 K-03, K-04 |
 | Chặn chủ đề lạc đề | Không có | **TopicGuard**: ngưỡng cosine 0.48 / 0.60 cộng Gemini phán xét, kiểm ở 3 lớp. Trả 422 `TOPIC_NOT_IN_SOURCE` | §4 K-01 |
 | Gói Gemini | Gói miễn phí, hay bị 429 | **Tier 1 trả phí** từ 10/11/2026. Model **không đổi**: `gemini-embedding-2` (768 chiều), `gemini-3.5-flash-lite` | §4 K-02 |
-| Số test | 69 PHPUnit, 61 pytest | **95 PHPUnit / 731 assertion** và **109 pytest** trên `main` sau PR #46, chạy thật ngày 11/11/2026 | `SESSION_HANDOVER.md` §4 |
+| Số test | 69 PHPUnit, 61 pytest | **106 PHPUnit / 839 assertion** và **109 pytest** trên `main` sau PR #47, chạy thật ngày 11/11/2026 | `SESSION_HANDOVER.md` §4 |
+| Lớp học phần | Không có; sinh viên ghi danh thẳng vào khóa | Khóa học → **lớp học phần** → sinh viên. Mỗi khóa có ít nhất một lớp (mặc định "Lớp 1"); mã tham gia thuộc về lớp. Tài liệu và vector vẫn ở mức khóa | §4 K-09 |
 | CI GitHub | `php -l`, PHPUnit, `npm run build` | Thêm job pytest cho ai-service, dựng ChromaDB làm service container, không cần khóa Gemini | §4 K-08 |
 | Rate limit và bảo mật nhập liệu | Không có rate limit | Có giới hạn cho đăng nhập, đăng ký, đặt lại mật khẩu, tạo học liệu, source-preview. Vượt ngưỡng trả 429 `RATE_LIMITED`. Mật khẩu mới cần chữ và số | §4 K-07 |
 | Dữ liệu trên máy | Có học liệu và giáo trình cũ | Ngày 11/11/2026 đã **xóa toàn bộ học liệu và 3 giáo trình cũ**, giữ tài khoản, khóa học, enrollment. Toán rời rạc đã upload và xử lý lại thành công (doc 17, run 41). Triết học và Kinh tế vi mô đang chờ upload | §4 K-04 |
@@ -74,6 +75,27 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 ## 4. Nhật ký kiến thức (mới nhất ở trên)
 
 Mỗi mục có: điều gì thay đổi (nói đơn giản), khái niệm mới cần dạy, file liên quan, điều cũ bị lỗi thời, và câu hỏi kiểm tra.
+
+### K-09 · 11/11/2026 · PR #47 · Lớp học phần: nền dữ liệu và API (Epic C1)
+
+**Chuyện gì xảy ra.** Sau Midterm, thầy góp ý rằng một học phần có nhiều lớp. Hệ thống thêm một tầng **lớp học phần** (`class_sections`) giữa khóa học và sinh viên.
+
+**Khái niệm cần dạy.**
+- **Ba quyết định của Epic:** một sinh viên chỉ thuộc một lớp trong một khóa; mỗi lớp do giảng viên chủ khóa quản lý; mỗi lớp có bộ học liệu riêng. Tài liệu, chunk và vector **vẫn dùng chung ở mức khóa**, nên không phải embed lại.
+- **Backfill trong migration:** migration tự tạo "Lớp 1" (mã `L01`) cho mỗi khóa đang có, chuyển mã tham gia cũ sang lớp này, rồi gán mọi enrollment, học liệu và event vào lớp. Sinh viên đang giữ mã cũ vẫn tham gia được.
+- **Lớp chính:** lớp có id nhỏ nhất của khóa. Endpoint cũ ở mức khóa thao tác trên lớp chính, nên frontend cũ không gãy.
+- **Pivot model `CourseEnrollment`:** nhờ khai báo `->using(CourseEnrollment::class)`, lệnh `attach()` đi qua model này và hook `creating` tự điền lớp chính khi code không chỉ định lớp.
+- **Ràng buộc bằng database:** unique (`course_id`, `student_id`) có sẵn tự đảm bảo "một sinh viên một lớp mỗi khóa". Khóa ngoại `restrictOnDelete` chặn xóa lớp còn sinh viên hoặc học liệu.
+- **An toàn dữ liệu thật:** trước khi rebuild, dump MySQL, chạy thử migration trên MySQL tạm và so số bản ghi trước/sau (4 khóa, 5 enrollment, 8 học liệu, 32 event, sau migration có 4 lớp).
+
+**File chính:** `backend/database/migrations/2026_11_11_000033_create_class_sections.php`, `backend/app/Models/ClassSection.php`, `CourseEnrollment.php`, `Course.php` (`primarySection`, `sectionOf`), `backend/app/Http/Controllers/ClassSectionController.php`, `CourseController.php` (`join`), test `ClassSectionFoundationTest.php`, `ClassSectionApiTest.php`.
+
+**Điều cũ bị lỗi thời.** "Mã tham gia thuộc khóa học": giờ mã thuộc lớp, cột `courses.enrollment_code` chỉ còn là bản sao của lớp chính. Response cho sinh viên không còn `course.enrollment_code`.
+
+**Câu hỏi kiểm tra:**
+1. Vì sao tài liệu và vector không bị tách theo lớp?
+2. Sinh viên đang ở "Lớp 1" nhập mã của "Lớp 2" cùng khóa thì nhận kết quả gì? Ràng buộc nào bảo đảm điều đó?
+3. Vì sao migration phải tạo "Lớp 1" cho các khóa cũ thay vì để trống?
 
 ### K-08 · 11/11/2026 · PR #46 · Dọn nợ kỹ thuật (Session S5)
 
@@ -305,8 +327,8 @@ WHERE d.id = 17 ORDER BY s.order_index;
 | Hiệu chỉnh lại TopicGuard trên dữ liệu phân cấp (bước 5 của H1) | 📋 Chờ có đủ 3 giáo trình. Ngưỡng 0.48 / 0.60 hiện vẫn là số đo trên dữ liệu cũ |
 | Ghi số liệu thật (thời gian, lượt gọi, token Gemini) của lần rebuild vào `SESSION_HANDOVER.md` | 📋 Chờ sau khi xử lý xong |
 | Lỗi đã thấy, chưa sửa | ❓ Toán rời rạc: chunk 3 ("Các mệnh đề phức hợp…") bị gán vào mục "7. Mệnh đề phức hợp" ở cuối sách. "1.1.1. Mở đầu" không có mục riêng. Bảng chân trị bị rút thành chuỗi số. Kinh tế vi mô: "BÀI 7" bị lồng dưới chương 6. Phần lời nói đầu không thuộc mục lục thì không có tóm tắt |
-| C1 · Lớp học phần: dữ liệu và API (nhánh `feat/class-sections-foundation`) | ⏳ Đã push, **chưa merge, chưa rebuild** (rebuild chạy migration vào DB thật, chờ anh Triều Nguyên đồng ý). Gồm bảng `class_sections`, lớp mặc định "Lớp 1", API quản lý lớp, tham gia bằng mã lớp. Chưa dạy như đã xong; chi tiết ở `SESSION_HANDOVER.md` Phiên 14 |
-| Kế hoạch còn lại (C2–C4, S7+8a, S3, S4, S8b, S6) | 📋 Chưa có code. S1, H1, S2, S5 đã merge; C1 chờ merge; tiếp theo là C2 |
+| C2 · Học liệu, phân quyền, analytics theo lớp (nhánh `feat/class-scoped-learning`) | ⏳ Đã push, **chưa merge**. Sinh viên chỉ thấy học liệu của lớp mình (lớp khác trả 404), analytics lọc và so sánh theo lớp. Chưa dạy như đã xong; chi tiết ở `SESSION_HANDOVER.md` Phiên 15 |
+| Kế hoạch còn lại (C3, C4, S7+8a, S3, S4, S8b, S6) | 📋 Chưa có code. S1, H1, S2, S5, C1 đã merge; C2 chờ merge; tiếp theo là C3 (giao diện) |
 
 ---
 

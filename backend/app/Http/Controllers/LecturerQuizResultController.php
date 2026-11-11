@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Course;
 use App\Models\LearningObject;
 use App\Models\QuizAttempt;
+use App\Services\ClassSectionScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -26,9 +27,11 @@ class LecturerQuizResultController
                 'passing_score' => $quiz->passing_score,
                 'total_questions' => $quiz->total_questions,
                 'time_limit_minutes' => $quiz->time_limit_minutes,
+                'class_section' => ClassSectionScope::present($learningObject->classSection),
             ],
             'summary' => [
-                'enrolled_students' => $course->students()->count(),
+                // Only the quiz's own section can take it, so that section is the denominator.
+                'enrolled_students' => $course->students()->wherePivot('class_section_id', $learningObject->class_section_id)->count(),
                 'participants' => $participants->count(),
                 'total_attempts' => $attempts->count(),
                 'average_score' => $attempts->isEmpty() ? null : round((float) $attempts->avg('score'), 2),

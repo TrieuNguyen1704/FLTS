@@ -8,6 +8,7 @@ use App\Models\FlashcardReviewLog;
 use App\Models\FlashcardStudySession;
 use App\Models\FlashcardTestAttempt;
 use App\Models\LearningObject;
+use App\Services\ClassSectionScope;
 use App\Services\FsrsService;
 use App\Services\LearningEventRecorder;
 use Illuminate\Http\JsonResponse;
@@ -306,7 +307,8 @@ class FlashcardStudyController
     private function cardsForStudent(Request $request, Course $course, LearningObject $object): Collection
     {
         abort_unless($object->course_id === $course->id && $object->status === 'published' && $object->type === 'flashcard', 404);
-        abort_unless($course->students()->where('users.id', $request->user()->id)->exists(), 403);
+        // Enrolled in the course (403) and the object belongs to the student's own section (404).
+        app(ClassSectionScope::class)->ensureStudentCanReach($course, $request->user(), $object);
         $version = $object->publishedVersion()->first() ?: $object->latestVersion()->firstOrFail();
         $cards = collect($version->content_payload['cards'] ?? []);
         return $cards->values()->map(function ($card, $index) use ($object) {
