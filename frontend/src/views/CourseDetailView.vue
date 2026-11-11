@@ -4,9 +4,13 @@ import { useRoute, useRouter } from 'vue-router'
 import AppModal from '../components/AppModal.vue'
 import AppState from '../components/AppState.vue'
 import BaseButton from '../components/BaseButton.vue'
+import ClassSectionManager from '../components/ClassSectionManager.vue'
+import ClassSectionPicker from '../components/ClassSectionPicker.vue'
 import BaseInput from '../components/BaseInput.vue'
 import FileDropzone from '../components/FileDropzone.vue'
 import StatusBadge from '../components/StatusBadge.vue'
+import { useClassSections } from '../composables/useClassSections'
+import { classSectionService } from '../services/classSectionService'
 import { courseService } from '../services/courseService'
 import { documentService } from '../services/documentService'
 import { learningObjectService } from '../services/learningObjectService'
@@ -17,6 +21,14 @@ import { formatDate, formatFileSize } from '../utils/formatters'
 
 const route = useRoute()
 const router = useRouter()
+// Epic "Lớp học phần" C3: the learning-object and student tabs follow the selected section.
+const {
+  sections: classSections,
+  selectedId: selectedSectionId,
+  selected: selectedSection,
+  load: loadSections,
+  select: selectSection,
+} = useClassSections(route.params.id)
 
 // Data state
 const course = ref(null)
@@ -26,7 +38,7 @@ const students = ref([])
 const availableStudents = ref([])
 
 // Tab state
-const validTabs = ['overview', 'documents', 'learning-objects', 'quizzes', 'students']
+const validTabs = ['overview', 'class-sections', 'documents', 'learning-objects', 'quizzes', 'students']
 const activeTab = ref(
   (route.query.tab === 'quizzes' || route.query.tab === 'learning-objects')
     ? 'learning-objects'
@@ -49,14 +61,33 @@ watch(
 )
 
 const learningObjectFilter = ref('all')
-const quizzesCount = computed(() => quizzes.value.filter((o) => o.type === 'quiz').length)
-const flashcardsCount = computed(() => quizzes.value.filter((o) => o.type === 'flashcard').length)
-const mindmapsCount = computed(() => quizzes.value.filter((o) => o.type === 'mindmap').length)
-const slidesCount = computed(() => quizzes.value.filter((o) => o.type === 'slide').length)
+const sectionObjects = computed(() => selectedSectionId.value == null
+  ? quizzes.value
+  : quizzes.value.filter((o) => o.class_section_id === selectedSectionId.value))
+const quizzesCount = computed(() => sectionObjects.value.filter((o) => o.type === 'quiz').length)
+const flashcardsCount = computed(() => sectionObjects.value.filter((o) => o.type === 'flashcard').length)
+const mindmapsCount = computed(() => sectionObjects.value.filter((o) => o.type === 'mindmap').length)
+const slidesCount = computed(() => sectionObjects.value.filter((o) => o.type === 'slide').length)
 const filteredLearningObjects = computed(() => {
-  if (learningObjectFilter.value !== 'all') return quizzes.value.filter((o) => o.type === learningObjectFilter.value)
-  return quizzes.value
+  if (learningObjectFilter.value !== 'all') return sectionObjects.value.filter((o) => o.type === learningObjectFilter.value)
+  return sectionObjects.value
 })
+const sectionStudents = computed(() => selectedSectionId.value == null
+  ? students.value
+  : students.value.filter((s) => s.class_section?.id === selectedSectionId.value))
+// Course students of other sections, shown in the add dialog so the lecturer sees why they cannot be added.
+const otherSectionStudents = computed(() => {
+  const query = studentSearchQuery.value.trim().toLowerCase()
+  return students.value.filter((s) => s.class_section?.id !== selectedSectionId.value
+    && (!query || s.name.toLowerCase().includes(query) || s.email.toLowerCase().includes(query)))
+})
+function createRoute(type) {
+  return { name: 'learning-objects', params: { courseId: course.value.id }, query: { type, class_section_id: selectedSectionId.value ?? undefined } }
+}
+async function reloadSections(newSectionId = null) {
+  await loadSections()
+  if (newSectionId) selectSection(newSectionId)
+}
 const typeLabel = (type) => ({ quiz: 'Quiz', flashcard: 'Flashcard', mindmap: 'Mindmap', slide: 'Slide' })[type] || 'Học liệu'
 const typeDescription = (type) => ({ quiz: 'Bài kiểm tra kiến thức môn học.', flashcard: 'Bộ thẻ ôn tập kiến thức và định nghĩa.', mindmap: 'Sơ đồ hệ thống hóa kiến thức.', slide: 'Bài giảng tương tác trước giờ học.' })[type]
 const typeSpec = (item) => item.type === 'flashcard' ? `${item.total_cards ?? '—'} thẻ` : item.type === 'mindmap' ? `${item.total_nodes ?? '—'} nút` : item.type === 'slide' ? `${item.total_slides ?? '—'} slide` : `${item.total_questions ?? '—'} câu hỏi`
@@ -104,6 +135,7 @@ async function loadCourse() {
       documentService.list(courseId, searchQuery.value.trim()),
       learningObjectService.list(courseId),
       courseService.getStudents(courseId),
+      loadSections(),
     ])
     course.value = courseResult.course
     documents.value = documentResult.documents
@@ -283,10 +315,10 @@ async function searchAvailableStudents() {
 async function enrollStudent(student) {
   enrollingId.value = student.id
   try {
-    await courseService.enrollStudent(course.value.id, student.id)
-    toast.show(`Đã ghi danh sinh viên ${student.name} vào khóa học.`)
+    await classSectionService.addStudent(course.value.id, selectedSectionId.value, student.id)
+    toast.show(`Đã thêm sinh viên ${student.name} vào ${selectedSection.value?.name}.`)
     availableStudents.value = availableStudents.value.filter((s) => s.id !== student.id)
-    await loadStudentsOnly()
+    await Promise.all([loadStudentsOnly(), loadSections()])
   } catch (err) {
     toast.show(err.message || 'Không thể ghi danh sinh viên.', 'error')
   } finally {
@@ -298,10 +330,12 @@ async function confirmUnenroll() {
   if (!studentToUnenroll.value) return
   unenrolling.value = true
   try {
-    await courseService.unenrollStudent(course.value.id, studentToUnenroll.value.id)
-    toast.show(`Đã hủy ghi danh sinh viên ${studentToUnenroll.value.name}.`)
-    students.value = students.value.filter((s) => s.id !== studentToUnenroll.value.id)
+    const target = studentToUnenroll.value
+    await classSectionService.removeStudent(course.value.id, target.class_section?.id ?? selectedSectionId.value, target.id)
+    toast.show(`Đã bớt sinh viên ${target.name} khỏi ${target.class_section?.name || 'lớp'}.`)
+    students.value = students.value.filter((s) => s.id !== target.id)
     studentToUnenroll.value = null
+    await loadSections()
   } catch (err) {
     toast.show(err.message || 'Không thể hủy ghi danh sinh viên.', 'error')
   } finally {
@@ -310,9 +344,9 @@ async function confirmUnenroll() {
 }
 
 async function copyEnrollmentCode() {
-  if (!course.value?.enrollment_code) return
+  if (!selectedSection.value?.enrollment_code) return
   try {
-    await navigator.clipboard.writeText(course.value.enrollment_code)
+    await navigator.clipboard.writeText(selectedSection.value.enrollment_code)
     toast.show('Đã sao chép mã ghi danh vào bộ nhớ tạm.')
   } catch {
     toast.show('Không thể sao chép mã vào bộ nhớ tạm.', 'error')
@@ -322,8 +356,8 @@ async function copyEnrollmentCode() {
 async function confirmRegenerateCode() {
   regeneratingCode.value = true
   try {
-    const res = await courseService.regenerateEnrollmentCode(course.value.id)
-    course.value.enrollment_code = res.enrollment_code
+    await classSectionService.regenerateCode(course.value.id, selectedSectionId.value)
+    await loadSections()
     showRegenerateConfirm.value = false
     toast.show('Đã đổi mã ghi danh mới thành công.')
   } catch (err) {
@@ -336,9 +370,9 @@ async function confirmRegenerateCode() {
 async function handleToggleEnrollment() {
   togglingEnrollment.value = true
   try {
-    const res = await courseService.toggleEnrollment(course.value.id)
-    course.value.is_enrollment_open = res.is_enrollment_open
-    toast.show(res.message || 'Đã cập nhật trạng thái ghi danh.')
+    const res = await classSectionService.toggleEnrollment(course.value.id, selectedSectionId.value)
+    await loadSections()
+    toast.show(res.message || 'Đã cập nhật trạng thái tham gia.')
   } catch (err) {
     toast.show(err.message || 'Không thể cập nhật trạng thái ghi danh.', 'error')
   } finally {
@@ -348,8 +382,8 @@ async function handleToggleEnrollment() {
 
 const filteredStudents = computed(() => {
   const query = studentFilter.value.trim().toLowerCase()
-  if (!query) return students.value
-  return students.value.filter(
+  if (!query) return sectionStudents.value
+  return sectionStudents.value.filter(
     (s) =>
       s.name.toLowerCase().includes(query) ||
       s.email.toLowerCase().includes(query)
@@ -407,6 +441,12 @@ onMounted(loadCourse)
       </div>
     </section>
 
+    <!-- Class section bar: the learning-object and student tabs follow this choice. -->
+    <section v-if="classSections.length" class="section-bar" aria-label="Lớp học phần đang chọn">
+      <ClassSectionPicker :sections="classSections" :model-value="selectedSectionId" label="Lớp đang chọn" @update:model-value="selectSection" />
+      <span class="section-bar__hint">Tab Học liệu và Sinh viên đang hiển thị theo <strong>{{ selectedSection?.name }}</strong>. Tài liệu dùng chung cho mọi lớp.</span>
+    </section>
+
     <!-- Navigation Tabs -->
     <nav class="course-tabs" aria-label="Các phần của khóa học">
       <button
@@ -415,6 +455,14 @@ onMounted(loadCourse)
         @click="setTab('overview')"
       >
         Tổng quan
+      </button>
+      <button
+        class="course-tab"
+        :class="{ 'course-tab--active': activeTab === 'class-sections' }"
+        @click="setTab('class-sections')"
+      >
+        Lớp học phần
+        <span class="tab-badge">{{ classSections.length }}</span>
       </button>
       <button
         class="course-tab"
@@ -430,7 +478,7 @@ onMounted(loadCourse)
         @click="setTab('learning-objects')"
       >
         Thư viện học liệu
-        <span class="tab-badge">{{ quizzes.length }}</span>
+        <span class="tab-badge">{{ sectionObjects.length }}</span>
       </button>
       <button
         class="course-tab"
@@ -438,7 +486,7 @@ onMounted(loadCourse)
         @click="setTab('students')"
       >
         Sinh viên
-        <span class="tab-badge">{{ students.length }}</span>
+        <span class="tab-badge">{{ sectionStudents.length }}</span>
       </button>
     </nav>
 
@@ -485,6 +533,17 @@ onMounted(loadCourse)
           </dl>
         </div>
       </div>
+    </section>
+
+    <!-- TAB: LỚP HỌC PHẦN -->
+    <section v-else-if="activeTab === 'class-sections'" class="tab-pane">
+      <ClassSectionManager
+        :course-id="course.id"
+        :sections="classSections"
+        :selected-id="selectedSectionId"
+        @changed="reloadSections"
+        @select="selectSection"
+      />
     </section>
 
     <!-- TAB 2: TÀI LIỆU -->
@@ -563,24 +622,24 @@ onMounted(loadCourse)
     <section v-else-if="activeTab === 'learning-objects' || activeTab === 'quizzes'" class="tab-pane">
       <header class="section-header">
         <div>
-          <h2>Thư viện học liệu khóa học</h2>
-          <p>Quản lý Quiz, Flashcard, Mindmap và Slide được tạo từ giáo trình.</p>
+          <h2>Học liệu của {{ selectedSection?.name || 'khóa học' }}</h2>
+          <p>Quiz, Flashcard, Mindmap và Slide của lớp đang chọn. Sinh viên chỉ thấy học liệu đã xuất bản của lớp mình.</p>
         </div>
         <div class="header-action-group">
           <RouterLink
             class="button button--secondary"
-            :to="{ name: 'learning-objects', params: { courseId: course.id }, query: { type: 'flashcard' } }"
+            :to="createRoute('flashcard')"
           >
             + Tạo Flashcard
           </RouterLink>
           <RouterLink
             class="button"
-            :to="{ name: 'learning-objects', params: { courseId: course.id }, query: { type: 'quiz' } }"
+            :to="createRoute('quiz')"
           >
             + Tạo Quiz
           </RouterLink>
-          <RouterLink class="button button--secondary" :to="{ name: 'learning-objects', params: { courseId: course.id }, query: { type: 'mindmap' } }">+ Tạo Mindmap</RouterLink>
-          <RouterLink class="button button--secondary" :to="{ name: 'learning-objects', params: { courseId: course.id }, query: { type: 'slide' } }">+ Tạo Slide</RouterLink>
+          <RouterLink class="button button--secondary" :to="createRoute('mindmap')">+ Tạo Mindmap</RouterLink>
+          <RouterLink class="button button--secondary" :to="createRoute('slide')">+ Tạo Slide</RouterLink>
         </div>
       </header>
 
@@ -691,19 +750,19 @@ onMounted(loadCourse)
       <div class="enrollment-code-card">
         <div class="enrollment-code-card__info">
           <div class="enrollment-code-card__header">
-            <h3>Mã ghi danh khóa học</h3>
+            <h3>Mã tham gia {{ selectedSection?.name }}</h3>
             <span
               class="status-chip"
-              :class="course.is_enrollment_open ? 'status-chip--active' : 'status-chip--inactive'"
+              :class="selectedSection?.is_enrollment_open ? 'status-chip--active' : 'status-chip--inactive'"
             >
-              {{ course.is_enrollment_open ? 'Đang mở ghi danh' : 'Đã đóng ghi danh' }}
+              {{ selectedSection?.is_enrollment_open ? 'Đang mở tham gia' : 'Đã đóng tham gia' }}
             </span>
           </div>
           <p class="enrollment-code-card__desc">
-            Chia sẻ mã này cho sinh viên để họ tự tham gia khóa học mà không cần phải thêm thủ công từng tài khoản.
+            Sinh viên nhập mã này sẽ vào đúng {{ selectedSection?.name }}. Mỗi lớp có mã riêng; một sinh viên chỉ thuộc một lớp trong khóa học.
           </p>
           <div class="enrollment-code-display">
-            <span class="code-value">{{ course.enrollment_code || '—' }}</span>
+            <span class="code-value">{{ selectedSection?.enrollment_code || '—' }}</span>
             <BaseButton
               variant="secondary"
               @click="copyEnrollmentCode"
@@ -718,7 +777,7 @@ onMounted(loadCourse)
             :loading="togglingEnrollment"
             @click="handleToggleEnrollment"
           >
-            {{ course.is_enrollment_open ? 'Tạm đóng ghi danh' : 'Mở lại ghi danh' }}
+            {{ selectedSection?.is_enrollment_open ? 'Tạm đóng tham gia' : 'Mở lại tham gia' }}
           </BaseButton>
           <BaseButton
             variant="danger-ghost"
@@ -731,10 +790,10 @@ onMounted(loadCourse)
 
       <header class="section-header">
         <div>
-          <h2>Quản lý sinh viên ghi danh</h2>
-          <p>Danh sách sinh viên có quyền truy cập khóa học và làm bài kiểm tra trắc nghiệm.</p>
+          <h2>Sinh viên {{ selectedSection?.name }}</h2>
+          <p>Sinh viên của lớp đang chọn. Họ chỉ thấy học liệu đã xuất bản của lớp này.</p>
         </div>
-        <BaseButton @click="openEnrollModal">+ Ghi danh thủ công</BaseButton>
+        <BaseButton @click="openEnrollModal">+ Thêm sinh viên vào lớp</BaseButton>
       </header>
 
       <div class="toolbar">
@@ -776,7 +835,7 @@ onMounted(loadCourse)
                   variant="danger-ghost"
                   @click="studentToUnenroll = student"
                 >
-                  Hủy ghi danh
+                  Bớt khỏi lớp
                 </BaseButton>
               </td>
             </tr>
@@ -786,8 +845,8 @@ onMounted(loadCourse)
 
       <AppState
         v-else
-        title="Chưa có sinh viên nào ghi danh"
-        message="Hãy ghi danh sinh viên vào khóa học để họ có thể xem tài liệu và làm các bài kiểm tra."
+        :title="`${selectedSection?.name || 'Lớp'} chưa có sinh viên`"
+        message="Thêm sinh viên vào lớp, hoặc gửi mã tham gia của lớp để sinh viên tự vào."
         action-label="Ghi danh sinh viên"
         @action="openEnrollModal"
       />
@@ -874,13 +933,13 @@ onMounted(loadCourse)
   <!-- MODAL: GHI DANH SINH VIÊN -->
   <AppModal
     v-model="showEnrollModal"
-    title="Ghi danh sinh viên mới"
+    :title="`Thêm sinh viên vào ${selectedSection?.name || 'lớp'}`"
     :hide-confirm="true"
     cancel-label="Đóng"
   >
     <div class="enroll-modal">
       <p class="enroll-modal__desc">
-        Tìm kiếm sinh viên có tài khoản đang hoạt động để cấp quyền truy cập khóa học.
+        Tìm sinh viên có tài khoản đang hoạt động và chưa thuộc lớp nào của khóa học.
       </p>
 
       <form class="enroll-search-form" @submit.prevent="searchAvailableStudents">
@@ -919,10 +978,22 @@ onMounted(loadCourse)
               :loading="enrollingId === student.id"
               @click="enrollStudent(student)"
             >
-              Ghi danh
+              Thêm vào lớp
             </BaseButton>
           </li>
         </ul>
+        <div v-if="otherSectionStudents.length" class="enroll-other">
+          <p class="enroll-other__title">Đã thuộc lớp khác của khóa học</p>
+          <ul class="enroll-list">
+            <li v-for="student in otherSectionStudents" :key="`other-${student.id}`" class="enroll-item enroll-item--disabled">
+              <div class="enroll-item__info">
+                <strong>{{ student.name }}</strong>
+                <small>{{ student.email }} · Đang ở {{ student.class_section?.name || 'lớp khác' }}</small>
+              </div>
+              <span class="count-chip">Không thể thêm</span>
+            </li>
+          </ul>
+        </div>
       </div>
     </div>
   </AppModal>
@@ -930,14 +1001,14 @@ onMounted(loadCourse)
   <!-- MODAL: HỦY GHI DANH SINH VIÊN -->
   <AppModal
     v-model="studentToUnenroll"
-    title="Xác nhận hủy ghi danh"
-    confirm-label="Hủy ghi danh"
+    title="Bớt sinh viên khỏi lớp"
+    confirm-label="Bớt khỏi lớp"
     :danger="true"
     :loading="unenrolling"
     @confirm="confirmUnenroll"
   >
     <p>
-      Bạn có chắc chắn muốn hủy quyền truy cập của sinh viên <strong>{{ studentToUnenroll?.name }}</strong> ({{ studentToUnenroll?.email }})?
+      Bớt sinh viên <strong>{{ studentToUnenroll?.name }}</strong> ({{ studentToUnenroll?.email }}) khỏi {{ studentToUnenroll?.class_section?.name || 'lớp' }}? Sinh viên sẽ mất quyền truy cập khóa học.
     </p>
     <p class="modal-notice">
       Lưu ý: Toàn bộ lịch sử làm bài kiểm tra và điểm số của sinh viên này trong khóa học vẫn được bảo lưu an toàn trong hệ thống.
@@ -947,23 +1018,38 @@ onMounted(loadCourse)
   <!-- MODAL: XÁC NHẬN ĐỔI MÃ GHI DANH -->
   <AppModal
     v-model="showRegenerateConfirm"
-    title="Xác nhận đổi mã ghi danh mới"
+    title="Xác nhận đổi mã tham gia"
     confirm-label="Đổi mã mới"
     :danger="true"
     :loading="regeneratingCode"
     @confirm="confirmRegenerateCode"
   >
     <p>
-      Bạn có chắc chắn muốn tạo mã ghi danh mới cho khóa học <strong>{{ course?.name }}</strong>?
+      Bạn có chắc chắn muốn tạo mã tham gia mới cho <strong>{{ selectedSection?.name }}</strong>?
     </p>
     <p class="modal-notice">
-      Lưu ý: Mã ghi danh cũ (<code>{{ course?.enrollment_code }}</code>) sẽ hết hiệu lực ngay lập tức. Những sinh viên đã ghi danh trước đó vẫn được giữ nguyên quyền truy cập khóa học bình thường.
+      Lưu ý: Mã cũ (<code>{{ selectedSection?.enrollment_code }}</code>) sẽ hết hiệu lực ngay lập tức. Những sinh viên đã ghi danh trước đó vẫn được giữ nguyên quyền truy cập khóa học bình thường.
     </p>
   </AppModal>
 </template>
 
 <style scoped>
 /* Back link, tabs and tab badges use the shared styles in main.css. */
+.section-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) 16px;
+  margin: 16px 0 4px;
+  padding: 12px 16px;
+  border: 1px solid var(--color-accent-border);
+  border-radius: var(--radius-md);
+  background: var(--color-accent-subtle);
+}
+.section-bar__hint { color: var(--color-text-2); font-size: 0.85rem; }
+.enroll-other { margin-top: 16px; }
+.enroll-other__title { margin: 0 0 8px; color: var(--color-text-3); font-size: 0.8rem; font-weight: 700; text-transform: uppercase; }
+.enroll-item--disabled { opacity: 0.7; }
 .course-hero {
   align-items: flex-start;
 }
