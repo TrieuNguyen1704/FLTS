@@ -48,3 +48,39 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
       - run: npm run build
+
+  ai-service:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ai-service
+    # The one ChromaDB integration test talks to a real server; every Gemini call is mocked,
+    # so no GEMINI_API_KEY is configured here.
+    services:
+      chroma:
+        image: chromadb/chroma:0.5.23
+        ports:
+          - 8000:8000
+    env:
+      CHROMA_HOST: localhost
+      CHROMA_PORT: '8000'
+      CHROMA_COLLECTION: ci_document_chunks
+      CHROMA_STAGING_COLLECTION: ci_document_chunks_staging
+      AI_CACHE_PATH: ${{ runner.temp }}/ai-cache.sqlite3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: ai-service/requirements.txt
+      - run: pip install -r requirements.txt
+      - name: Wait for ChromaDB
+        run: |
+          for attempt in $(seq 1 30); do
+            curl -fsS http://localhost:8000/api/v2/heartbeat && exit 0
+            sleep 2
+          done
+          echo "ChromaDB did not become ready" >&2
+          exit 1
+      - run: pytest -q
