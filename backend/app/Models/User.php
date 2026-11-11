@@ -24,7 +24,10 @@ class User extends Model
 
     public function enrolledCourses(): BelongsToMany
     {
-        return $this->belongsToMany(Course::class, 'course_enrollments', 'student_id', 'course_id')->withTimestamps();
+        return $this->belongsToMany(Course::class, 'course_enrollments', 'student_id', 'course_id')
+            ->using(CourseEnrollment::class)
+            ->withPivot('class_section_id')
+            ->withTimestamps();
     }
 
     public function learningObjects(): HasMany

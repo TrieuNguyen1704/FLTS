@@ -9,14 +9,25 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class LearningObject extends Model
 {
-    protected $fillable = ['course_id', 'type', 'title', 'description', 'status', 'created_by', 'published_at', 'published_version_id'];
+    protected $fillable = ['course_id', 'class_section_id', 'type', 'title', 'description', 'status', 'created_by', 'published_at', 'published_version_id'];
 
     protected function casts(): array
     {
         return ['published_at' => 'datetime'];
     }
 
+    protected static function booted(): void
+    {
+        // Until C2 lets lecturers pick a section, new learning objects belong to the primary section.
+        static::creating(function (LearningObject $object) {
+            if (empty($object->class_section_id) && $object->course_id) {
+                $object->class_section_id = Course::findOrFail($object->course_id)->primarySection()->id;
+            }
+        });
+    }
+
     public function course(): BelongsTo { return $this->belongsTo(Course::class); }
+    public function classSection(): BelongsTo { return $this->belongsTo(ClassSection::class); }
     public function creator(): BelongsTo { return $this->belongsTo(User::class, 'created_by'); }
     public function versions(): HasMany { return $this->hasMany(LearningObjectVersion::class); }
     public function latestVersion(): HasOne { return $this->hasOne(LearningObjectVersion::class)->latestOfMany(); }
