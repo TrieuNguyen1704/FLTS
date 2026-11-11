@@ -39,7 +39,7 @@ Các file trạng thái/bằng chứng theo Sprint cũ trong `docs/` (Sprint 1�
 
 - Re-ranking (PB22) và bộ đánh giá RAG/dataset có ground truth (PB40–42).
 - OCR cho PDF scan (PDF ảnh trả lỗi `NO_EXTRACTABLE_TEXT`).
-- Lớp học phần: C1 (dữ liệu, API) và C2 (học liệu, phân quyền, analytics theo lớp) đã merge; C3 (giao diện) đang chờ merge. Chưa có kiểm thử cách ly đầu-cuối (C4).
+- Lớp học phần: C1–C3 đã merge; C4 (ma trận cách ly và E2E) đang chờ merge. Lỗi đã biết: trên MySQL không xóa được khóa học còn sinh viên hoặc học liệu (xem `sample_document/CLASS_SECTIONS_E2E_EVIDENCE.md` mục 3.3).
 - Nút "Xử lý lại" cho tài liệu đã `processed` trên giao diện (hiện phải xóa rồi upload lại).
 - Export học liệu, thông báo thời gian thực qua WebSocket, đăng nhập nhiều thiết bị cùng lúc.
 
@@ -80,7 +80,7 @@ docker compose exec ai pytest -q
 cd frontend; npm run build
 ```
 
-Kết quả gần nhất (chạy thật ngày 11/11/2026, nhánh C2): PHPUnit **110 tests / 905 assertions**, Pytest **109 passed**, `npm run build` thành công. Pytest cần ChromaDB thật cho một test tích hợp, nên chạy trong mạng của stack. CI trên GitHub chạy `php -l`, PHPUnit, `npm run build` và pytest (job `ai-service` dựng ChromaDB làm service container, mọi lời gọi Gemini đều được mock).
+Kết quả gần nhất (chạy thật ngày 11/11/2026, nhánh C4): PHPUnit **178 tests / 1099 assertions**, Pytest **109 passed**, `npm run build` thành công. Pytest cần ChromaDB thật cho một test tích hợp, nên chạy trong mạng của stack. CI trên GitHub chạy `php -l`, PHPUnit, `npm run build` và pytest (job `ai-service` dựng ChromaDB làm service container, mọi lời gọi Gemini đều được mock).
 
 ## Cấu hình RAG đáng chú ý (container `ai`)
 

@@ -44,9 +44,9 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 
 | Mục | Giá trị |
 |---|---|
-| Commit đã giải thích tới | `53acf9a` (Merge PR #48), ngày 11/11/2026 |
+| Commit đã giải thích tới | `ffcfd89` (Merge PR #49), ngày 11/11/2026 |
 | Bản bàn giao gia sư làm nền | `sample_document/FLTS_SYSTEM_TUTOR_HANDOVER_PROMPT.md`, commit `9c903bd`, ngày 09/11/2026 |
-| PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43, #44 (chỉ thêm file này), #45, #46, #47, #48 |
+| PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43, #44 (chỉ thêm file này), #45, #46, #47, #48, #49 |
 | Cập nhật lần cuối | 11/11/2026, Claude Code |
 
 ---
@@ -75,6 +75,24 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 ## 4. Nhật ký kiến thức (mới nhất ở trên)
 
 Mỗi mục có: điều gì thay đổi (nói đơn giản), khái niệm mới cần dạy, file liên quan, điều cũ bị lỗi thời, và câu hỏi kiểm tra.
+
+### K-11 · 11/11/2026 · PR #49 · Giao diện lớp học phần (Epic C3)
+
+**Chuyện gì xảy ra.** Backend lớp học phần (C1, C2) đã xong; C3 đưa lên giao diện cho giảng viên và sinh viên.
+
+**Khái niệm cần dạy.**
+- **Composable `useClassSections`:** một hàm Vue dùng chung để tải danh sách lớp và giữ "lớp đang chọn". Lựa chọn được nhớ **theo từng khóa** trong `localStorage` (khóa `flts.classSection.<courseId>`), nên trang khóa học, thư viện học liệu và analytics cùng hiển thị một lớp.
+- **Vì sao bọc try/catch quanh `localStorage`:** ở chế độ riêng tư hoặc khi trình duyệt chặn dữ liệu trang, truy cập có thể ném lỗi. Khi đó trang vẫn chạy, chỉ là không nhớ lựa chọn.
+- **Nơi lớp xuất hiện trên giao diện:** thanh "Lớp đang chọn" và tab "Lớp học phần" ở trang khóa học; "Tạo Quiz mới cho {lớp}" ở thư viện học liệu; bảng "So sánh các lớp" ở analytics; "Mã tham gia lớp" và tên lớp ở phía sinh viên; tên lớp ở Task Center.
+- **Không sửa backend:** giao diện chỉ dùng các API đã có từ C1, C2.
+
+**File chính:** `frontend/src/composables/useClassSections.js`, `services/classSectionService.js`, `components/ClassSectionPicker.vue`, `components/ClassSectionManager.vue`, `views/CourseDetailView.vue`, `LearningObjectsView.vue`, `CourseAnalyticsView.vue`, `StudentDashboardView.vue`.
+
+**Điều cũ bị lỗi thời.** "Mã ghi danh khóa học" trên giao diện: giờ là mã tham gia của từng lớp.
+
+**Câu hỏi kiểm tra:**
+1. Vì sao lựa chọn lớp được lưu theo từng khóa mà không lưu một giá trị chung?
+2. Giảng viên mở analytics với "Tất cả lớp" thì số liệu khác gì so với khi chọn một lớp?
 
 ### K-10 · 11/11/2026 · PR #48 · Học liệu, phân quyền và analytics theo lớp (Epic C2)
 
@@ -348,8 +366,10 @@ WHERE d.id = 17 ORDER BY s.order_index;
 | Hiệu chỉnh lại TopicGuard trên dữ liệu phân cấp (bước 5 của H1) | 📋 Chờ có đủ 3 giáo trình. Ngưỡng 0.48 / 0.60 hiện vẫn là số đo trên dữ liệu cũ |
 | Ghi số liệu thật (thời gian, lượt gọi, token Gemini) của lần rebuild vào `SESSION_HANDOVER.md` | 📋 Chờ sau khi xử lý xong |
 | Lỗi đã thấy, chưa sửa | ❓ Toán rời rạc: chunk 3 ("Các mệnh đề phức hợp…") bị gán vào mục "7. Mệnh đề phức hợp" ở cuối sách. "1.1.1. Mở đầu" không có mục riêng. Bảng chân trị bị rút thành chuỗi số. Kinh tế vi mô: "BÀI 7" bị lồng dưới chương 6. Phần lời nói đầu không thuộc mục lục thì không có tóm tắt |
-| C3 · Giao diện lớp học phần (nhánh `feat/class-sections-ui`) | ⏳ Đã push, **chưa merge**. Tab Lớp học phần, ô chọn lớp, analytics so sánh lớp, tên lớp ở phía sinh viên. Chưa dạy như đã xong; chi tiết ở `SESSION_HANDOVER.md` Phiên 16 |
-| Kế hoạch còn lại (C4, S7+8a, S3, S4, S8b, S6) | 📋 Chưa có code. S1, H1, S2, S5, C1, C2 đã merge; C3 chờ merge; tiếp theo là C4 (kiểm thử cách ly đầu-cuối) |
+| C4 · Kiểm thử cách ly và E2E (nhánh `test/class-isolation-e2e`) | ⏳ Đã push, **chưa merge**. Ma trận 60 ô, test ràng buộc, E2E 26/26. Chưa dạy như đã xong; chi tiết ở `SESSION_HANDOVER.md` Phiên 17 |
+| Sửa `AppModal` (nhánh `fix/app-modal-props`) | ⏳ Đã push, **chưa merge** |
+| ❗ Lỗi: xóa khóa học còn sinh viên/học liệu thất bại trên MySQL | 🐞 **Chưa sửa.** Khóa ngoại `class_section_id` RESTRICT chặn cascade; vector và file có thể bị xóa trước khi DB từ chối. Xem `sample_document/CLASS_SECTIONS_E2E_EVIDENCE.md` mục 3.3. Không dạy như hành vi đúng |
+| Kế hoạch còn lại (S7+8a, S3, S4, S8b, S6) | 📋 Chưa có code. S1, H1, S2, S5, C1–C3 đã merge; C4 chờ merge; tiếp theo là S7+8a |
 
 ---
 
