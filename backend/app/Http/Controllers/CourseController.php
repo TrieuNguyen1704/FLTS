@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ClassSection;
 use App\Models\Course;
 use App\Models\User;
 use App\Services\RagService;
@@ -9,7 +10,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Throwable;
 
 class CourseController
@@ -18,9 +18,10 @@ class CourseController
     {
         $user = $request->user();
         if ($user->role === 'lecturer') {
-            $courses = Course::with('lecturer:id,name,email')->where('lecturer_id', $user->id)->latest()->get();
+            $courses = Course::with('lecturer:id,name,email')->withCount('classSections')->where('lecturer_id', $user->id)->latest()->get();
         } elseif ($user->role === 'student') {
-            $courses = Course::with('lecturer:id,name,email')->whereHas('students', fn ($q) => $q->where('users.id', $user->id))->latest()->get();
+            $courses = Course::with('lecturer:id,name,email')->whereHas('students', fn ($q) => $q->where('users.id', $user->id))->latest()->get()
+                ->each(fn (Course $course) => $this->presentForStudent($course, $user));
         } else {
             $courses = Course::with('lecturer:id,name,email')->latest()->get();
         }
@@ -35,13 +36,20 @@ class CourseController
             'description' => ['nullable', 'string', 'max:2000'],
         ]);
         $course = $request->user()->courses()->create($data);
+        $course->setAttribute('class_sections', ClassSectionController::sectionsWithCounts($course));
         return response()->json(['course' => $course], 201);
     }
 
     public function show(Request $request, Course $course): JsonResponse
     {
         $this->ensureCanAccess($request, $course);
-        return response()->json(['course' => $course->load('lecturer:id,name,email')]);
+        $course->load('lecturer:id,name,email');
+        if ($request->user()->role === 'student') {
+            $this->presentForStudent($course, $request->user());
+        } else {
+            $course->setAttribute('class_sections', ClassSectionController::sectionsWithCounts($course));
+        }
+        return response()->json(['course' => $course]);
     }
 
     public function update(Request $request, Course $course): JsonResponse
@@ -68,6 +76,11 @@ class CourseController
             }])
             ->orderBy('course_enrollments.created_at', 'desc')
             ->get();
+        $sections = $course->classSections()->get()->keyBy('id');
+        $students->each(function (User $student) use ($sections) {
+            $section = $sections->get($student->pivot?->class_section_id);
+            $student->setAttribute('class_section', $section ? ClassSectionController::present($section, withCode: false) : null);
+        });
 
         return response()->json(['students' => $students]);
     }
@@ -109,9 +122,11 @@ class CourseController
         if ($student->account_status !== 'active') {
             return response()->json(['message' => 'Chỉ có thể ghi danh tài khoản sinh viên đang hoạt động.'], 422);
         }
+        // Course-level enrollment keeps working: a new student lands in the primary section.
         $course->students()->syncWithoutDetaching([$student->id]);
         return response()->json([
             'message' => 'Student granted course access.',
+            'class_section' => $this->studentSection($course, $student),
             'student' => [
                 'id' => $student->id,
                 'name' => $student->name,
@@ -148,51 +163,67 @@ class CourseController
             return response()->json(['message' => 'Vui lòng cung cấp mã ghi danh.'], 422);
         }
 
-        $course = Course::where('enrollment_code', $inputCode)->first();
-        if (!$course) {
+        // Codes belong to class sections; a course's original code became its default section's code.
+        $section = ClassSection::where('enrollment_code', $inputCode)->first();
+        if (!$section) {
             return response()->json(['message' => 'Mã tham gia không hợp lệ hoặc không tồn tại.'], 404);
         }
+        $course = $section->course;
 
-        if (!$course->is_enrollment_open) {
-            return response()->json(['message' => 'Khóa học này hiện đã đóng nhận sinh viên mới.'], 422);
+        if (!$section->is_enrollment_open) {
+            return response()->json(['message' => 'Lớp học phần này hiện đã đóng nhận sinh viên mới.'], 422);
         }
 
-        if ($course->students()->where('users.id', $user->id)->exists()) {
+        $current = $course->sectionOf($user);
+        if ($current && $current->id !== $section->id) {
             return response()->json([
-                'message' => 'Bạn đã tham gia khóa học này từ trước.',
-                'course' => $course->load('lecturer:id,name,email'),
+                'message' => "Bạn đã thuộc lớp {$current->name} của khóa học này nên không thể tham gia thêm lớp khác.",
+                'class_section' => ClassSectionController::present($current, withCode: false),
+            ], 422);
+        }
+        if ($current) {
+            return response()->json([
+                'message' => 'Bạn đã tham gia lớp này từ trước.',
+                'course' => $course->load('lecturer:id,name,email')->makeHidden(['enrollment_code', 'is_enrollment_open']),
+                'class_section' => ClassSectionController::present($current, withCode: false),
             ]);
         }
 
-        $course->students()->attach($user->id);
+        $course->students()->attach($user->id, ['class_section_id' => $section->id]);
 
         return response()->json([
-            'message' => 'Tham gia khóa học thành công!',
-            'course' => $course->load('lecturer:id,name,email'),
+            'message' => 'Tham gia lớp học phần thành công!',
+            'course' => $course->load('lecturer:id,name,email')->makeHidden(['enrollment_code', 'is_enrollment_open']),
+            'class_section' => ClassSectionController::present($section, withCode: false),
         ]);
     }
 
     public function regenerateEnrollmentCode(Request $request, Course $course): JsonResponse
     {
         $this->ensureOwner($request, $course);
-        $newCode = 'FLTS-' . strtoupper(Str::random(6));
-        $course->update(['enrollment_code' => $newCode]);
+        $primary = $course->primarySection();
+        $primary->update(['enrollment_code' => ClassSection::generateEnrollmentCode()]);
+        $course->syncLegacyEnrollmentFields();
 
         return response()->json([
             'message' => 'Đã tạo mã ghi danh mới.',
-            'enrollment_code' => $newCode,
+            'enrollment_code' => $primary->enrollment_code,
+            'class_section' => ClassSectionController::present($primary->fresh()),
         ]);
     }
 
     public function toggleEnrollment(Request $request, Course $course): JsonResponse
     {
         $this->ensureOwner($request, $course);
-        $isOpen = !$course->is_enrollment_open;
-        $course->update(['is_enrollment_open' => $isOpen]);
+        $primary = $course->primarySection();
+        $isOpen = !$primary->is_enrollment_open;
+        $primary->update(['is_enrollment_open' => $isOpen]);
+        $course->syncLegacyEnrollmentFields();
 
         return response()->json([
             'message' => $isOpen ? 'Đã mở ghi danh khóa học.' : 'Đã khóa ghi danh khóa học.',
             'is_enrollment_open' => $isOpen,
+            'class_section' => ClassSectionController::present($primary->fresh()),
         ]);
     }
 
@@ -228,6 +259,20 @@ class CourseController
 
         DB::transaction(fn () => $course->delete());
         return response()->json(['message' => 'Đã xóa khóa học và dữ liệu liên quan.']);
+    }
+
+    /** Students see only their own section, never the codes of the course or of other sections. */
+    private function presentForStudent(Course $course, User $student): void
+    {
+        $course->makeHidden(['enrollment_code', 'is_enrollment_open']);
+        $course->setAttribute('class_section', $this->studentSection($course, $student));
+    }
+
+    private function studentSection(Course $course, User $student): ?array
+    {
+        $section = $course->sectionOf($student);
+
+        return $section ? ClassSectionController::present($section, withCode: false) : null;
     }
 
     private function ensureOwner(Request $request, Course $course): void
