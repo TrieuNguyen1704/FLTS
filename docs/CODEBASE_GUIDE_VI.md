@@ -131,9 +131,9 @@ Lưu ý: “boilerplate” không đồng nghĩa “không quan trọng”. Ví 
 
 ### 6.3 Upload document
 
-1. `CourseDetailView.vue` nhận file từ `FileDropzone.vue`. Client chỉ kiểm tra phần mở rộng PDF/DOC/DOCX và 10 MB để phản hồi sớm; đây không phải hàng rào bảo mật.
+1. `CourseDetailView.vue` nhận file từ `FileDropzone.vue`. Client chỉ kiểm tra phần mở rộng PDF/DOC/DOCX và giới hạn dung lượng lấy từ `GET /api/settings/documents` (mặc định 50 MB) để phản hồi sớm; đây không phải hàng rào bảo mật.
 2. `documentService.upload()` tạo `FormData` với đúng field `document`; `apiRequest()` không gán JSON content type để browser tạo multipart boundary.
-3. Route `POST /api/courses/{course}/documents` yêu cầu token + Lecturer. `DocumentController@store` lại gọi `ensureOwner()`, lấy `DOCUMENT_MAX_KB` (mặc định 10240), Laravel validate `required|file|mimes:pdf,doc,docx|max:...`.
+3. Route `POST /api/courses/{course}/documents` yêu cầu token + Lecturer. `DocumentController@store` lại gọi `ensureOwner()`, lấy `config('documents.max_kb')` từ `config/documents.php` (biến `DOCUMENT_MAX_MB`, mặc định 50; container `api` ghi `upload_max_filesize`/`post_max_size` và container `web` ghi `client_max_body_size` từ cùng biến khi khởi động), Laravel validate `required|file|mimes:pdf,doc,docx|max:...`.
 4. Laravel sinh UUID, lưu binary vào local disk tại `storage/app/documents/{course_id}/...`; Docker volume `document_storage` giúp giữ file khi rebuild image. Bảng `teaching_documents` lưu original name, mime, extension, size, uploader và path.
 5. Upload ghi status `uploaded_pending_processing`; sau upload, `loadCourse()` lấy lại metadata thật từ API. Xử lý là bước riêng: Lecturer gọi `POST /courses/{course}/documents/{document}/processing-runs` → `DocumentProcessingController@start` tạo processing run và dispatch `ProcessTeachingDocument` lên queue `documents`; job gọi FastAPI rồi cập nhật `processing`/`processed`/`failed` (xem mục 13–14).
 
@@ -235,7 +235,7 @@ Tài khoản được source seeder đảm bảo: `lecturer@flts.test`, `student
 | “Chỉ ẩn nút upload có đủ bảo mật không?” | Không. Route có `auth.token`, `role:lecturer`; controller còn đối chiếu `course.lecturer_id` với user đang đăng nhập. |
 | “Tại sao dùng token chứ không dùng Laravel Sanctum?” | Source hiện dùng token random tự quản lý, hash trong `users`, một token/account cho demo. Đây là giới hạn đã ghi rõ, chưa phải giải pháp production. |
 | “File nằm ở đâu?” | Laravel local storage `storage/app/documents/{course_id}`; Compose mount volume `document_storage` để file tồn tại qua rebuild container. |
-| “Có test gì?” | Backend có 20 file feature test trong `backend/tests/Feature/` (183 test / 1120 assertion, chạy ngày 13/11/2026). Chạy trên MySQL bằng `phpunit -c phpunit.mysql.xml` với một database tên `*_test`; CI chạy cả SQLite và MySQL. AI service có 109 test pytest trong `ai-service/tests/` (chạy ngày 11/11/2026, cần ChromaDB thật cho một test tích hợp). CI chạy cả hai. Chạy cả hai trước demo để có bằng chứng của máy hiện tại. |
+| “Có test gì?” | Backend có 21 file feature test trong `backend/tests/Feature/` (187 test / 1133 assertion, chạy ngày 13/11/2026). Chạy trên MySQL bằng `phpunit -c phpunit.mysql.xml` với một database tên `*_test`; CI chạy cả SQLite và MySQL. AI service có 109 test pytest trong `ai-service/tests/` (chạy ngày 11/11/2026, cần ChromaDB thật cho một test tích hợp). CI chạy cả hai. Chạy cả hai trước demo để có bằng chứng của máy hiện tại. |
 | “Vì sao tài liệu mới upload vẫn Pending?” | Upload chỉ lưu file; status chuyển `processing` → `processed`/`failed` sau khi Lecturer bấm xử lý và job nền chạy xong. |
 | “Làm sao reset demo?” | `docker compose down -v` xóa dữ liệu; sau đó `docker compose up --build -d` chạy migration + seeder. Cần cảnh báo vì thao tác xóa tất cả upload/course, vector Chroma và cache AI local; tài liệu phải embed lại (tốn quota Gemini). |
 

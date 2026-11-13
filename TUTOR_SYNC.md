@@ -417,6 +417,7 @@ WHERE d.id = 17 ORDER BY s.order_index;
 | Ghi số liệu thật (thời gian, lượt gọi, token Gemini) của lần rebuild vào `SESSION_HANDOVER.md` | 📋 Chờ sau khi xử lý xong |
 | Lỗi đã thấy, chưa sửa | ❓ Toán rời rạc: chunk 3 ("Các mệnh đề phức hợp…") bị gán vào mục "7. Mệnh đề phức hợp" ở cuối sách. "1.1.1. Mở đầu" không có mục riêng. Bảng chân trị bị rút thành chuỗi số. Kinh tế vi mô: "BÀI 7" bị lồng dưới chương 6. Phần lời nói đầu không thuộc mục lục thì không có tóm tắt |
 | UX1 (nhánh `fix/ux-essentials`) | ⏳ Đã push, **chưa merge**. Hết phiên → về trang đăng nhập; chặn rời trình soạn khi chưa lưu; hộp thoại dùng được bằng bàn phím; toast có hàng đợi; thông báo API tiếng Việt. Chi tiết ở `SESSION_HANDOVER.md` Phiên 20 |
+| S7+8a (nhánh `feat/upload-limits-empty-page-warning`, nối tiếp UX1) | ⏳ Đã push, **chưa merge**. Giới hạn upload 50 MB từ một biến `DOCUMENT_MAX_MB`; endpoint `/api/settings/documents`; báo số trang không có chữ (scan/ảnh); cảnh báo tài liệu > 300 trang ở chế độ toàn tài liệu. Chi tiết ở `SESSION_HANDOVER.md` Phiên 21 |
 | UX2 (chưa tạo nhánh) | 📋 Trang tài khoản (đổi tên, mật khẩu), nút "Xử lý lại" tài liệu đã xử lý, breadcrumb. Hưng và Vương đứng tên |
 | Kế hoạch còn lại (S7+8a, S3, S4, S8b, S6) | 📋 Chưa có code. S1, H1, S2, S5, C1–C4 đã merge; tiếp theo là S7+8a |
 

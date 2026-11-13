@@ -16,14 +16,14 @@
 | 5 | `FLTS C2 · Lớp học phần: học liệu, phân quyền & analytics` | `feat/class-scoped-learning` | Triều Nguyên | ✅ Đã merge (PR #48) |
 | 6 | `FLTS C3 · Lớp học phần: giao diện` | `feat/class-sections-ui` | Khánh Hưng | ✅ Đã merge (PR #49) |
 | 7 | `FLTS C4 · Lớp học phần: kiểm thử cách ly & E2E` | `test/class-isolation-e2e` | Trung Vương | ✅ Đã merge (PR #51); lỗi xóa khóa học đã sửa ở nhánh `fix/course-delete-with-sections` |
-| 8 | `FLTS S7+8a · Giới hạn upload & cảnh báo trang trống` | `feat/upload-limits-empty-page-warning` | Khánh Hưng | ▶ Tiếp theo (sau UX1) |
+| 8 | `FLTS S7+8a · Giới hạn upload & cảnh báo trang trống` | `feat/upload-limits-empty-page-warning` | Khánh Hưng | ✅ Đã push, chờ PR (nhánh nối tiếp UX1) |
 | 9 | `FLTS S3 · Bộ đánh giá RAG (PB40–42)` | `feat/rag-evaluation-suite` | Trung Vương | |
 | 10 | `FLTS S4 · Re-ranking (PB22)` | `feat/retrieval-reranking` | Trung Vương | |
 | 11 | `FLTS S8b · OCR hybrid` | `feat/hybrid-ocr` | Triều Nguyên | |
 | 12 | `FLTS S6 · Tài liệu & dọn repo` | `docs/sessions-wrap-up` | Triều Nguyên | |
 | – | ~~`FLTS K1 · Kiểm tra bookmark PDF`~~ | — | — | ✅ Gộp vào H1, đã merge |
 | – | `FLTS · Nhận diện thương hiệu` | `feat/brand-identity` | Khánh Hưng | ✅ Đã merge (PR #53) |
-| – | `FLTS UX1 · Phiên đăng nhập, chặn rời trang, hộp thoại & thông báo, Việt hóa API` | `fix/ux-essentials` | Khánh Hưng (frontend) + Minh Khoa (backend) | ✅ Đã push, chờ PR |
+| – | `FLTS UX1 · Phiên đăng nhập, chặn rời trang, hộp thoại & thông báo, Việt hóa API` | `fix/ux-essentials` | Khánh Hưng (frontend) + Minh Khoa (backend) | ✅ Đã push, chờ PR (merge trước S7+8a) |
 | – | `FLTS UX2 · Trang tài khoản, nút "Xử lý lại" tài liệu, breadcrumb` | (chưa tạo) | Khánh Hưng + Trung Vương | 📋 Sau S7+8a; phần "Xử lý lại" nên xong trước S8b |
 
 ### Vì sao xếp như vậy
