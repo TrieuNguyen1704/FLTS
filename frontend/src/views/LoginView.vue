@@ -49,9 +49,12 @@ async function submit() {
     <div class="login-page__intro">
       <BrandLogo variant="full" on-dark :size="52" />
       <p class="login-page__eyebrow">FLIPPED LEARNING TEACHING SYSTEM</p>
-      <h1>Học trước ở nhà, hiểu sâu hơn trên lớp</h1>
+      <h1>Học trước, không khó – Hiểu sâu, không âu lo</h1>
       <p>
-        Giảng viên tải giáo trình lên, hệ thống gợi ý sẵn câu hỏi, thẻ ghi nhớ, sơ đồ tư duy và slide để chỉnh sửa. Sinh viên ôn bài theo nhịp của mình và biết mình đã sẵn sàng cho buổi học hay chưa.
+        <strong>Bạn là giảng viên?</strong> Chỉ cần tải giáo trình lên, hệ thống sẽ gợi ý sẵn câu hỏi trắc nghiệm, thẻ ghi nhớ, sơ đồ tư duy và slide bám sát nội dung từng bài. Thầy cô chỉnh sửa theo ý mình rồi giao cho lớp chỉ trong vài phút.
+      </p>
+      <p>
+        <strong>Bạn là sinh viên?</strong> Xem trước bài ở nhà theo nhịp của riêng mình, ôn lại bằng thẻ ghi nhớ đúng lúc sắp quên, làm bài kiểm tra nhanh để biết mình đã hiểu đến đâu, và bước vào lớp với tâm thế tự tin.
       </p>
     </div>
 
