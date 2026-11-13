@@ -8,6 +8,7 @@ import MathText from '../components/MathText.vue'
 import LearningObjectVersionPanel from '../components/LearningObjectVersionPanel.vue'
 import { learningObjectService } from '../services/learningObjectService'
 import { toast } from '../stores/toast'
+import { useUnsavedChanges } from '../composables/useUnsavedChanges'
 
 const route = useRoute()
 const router = useRouter()
@@ -18,6 +19,7 @@ const publishing = ref(false)
 const deleting = ref(false)
 const error = ref('')
 const form = reactive({ title: '', description: '', passing_score: 60, time_limit_minutes: null, questions: [] })
+const { allowLeave } = useUnsavedChanges(form, object)
 
 function hydrate(value) {
   object.value = value
@@ -77,6 +79,7 @@ async function removeQuiz() {
   try {
     await learningObjectService.delete(route.params.courseId, route.params.objectId)
     toast.show('Đã xóa Quiz thành công.')
+    allowLeave()
     router.push({ name: 'course-detail', params: { id: route.params.courseId }, query: { tab: 'quizzes' } })
   } catch (requestError) {
     error.value = requestError.message || 'Không thể xóa Quiz.'

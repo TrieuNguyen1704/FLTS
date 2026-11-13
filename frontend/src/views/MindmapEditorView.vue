@@ -9,10 +9,12 @@ import MindmapViewer from '../components/MindmapViewer.vue'
 import LearningObjectVersionPanel from '../components/LearningObjectVersionPanel.vue'
 import { learningObjectService } from '../services/learningObjectService'
 import { toast } from '../stores/toast'
+import { useUnsavedChanges } from '../composables/useUnsavedChanges'
 
 const route = useRoute(), router = useRouter()
 const object = ref(null), loading = ref(true), saving = ref(false), publishing = ref(false), preview = ref(true), error = ref('')
 const form = reactive({ title: '', description: '', root: null })
+useUnsavedChanges(form, object)
 const clone = (value) => JSON.parse(JSON.stringify(value))
 function hydrate(value) {
   if (value.type !== 'mindmap') throw new Error('Học liệu này không phải Mindmap.')

@@ -9,10 +9,12 @@ import SlidePlayer from '../components/SlidePlayer.vue'
 import LearningObjectVersionPanel from '../components/LearningObjectVersionPanel.vue'
 import { learningObjectService } from '../services/learningObjectService'
 import { toast } from '../stores/toast'
+import { useUnsavedChanges } from '../composables/useUnsavedChanges'
 
 const route = useRoute(), router = useRouter()
 const object = ref(null), loading = ref(true), saving = ref(false), publishing = ref(false), preview = ref(true), error = ref('')
 const form = reactive({ title: '', description: '', slides: [] })
+useUnsavedChanges(form, object)
 const clone = (value) => JSON.parse(JSON.stringify(value))
 function hydrate(value) { if (value.type !== 'slide') throw new Error('Học liệu này không phải Slide.'); object.value = value; form.title = value.title; form.description = value.description || ''; form.slides = clone(value.slides?.slides || []) }
 async function load() { loading.value = true; error.value = ''; try { hydrate((await learningObjectService.get(route.params.courseId, route.params.objectId)).learning_object) } catch (e) { error.value = e.message || 'Không thể tải Slide.' } finally { loading.value = false } }

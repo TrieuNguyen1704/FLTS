@@ -9,6 +9,7 @@ import MathText from '../components/MathText.vue'
 import LearningObjectVersionPanel from '../components/LearningObjectVersionPanel.vue'
 import { learningObjectService } from '../services/learningObjectService'
 import { toast } from '../stores/toast'
+import { useUnsavedChanges } from '../composables/useUnsavedChanges'
 
 const route = useRoute()
 const router = useRouter()
@@ -19,6 +20,7 @@ const publishing = ref(false)
 const error = ref('')
 const preview = ref(false)
 const form = reactive({ title: '', description: '', cards: [] })
+useUnsavedChanges(form, object)
 
 function hydrate(value) {
   if (value.type !== 'flashcard') throw new Error('Học liệu này không phải bộ Flashcard.')
