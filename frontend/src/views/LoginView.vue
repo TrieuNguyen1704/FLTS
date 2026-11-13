@@ -54,7 +54,7 @@ async function submit() {
         <strong>Dành cho giảng viên:</strong> Nền tảng ứng dụng mô hình lớp học đảo ngược, hỗ trợ phân tích giáo trình, bài giảng và chuyển hóa thành các loại học liệu phục vụ học tập và kiểm tra cho sinh viên chỉ trong tích tắc.
       </p>
       <p>
-        <strong>Dành cho sinh viên:</strong> Nơi bạn có thể xem trước nội dung buổi học, ôn tập thuật ngữ và kiến thức chuyên ngành với thẻ ghi nhớ thông minh, cùng các chế độ học và kiểm tra để bước vào buổi học với tâm thế tự tin.
+        <strong>Dành cho sinh viên:</strong> Nơi bạn có thể xem trước nội dung, ôn tập thuật ngữ và kiến thức chuyên ngành với thẻ ghi nhớ thông minh, cùng các chế độ học và kiểm tra để bước vào buổi học với tâm thế tự tin.
       </p>
     </div>
 
