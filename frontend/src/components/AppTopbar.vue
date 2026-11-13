@@ -1,4 +1,5 @@
 <script setup>
+import BrandLogo from './BrandLogo.vue'
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { PhList, PhMoon, PhSignOut, PhSun } from '@phosphor-icons/vue'
@@ -49,7 +50,7 @@ const themeLabel = computed(() => (activeTheme.value === 'dark' ? 'Chuyển sang
       >
         <PhList :size="22" />
       </button>
-      <span class="brand topbar__brand"><span class="brand__mark" aria-hidden="true">F</span>FLTS</span>
+      <span class="brand topbar__brand"><BrandLogo :size="28" />FLTS</span>
     </div>
 
     <div class="topbar__right">

@@ -44,9 +44,9 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 
 | Mục | Giá trị |
 |---|---|
-| Commit đã giải thích tới | `d44f672` (Merge PR #51), ngày 11/11/2026 |
+| Commit đã giải thích tới | `3aa8bc3` (Merge PR #52), ngày 13/11/2026 |
 | Bản bàn giao gia sư làm nền | `sample_document/FLTS_SYSTEM_TUTOR_HANDOVER_PROMPT.md`, commit `9c903bd`, ngày 09/11/2026 |
-| PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43, #44 (chỉ thêm file này), #45, #46, #47, #48, #49, #50, #51 |
+| PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43, #44 (chỉ thêm file này), #45, #46, #47, #48, #49, #50, #51, #52 |
 | Cập nhật lần cuối | 11/11/2026, Claude Code |
 
 ---
@@ -61,7 +61,7 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 | Mục lục PDF (bookmark) | Lấy bookmark nếu có | Bookmark được **chấm chất lượng**. Bookmark kém thì bị bỏ toàn bộ và hệ thống tự suy luận heading | §4 K-03, K-04 |
 | Chặn chủ đề lạc đề | Không có | **TopicGuard**: ngưỡng cosine 0.48 / 0.60 cộng Gemini phán xét, kiểm ở 3 lớp. Trả 422 `TOPIC_NOT_IN_SOURCE` | §4 K-01 |
 | Gói Gemini | Gói miễn phí, hay bị 429 | **Tier 1 trả phí** từ 10/11/2026. Model **không đổi**: `gemini-embedding-2` (768 chiều), `gemini-3.5-flash-lite` | §4 K-02 |
-| Số test | 69 PHPUnit, 61 pytest | **178 PHPUnit / 1099 assertion** và **109 pytest** trên `main` sau PR #51, chạy thật ngày 11/11/2026 | `SESSION_HANDOVER.md` §4 |
+| Số test | 69 PHPUnit, 61 pytest | **179 PHPUnit / 1103 assertion** (chạy trên cả SQLite và MySQL) và **109 pytest** trên `main` sau PR #52, chạy thật ngày 11/11/2026 | `SESSION_HANDOVER.md` §4 |
 | Lớp học phần | Không có; sinh viên ghi danh thẳng vào khóa | Khóa học → **lớp học phần** → sinh viên. Mỗi khóa có ít nhất một lớp (mặc định "Lớp 1"); mã tham gia thuộc về lớp. Tài liệu và vector vẫn ở mức khóa | §4 K-09 |
 | CI GitHub | `php -l`, PHPUnit, `npm run build` | Thêm job pytest cho ai-service, dựng ChromaDB làm service container, không cần khóa Gemini | §4 K-08 |
 | Rate limit và bảo mật nhập liệu | Không có rate limit | Có giới hạn cho đăng nhập, đăng ký, đặt lại mật khẩu, tạo học liệu, source-preview. Vượt ngưỡng trả 429 `RATE_LIMITED`. Mật khẩu mới cần chữ và số | §4 K-07 |
@@ -75,6 +75,22 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 ## 4. Nhật ký kiến thức (mới nhất ở trên)
 
 Mỗi mục có: điều gì thay đổi (nói đơn giản), khái niệm mới cần dạy, file liên quan, điều cũ bị lỗi thời, và câu hỏi kiểm tra.
+
+### K-13 · 11/11/2026 · PR #52 · Sửa lỗi xóa khóa học trên MySQL và chạy test trên MySQL
+
+**Chuyện gì xảy ra.** C4 phát hiện trên MySQL không xóa được khóa học còn sinh viên hoặc học liệu (`ERROR 1451`). Tệ hơn, vector Chroma và file đã bị xóa trước khi DB từ chối.
+
+**Khái niệm cần dạy.**
+- **Thứ tự xóa trong transaction:** xóa các dòng trỏ tới lớp (học liệu, enrollment) trước, rồi mới xóa khóa, để khóa ngoại RESTRICT không chặn cascade.
+- **Đưa tác vụ bên ngoài vào transaction:** gọi xóa vector **trong** transaction; Chroma lỗi thì database rollback hết. File chỉ xóa sau khi commit.
+- **Rào an toàn của test:** `tests/CreatesApplication.php` luôn ép SQLite để PHPUnit không xóa DB demo. Muốn chạy MySQL phải bật `FLTS_TEST_DB=mysql` (qua `phpunit.mysql.xml`) **và** dùng database tên `*_test`. CI có job `backend-mysql`.
+- **Khác biệt nhỏ của MySQL:** cột JSON trả lại key theo thứ tự riêng, nên test so sánh JSON dùng `assertEquals` thay vì `assertSame`.
+
+**File chính:** `backend/app/Http/Controllers/CourseController.php` (`destroy`), `backend/tests/CreatesApplication.php`, `backend/phpunit.mysql.xml`, `.github/workflows/ci.yml`.
+
+**Câu hỏi kiểm tra:**
+1. Vì sao gọi xóa vector bên trong transaction lại an toàn hơn gọi trước transaction?
+2. Điều kiện nào phải đúng thì PHPUnit mới chạy trên MySQL, và vì sao phải chặt như vậy?
 
 ### K-12 · 11/11/2026 · PR #50, #51 · Sửa `AppModal` và kiểm thử cách ly lớp học phần (Epic C4)
 
@@ -384,7 +400,7 @@ WHERE d.id = 17 ORDER BY s.order_index;
 | Hiệu chỉnh lại TopicGuard trên dữ liệu phân cấp (bước 5 của H1) | 📋 Chờ có đủ 3 giáo trình. Ngưỡng 0.48 / 0.60 hiện vẫn là số đo trên dữ liệu cũ |
 | Ghi số liệu thật (thời gian, lượt gọi, token Gemini) của lần rebuild vào `SESSION_HANDOVER.md` | 📋 Chờ sau khi xử lý xong |
 | Lỗi đã thấy, chưa sửa | ❓ Toán rời rạc: chunk 3 ("Các mệnh đề phức hợp…") bị gán vào mục "7. Mệnh đề phức hợp" ở cuối sách. "1.1.1. Mở đầu" không có mục riêng. Bảng chân trị bị rút thành chuỗi số. Kinh tế vi mô: "BÀI 7" bị lồng dưới chương 6. Phần lời nói đầu không thuộc mục lục thì không có tóm tắt |
-| ❗ Lỗi xóa khóa học còn sinh viên/học liệu trên MySQL (nhánh `fix/course-delete-with-sections`) | ⏳ **Đã sửa, chưa merge.** Trên `main` lỗi vẫn còn. Bản sửa: xóa học liệu và enrollment trước, dọn vector trong transaction, xóa file sau commit; CI thêm PHPUnit trên MySQL. Chi tiết ở `SESSION_HANDOVER.md` Phiên 18 |
+| Nhận diện thương hiệu (nhánh `feat/brand-identity`) | ⏳ Đã push, **chưa merge**. Logo, favicon, màu nhấn teal/mint, Flashcard đổi sang indigo. Chi tiết ở `SESSION_HANDOVER.md` Phiên 19 |
 | Kế hoạch còn lại (S7+8a, S3, S4, S8b, S6) | 📋 Chưa có code. S1, H1, S2, S5, C1–C4 đã merge; tiếp theo là S7+8a |
 
 ---

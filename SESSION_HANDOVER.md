@@ -13,7 +13,7 @@
 * **Đề tài:** **FLTS: A RAG-Based Learning Content Generation Platform for Flipped Learning** *(Hệ thống tạo học liệu hỗ trợ mô hình Lớp học đảo ngược dựa trên RAG)*.
 * **Mã lớp / Đồ án:** **C1SE.32** — Capstone Project 1, học phần **CMU-SE 450**, Viện Đào tạo Quốc tế (International School), **Đại học Duy Tân (DTU)**.
 * **Thời gian thực hiện:** 03/09/2026 – 05/12/2026.
-* **Giai đoạn hiện tại:** Sau Midterm Evaluation; đang làm các session cải thiện. Đã xong S1 (chặn chủ đề lạc đề, PR #38) và H1 (hierarchical chunking, PR #40, sửa outline PR #41). Đã merge S2 (rate limit và bảo mật nhập liệu, PR #45) và S5 (dọn nợ kỹ thuật, PR #46). C1 (Lớp học phần: dữ liệu và API) đã merge (PR #47) và đã rebuild. C2 (học liệu, phân quyền, analytics theo lớp) đã merge (PR #48). C3 (giao diện lớp học phần) đã merge (PR #49). C4 (PR #51) và sửa `AppModal` (PR #50) đã merge. Bản sửa lỗi xóa khóa học trên MySQL (Phiên 18) đã push, chờ merge. Epic Lớp học phần hoàn tất. Tiếp theo: S7+8a. Song song: upload Triết học, Kinh tế vi mô và hiệu chỉnh TopicGuard.
+* **Giai đoạn hiện tại:** Sau Midterm Evaluation; đang làm các session cải thiện. Đã xong S1 (chặn chủ đề lạc đề, PR #38) và H1 (hierarchical chunking, PR #40, sửa outline PR #41). Đã merge S2 (rate limit và bảo mật nhập liệu, PR #45) và S5 (dọn nợ kỹ thuật, PR #46). C1 (Lớp học phần: dữ liệu và API) đã merge (PR #47) và đã rebuild. C2 (học liệu, phân quyền, analytics theo lớp) đã merge (PR #48). C3 (giao diện lớp học phần) đã merge (PR #49). C4 (PR #51) và sửa `AppModal` (PR #50) đã merge. Bản sửa lỗi xóa khóa học trên MySQL đã merge (PR #52); Epic Lớp học phần hoàn tất. Nhận diện thương hiệu (logo, favicon, màu teal) đã push, chờ merge (Phiên 19). Tiếp theo: S7+8a. Song song: upload Triết học, Kinh tế vi mô và hiệu chỉnh TopicGuard.
 * **Giảng viên hướng dẫn (Mentor):** ThS. Trương Đình Huy (*MSc Huy, Truong Dinh*).
 
 ---
@@ -626,3 +626,20 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
   * Toàn bộ suite: **179 tests / 1103 assertions OK trên SQLite và trên MySQL 8.4**.
 * **Kiểm tra trên stack** (sau khi rebuild `api`, `queue-worker`, `generation-worker`, `web`): tạo khóa tạm `E2E-FIX` có 2 lớp và 1 sinh viên, xóa qua `DELETE /api/courses/{id}` → **200**. Số bản ghi `courses`/`class_sections`/`course_enrollments` trước 4/5/11, trong lúc chạy 5/7/12, sau 4/5/11.
 * `web` cũng đã rebuild với bản sửa `AppModal` (PR #50).
+
+### Phiên làm việc 19 — Ngày 13/11/2026 (Nhận diện thương hiệu FLTS trên giao diện)
+* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên.
+* **Nhánh:** `feat/brand-identity`, tạo từ `main` tại `3aa8bc3` (sau PR #52).
+* **Commit đứng tên:** Le The Khanh Hung (người phụ trách giao diện; anh Triều Nguyên chưa chỉ định người khác).
+* **Nguồn:** anh Triều Nguyên thêm thư mục `flts-logo/` (logo phương án B "Sách tri thức": SVG, PNG, favicon, bảng màu teal `#0F766E`, mint `#5EEAD4`, ink `#141A2E`). Thư mục này được commit làm nguồn gốc của bộ nhận diện.
+* **Đã làm:**
+  * `frontend/public/`: `favicon.ico`, `logo/` (5 SVG và icon PNG 180, 192, 512), `site.webmanifest`.
+  * `index.html`: favicon ICO và SVG, `apple-touch-icon`, manifest, `theme-color` `#0F766E`, thẻ `description`.
+  * Component mới `BrandLogo.vue`: biểu tượng (sidebar, topbar mobile) hoặc logo ngang (màn hình đăng nhập, đăng ký, khôi phục mật khẩu). Logo ngang tự đổi sang bản trắng ở theme tối; màn hình đăng nhập luôn dùng bản trắng vì nền tối.
+  * `main.css`: màu nhấn đổi từ xanh dương `#1e5eff` sang **teal `#0F766E`** (theme sáng) và **mint `#5EEAD4`** (theme tối), kèm các sắc hover, nền nhạt, viền. Nền khu giới thiệu ở trang đăng nhập dùng màu ink của thương hiệu. Màu loại học liệu **Flashcard** đổi từ teal sang **indigo** để không trùng màu nhấn mới.
+  * `nginx.conf`: phục vụ `site.webmanifest` với `application/manifest+json`.
+* **Kiểm tra:**
+  * `npm run build` thành công.
+  * Đã rebuild `web`: trang, favicon, các file logo, icon PNG, manifest đều trả 200 đúng kiểu nội dung. CSS đã build chứa màu teal và mint, không còn `#1e5eff`. API và điều hướng SPA vẫn trả 200.
+  * Chưa kiểm tra bằng mắt vì phiên này không có trình duyệt. Anh Triều Nguyên cần xem: sidebar, topbar mobile, đăng nhập, đăng ký, khôi phục mật khẩu, ở cả theme sáng và tối.
+* **Độ tương phản:** teal `#0F766E` trên nền trắng khoảng 5,5:1, chữ trắng trên nút teal đạt chuẩn AA. Mint trên nền tối của theme tối và chữ `#042F2E` trên nút mint có tương phản cao.

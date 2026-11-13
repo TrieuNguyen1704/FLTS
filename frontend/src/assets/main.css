@@ -25,12 +25,15 @@
   --color-input-border: #b3bac5;
 
   /* Accent: the only brand colour */
-  --color-accent: #1e5eff;
-  --color-accent-hover: #1748c7;
-  --color-accent-active: #123a9f;
-  --color-accent-soft: #e6eeff;
-  --color-accent-subtle: #f3f6ff;
-  --color-accent-border: #b9cdff;
+  /* Brand kit (flts-logo/README.md): teal #0F766E, mint #5EEAD4, ink #141A2E. */
+  --color-accent: #0f766e;
+  --color-accent-hover: #115e59;
+  --color-accent-active: #134e4a;
+  --color-accent-soft: #ccfbf1;
+  --color-accent-subtle: #f0fdfa;
+  --color-accent-border: #99f6e4;
+  --color-brand-ink: #141a2e;
+  --color-brand-mint: #5eead4;
 
   /* Status */
   --color-success: #13703f;
@@ -45,9 +48,9 @@
 
   /* Learning-object categories (labels and chart series only) */
   --color-cat-quiz: var(--color-accent);
-  --color-cat-flashcard: #0b7285;
-  --color-cat-flashcard-bg: #e3f4f6;
-  --color-cat-flashcard-border: #a9dbe2;
+  --color-cat-flashcard: #4338ca;
+  --color-cat-flashcard-bg: #eef2ff;
+  --color-cat-flashcard-border: #c7d2fe;
   --color-cat-mindmap: var(--color-success);
   --color-cat-slide: var(--color-warning);
 
@@ -94,17 +97,17 @@
   --color-text: #e7eaee;
   --color-text-2: #aab2bd;
   --color-text-3: #8a94a1;
-  --color-on-accent: #0b1220;
+  --color-on-accent: #042f2e;
   --color-border: #2a3039;
   --color-border-subtle: #222730;
   --color-border-strong: #3a424e;
   --color-input-border: #4a5361;
-  --color-accent: #6b97ff;
-  --color-accent-hover: #8aaeff;
-  --color-accent-active: #a9c3ff;
-  --color-accent-soft: #1b2847;
-  --color-accent-subtle: #171f33;
-  --color-accent-border: #2f4a85;
+  --color-accent: #5eead4;
+  --color-accent-hover: #99f6e4;
+  --color-accent-active: #ccfbf1;
+  --color-accent-soft: #0e2f2c;
+  --color-accent-subtle: #0b2421;
+  --color-accent-border: #1f5f58;
   --color-success: #5fd39b;
   --color-success-bg: #11291c;
   --color-success-border: #1f5539;
@@ -114,9 +117,9 @@
   --color-danger: #ff8b80;
   --color-danger-bg: #351714;
   --color-danger-border: #6a2721;
-  --color-cat-flashcard: #4cc3d4;
-  --color-cat-flashcard-bg: #10292e;
-  --color-cat-flashcard-border: #1d5560;
+  --color-cat-flashcard: #a5b4fc;
+  --color-cat-flashcard-bg: #1e1b4b;
+  --color-cat-flashcard-border: #3730a3;
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
   --shadow-overlay: 0 24px 56px rgba(0, 0, 0, 0.6);
@@ -132,13 +135,13 @@
     --color-text: #e7eaee;
     --color-text-2: #aab2bd;
     --color-text-3: #8a94a1;
-    --color-on-accent: #0b1220;
+    --color-on-accent: #042f2e;
     --color-border: #2a3039;
     --color-border-strong: #3a424e;
     --color-input-border: #4a5361;
-    --color-accent: #6b97ff;
-    --color-accent-soft: #1b2847;
-    --color-accent-subtle: #171f33;
+    --color-accent: #5eead4;
+    --color-accent-soft: #0e2f2c;
+    --color-accent-subtle: #0b2421;
     color-scheme: dark;
   }
 }
@@ -483,6 +486,14 @@ h3 {
   font-weight: 800;
 }
 
+/* BrandLogo: the horizontal logo swaps to its white version in the dark theme. */
+:root[data-theme='dark'] .brand-logo__ink { display: none; }
+:root[data-theme='dark'] .brand-logo__white { display: block; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .brand-logo__ink { display: none; }
+  :root:not([data-theme]) .brand-logo__white { display: block; }
+}
+
 .brand__text {
   display: grid;
   line-height: 1.15;
@@ -502,7 +513,7 @@ h3 {
 
 .brand--light .brand__mark {
   background: #ffffff;
-  color: #1e5eff;
+  color: var(--color-brand-ink);
 }
 
 .sidebar__caption {
@@ -1765,13 +1776,13 @@ input:disabled, textarea:disabled, select:disabled {
   flex-direction: column;
   justify-content: center;
   padding: clamp(40px, 8vw, 112px);
-  background: #101828;
+  background: var(--color-brand-ink);
   color: #c7d0dd;
 }
 
 .login-page__eyebrow {
   margin: 40px 0 var(--space-3);
-  color: #9db7ff;
+  color: var(--color-brand-mint);
   font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.08em;

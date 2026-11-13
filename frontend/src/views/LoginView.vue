@@ -1,4 +1,5 @@
 <script setup>
+import BrandLogo from '../components/BrandLogo.vue'
 import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import BaseButton from '../components/BaseButton.vue'
@@ -46,10 +47,7 @@ async function submit() {
   <div class="login-page">
     <!-- Left Hero Banner: Coursera EdTech Style -->
     <div class="login-page__intro">
-      <div class="brand brand--light">
-        <span class="brand__mark">F</span>
-        <span>FLTS</span>
-      </div>
+      <BrandLogo variant="full" on-dark :size="52" />
       <p class="login-page__eyebrow">FLIPPED LEARNING TEACHING SYSTEM</p>
       <h1>Nâng cao chất lượng dạy và học với AI & RAG</h1>
       <p>

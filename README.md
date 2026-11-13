@@ -39,7 +39,7 @@ Các file trạng thái/bằng chứng theo Sprint cũ trong `docs/` (Sprint 1�
 
 - Re-ranking (PB22) và bộ đánh giá RAG/dataset có ground truth (PB40–42).
 - OCR cho PDF scan (PDF ảnh trả lỗi `NO_EXTRACTABLE_TEXT`).
-- Lớp học phần: C1–C4 đã merge. Bản sửa lỗi xóa khóa học còn sinh viên/học liệu trên MySQL đang chờ merge (nhánh `fix/course-delete-with-sections`).
+- Lớp học phần: C1–C4 và bản sửa lỗi xóa khóa học trên MySQL (PR #52) đã merge.
 - Nút "Xử lý lại" cho tài liệu đã `processed` trên giao diện (hiện phải xóa rồi upload lại).
 - Export học liệu, thông báo thời gian thực qua WebSocket, đăng nhập nhiều thiết bị cùng lúc.
 
