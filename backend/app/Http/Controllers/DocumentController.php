@@ -63,7 +63,7 @@ class DocumentController
 
         // Removing the source while its queued job can still upsert vectors creates an unrecoverable race.
         if ($document->processing_status === 'processing') {
-            return response()->json(['message' => 'This document is currently being processed and cannot be deleted yet.'], 409);
+            return response()->json(['message' => 'Tài liệu đang được xử lý nên chưa thể xóa.'], 409);
         }
 
         if (in_array($document->processing_status, ['processed', 'failed'], true)) {
@@ -71,12 +71,12 @@ class DocumentController
                 // Failed persistence can leave vectors behind; pending uploads cannot have been indexed yet.
                 $rag->deleteDocumentVectors($document);
             } catch (\RuntimeException $exception) {
-                return response()->json(['message' => 'Document deletion is paused because vector cleanup is unavailable.'], 503);
+                return response()->json(['message' => 'Chưa thể xóa tài liệu vì kho tìm kiếm đang không khả dụng. Dữ liệu chưa bị thay đổi.'], 503);
             }
         }
         Storage::disk('local')->delete($document->stored_path);
         $document->delete();
-        return response()->json(['message' => 'Document deleted.']);
+        return response()->json(['message' => 'Đã xóa tài liệu.']);
     }
 
     private function ensureOwner(Request $request, Course $course): void

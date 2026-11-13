@@ -22,7 +22,7 @@ class FsrsService
             ]);
 
         if (!$response->successful()) {
-            throw new \RuntimeException('The spaced-repetition scheduler is temporarily unavailable.');
+            throw new \RuntimeException('Dịch vụ lên lịch ôn tập tạm thời không khả dụng.');
         }
 
         return $response->json();

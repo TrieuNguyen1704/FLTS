@@ -56,10 +56,10 @@ class LearningObjectController
         $section = app(ClassSectionScope::class)->sectionForCreation($request, $course);
         $documentIds = array_values(array_unique($data['document_ids'] ?? []));
         if (($data['scope_mode'] ?? 'topic') === 'whole_document' && $documentIds === []) {
-            return response()->json(['message' => 'Select at least one processed document for whole-document synthesis.'], 422);
+            return response()->json(['message' => 'Hãy chọn ít nhất một tài liệu đã xử lý để tổng hợp toàn tài liệu.'], 422);
         }
         if ($documentIds !== [] && $course->documents()->whereIn('id', $documentIds)->where('processing_status', 'processed')->count() !== count($documentIds)) {
-            return response()->json(['message' => 'Every selected document must belong to this course and be processed.'], 422);
+            return response()->json(['message' => 'Mọi tài liệu được chọn phải thuộc khóa học này và đã xử lý xong.'], 422);
         }
 
         $existingRun = LearningObjectGenerationRun::with('learningObject')->where('request_id', $data['request_id'])->first();
@@ -126,10 +126,10 @@ class LearningObjectController
         $section = app(ClassSectionScope::class)->sectionForCreation($request, $course);
         $documentIds = array_values(array_unique($data['document_ids'] ?? []));
         if (($data['scope_mode'] ?? 'topic') === 'whole_document' && $documentIds === []) {
-            return response()->json(['message' => 'Select at least one processed document for whole-document synthesis.'], 422);
+            return response()->json(['message' => 'Hãy chọn ít nhất một tài liệu đã xử lý để tổng hợp toàn tài liệu.'], 422);
         }
         if ($documentIds !== [] && $course->documents()->whereIn('id', $documentIds)->where('processing_status', 'processed')->count() !== count($documentIds)) {
-            return response()->json(['message' => 'Every selected document must belong to this course and be processed.'], 422);
+            return response()->json(['message' => 'Mọi tài liệu được chọn phải thuộc khóa học này và đã xử lý xong.'], 422);
         }
 
         $existingRun = LearningObjectGenerationRun::with('learningObject')->where('request_id', $data['request_id'])->first();
@@ -194,7 +194,7 @@ class LearningObjectController
         $hasPersistedContent = $learningObject->type === 'quiz'
             ? $learningObject->quiz()->exists()
             : $learningObject->versions()->exists();
-        abort_unless($latest->status === 'failed' && !$hasPersistedContent, 422, 'Only a failed generation can be retried.');
+        abort_unless($latest->status === 'failed' && !$hasPersistedContent, 422, 'Chỉ có thể thử lại lần tạo học liệu đã bị lỗi.');
         if ($rejection = $this->topicRejection($course, $learningObject->type, $latest->generation_params ?? [])) {
             return $rejection;
         }
@@ -214,8 +214,8 @@ class LearningObjectController
     {
         $this->ensureObjectCourse($course, $learningObject);
         $this->ensureOwner($request, $course);
-        abort_if($learningObject->status === 'archived', 422, 'Archived learning objects cannot be regenerated.');
-        abort_if($learningObject->generationRuns()->whereIn('status', ['queued', 'generating'])->exists(), 409, 'A generation is already in progress.');
+        abort_if($learningObject->status === 'archived', 422, 'Không thể tạo lại học liệu đã lưu trữ.');
+        abort_if($learningObject->generationRuns()->whereIn('status', ['queued', 'generating'])->exists(), 409, 'Học liệu này đang được tạo. Vui lòng chờ hoàn tất.');
 
         $latestVersion = $learningObject->versions()->latest('version_number')->firstOrFail();
         $base = $latestVersion->generation_params ?? [];
@@ -246,10 +246,10 @@ class LearningObjectController
         $parameters['requested_description'] = null;
         $documentIds = array_values(array_unique($parameters['document_ids'] ?? []));
         if ($documentIds !== [] && $course->documents()->whereIn('id', $documentIds)->where('processing_status', 'processed')->count() !== count($documentIds)) {
-            return response()->json(['message' => 'Every selected document must belong to this course and be processed.'], 422);
+            return response()->json(['message' => 'Mọi tài liệu được chọn phải thuộc khóa học này và đã xử lý xong.'], 422);
         }
         $parameters['document_ids'] = $documentIds;
-        abort_unless(!empty($parameters['topic']), 422, 'A topic is required to regenerate this learning object.');
+        abort_unless(!empty($parameters['topic']), 422, 'Cần có chủ đề để tạo lại học liệu này.');
         if ($rejection = $this->topicRejection($course, $learningObject->type, $parameters)) {
             return $rejection;
         }
@@ -277,7 +277,7 @@ class LearningObjectController
         $this->ensureObjectCourse($course, $learningObject);
         $this->ensureOwner($request, $course);
         abort_unless($version->learning_object_id === $learningObject->id, 404);
-        abort_if($learningObject->status === 'archived', 422, 'Archived learning objects cannot restore versions.');
+        abort_if($learningObject->status === 'archived', 422, 'Không thể khôi phục phiên bản cho học liệu đã lưu trữ.');
         $restored = $learningObject->versions()->create([
             'version_number' => ((int) $learningObject->versions()->max('version_number')) + 1,
             'title' => $version->title ?: $learningObject->title,
@@ -308,7 +308,7 @@ class LearningObjectController
     {
         $this->ensureObjectCourse($course, $learningObject);
         $this->ensureOwner($request, $course);
-        abort_unless($learningObject->status === 'draft' || $this->hasUnpublishedVersion($learningObject), 422, 'Create or restore a draft version before editing.');
+        abort_unless($learningObject->status === 'draft' || $this->hasUnpublishedVersion($learningObject), 422, 'Hãy tạo hoặc khôi phục một phiên bản nháp trước khi chỉnh sửa.');
         if ($learningObject->type === 'flashcard') {
             return $this->updateFlashcards($request, $learningObject);
         }
@@ -318,7 +318,7 @@ class LearningObjectController
         if ($learningObject->type === 'slide') {
             return $this->updateSlides($request, $learningObject);
         }
-        abort_unless($learningObject->type === 'quiz', 422, 'This learning-object type is not editable yet.');
+        abort_unless($learningObject->type === 'quiz', 422, 'Loại học liệu này chưa hỗ trợ chỉnh sửa.');
         $data = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:2000'],
@@ -360,39 +360,39 @@ class LearningObjectController
     {
         $this->ensureObjectCourse($course, $learningObject);
         $this->ensureOwner($request, $course);
-        abort_unless($learningObject->status !== 'archived', 422, 'Archived learning objects cannot be published.');
+        abort_unless($learningObject->status !== 'archived', 422, 'Không thể xuất bản học liệu đã lưu trữ.');
         $version = $learningObject->versions()->latest('version_number')->firstOrFail();
-        abort_if($learningObject->published_version_id === $version->id, 422, 'This version is already published.');
+        abort_if($learningObject->published_version_id === $version->id, 422, 'Phiên bản này đã được xuất bản.');
         if ($learningObject->type === 'flashcard') {
             $cards = $version->content_payload['cards'] ?? [];
-            abort_unless(count($cards) >= 3, 422, 'A published Flashcard set requires at least three cards.');
+            abort_unless(count($cards) >= 3, 422, 'Bộ Flashcard cần ít nhất ba thẻ để xuất bản.');
             foreach ($cards as $card) {
-                abort_unless(!empty($card['front']) && !empty($card['back']) && !empty($card['citations']), 422, 'Every Flashcard requires front, back, and grounded citations.');
+                abort_unless(!empty($card['front']) && !empty($card['back']) && !empty($card['citations']), 422, 'Mỗi thẻ Flashcard cần mặt trước, mặt sau và trích dẫn nguồn.');
             }
             $this->markVersionPublished($learningObject, $version);
-            return response()->json(['learning_object' => $this->detail($learningObject->fresh()), 'message' => 'Flashcards published.']);
+            return response()->json(['learning_object' => $this->detail($learningObject->fresh()), 'message' => 'Đã xuất bản bộ Flashcard.']);
         }
         if ($learningObject->type === 'mindmap') {
             $root = $version->content_payload['root'] ?? null;
-            abort_unless(is_array($root) && count($root['children'] ?? []) >= 2 && $this->mindmapIsGrounded($root), 422, 'A published Mindmap requires grounded content and at least two main branches.');
+            abort_unless(is_array($root) && count($root['children'] ?? []) >= 2 && $this->mindmapIsGrounded($root), 422, 'Mindmap cần nội dung có trích dẫn và ít nhất hai nhánh chính để xuất bản.');
             $this->markVersionPublished($learningObject, $version);
-            return response()->json(['learning_object' => $this->detail($learningObject->fresh()), 'message' => 'Mindmap published.']);
+            return response()->json(['learning_object' => $this->detail($learningObject->fresh()), 'message' => 'Đã xuất bản Mindmap.']);
         }
         if ($learningObject->type === 'slide') {
             $slides = $version->content_payload['slides'] ?? [];
-            abort_unless(count($slides) >= 5, 422, 'A published slide deck requires at least five slides.');
+            abort_unless(count($slides) >= 5, 422, 'Bài giảng cần ít nhất năm slide để xuất bản.');
             foreach ($slides as $slide) {
-                abort_unless(!empty($slide['title']) && count($slide['bullet_points'] ?? []) >= 3 && !empty($slide['speaker_notes']) && !empty($slide['citations']), 422, 'Every slide requires content, speaker notes, and grounded citations.');
+                abort_unless(!empty($slide['title']) && count($slide['bullet_points'] ?? []) >= 3 && !empty($slide['speaker_notes']) && !empty($slide['citations']), 422, 'Mỗi slide cần nội dung, ghi chú cho giảng viên và trích dẫn nguồn.');
             }
             $this->markVersionPublished($learningObject, $version);
-            return response()->json(['learning_object' => $this->detail($learningObject->fresh()), 'message' => 'Slides published.']);
+            return response()->json(['learning_object' => $this->detail($learningObject->fresh()), 'message' => 'Đã xuất bản bài giảng.']);
         }
-        abort_unless($learningObject->type === 'quiz', 422, 'This learning-object type cannot be published yet.');
+        abort_unless($learningObject->type === 'quiz', 422, 'Loại học liệu này chưa hỗ trợ xuất bản.');
         $snapshot = $version->content_payload;
-        abort_unless(count($snapshot['questions'] ?? []) >= 3, 422, 'A published quiz requires at least three questions.');
+        abort_unless(count($snapshot['questions'] ?? []) >= 3, 422, 'Quiz cần ít nhất ba câu hỏi để xuất bản.');
         foreach ($snapshot['questions'] as $question) {
-            abort_unless(count($question['options'] ?? []) === 4 && collect($question['options'])->where('is_correct', true)->count() === 1, 422, 'Every question requires four options and one correct answer.');
-            abort_unless(!empty($question['explanation']) && !empty($question['citations']), 422, 'Every published question requires an explanation and grounded citation.');
+            abort_unless(count($question['options'] ?? []) === 4 && collect($question['options'])->where('is_correct', true)->count() === 1, 422, 'Mỗi câu hỏi cần bốn lựa chọn và đúng một đáp án đúng.');
+            abort_unless(!empty($question['explanation']) && !empty($question['citations']), 422, 'Mỗi câu hỏi cần lời giải thích và trích dẫn nguồn.');
         }
         DB::transaction(function () use ($learningObject, $version, $snapshot) {
             $quiz = $version->quiz;
@@ -413,16 +413,16 @@ class LearningObjectController
             }
             $this->markVersionPublished($learningObject, $version);
         });
-        return response()->json(['learning_object' => $this->detail($learningObject->fresh()), 'message' => 'Quiz published.']);
+        return response()->json(['learning_object' => $this->detail($learningObject->fresh()), 'message' => 'Đã xuất bản Quiz.']);
     }
 
     public function archive(Request $request, Course $course, LearningObject $learningObject): JsonResponse
     {
         $this->ensureObjectCourse($course, $learningObject);
         $this->ensureOwner($request, $course);
-        abort_if($learningObject->status === 'archived', 422, 'This learning object is already archived.');
+        abort_if($learningObject->status === 'archived', 422, 'Học liệu này đã được lưu trữ.');
         $learningObject->update(['status' => 'archived']);
-        return response()->json(['learning_object' => $this->detail($learningObject->fresh()), 'message' => 'Learning object archived.']);
+        return response()->json(['learning_object' => $this->detail($learningObject->fresh()), 'message' => 'Đã lưu trữ học liệu.']);
     }
 
     public function destroy(Request $request, Course $course, LearningObject $learningObject): JsonResponse
@@ -668,10 +668,10 @@ class LearningObjectController
         $section = app(ClassSectionScope::class)->sectionForCreation($request, $course);
         $documentIds = array_values(array_unique($data['document_ids'] ?? []));
         if (($data['scope_mode'] ?? 'topic') === 'whole_document' && $documentIds === []) {
-            return response()->json(['message' => 'Select at least one processed document for whole-document synthesis.'], 422);
+            return response()->json(['message' => 'Hãy chọn ít nhất một tài liệu đã xử lý để tổng hợp toàn tài liệu.'], 422);
         }
         if ($documentIds !== [] && $course->documents()->whereIn('id', $documentIds)->where('processing_status', 'processed')->count() !== count($documentIds)) {
-            return response()->json(['message' => 'Every selected document must belong to this course and be processed.'], 422);
+            return response()->json(['message' => 'Mọi tài liệu được chọn phải thuộc khóa học này và đã xử lý xong.'], 422);
         }
         $existingRun = LearningObjectGenerationRun::with('learningObject')->where('request_id', $data['request_id'])->first();
         if ($existingRun) {
@@ -740,7 +740,7 @@ class LearningObjectController
         $previousSlides = collect($previous->content_payload['slides'] ?? [])->keyBy('slide_number');
         $slides = collect($data['slides'])->values()->map(function (array $slide, int $index) use ($previousSlides) {
             $old = $previousSlides->get($slide['slide_number']);
-            abort_unless($old, 422, 'Slide structure cannot be replaced during editing.');
+            abort_unless($old, 422, 'Không thể thay đổi cấu trúc slide khi chỉnh sửa.');
             return [
                 'slide_number' => $index + 1, 'title' => $slide['title'], 'layout' => $slide['layout'],
                 'bullet_points' => array_values($slide['bullet_points']), 'speaker_notes' => $slide['speaker_notes'],
@@ -762,12 +762,12 @@ class LearningObjectController
 
     private function mergeMindmapLabels(array $submitted, array $original): array
     {
-        abort_unless(($submitted['id'] ?? null) === ($original['id'] ?? null), 422, 'Mindmap structure cannot be replaced during editing.');
+        abort_unless(($submitted['id'] ?? null) === ($original['id'] ?? null), 422, 'Không thể thay đổi cấu trúc Mindmap khi chỉnh sửa.');
         $submittedChildren = array_values($submitted['children'] ?? []);
         $originalChildren = array_values($original['children'] ?? []);
-        abort_unless(count($submittedChildren) === count($originalChildren), 422, 'Mindmap structure cannot be replaced during editing.');
+        abort_unless(count($submittedChildren) === count($originalChildren), 422, 'Không thể thay đổi cấu trúc Mindmap khi chỉnh sửa.');
         $label = trim((string) ($submitted['label'] ?? ''));
-        abort_unless($label !== '' && mb_strlen($label) <= 500, 422, 'Every mindmap node requires a valid label.');
+        abort_unless($label !== '' && mb_strlen($label) <= 500, 422, 'Mỗi nút Mindmap cần một nhãn hợp lệ (tối đa 500 ký tự).');
         return [
             'id' => $original['id'], 'label' => $label, 'citations' => array_values($original['citations'] ?? []),
             'children' => array_map(fn ($child, $index) => $this->mergeMindmapLabels($child, $originalChildren[$index]), $submittedChildren, array_keys($submittedChildren)),

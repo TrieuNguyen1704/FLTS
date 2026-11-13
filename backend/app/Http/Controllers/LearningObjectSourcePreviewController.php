@@ -36,18 +36,18 @@ class LearningObjectSourcePreviewController
             'slide' => [5, 10],
         ][$data['learning_object_type']];
         if ($data['requested_count'] < $bounds[0] || $data['requested_count'] > $bounds[1]) {
-            return response()->json(['message' => 'The requested output count is invalid for this learning object type.'], 422);
+            return response()->json(['message' => 'Số lượng yêu cầu không hợp lệ với loại học liệu này.'], 422);
         }
 
         $documentIds = array_values(array_unique($data['document_ids'] ?? []));
         if (($data['scope_mode'] ?? 'topic') === 'whole_document' && $documentIds === []) {
-            return response()->json(['message' => 'Select at least one processed document for whole-document synthesis.'], 422);
+            return response()->json(['message' => 'Hãy chọn ít nhất một tài liệu đã xử lý để tổng hợp toàn tài liệu.'], 422);
         }
         if ($documentIds !== [] && $course->documents()
             ->whereIn('id', $documentIds)
             ->where('processing_status', 'processed')
             ->count() !== count($documentIds)) {
-            return response()->json(['message' => 'Every selected document must belong to this course and be processed.'], 422);
+            return response()->json(['message' => 'Mọi tài liệu được chọn phải thuộc khóa học này và đã xử lý xong.'], 422);
         }
 
         try {

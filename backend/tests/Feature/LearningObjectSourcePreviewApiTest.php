@@ -60,7 +60,7 @@ class LearningObjectSourcePreviewApiTest extends TestCase
             'topic' => 'vector space', 'learning_object_type' => 'quiz', 'requested_count' => 5,
             'document_ids' => [$foreignDocument->id], 'top_k' => 8,
         ])->assertUnprocessable()
-            ->assertJsonPath('message', 'Every selected document must belong to this course and be processed.');
+            ->assertJsonPath('message', 'Mọi tài liệu được chọn phải thuộc khóa học này và đã xử lý xong.');
 
         Http::assertNothingSent();
     }

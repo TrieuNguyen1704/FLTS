@@ -95,7 +95,7 @@ class FlashcardStudyController
             'study_session_id' => ['nullable', 'integer', 'exists:flashcard_study_sessions,id'],
             'review_duration_ms' => ['nullable', 'integer', 'min:0', 'max:3600000'],
         ]);
-        abort_unless($cards->has($data['card_uuid']), 422, 'The card does not belong to this Flashcard set.');
+        abort_unless($cards->has($data['card_uuid']), 422, 'Thẻ không thuộc bộ Flashcard này.');
         // Scope idempotency to the current student and set. A UUID reused across accounts
         // must never expose another student's scheduling state.
         $existing = FlashcardReviewLog::with('progress')->where('request_id', $data['request_id'])->first();
@@ -125,7 +125,7 @@ class FlashcardStudyController
             $scheduled = $fsrs->review($previous, (int) $data['rating'], now());
         } catch (\Throwable) {
             // FSRS is an internal dependency; expose a stable message instead of transport details.
-            return response()->json(['message' => 'The spaced-repetition scheduler is temporarily unavailable.'], 503);
+            return response()->json(['message' => 'Dịch vụ lên lịch ôn tập tạm thời không khả dụng.'], 503);
         }
 
         DB::transaction(function () use ($progress, $scheduled, $card, $data, $previous) {
@@ -189,7 +189,7 @@ class FlashcardStudyController
     public function startTest(Request $request, Course $course, LearningObject $learningObject): JsonResponse
     {
         $cards = $this->cardsForStudent($request, $course, $learningObject);
-        abort_if($cards->count() < 3, 422, 'A Flashcard test requires at least three cards.');
+        abort_if($cards->count() < 3, 422, 'Bài kiểm tra Flashcard cần ít nhất ba thẻ.');
         $data = $request->validate([
             'question_count' => ['required', 'integer', 'min:3', 'max:50'],
             'question_types' => ['required', 'array', 'min:1'],
@@ -258,7 +258,7 @@ class FlashcardStudyController
     {
         $this->cardsForStudent($request, $course, $learningObject);
         $this->ensureTestOwner($request, $learningObject, $attempt);
-        abort_unless($attempt->status === 'in_progress', 422, 'This Flashcard test has already been submitted.');
+        abort_unless($attempt->status === 'in_progress', 422, 'Bài kiểm tra Flashcard này đã được nộp.');
 
         if ($attempt->expires_at && now()->greaterThanOrEqualTo($attempt->expires_at)) {
             $results = $this->completeTest($attempt, collect($attempt->draft_answers ?? []), true);
@@ -279,7 +279,7 @@ class FlashcardStudyController
     {
         $this->cardsForStudent($request, $course, $learningObject);
         $this->ensureTestOwner($request, $learningObject, $attempt);
-        abort_unless($attempt->status === 'in_progress', 422, 'This Flashcard test has already been submitted.');
+        abort_unless($attempt->status === 'in_progress', 422, 'Bài kiểm tra Flashcard này đã được nộp.');
         $questions = collect($attempt->question_snapshot);
         $expired = $attempt->expires_at && now()->greaterThanOrEqualTo($attempt->expires_at);
         $answers = $expired
@@ -351,11 +351,11 @@ class FlashcardStudyController
         ]);
         $answers = collect($data['answers']);
         $validIndexes = $questions->pluck('question_index');
-        abort_unless($answers->pluck('question_index')->diff($validIndexes)->isEmpty(), 422, 'An answer does not belong to this Flashcard test.');
+        abort_unless($answers->pluck('question_index')->diff($validIndexes)->isEmpty(), 422, 'Có câu trả lời không thuộc bài kiểm tra Flashcard này.');
         foreach ($answers as $answer) {
             $question = $questions->firstWhere('question_index', $answer['question_index']);
             if ($answer['selected_index'] !== null) {
-                abort_unless(array_key_exists($answer['selected_index'], $question['options']), 422, 'A selected option does not belong to its question.');
+                abort_unless(array_key_exists($answer['selected_index'], $question['options']), 422, 'Có lựa chọn không thuộc câu hỏi tương ứng.');
             }
         }
         return $answers;

@@ -13,7 +13,7 @@ class AuthenticateToken
     {
         $token = $request->bearerToken();
         if (!$token) {
-            return response()->json(['message' => 'Authentication token is required.'], 401);
+            return response()->json(['message' => 'Vui lòng đăng nhập để tiếp tục.'], 401);
         }
 
         // Compare a derived value because the raw bearer token is deliberately never persisted.
@@ -24,7 +24,7 @@ class AuthenticateToken
             $user = null;
         }
         if (!$user) {
-            return response()->json(['message' => 'Authentication token is invalid or expired.'], 401);
+            return response()->json(['message' => 'Phiên đăng nhập đã hết hoặc tài khoản vừa đăng nhập ở nơi khác. Vui lòng đăng nhập lại.'], 401);
         }
 
         $request->setUserResolver(fn () => $user);

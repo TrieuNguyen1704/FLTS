@@ -74,7 +74,7 @@ class SprintTwoRagApiTest extends TestCase
         $this->withToken($token)
             ->postJson("/api/courses/{$course->id}/documents/{$document->id}/processing-runs/retry")
             ->assertStatus(409)
-            ->assertJsonPath('message', 'The previous AI processing request is still finishing. Please wait before retrying.');
+            ->assertJsonPath('message', 'Lần xử lý trước vẫn đang hoàn tất. Vui lòng chờ một lát rồi thử lại.');
 
         $this->assertSame(1, $document->processingRuns()->count());
         Queue::assertNothingPushed();
@@ -294,7 +294,7 @@ class SprintTwoRagApiTest extends TestCase
 
         $this->assertDatabaseHas('document_processing_runs', ['id' => $run->id, 'status' => 'failed', 'stage' => 'failed']);
         $this->assertDatabaseHas('teaching_documents', ['id' => $document->id, 'processing_status' => 'failed']);
-        $this->assertSame('Processing failed. You can retry this document.', $document->fresh()->processing_error);
+        $this->assertSame('Xử lý tài liệu thất bại. Bạn có thể xử lý lại tài liệu này.', $document->fresh()->processing_error);
     }
 
     public function test_processing_document_cannot_be_deleted_while_its_job_may_still_write_vectors(): void
@@ -304,7 +304,7 @@ class SprintTwoRagApiTest extends TestCase
 
         $this->withToken($token)->deleteJson("/api/courses/{$course->id}/documents/{$document->id}")
             ->assertStatus(409)
-            ->assertJsonPath('message', 'This document is currently being processed and cannot be deleted yet.');
+            ->assertJsonPath('message', 'Tài liệu đang được xử lý nên chưa thể xóa.');
 
         $this->assertDatabaseHas('teaching_documents', ['id' => $document->id]);
     }
@@ -317,7 +317,7 @@ class SprintTwoRagApiTest extends TestCase
 
         $this->withToken($token)->deleteJson("/api/courses/{$course->id}/documents/{$document->id}")
             ->assertOk()
-            ->assertJsonPath('message', 'Document deleted.');
+            ->assertJsonPath('message', 'Đã xóa tài liệu.');
 
         Http::assertSent(fn ($request) => $request->method() === 'DELETE'
             && str_ends_with($request->url(), "/internal/v1/documents/{$document->id}/vectors"));
@@ -331,7 +331,7 @@ class SprintTwoRagApiTest extends TestCase
 
         $this->withToken($token)->postJson("/api/courses/{$course->id}/retrieval-tests", ['query' => 'Find the source'])
             ->assertStatus(503)
-            ->assertJsonPath('message', 'RAG retrieval is temporarily unavailable.')
+            ->assertJsonPath('message', 'Dịch vụ tìm kiếm trong tài liệu tạm thời không khả dụng.')
             ->assertJsonMissingPath('detail');
     }
 
@@ -342,7 +342,7 @@ class SprintTwoRagApiTest extends TestCase
 
         $this->withToken($token)->postJson("/api/courses/{$course->id}/evidence-prototypes", ['prompt' => 'Find the source'])
             ->assertStatus(429)
-            ->assertJsonPath('message', 'Gemini is temporarily rate limited. Please retry shortly.')
+            ->assertJsonPath('message', 'Dịch vụ AI đang bị giới hạn lượt gọi. Vui lòng thử lại sau ít phút.')
             ->assertJsonMissingPath('detail');
     }
 

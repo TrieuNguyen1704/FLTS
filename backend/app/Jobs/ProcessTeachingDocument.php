@@ -73,7 +73,7 @@ class ProcessTeachingDocument implements ShouldQueue
                 $config = $run->fresh()->pipeline_config ?? [];
                 $config['ingestion_cleanup_pending'] = true;
                 $run->update(['pipeline_config' => $config]);
-                Log::warning('Document ingestion staging cleanup is pending.', [
+                Log::warning('Hệ thống đang dọn dữ liệu tạm của lần xử lý trước. Vui lòng thử lại sau ít phút.', [
                     'document_id' => $document->id,
                     'processing_run_id' => $run->id,
                     'checkpoint_id' => $checkpointId,
@@ -231,12 +231,12 @@ class ProcessTeachingDocument implements ShouldQueue
         $run->update([
             'status' => 'failed', 'stage' => 'failed', 'finished_at' => now(),
             // Queue/provider exceptions remain in logs; the persisted run must stay safe to return to a Lecturer.
-            'error_detail' => ['code' => 'PROCESSING_FAILED', 'message' => 'Processing could not be completed.', 'retryable' => true],
+            'error_detail' => ['code' => 'PROCESSING_FAILED', 'message' => 'Chưa thể hoàn tất xử lý tài liệu.', 'retryable' => true],
         ]);
         if ($run->document && $run->document->latest_processing_run_id === $run->id) {
             $run->document->update([
                 'processing_status' => 'failed',
-                'processing_error' => 'Processing failed. You can retry this document.',
+                'processing_error' => 'Xử lý tài liệu thất bại. Bạn có thể xử lý lại tài liệu này.',
             ]);
         }
     }

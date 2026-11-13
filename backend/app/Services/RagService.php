@@ -16,7 +16,7 @@ class RagService
     {
         $stream = fopen(storage_path('app/'.$document->stored_path), 'r');
         if ($stream === false) {
-            throw new \RuntimeException('The uploaded source file is no longer available in local storage.');
+            throw new \RuntimeException('Không còn tìm thấy tệp tài liệu đã tải lên. Hãy xóa và tải lại tài liệu.');
         }
 
         try {
@@ -186,10 +186,10 @@ class RagService
         $error = $response->json('detail');
         $code = is_array($error) ? ($error['code'] ?? null) : null;
         if ($response->status() === 429 || $code === 'GEMINI_RATE_LIMITED') {
-            throw new RagServiceException('Gemini is temporarily rate limited. Please retry shortly.', 429, 'GEMINI_RATE_LIMITED');
+            throw new RagServiceException('Dịch vụ AI đang bị giới hạn lượt gọi. Vui lòng thử lại sau ít phút.', 429, 'GEMINI_RATE_LIMITED');
         }
         if ($response->status() === 422 && $code === 'NO_GROUNDED_CONTEXT') {
-            throw new RagServiceException('No processed source chunks matched this request.', 422, 'NO_GROUNDED_CONTEXT');
+            throw new RagServiceException('Không tìm thấy nội dung phù hợp trong tài liệu đã xử lý.', 422, 'NO_GROUNDED_CONTEXT');
         }
         if (in_array($code, ['UNGROUNDABLE_CITATION', 'LEARNING_OBJECT_QUALITY_INSUFFICIENT'], true)) {
             // Preserve a browser-safe category so queued jobs can report grounded rejection
