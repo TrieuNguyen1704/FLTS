@@ -14,9 +14,12 @@ import { courseService } from '../services/courseService'
 // "Khóa học › <tên khóa> › <mục> › <trang hiện tại>". The root and course links follow the viewer's role.
 const props = defineProps({
   courseId: { type: [String, Number], required: true },
+  courseName: { type: String, default: '' }, // a page that already has the course passes it, so a rename shows at once
   section: { type: Object, default: null }, // { label, to }
   current: { type: String, default: '' },
 })
+
+watch(() => props.courseName, (name) => { if (name) names[String(props.courseId)] = name }, { immediate: true })
 
 watch(() => String(props.courseId), (id) => {
   if (!id || id in names || pending.has(id)) return

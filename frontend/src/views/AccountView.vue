@@ -71,7 +71,6 @@ async function changePassword() {
       <h2>Thông tin cá nhân</h2>
       <BaseInput v-model="profile.name" label="Họ và tên" required :error="profileErrors.name?.[0]" />
       <BaseInput :model-value="user?.email || ''" label="Email" type="email" disabled />
-      <p class="account-note">Email dùng để đăng nhập nên không đổi ở đây. Cần đổi email, hãy liên hệ quản trị viên.</p>
       <BaseButton type="submit" :loading="savingProfile">Lưu thông tin</BaseButton>
     </form>
 

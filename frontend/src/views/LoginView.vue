@@ -49,9 +49,9 @@ async function submit() {
     <div class="login-page__intro">
       <BrandLogo variant="full" on-dark :size="52" />
       <p class="login-page__eyebrow">FLIPPED LEARNING TEACHING SYSTEM</p>
-      <h1>Nâng cao chất lượng dạy và học với AI & RAG</h1>
+      <h1>Học trước ở nhà, hiểu sâu hơn trên lớp</h1>
       <p>
-        Nền tảng hỗ trợ toàn diện mô hình Lớp học đảo ngược: Tự động trích xuất tri thức từ giáo trình PDF, biên soạn câu hỏi trắc nghiệm theo chuẩn Bloom và kiểm tra mức độ sẵn sàng của sinh viên.
+        Giảng viên tải giáo trình lên, hệ thống gợi ý sẵn câu hỏi, thẻ ghi nhớ, sơ đồ tư duy và slide để chỉnh sửa. Sinh viên ôn bài theo nhịp của mình và biết mình đã sẵn sàng cho buổi học hay chưa.
       </p>
     </div>
 
