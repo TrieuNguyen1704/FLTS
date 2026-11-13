@@ -44,7 +44,8 @@ class ApiMessagesInVietnameseTest extends TestCase
 
         $this->withToken('ux1-owner-token')->postJson('/api/courses', [])->assertUnprocessable()
             ->assertJsonPath('errors.name.0', 'Vui lòng nhập tên.')
-            ->assertJsonPath('errors.code.0', 'Vui lòng nhập mã.');
+            ->assertJsonPath('errors.code.0', 'Vui lòng nhập mã.')
+            ->assertJsonPath('message', 'Vui lòng nhập tên. (và 1 lỗi khác)');
 
         $this->postJson('/api/auth/register', [
             'name' => 'New', 'email' => 'ux1-new@flts.test', 'role' => 'student',

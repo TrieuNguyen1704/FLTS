@@ -1,0 +1,5 @@
+{
+    "(and :count more error)": "(và :count lỗi khác)",
+    "(and :count more errors)": "(và :count lỗi khác)",
+    "(and :count more error)|(and :count more errors)": "(và :count lỗi khác)|(và :count lỗi khác)"
+}
