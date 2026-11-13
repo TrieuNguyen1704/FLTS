@@ -1,4 +1,5 @@
 <script setup>
+import BrandLogo from './BrandLogo.vue'
 import { computed } from 'vue'
 import { PhBooks, PhChartBar, PhClockCounterClockwise, PhSquaresFour, PhUsers, PhX } from '@phosphor-icons/vue'
 import { authStore } from '../stores/auth'
@@ -55,7 +56,7 @@ const workspaceLabel = computed(() => {
   <aside id="app-sidebar" class="sidebar" aria-label="Điều hướng chính">
     <div class="sidebar__header">
       <RouterLink class="brand" :to="homeRoute">
-        <span class="brand__mark" aria-hidden="true">F</span>
+        <BrandLogo :size="32" />
         <span class="brand__text">FLTS<small>{{ workspaceLabel }}</small></span>
       </RouterLink>
       <button class="icon-button sidebar__close" type="button" aria-label="Đóng menu" @click="$emit('close')">

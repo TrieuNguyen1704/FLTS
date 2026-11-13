@@ -1,4 +1,5 @@
 <script setup>
+import BrandLogo from '../components/BrandLogo.vue'
 import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import BaseButton from '../components/BaseButton.vue'
@@ -40,7 +41,7 @@ async function submit() {
 <template>
   <div class="auth-page">
     <main class="auth-card">
-      <RouterLink class="auth-card__brand" :to="{ name: 'login' }"><span class="brand__mark" aria-hidden="true">F</span>FLTS</RouterLink>
+      <RouterLink class="auth-card__brand" :to="{ name: 'login' }" aria-label="FLTS – về trang đăng nhập"><BrandLogo variant="full" :size="40" /></RouterLink>
       <p class="eyebrow">TẠO TÀI KHOẢN MỚI</p>
       <h1>Đăng ký tài khoản</h1>
       <p class="muted">Hệ thống mở đăng ký cho Giảng viên và Sinh viên. Vai trò Quản trị viên được phân quyền nội bộ.</p>

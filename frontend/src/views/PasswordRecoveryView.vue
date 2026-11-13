@@ -1,4 +1,5 @@
 <script setup>
+import BrandLogo from '../components/BrandLogo.vue'
 import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import BaseButton from '../components/BaseButton.vue'
@@ -60,7 +61,7 @@ async function reset() {
 <template>
   <div class="auth-page">
     <main class="auth-card">
-      <RouterLink class="auth-card__brand" :to="{ name: 'login' }"><span class="brand__mark" aria-hidden="true">F</span>FLTS</RouterLink>
+      <RouterLink class="auth-card__brand" :to="{ name: 'login' }" aria-label="FLTS – về trang đăng nhập"><BrandLogo variant="full" :size="40" /></RouterLink>
       <template v-if="!isReset">
         <p class="eyebrow">KHÔI PHỤC MẬT KHẨU</p>
         <h1>Đặt lại mật khẩu</h1>
