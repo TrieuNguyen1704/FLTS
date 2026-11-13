@@ -13,7 +13,7 @@
 * **Đề tài:** **FLTS: A RAG-Based Learning Content Generation Platform for Flipped Learning** *(Hệ thống tạo học liệu hỗ trợ mô hình Lớp học đảo ngược dựa trên RAG)*.
 * **Mã lớp / Đồ án:** **C1SE.32** — Capstone Project 1, học phần **CMU-SE 450**, Viện Đào tạo Quốc tế (International School), **Đại học Duy Tân (DTU)**.
 * **Thời gian thực hiện:** 03/09/2026 – 05/12/2026.
-* **Giai đoạn hiện tại:** Sau Midterm Evaluation; đang làm các session cải thiện. Đã xong S1 (chặn chủ đề lạc đề, PR #38) và H1 (hierarchical chunking, PR #40, sửa outline PR #41). Đã merge S2 (rate limit và bảo mật nhập liệu, PR #45) và S5 (dọn nợ kỹ thuật, PR #46). C1 (Lớp học phần: dữ liệu và API) đã merge (PR #47) và đã rebuild. C2 (học liệu, phân quyền, analytics theo lớp) đã merge (PR #48). C3 (giao diện lớp học phần) đã merge (PR #49). C4 (PR #51) và sửa `AppModal` (PR #50) đã merge. Bản sửa lỗi xóa khóa học trên MySQL đã merge (PR #52); Epic Lớp học phần hoàn tất. Nhận diện thương hiệu (logo, favicon, màu teal) đã push, chờ merge (Phiên 19). Tiếp theo: S7+8a. Song song: upload Triết học, Kinh tế vi mô và hiệu chỉnh TopicGuard.
+* **Giai đoạn hiện tại:** Sau Midterm Evaluation; đang làm các session cải thiện. Đã xong S1 (chặn chủ đề lạc đề, PR #38) và H1 (hierarchical chunking, PR #40, sửa outline PR #41). Đã merge S2 (rate limit và bảo mật nhập liệu, PR #45) và S5 (dọn nợ kỹ thuật, PR #46). C1 (Lớp học phần: dữ liệu và API) đã merge (PR #47) và đã rebuild. C2 (học liệu, phân quyền, analytics theo lớp) đã merge (PR #48). C3 (giao diện lớp học phần) đã merge (PR #49). C4 (PR #51) và sửa `AppModal` (PR #50) đã merge. Bản sửa lỗi xóa khóa học trên MySQL đã merge (PR #52); Epic Lớp học phần hoàn tất. Nhận diện thương hiệu đã merge (PR #53). UX1 (phiên đăng nhập, chặn rời trang, hộp thoại và thông báo, Việt hóa API) đã push, chờ merge (Phiên 20). Tiếp theo: S7+8a, rồi UX2. Song song: upload Triết học, Kinh tế vi mô và hiệu chỉnh TopicGuard.
 * **Giảng viên hướng dẫn (Mentor):** ThS. Trương Đình Huy (*MSc Huy, Truong Dinh*).
 
 ---
@@ -101,8 +101,8 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
   * 4 loại học liệu hoàn chỉnh: Quiz (hẹn giờ cưỡng chế backend), Flashcard (thuật toán FSRS, Test Mode trắc nghiệm), Mindmap (Progressive Viewer), Slides (Interactive Slide Player kèm Speaker notes).
   * Quản trị & Đo lường: Admin Control Center, Audit Log, Student Learning Workspace & Lecturer Analytics Drill-down, KaTeX math normalization.
 * **Bảo mật đầu vào (S2, PR #45):** rate limit cho đăng nhập, đăng ký, đặt lại mật khẩu, tạo học liệu và source-preview; giới hạn metadata learning event; kiểm tra `q`; mật khẩu mới cần chữ và số; topic gửi Gemini nằm trong khối dữ liệu có phân cách.
-* **Độ bao phủ kiểm thử** (chạy thật ngày 11/11/2026, xem Phiên 18):
-  * Backend API: **179 tests, 1103 assertions PHPUnit**, OK trên **cả SQLite và MySQL 8.4** (19 file feature test).
+* **Độ bao phủ kiểm thử** (chạy thật ngày 13/11/2026, xem Phiên 20):
+  * Backend API: **183 tests, 1120 assertions PHPUnit**, OK trên **cả SQLite và MySQL 8.4** (20 file feature test).
   * AI Service: **109 test Pytest**, pass (13 file test, kể cả test tích hợp ChromaDB; chạy trong mạng `flts_default`).
   * CI GitHub (sau S5): `php -l`, PHPUnit, `npm run build` và pytest với ChromaDB service container.
   * Frontend: `npm run build` thành công.
@@ -643,3 +643,27 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
   * Đã rebuild `web`: trang, favicon, các file logo, icon PNG, manifest đều trả 200 đúng kiểu nội dung. CSS đã build chứa màu teal và mint, không còn `#1e5eff`. API và điều hướng SPA vẫn trả 200.
   * Chưa kiểm tra bằng mắt vì phiên này không có trình duyệt. Anh Triều Nguyên cần xem: sidebar, topbar mobile, đăng nhập, đăng ký, khôi phục mật khẩu, ở cả theme sáng và tối.
 * **Độ tương phản:** teal `#0F766E` trên nền trắng khoảng 5,5:1, chữ trắng trên nút teal đạt chuẩn AA. Mint trên nền tối của theme tối và chữ `#042F2E` trên nút mint có tương phản cao.
+
+### Phiên làm việc 20 — Ngày 13/11/2026 (UX1: những lỗi trải nghiệm người dùng gặp trực tiếp)
+* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên.
+* **Bối cảnh:** sau khi merge nhận diện thương hiệu (PR #53), anh Triều Nguyên yêu cầu rà UX/UI. Kết quả rà được chia làm 2 đợt: **UX1** (làm ngay, trước S7+8a) và **UX2** (trang tài khoản, nút "Xử lý lại" tài liệu, breadcrumb; Hưng và Vương đứng tên; làm sau S7+8a, phần "Xử lý lại" nên xong trước S8b).
+* **Nhánh:** `fix/ux-essentials`, tạo từ `main` tại `dc5481b`.
+* **Commit đứng tên:** Le The Khanh Hung (frontend), Tra Van Minh Khoa (backend và tài liệu).
+* **1. Hết phiên đăng nhập** (`api.js`, `stores/auth.js`, `App.vue`, `LoginView.vue`): request có token mà nhận 401 thì xóa phiên và chuyển về trang đăng nhập, kèm `redirect` để quay lại đúng trang và dòng báo "Phiên đăng nhập đã hết hoặc tài khoản vừa đăng nhập ở nơi khác". Trước đây app vẫn ở trong trang và mọi thao tác báo lỗi tiếng Anh. Nhiều request lỗi cùng lúc chỉ chuyển trang một lần.
+* **2. Chặn rời trình soạn khi chưa lưu** (composable mới `useUnsavedChanges`): Quiz, Flashcard, Mindmap, Slide hỏi xác nhận khi chuyển trang trong app và khi đóng tab nếu form khác bản đã tải hoặc đã lưu. Xóa Quiz xong thì không hỏi.
+* **3. Hộp thoại và thông báo:**
+  * `AppModal`: đóng bằng Esc, giữ Tab bên trong hộp thoại, focus vào ô nhập đầu tiên, trả focus về nút đã mở khi đóng.
+  * Toast: có hàng đợi (thông báo mới không ghi đè thông báo cũ, tối đa 5, bỏ thông báo lặp), lỗi hiện lâu hơn (7 giây), có vùng `aria-live`, lỗi mang `role="alert"`.
+* **4. Việt hóa thông báo từ API:**
+  * Khoảng 80 câu tiếng Anh trong controller, middleware, job và service đã dịch.
+  * `app.locale = vi` cùng `lang/vi/validation.php` (các quy tắc API dùng, tên trường tiếng Việt, viết hoa chữ đầu) và `lang/vi.json` (câu "(và N lỗi khác)").
+  * Lỗi HTTP không kèm câu (abort 403, model không tồn tại, mặc định của framework) trả câu tiếng Việt. Vì Docker chạy `APP_DEBUG=true`, trước đây lỗi 404 còn lộ tên class model nội bộ.
+* **Kết quả test thật:**
+  * PHPUnit **183 tests / 1120 assertions OK trên cả SQLite và MySQL 8.4** (thêm `ApiMessagesInVietnameseTest.php`).
+  * `npm run build` thành công.
+  * Trên stack sau khi rebuild `api`, `queue-worker`, `generation-worker`, `web`: không token → "Vui lòng đăng nhập để tiếp tục."; token sai → câu hết phiên; đăng nhập sai → "Email hoặc mật khẩu không đúng."; đăng ký thiếu dữ liệu → "Vui lòng nhập tên. (và 3 lỗi khác)" với lỗi từng trường bằng tiếng Việt.
+* **Chưa kiểm tra bằng trình duyệt** (phiên không có công cụ trình duyệt). Anh Triều Nguyên cần thử:
+  * Đăng nhập cùng một tài khoản ở 2 trình duyệt: trình duyệt cũ phải được đưa về trang đăng nhập.
+  * Sửa một Quiz rồi bấm Quay lại.
+  * Mở/đóng hộp thoại bằng bàn phím.
+  * Thông báo khi 2 tác vụ cùng xong.

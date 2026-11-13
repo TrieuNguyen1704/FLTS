@@ -80,7 +80,7 @@ docker compose exec ai pytest -q
 cd frontend; npm run build
 ```
 
-Kết quả gần nhất (chạy thật ngày 11/11/2026): PHPUnit **179 tests / 1103 assertions** trên cả SQLite và MySQL (`phpunit -c phpunit.mysql.xml`), Pytest **109 passed**, `npm run build` thành công. Pytest cần ChromaDB thật cho một test tích hợp, nên chạy trong mạng của stack. CI trên GitHub chạy `php -l`, PHPUnit (SQLite và MySQL 8.4), `npm run build` và pytest (job `ai-service` dựng ChromaDB làm service container, mọi lời gọi Gemini đều được mock).
+Kết quả gần nhất (chạy thật ngày 13/11/2026): PHPUnit **183 tests / 1120 assertions** trên cả SQLite và MySQL (`phpunit -c phpunit.mysql.xml`), Pytest **109 passed**, `npm run build` thành công. Pytest cần ChromaDB thật cho một test tích hợp, nên chạy trong mạng của stack. CI trên GitHub chạy `php -l`, PHPUnit (SQLite và MySQL 8.4), `npm run build` và pytest (job `ai-service` dựng ChromaDB làm service container, mọi lời gọi Gemini đều được mock).
 
 ## Cấu hình RAG đáng chú ý (container `ai`)
 

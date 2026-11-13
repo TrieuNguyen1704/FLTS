@@ -44,9 +44,9 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 
 | Mục | Giá trị |
 |---|---|
-| Commit đã giải thích tới | `3aa8bc3` (Merge PR #52), ngày 13/11/2026 |
+| Commit đã giải thích tới | `dc5481b` (Merge PR #53), ngày 13/11/2026 |
 | Bản bàn giao gia sư làm nền | `sample_document/FLTS_SYSTEM_TUTOR_HANDOVER_PROMPT.md`, commit `9c903bd`, ngày 09/11/2026 |
-| PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43, #44 (chỉ thêm file này), #45, #46, #47, #48, #49, #50, #51, #52 |
+| PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43, #44 (chỉ thêm file này), #45, #46, #47, #48, #49, #50, #51, #52, #53 |
 | Cập nhật lần cuối | 11/11/2026, Claude Code |
 
 ---
@@ -75,6 +75,22 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 ## 4. Nhật ký kiến thức (mới nhất ở trên)
 
 Mỗi mục có: điều gì thay đổi (nói đơn giản), khái niệm mới cần dạy, file liên quan, điều cũ bị lỗi thời, và câu hỏi kiểm tra.
+
+### K-14 · 13/11/2026 · PR #53 · Nhận diện thương hiệu FLTS
+
+**Chuyện gì xảy ra.** Nhóm có bộ logo chính thức (thư mục `flts-logo/`, phương án B "Sách tri thức"). Giao diện thay chữ "F" bằng logo thật và đổi màu nhấn theo bộ nhận diện.
+
+**Khái niệm cần dạy.**
+- **Design token:** màu được khai báo một lần ở `frontend/src/assets/main.css` (`--color-accent`…). Đổi token là đổi màu toàn hệ thống: xanh dương `#1e5eff` thành teal `#0F766E` (theme sáng) và mint `#5EEAD4` (theme tối).
+- **Logo theo theme:** component `BrandLogo.vue` có bản biểu tượng và bản ngang. Bản ngang tự đổi sang logo trắng khi bật theme tối.
+- **Favicon, icon ứng dụng, web manifest:** khai báo trong `frontend/index.html`, file nằm ở `frontend/public/`. Nginx phục vụ manifest với `application/manifest+json`.
+- **Giữ màu phân biệt:** Flashcard trước dùng teal, nay trùng màu nhấn nên đổi sang indigo.
+
+**File chính:** `flts-logo/`, `frontend/public/`, `frontend/src/components/BrandLogo.vue`, `frontend/src/assets/main.css`, `frontend/index.html`, `frontend/nginx.conf`.
+
+**Câu hỏi kiểm tra:**
+1. Muốn đổi màu nhấn của toàn hệ thống thì sửa ở đâu, và vì sao chỉ cần sửa một chỗ?
+2. Vì sao màu của loại Flashcard phải đổi theo?
 
 ### K-13 · 11/11/2026 · PR #52 · Sửa lỗi xóa khóa học trên MySQL và chạy test trên MySQL
 
@@ -400,7 +416,8 @@ WHERE d.id = 17 ORDER BY s.order_index;
 | Hiệu chỉnh lại TopicGuard trên dữ liệu phân cấp (bước 5 của H1) | 📋 Chờ có đủ 3 giáo trình. Ngưỡng 0.48 / 0.60 hiện vẫn là số đo trên dữ liệu cũ |
 | Ghi số liệu thật (thời gian, lượt gọi, token Gemini) của lần rebuild vào `SESSION_HANDOVER.md` | 📋 Chờ sau khi xử lý xong |
 | Lỗi đã thấy, chưa sửa | ❓ Toán rời rạc: chunk 3 ("Các mệnh đề phức hợp…") bị gán vào mục "7. Mệnh đề phức hợp" ở cuối sách. "1.1.1. Mở đầu" không có mục riêng. Bảng chân trị bị rút thành chuỗi số. Kinh tế vi mô: "BÀI 7" bị lồng dưới chương 6. Phần lời nói đầu không thuộc mục lục thì không có tóm tắt |
-| Nhận diện thương hiệu (nhánh `feat/brand-identity`) | ⏳ Đã push, **chưa merge**. Logo, favicon, màu nhấn teal/mint, Flashcard đổi sang indigo. Chi tiết ở `SESSION_HANDOVER.md` Phiên 19 |
+| UX1 (nhánh `fix/ux-essentials`) | ⏳ Đã push, **chưa merge**. Hết phiên → về trang đăng nhập; chặn rời trình soạn khi chưa lưu; hộp thoại dùng được bằng bàn phím; toast có hàng đợi; thông báo API tiếng Việt. Chi tiết ở `SESSION_HANDOVER.md` Phiên 20 |
+| UX2 (chưa tạo nhánh) | 📋 Trang tài khoản (đổi tên, mật khẩu), nút "Xử lý lại" tài liệu đã xử lý, breadcrumb. Hưng và Vương đứng tên |
 | Kế hoạch còn lại (S7+8a, S3, S4, S8b, S6) | 📋 Chưa có code. S1, H1, S2, S5, C1–C4 đã merge; tiếp theo là S7+8a |
 
 ---
