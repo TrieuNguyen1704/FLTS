@@ -22,8 +22,9 @@ class ProcessTeachingDocument implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public int $tries = 1;
-    // Match the worker and Laravel HTTP ceiling; FastAPI's bounded retry policy now finishes well before this.
-    public int $timeout = 600;
+    // A little above the 1200 s HTTP ceiling (RagService::processDocument) so the HTTP timeout is caught and the run
+    // is marked failed before the worker kills the job. A first run of a ~250-page book with section summaries took > 600 s.
+    public int $timeout = 1260;
 
     public function __construct(public int $runId)
     {

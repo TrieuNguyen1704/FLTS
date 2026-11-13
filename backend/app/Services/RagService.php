@@ -30,7 +30,7 @@ class RagService
             if ($maxPages !== null && $maxPages > 0) {
                 $data['max_pages'] = (string) $maxPages;
             }
-            $response = $this->client()->attach('file', $stream, $document->original_name)->post('/internal/v1/documents/process', $data);
+            $response = $this->client(1200)->attach('file', $stream, $document->original_name)->post('/internal/v1/documents/process', $data);
         } finally {
             fclose($stream);
         }
