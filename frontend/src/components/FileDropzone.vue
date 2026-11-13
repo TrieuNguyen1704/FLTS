@@ -1,6 +1,10 @@
 <script setup>
 import { ref } from 'vue'
 
+const props = defineProps({
+  // From /api/settings/documents (useDocumentSettings); the server enforces the same limit.
+  maxMb: { type: Number, default: 50 },
+})
 const emit = defineEmits(['selected'])
 const dragging = ref(false)
 const input = ref(null)
@@ -11,8 +15,8 @@ function validate(file) {
   if (!file || !['pdf', 'doc', 'docx'].includes(extension)) {
     return 'Vui lòng chọn tệp tin có định dạng PDF, DOC hoặc DOCX.'
   }
-  if (file.size > 10 * 1024 * 1024) {
-    return 'Dung lượng tệp tin vượt quá giới hạn tối đa 10 MB.'
+  if (file.size > props.maxMb * 1024 * 1024) {
+    return `Dung lượng tệp tin vượt quá giới hạn tối đa ${props.maxMb} MB.`
   }
   return ''
 }
@@ -61,7 +65,11 @@ function drop(event) {
       Kéo thả tệp tin vào đây, hoặc
       <button type="button" class="link-button" @click.stop="input.click()">chọn tệp từ máy tính</button>
     </p>
-    <small>Hỗ trợ tài liệu: PDF, DOC, DOCX · Tối đa: 10 MB</small>
+    <small>Hỗ trợ tài liệu: PDF, DOC, DOCX · Tối đa: {{ maxMb }} MB</small>
+    <small class="dropzone-note">
+      Hệ thống chỉ đọc lớp chữ của tài liệu, không đọc chữ trong ảnh. Slide nên xuất ra PDF từ PowerPoint;
+      sách scan nên chạy OCR trước khi tải lên.
+    </small>
     <p v-if="error" class="field__error">{{ error }}</p>
   </div>
 </template>

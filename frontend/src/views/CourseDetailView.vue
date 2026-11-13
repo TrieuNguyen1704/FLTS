@@ -10,6 +10,7 @@ import BaseInput from '../components/BaseInput.vue'
 import FileDropzone from '../components/FileDropzone.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import { useClassSections } from '../composables/useClassSections'
+import { skippedPagesWarning, useDocumentSettings } from '../composables/useDocumentSettings'
 import { classSectionService } from '../services/classSectionService'
 import { courseService } from '../services/courseService'
 import { documentService } from '../services/documentService'
@@ -29,6 +30,7 @@ const {
   load: loadSections,
   select: selectSection,
 } = useClassSections(route.params.id)
+const documentSettings = useDocumentSettings()
 
 // Data state
 const course = ref(null)
@@ -551,12 +553,12 @@ onMounted(loadCourse)
       <header class="section-header">
         <div>
           <h2>Tài liệu giảng dạy</h2>
-          <p>Hỗ trợ định dạng PDF, DOC hoặc DOCX dung lượng tối đa 10 MB.</p>
+          <p>Hỗ trợ định dạng PDF, DOC hoặc DOCX dung lượng tối đa {{ documentSettings.max_mb }} MB.</p>
         </div>
         <span class="count-chip">{{ documents.length }} tài liệu</span>
       </header>
 
-      <FileDropzone v-if="!uploading" @selected="upload" />
+      <FileDropzone v-if="!uploading" :max-mb="documentSettings.max_mb" @selected="upload" />
       <AppState
         v-else
         type="loading"
@@ -589,7 +591,10 @@ onMounted(loadCourse)
             <tr v-for="doc in documents" :key="doc.id">
               <td>
                 <strong>{{ doc.original_name }}</strong>
-                <small>{{ doc.mime_type }}</small>
+                <small>{{ doc.mime_type }}<template v-if="doc.extraction_summary"> · {{ doc.extraction_summary.extracted_pages }} trang · {{ doc.extraction_summary.chunk_count }} đoạn</template></small>
+                <small v-if="skippedPagesWarning(doc.extraction_summary)" class="document-warning" role="note">
+                  {{ skippedPagesWarning(doc.extraction_summary) }}
+                </small>
               </td>
               <td>{{ doc.extension.toUpperCase() }}</td>
               <td>{{ formatFileSize(doc.size_bytes) }}</td>
@@ -1048,6 +1053,7 @@ onMounted(loadCourse)
 }
 .section-bar__hint { color: var(--color-text-2); font-size: 0.85rem; }
 .enroll-other { margin-top: 16px; }
+.document-warning { display: block; margin-top: 4px; color: var(--color-warning); font-weight: 600; }
 .enroll-other__title { margin: 0 0 8px; color: var(--color-text-3); font-size: 0.8rem; font-weight: 700; text-transform: uppercase; }
 .enroll-item--disabled { opacity: 0.7; }
 .course-hero {
