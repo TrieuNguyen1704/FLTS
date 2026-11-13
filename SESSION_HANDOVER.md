@@ -13,7 +13,7 @@
 * **Đề tài:** **FLTS: A RAG-Based Learning Content Generation Platform for Flipped Learning** *(Hệ thống tạo học liệu hỗ trợ mô hình Lớp học đảo ngược dựa trên RAG)*.
 * **Mã lớp / Đồ án:** **C1SE.32** — Capstone Project 1, học phần **CMU-SE 450**, Viện Đào tạo Quốc tế (International School), **Đại học Duy Tân (DTU)**.
 * **Thời gian thực hiện:** 03/09/2026 – 05/12/2026.
-* **Giai đoạn hiện tại:** Sau Midterm Evaluation; đang làm các session cải thiện. Đã xong S1 (chặn chủ đề lạc đề, PR #38) và H1 (hierarchical chunking, PR #40, sửa outline PR #41). Đã merge S2 (rate limit và bảo mật nhập liệu, PR #45) và S5 (dọn nợ kỹ thuật, PR #46). C1 (Lớp học phần: dữ liệu và API) đã merge (PR #47) và đã rebuild. C2 (học liệu, phân quyền, analytics theo lớp) đã merge (PR #48). C3 (giao diện lớp học phần) đã merge (PR #49). C4 (PR #51) và sửa `AppModal` (PR #50) đã merge. Bản sửa lỗi xóa khóa học trên MySQL đã merge (PR #52); Epic Lớp học phần hoàn tất. Nhận diện thương hiệu đã merge (PR #53). UX1 (Phiên 20) và S7+8a (giới hạn upload 50 MB, cảnh báo trang không có chữ, Phiên 21) đã push, chờ merge; nhánh S7+8a nối tiếp UX1 nên merge UX1 trước. Tiếp theo: UX2, rồi S3. Song song: upload Triết học, Kinh tế vi mô và hiệu chỉnh TopicGuard.
+* **Giai đoạn hiện tại:** Sau Midterm Evaluation; đang làm các session cải thiện. Đã xong S1 (chặn chủ đề lạc đề, PR #38) và H1 (hierarchical chunking, PR #40, sửa outline PR #41). Đã merge S2 (rate limit và bảo mật nhập liệu, PR #45) và S5 (dọn nợ kỹ thuật, PR #46). C1 (Lớp học phần: dữ liệu và API) đã merge (PR #47) và đã rebuild. C2 (học liệu, phân quyền, analytics theo lớp) đã merge (PR #48). C3 (giao diện lớp học phần) đã merge (PR #49). C4 (PR #51) và sửa `AppModal` (PR #50) đã merge. Bản sửa lỗi xóa khóa học trên MySQL đã merge (PR #52); Epic Lớp học phần hoàn tất. Nhận diện thương hiệu đã merge (PR #53). UX1 (Phiên 20) và S7+8a (Phiên 21) đã merge (PR #54); sửa chữ "HÌNH" trên mindmap đã merge (PR #55). UX2 (trang tài khoản, nút "Xử lý lại", breadcrumb, timeout 1200 giây; Phiên 22) đã push, chờ merge. Tiếp theo: S3a (bộ đánh giá), rồi S3b (token và chi phí). Song song: upload Triết học, Kinh tế vi mô và hiệu chỉnh TopicGuard.
 * **Giảng viên hướng dẫn (Mentor):** ThS. Trương Đình Huy (*MSc Huy, Truong Dinh*).
 
 ---
@@ -83,7 +83,7 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
   1. `mysql` (MySQL 8.4, port 3306)
   2. `api` (Laravel 12, PHP 8.4, port 8000; xác thực bằng bearer token tự quản lý, DB chỉ lưu SHA-256 trong `users.api_token_hash`, không dùng Sanctum/JWT)
   3. `ai` (FastAPI, Python 3.12, port 8001)
-  4. `queue-worker` (Laravel database worker xử lý tài liệu, timeout 600s)
+  4. `queue-worker` (Laravel database worker xử lý tài liệu, timeout 1260s)
   5. `generation-worker` (Laravel database worker xử lý sinh học liệu, timeout 1800s)
   6. `chroma` (ChromaDB v0.5.23, port 8002/8000)
   7. `mailpit` (Mailpit SMTP, port 8025/1025)
@@ -101,10 +101,9 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
   * 4 loại học liệu hoàn chỉnh: Quiz (hẹn giờ cưỡng chế backend), Flashcard (thuật toán FSRS, Test Mode trắc nghiệm), Mindmap (Progressive Viewer), Slides (Interactive Slide Player kèm Speaker notes).
   * Quản trị & Đo lường: Admin Control Center, Audit Log, Student Learning Workspace & Lecturer Analytics Drill-down, KaTeX math normalization.
 * **Bảo mật đầu vào (S2, PR #45):** rate limit cho đăng nhập, đăng ký, đặt lại mật khẩu, tạo học liệu và source-preview; giới hạn metadata learning event; kiểm tra `q`; mật khẩu mới cần chữ và số; topic gửi Gemini nằm trong khối dữ liệu có phân cách.
-* **Độ bao phủ kiểm thử** (chạy thật ngày 13/11/2026, xem Phiên 20–21):
-  * Backend API: **187 tests, 1133 assertions PHPUnit**, OK (21 file feature test; Phiên 20 đã chạy cả MySQL 8.4).
+* **Độ bao phủ kiểm thử** (chạy thật ngày 13/11/2026, xem Phiên 20–22):
+  * Backend API: **190 tests, 1161 assertions PHPUnit**, OK (22 file feature test; Phiên 20 đã chạy cả MySQL 8.4).
   * AI Service: **113 test Pytest** pass.
-  * AI Service: **109 test Pytest**, pass (13 file test, kể cả test tích hợp ChromaDB; chạy trong mạng `flts_default`).
   * CI GitHub (sau S5): `php -l`, PHPUnit, `npm run build` và pytest với ChromaDB service container.
   * Frontend: `npm run build` thành công.
 * **Dữ liệu hiện tại:** ngày 11/11/2026 đã xóa toàn bộ học liệu và 3 giáo trình cũ để build lại theo kiến trúc phân cấp (Phiên 10). Tài khoản, khóa học, enrollment giữ nguyên. Anh Triều Nguyên upload lại giáo trình và xử lý trên giao diện.
@@ -702,3 +701,33 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
   * `php artisan serve` thay bằng PHP-FPM/Octane cho upload lớn và nhiều người dùng.
   * Chia job xử lý tài liệu theo cụm trang.
   * Nâng quota Gemini.
+
+### Phiên làm việc 22 — Ngày 13/11/2026 (UX2: trang tài khoản, nút "Xử lý lại", breadcrumb, timeout xử lý tài liệu)
+* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên.
+* **Nhánh:** `feat/ux2-account-reprocess-breadcrumbs` (tạo từ `main` sau PR #55).
+* **Commit đứng tên:** Khánh Hưng (giao diện), Trung Vương (backend, test, tài liệu).
+* **Trước đó trong ngày:**
+  * PR #55 sửa `MathText.vue`: chữ hoa tiếng Việt È, Ì, Í bị đổi thành ký hiệu toán ("HÌNH" hiện "H ⊂ NH").
+  * Giáo trình Triết học (243 trang, 62 mục, 977 chunk) bị ngắt ở lần xử lý đầu vì vượt 600 giây; bấm thử lại thì xong trong 19 giây nhờ cache tóm tắt mục.
+* **Trang tài khoản (`/account`):**
+  * `PATCH /api/auth/me` đổi họ tên (chỉ nhận `name`).
+  * `PUT /api/auth/password` cần mật khẩu hiện tại; mật khẩu mới theo quy tắc đăng ký và phải khác mật khẩu cũ. Giới hạn 5 lần/phút mỗi tài khoản (`auth-password-change`).
+  * Đổi xong thì xóa `api_token_hash`, tức **đăng xuất mọi nơi**, kể cả thiết bị đang dùng (anh Triều Nguyên chốt). Giao diện đưa về trang đăng nhập.
+  * Vào trang từ tên người dùng ở thanh trên cùng. Không đổi email ở đây (cần xác minh email mới).
+* **Nút "Xử lý lại":**
+  * Tài liệu đã xử lý hiện nút "Xử lý lại" (trước ghi "Xử lý tài liệu"); hộp thoại mặc định chọn xử lý toàn bộ và giải thích hậu quả.
+  * Backend đã cho phép từ trước, không đổi API.
+  * Đã xác minh **học liệu cũ không hỏng** sau khi xử lý lại: trích dẫn lưu sẵn tên tài liệu và số trang; `vector_id` chỉ dùng làm khóa hiển thị.
+* **Breadcrumb:** component `AppBreadcrumb.vue` ("Khóa học › <tên khóa> › Học liệu › <tiêu đề>") thay nút "Quay lại …" ở 13 trang của giảng viên và sinh viên. Tên khóa lấy qua `GET /courses/{id}`, mỗi khóa một lần cho mỗi lần tải trang.
+* **Timeout xử lý tài liệu:** HTTP client 600 → 1200 giây; job và queue-worker 600 → 1260 giây.
+* **Kết quả test thật:**
+  * PHPUnit **190 tests / 1161 assertions OK** (thêm `AccountSettingsApiTest.php`, 3 test).
+  * `npm run build` thành công.
+* **Kiểm tra trên stack** (sau `docker compose up -d --build api queue-worker generation-worker web`):
+  * queue-worker chạy `--timeout=1260`.
+  * Tài khoản tạm qua `http://localhost:8080/api`: đổi tên "Nguyễn Văn Bình" → 200, lưu đúng UTF-8; sai mật khẩu hiện tại → 422 "Mật khẩu hiện tại không đúng."; đổi mật khẩu → 200, token cũ → 401, đăng nhập mật khẩu mới → 200. Đã xóa các tài khoản tạm.
+* **Chưa kiểm bằng trình duyệt:** giao diện trang tài khoản, breadcrumb và hộp thoại "Xử lý lại" cần anh xem tay.
+* **Ngoài phạm vi (ghi chú, chưa làm):**
+  * `DB_QUEUE_RETRY_AFTER` (240 giây) thấp hơn timeout của worker; hiện chỉ có một worker mỗi hàng đợi nên không chạy trùng job.
+  * Bookmark rác trong giáo trình Triết học.
+  * Đổi tên khóa học thì breadcrumb giữ tên cũ tới khi tải lại trang.

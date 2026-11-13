@@ -44,10 +44,10 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 
 | Mục | Giá trị |
 |---|---|
-| Commit đã giải thích tới | `dc5481b` (Merge PR #53), ngày 13/11/2026 |
+| Commit đã giải thích tới | `9c5e831` (Merge PR #55), ngày 13/11/2026 |
 | Bản bàn giao gia sư làm nền | `sample_document/FLTS_SYSTEM_TUTOR_HANDOVER_PROMPT.md`, commit `9c903bd`, ngày 09/11/2026 |
-| PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43, #44 (chỉ thêm file này), #45, #46, #47, #48, #49, #50, #51, #52, #53 |
-| Cập nhật lần cuối | 11/11/2026, Claude Code |
+| PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43, #44 (chỉ thêm file này), #45, #46, #47, #48, #49, #50, #51, #52, #53, #54, #55 |
+| Cập nhật lần cuối | 13/11/2026, Claude Code |
 
 ---
 
@@ -61,7 +61,7 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 | Mục lục PDF (bookmark) | Lấy bookmark nếu có | Bookmark được **chấm chất lượng**. Bookmark kém thì bị bỏ toàn bộ và hệ thống tự suy luận heading | §4 K-03, K-04 |
 | Chặn chủ đề lạc đề | Không có | **TopicGuard**: ngưỡng cosine 0.48 / 0.60 cộng Gemini phán xét, kiểm ở 3 lớp. Trả 422 `TOPIC_NOT_IN_SOURCE` | §4 K-01 |
 | Gói Gemini | Gói miễn phí, hay bị 429 | **Tier 1 trả phí** từ 10/11/2026. Model **không đổi**: `gemini-embedding-2` (768 chiều), `gemini-3.5-flash-lite` | §4 K-02 |
-| Số test | 69 PHPUnit, 61 pytest | **179 PHPUnit / 1103 assertion** (chạy trên cả SQLite và MySQL) và **109 pytest** trên `main` sau PR #52, chạy thật ngày 11/11/2026 | `SESSION_HANDOVER.md` §4 |
+| Số test | 69 PHPUnit, 61 pytest | **187 PHPUnit / 1133 assertion** và **113 pytest** trên `main` sau PR #54, chạy thật ngày 13/11/2026 (PR #52 đã chạy cả MySQL) | `SESSION_HANDOVER.md` §4 |
 | Lớp học phần | Không có; sinh viên ghi danh thẳng vào khóa | Khóa học → **lớp học phần** → sinh viên. Mỗi khóa có ít nhất một lớp (mặc định "Lớp 1"); mã tham gia thuộc về lớp. Tài liệu và vector vẫn ở mức khóa | §4 K-09 |
 | CI GitHub | `php -l`, PHPUnit, `npm run build` | Thêm job pytest cho ai-service, dựng ChromaDB làm service container, không cần khóa Gemini | §4 K-08 |
 | Rate limit và bảo mật nhập liệu | Không có rate limit | Có giới hạn cho đăng nhập, đăng ký, đặt lại mật khẩu, tạo học liệu, source-preview. Vượt ngưỡng trả 429 `RATE_LIMITED`. Mật khẩu mới cần chữ và số | §4 K-07 |
@@ -69,12 +69,50 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 | Bảng MySQL mới/đổi | n/a | `document_sections` thêm `content_word_count`, `summary`, `summary_hash`, `summary_source`, `summary_key_points`, `summary_vector_id`. `document_chunks` thêm `node_type` | §4 K-03 |
 | Tài liệu trong `docs/` | 15 file status/evidence/sprint | Đã gỡ 15 file đó. `docs/` còn `CODEBASE_GUIDE_VI.md`, `ADMIN_CONTROL_CENTER_STATUS.md` và `reference/` (tài liệu chính thức .docx/.xlsx). File cũ vẫn còn trong lịch sử Git | §4 K-05 |
 | Mục 15 bản bàn giao (bản đồ tài liệu) | Trỏ tới `docs/LEARNING_OBJECT_RAG_QUALITY_ARCHITECTURE.md`, `docs/RAG_INGESTION_RELIABILITY.md`, `docs/SPRINT_*` | Các file này **không còn**. Nội dung kiến trúc RAG hiện nằm trong `README.md`, `docs/CODEBASE_GUIDE_VI.md` và `PROJECT_CONTEXT.md` mục 54 | §4 K-05 |
+| Giới hạn upload | 10 MB (`DOCUMENT_MAX_KB`) | **50 MB** từ một biến `DOCUMENT_MAX_MB`, dùng chung cho PHP, Nginx, Laravel và giao diện (`GET /api/settings/documents`) | §4 K-15 |
 
 ---
 
 ## 4. Nhật ký kiến thức (mới nhất ở trên)
 
 Mỗi mục có: điều gì thay đổi (nói đơn giản), khái niệm mới cần dạy, file liên quan, điều cũ bị lỗi thời, và câu hỏi kiểm tra.
+
+### K-16 · 13/11/2026 · PR #55 · Chữ "HÌNH" hiện thành "H ⊂ NH" trên mindmap
+
+**Chuyện gì xảy ra.** Node mindmap của giáo trình Triết học hiện "HỌC THUYẾT H ⊂ NH THÁI". Dữ liệu và font đều đúng; lỗi nằm ở component hiển thị công thức `MathText.vue`.
+
+**Khái niệm cần dạy.**
+- **Lỗi font Symbol cũ:** file Word soạn bằng MathType đôi khi đọc ra ký hiệu toán thành chữ có dấu (Ì thay cho ⊂, È thay cho ∪). `MathText` có quy tắc đổi ngược lại.
+- **Vì sao hỏng:** quy tắc đổi cả chữ nằm giữa hai chữ cái, mà È, Ì, Í cũng là chữ hoa tiếng Việt. Nay chỉ đổi khi ký tự đứng riêng giữa hai khoảng trắng ("A Ì B").
+- **Vì sao trang biên tập vẫn đúng:** ô sửa chữ không đi qua `MathText`. Flashcard, Quiz và mindmap thì có, nên đều được sửa.
+
+**File chính:** `frontend/src/components/MathText.vue`.
+
+**Câu hỏi kiểm tra:**
+1. Vì sao cùng một node, ô biên tập hiện đúng mà sơ đồ hiện sai?
+2. Sau bản sửa, chuỗi "AÌB" (không có khoảng trắng) có còn được đổi thành "A ⊂ B" không?
+
+### K-15 · 13/11/2026 · PR #54 · Phiên đăng nhập và thông báo (UX1), giới hạn upload và trang không có chữ (S7+8a)
+
+**Chuyện gì xảy ra.** PR #54 gộp hai nhánh nối tiếp nhau: UX1 (`fix/ux-essentials`) và S7+8a (`feat/upload-limits-empty-page-warning`).
+
+**Khái niệm cần dạy.**
+- **UX1:** hết phiên đăng nhập thì phát sự kiện `flts:session-expired` và đưa về trang đăng nhập; `useUnsavedChanges` chặn rời trình soạn khi chưa lưu; `AppModal` dùng được bằng bàn phím; toast có hàng đợi và `aria-live`; thông báo lỗi API bằng tiếng Việt (`lang/vi`).
+- **Một nguồn cho giới hạn upload:** `DOCUMENT_MAX_MB` (mặc định 50). Container `api` ghi `upload_max_filesize`/`post_max_size` khi khởi động, container `web` ghi `client_max_body_size` (thêm 1 MB cho phần bao multipart). Laravel đọc qua `config/documents.php`, không gọi `env()` trực tiếp vì `env()` trả null khi đã cache config.
+- **Ba tầng chặn file quá lớn:** Nginx trả 413 (vượt hẳn), PHP và Laravel trả 422 tiếng Việt kèm con số.
+- **Trang không có chữ (8a):** pypdf chỉ đọc lớp chữ. Trang scan hoặc ảnh được đếm vào `skipped_pages` và hiện cảnh báo "N/M trang không có chữ". Tài liệu xử lý trước 8a trả `null` (không rõ), không phải 0.
+- **Tài liệu lớn:** chọn toàn tài liệu với tổng > 300 trang (`DOCUMENT_LARGE_PAGES`) thì giao diện cảnh báo, không chặn.
+
+**Điều cũ bị lỗi thời:** "giới hạn 10 MB", biến `DOCUMENT_MAX_KB`.
+
+**Những điểm người học hay hiểu nhầm:** sau H1, lần xử lý đầu tiên chậm hơn trước vì có thêm bước Gemini tóm tắt từng mục. Giáo trình Triết học 243 trang, 62 mục, 977 chunk đã vượt 600 giây ở lần đầu; lần thử lại dùng cache chỉ mất 19 giây.
+
+**File chính:** `backend/config/documents.php`, `backend/app/Http/Controllers/DocumentController.php`, `backend/Dockerfile`, `frontend/docker-entrypoint.d/40-upload-limit.sh`, `frontend/src/composables/useDocumentSettings.js`, `ai-service/rag_pipeline.py`.
+
+**Câu hỏi kiểm tra:**
+1. Upload file 55 MB thì tầng nào chặn, mã lỗi gì? File 50,5 MB thì sao?
+2. Vì sao Laravel đọc giới hạn qua `config()` chứ không qua `env()`?
+3. Một sách scan 200 trang upload lên thì hệ thống báo gì, và các trang đó có được dùng làm nguồn không?
 
 ### K-14 · 13/11/2026 · PR #53 · Nhận diện thương hiệu FLTS
 
@@ -416,10 +454,10 @@ WHERE d.id = 17 ORDER BY s.order_index;
 | Hiệu chỉnh lại TopicGuard trên dữ liệu phân cấp (bước 5 của H1) | 📋 Chờ có đủ 3 giáo trình. Ngưỡng 0.48 / 0.60 hiện vẫn là số đo trên dữ liệu cũ |
 | Ghi số liệu thật (thời gian, lượt gọi, token Gemini) của lần rebuild vào `SESSION_HANDOVER.md` | 📋 Chờ sau khi xử lý xong |
 | Lỗi đã thấy, chưa sửa | ❓ Toán rời rạc: chunk 3 ("Các mệnh đề phức hợp…") bị gán vào mục "7. Mệnh đề phức hợp" ở cuối sách. "1.1.1. Mở đầu" không có mục riêng. Bảng chân trị bị rút thành chuỗi số. Kinh tế vi mô: "BÀI 7" bị lồng dưới chương 6. Phần lời nói đầu không thuộc mục lục thì không có tóm tắt |
-| UX1 (nhánh `fix/ux-essentials`) | ⏳ Đã push, **chưa merge**. Hết phiên → về trang đăng nhập; chặn rời trình soạn khi chưa lưu; hộp thoại dùng được bằng bàn phím; toast có hàng đợi; thông báo API tiếng Việt. Chi tiết ở `SESSION_HANDOVER.md` Phiên 20 |
-| S7+8a (nhánh `feat/upload-limits-empty-page-warning`, nối tiếp UX1) | ⏳ Đã push, **chưa merge**. Giới hạn upload 50 MB từ một biến `DOCUMENT_MAX_MB`; endpoint `/api/settings/documents`; báo số trang không có chữ (scan/ảnh); cảnh báo tài liệu > 300 trang ở chế độ toàn tài liệu. Chi tiết ở `SESSION_HANDOVER.md` Phiên 21 |
-| UX2 (chưa tạo nhánh) | 📋 Trang tài khoản (đổi tên, mật khẩu), nút "Xử lý lại" tài liệu đã xử lý, breadcrumb. Hưng và Vương đứng tên |
-| Kế hoạch còn lại (S7+8a, S3, S4, S8b, S6) | 📋 Chưa có code. S1, H1, S2, S5, C1–C4 đã merge; tiếp theo là S7+8a |
+| UX2 (nhánh `feat/ux2-account-reprocess-breadcrumbs`) | ⏳ Đã push, **chưa merge**. Trang tài khoản (đổi tên, đổi mật khẩu thì đăng xuất mọi nơi), nút "Xử lý lại", breadcrumb, timeout xử lý tài liệu 1200 giây. Chi tiết ở `SESSION_HANDOVER.md` Phiên 22 |
+| Kế hoạch còn lại (S3, S4, S8b, S6) | 📋 S1, H1, S2, S5, C1–C4, UX1, S7+8a đã merge; sau UX2 là S3a (bộ đánh giá, người chấm Vương và Khoa) rồi S3b (token và chi phí) |
+| Xử lý lần đầu tài liệu lớn vượt 600 giây | ⏳ Triết học (243 trang, 62 mục) bị ngắt ở lần đầu, thử lại thì xong nhờ cache. UX2 nâng lên 1200 giây (chưa merge); chia job theo cụm trang vẫn chưa làm |
+| Bookmark rác trong giáo trình Triết học | ❓ Mục lục có tên tài liệu tham khảo và các dòng "A. Mục tiêu", "Kỹ năng", "Phương pháp". Bước làm sạch bookmark của H1 chưa lọc hết |
 
 ---
 
