@@ -69,6 +69,35 @@ class AuthController
         return response()->json(['user' => $request->user()]);
     }
 
+    public function updateProfile(Request $request): JsonResponse
+    {
+        $data = $request->validate(['name' => ['required', 'string', 'max:120']]);
+        $user = $request->user();
+        $user->update(['name' => trim($data['name'])]);
+
+        return response()->json(['user' => $user, 'message' => 'Đã cập nhật thông tin tài khoản.']);
+    }
+
+    public function changePassword(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'current_password' => ['required', 'string'],
+            'password' => ['required', 'string', 'max:72', 'confirmed', 'different:current_password', Password::min(8)->letters()->numbers()],
+        ]);
+        $user = $request->user();
+        if (!Hash::check($data['current_password'], $user->password)) {
+            return response()->json([
+                'message' => 'Mật khẩu hiện tại không đúng.',
+                'errors' => ['current_password' => ['Mật khẩu hiện tại không đúng.']],
+            ], 422);
+        }
+
+        // One token per account: clearing it signs the account out everywhere, this device included.
+        $user->forceFill(['password' => Hash::make($data['password']), 'api_token_hash' => null])->save();
+
+        return response()->json(['message' => 'Đã đổi mật khẩu. Vui lòng đăng nhập lại.']);
+    }
+
     public function logout(Request $request): JsonResponse
     {
         // This demo supports one active token per account; clearing it revokes the current session.

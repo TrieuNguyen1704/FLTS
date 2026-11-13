@@ -88,6 +88,11 @@ return Application::configure(basePath: dirname(__DIR__))
                 ->response($tooManyRequests('Có quá nhiều lượt đăng nhập từ địa chỉ này.')),
         ]);
 
+        // Changing the password checks the current one, so it is a password-guessing surface for a stolen token.
+        RateLimiter::for('auth-password-change', fn (Request $request) => Limit::perMinute(5)
+            ->by('password-change:'.($request->user()?->id ?? $request->ip()))
+            ->response($tooManyRequests('Bạn đã thử đổi mật khẩu quá nhiều lần.')));
+
         RateLimiter::for('auth-register', fn (Request $request) => Limit::perHour(20)
             ->by('register:'.$request->ip())
             ->response($tooManyRequests('Có quá nhiều tài khoản được tạo từ địa chỉ này.')));

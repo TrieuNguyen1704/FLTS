@@ -28,6 +28,8 @@ Route::post('/auth/password-reset', [AuthController::class, 'resetPassword'])->m
 // Every product route below resolves the bearer token before a controller can trust $request->user().
 Route::middleware('auth.token')->group(function () {
     Route::get('/auth/me', [AuthController::class, 'me']);
+    Route::patch('/auth/me', [AuthController::class, 'updateProfile']);
+    Route::put('/auth/password', [AuthController::class, 'changePassword'])->middleware('throttle:auth-password-change');
     Route::get('/settings/documents', [DocumentController::class, 'settings']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);
     Route::get('/admin/dashboard', AdminDashboardController::class)->middleware('role:admin');
