@@ -10,6 +10,16 @@ export class ApiError extends Error {
   }
 }
 
+export const SESSION_EXPIRED_EVENT = 'flts:session-expired'
+const SESSION_EXPIRED_MESSAGE = 'Phiên đăng nhập đã hết hoặc tài khoản vừa đăng nhập ở nơi khác. Vui lòng đăng nhập lại.'
+
+// A 401 on a request that carried a token means the session is gone (expired, or replaced by a
+// login on another device: each account keeps one token). The app shell listens for this event
+// and sends the user back to the login page instead of leaving English API errors on screen.
+function reportSessionExpired(hadToken, path) {
+  if (hadToken && !path.startsWith('/auth/login')) window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT))
+}
+
 export async function apiRequest(path, options = {}) {
   const token = localStorage.getItem(TOKEN_KEY)
   const headers = new Headers(options.headers || {})
@@ -22,6 +32,11 @@ export async function apiRequest(path, options = {}) {
 
   const response = await fetch(`${API_BASE_URL}${path}`, { ...options, headers })
   const data = await response.json().catch(() => ({}))
+
+  if (response.status === 401) {
+    reportSessionExpired(Boolean(token), path)
+    throw new ApiError(token ? SESSION_EXPIRED_MESSAGE : (data.message || 'Vui lòng đăng nhập.'), 401, {})
+  }
 
   if (!response.ok) {
     const fallbackMessage = response.status === 413
@@ -40,6 +55,11 @@ export async function apiDownload(path, fallbackFilename) {
   const headers = new Headers()
   if (token) headers.set('Authorization', `Bearer ${token}`)
   const response = await fetch(`${API_BASE_URL}${path}`, { headers })
+
+  if (response.status === 401) {
+    reportSessionExpired(Boolean(token), path)
+    throw new ApiError(SESSION_EXPIRED_MESSAGE, 401, {})
+  }
 
   if (!response.ok) {
     const data = await response.json().catch(() => ({}))

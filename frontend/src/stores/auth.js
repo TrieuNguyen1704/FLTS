@@ -67,6 +67,12 @@ async function logout() {
   }
 }
 
+// The server no longer accepts the token: forget it locally without calling the API again.
+function expire() {
+  clear()
+  state.initialized = true
+}
+
 export const authStore = {
   user: computed(() => state.user),
   token: computed(() => state.token),
@@ -75,4 +81,5 @@ export const authStore = {
   initialize,
   login,
   logout,
+  expire,
 }

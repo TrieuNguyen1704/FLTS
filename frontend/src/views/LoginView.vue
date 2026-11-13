@@ -62,6 +62,9 @@ async function submit() {
         <p class="muted">Chào mừng trở lại! Vui lòng nhập thông tin để truy cập hệ thống.</p>
       </div>
 
+      <p v-if="route.query.reason === 'session-expired'" class="session-notice" role="status">
+        Phiên đăng nhập đã hết hoặc tài khoản vừa đăng nhập ở nơi khác. Vui lòng đăng nhập lại để tiếp tục.
+      </p>
       <form @submit.prevent="submit">
         <BaseInput
           v-model="form.email"
@@ -102,6 +105,16 @@ async function submit() {
 </template>
 
 <style scoped>
+.session-notice {
+  margin: 0 0 var(--space-4);
+  padding: 10px 12px;
+  border: 1px solid var(--color-warning-border);
+  border-radius: var(--radius-md);
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+  font-size: 0.875rem;
+}
+
 .login-card__header h1 {
   font-size: 1.75rem;
   font-weight: 750;
