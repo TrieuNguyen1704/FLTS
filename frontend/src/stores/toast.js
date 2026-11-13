@@ -1,14 +1,41 @@
-import { reactive } from 'vue'
+import { computed, reactive } from 'vue'
 
-const state = reactive({ message: '', tone: 'success', visible: false })
+// Messages are queued so a burst (e.g. two background tasks finishing together) does not
+// overwrite one another. Errors stay on screen longer; repeating the current message is ignored.
+const SUCCESS_MS = 4200
+const ERROR_MS = 7000
+const MAX_QUEUED = 5
+
+const state = reactive({ queue: [] })
 let timeoutId
+let nextId = 1
 
-function show(message, tone = 'success') {
-  state.message = message
-  state.tone = tone
-  state.visible = true
+const current = computed(() => state.queue[0] || null)
+
+function schedule() {
   clearTimeout(timeoutId)
-  timeoutId = window.setTimeout(() => { state.visible = false }, 4200)
+  if (!current.value) return
+  timeoutId = window.setTimeout(hide, current.value.tone === 'error' ? ERROR_MS : SUCCESS_MS)
 }
 
-export const toast = { state, show, hide: () => { state.visible = false } }
+function show(message, tone = 'success') {
+  if (!message) return
+  const last = state.queue[state.queue.length - 1]
+  if (last && last.message === message && last.tone === tone) return
+  state.queue.push({ id: nextId++, message, tone })
+  if (state.queue.length > MAX_QUEUED) state.queue.splice(1, 1)
+  if (state.queue.length === 1) schedule()
+}
+
+function hide() {
+  state.queue.shift()
+  schedule()
+}
+
+export const toast = {
+  state,
+  current,
+  pending: computed(() => Math.max(0, state.queue.length - 1)),
+  show,
+  hide,
+}

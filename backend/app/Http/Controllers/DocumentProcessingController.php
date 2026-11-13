@@ -18,7 +18,7 @@ class DocumentProcessingController
     {
         $this->ensureOwner($request, $course, $document);
         if ($document->processing_status === 'processing') {
-            return response()->json(['message' => 'This document is already being processed.'], 422);
+            return response()->json(['message' => 'Tài liệu này đang được xử lý.'], 422);
         }
 
         $data = $request->validate([
@@ -26,25 +26,25 @@ class DocumentProcessingController
         ]);
 
         $run = $this->queueRun($request, $document, $data['max_pages'] ?? null);
-        return response()->json(['run' => $this->runSummary($run), 'message' => 'Document processing queued.'], 202);
+        return response()->json(['run' => $this->runSummary($run), 'message' => 'Đã đưa tài liệu vào hàng đợi xử lý.'], 202);
     }
 
     public function retry(Request $request, Course $course, TeachingDocument $document, RagService $rag): JsonResponse
     {
         $this->ensureOwner($request, $course, $document);
-        abort_unless($document->processing_status === 'failed', 422, 'Only a failed document can be retried.');
+        abort_unless($document->processing_status === 'failed', 422, 'Chỉ có thể xử lý lại tài liệu đã bị lỗi.');
 
         try {
             $processingStatus = $rag->documentProcessingStatus($document);
         } catch (RagServiceException) {
             // Do not enqueue a duplicate when the lock owner cannot be verified safely.
             return response()->json([
-                'message' => 'The AI processing service is temporarily unavailable. Please retry shortly.',
+                'message' => 'Dịch vụ AI xử lý tài liệu tạm thời không khả dụng. Vui lòng thử lại sau ít phút.',
             ], 503);
         }
         if (($processingStatus['active'] ?? false) === true) {
             return response()->json([
-                'message' => 'The previous AI processing request is still finishing. Please wait before retrying.',
+                'message' => 'Lần xử lý trước vẫn đang hoàn tất. Vui lòng chờ một lát rồi thử lại.',
             ], 409);
         }
 
@@ -53,7 +53,7 @@ class DocumentProcessingController
         ]);
 
         $run = $this->queueRun($request, $document, $data['max_pages'] ?? null);
-        return response()->json(['run' => $this->runSummary($run), 'message' => 'Document retry queued.'], 202);
+        return response()->json(['run' => $this->runSummary($run), 'message' => 'Đã đưa tài liệu vào hàng đợi xử lý lại.'], 202);
     }
 
     public function show(Request $request, Course $course, TeachingDocument $document): JsonResponse
@@ -77,7 +77,7 @@ class DocumentProcessingController
         ]);
         $documentIds = $data['document_ids'] ?? [];
         if ($documentIds !== [] && $course->documents()->whereIn('id', $documentIds)->count() !== count(array_unique($documentIds))) {
-            return response()->json(['message' => 'One or more documents do not belong to this course.'], 422);
+            return response()->json(['message' => 'Có tài liệu không thuộc khóa học này.'], 422);
         }
 
         try {
@@ -85,11 +85,11 @@ class DocumentProcessingController
         } catch (RagServiceException $exception) {
             $message = in_array($exception->getCode(), [422, 429], true)
                 ? $exception->getMessage()
-                : 'RAG retrieval is temporarily unavailable.';
+                : 'Dịch vụ tìm kiếm trong tài liệu tạm thời không khả dụng.';
             return response()->json(['message' => $message], $exception->getCode());
         } catch (\RuntimeException $exception) {
             // FastAPI messages can contain deployment diagnostics; keep the browser response safe and stable.
-            return response()->json(['message' => 'RAG retrieval is temporarily unavailable.'], 503);
+            return response()->json(['message' => 'Dịch vụ tìm kiếm trong tài liệu tạm thời không khả dụng.'], 503);
         }
         return response()->json($results);
     }
@@ -106,10 +106,10 @@ class DocumentProcessingController
         } catch (RagServiceException $exception) {
             $message = in_array($exception->getCode(), [422, 429], true)
                 ? $exception->getMessage()
-                : 'Grounded evidence generation is temporarily unavailable.';
+                : 'Dịch vụ tạo bằng chứng từ tài liệu tạm thời không khả dụng.';
             return response()->json(['message' => $message], $exception->getCode());
         } catch (\RuntimeException $exception) {
-            return response()->json(['message' => 'Grounded evidence generation is temporarily unavailable.'], 503);
+            return response()->json(['message' => 'Dịch vụ tạo bằng chứng từ tài liệu tạm thời không khả dụng.'], 503);
         }
     }
 

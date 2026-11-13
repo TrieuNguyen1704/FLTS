@@ -53,7 +53,7 @@ class QuizAttemptController
         $this->ensureStudentAccess($request, $course, $learningObject);
         $quiz = $this->publishedQuiz($learningObject);
         $this->ensureAttemptOwner($request, $quiz->id, $attempt);
-        abort_unless($attempt->status === 'in_progress', 422, 'This attempt has already been submitted.');
+        abort_unless($attempt->status === 'in_progress', 422, 'Lượt làm bài này đã được nộp.');
 
         if ($this->isExpired($attempt)) {
             $results = $this->completeAttempt($attempt, $quiz->questions, collect($attempt->draft_answers ?? []), true);
@@ -82,7 +82,7 @@ class QuizAttemptController
         $this->ensureStudentAccess($request, $course, $learningObject);
         $quiz = $this->publishedQuiz($learningObject);
         $this->ensureAttemptOwner($request, $quiz->id, $attempt);
-        abort_unless($attempt->status === 'in_progress', 422, 'This attempt has already been submitted.');
+        abort_unless($attempt->status === 'in_progress', 422, 'Lượt làm bài này đã được nộp.');
 
         $expired = $this->isExpired($attempt);
         // Late requests cannot introduce new answers; only drafts saved before the deadline are graded.
@@ -179,14 +179,14 @@ class QuizAttemptController
         ]);
         $answers = collect($data['answers'] ?? []);
         $questionIds = $questions->pluck('id');
-        abort_unless($answers->pluck('question_id')->diff($questionIds)->isEmpty(), 422, 'An answer does not belong to this quiz.');
+        abort_unless($answers->pluck('question_id')->diff($questionIds)->isEmpty(), 422, 'Có câu trả lời không thuộc Quiz này.');
         if ($requireEveryQuestion) {
-            abort_unless($answers->count() === $questions->count() && $questionIds->diff($answers->pluck('question_id'))->isEmpty(), 422, 'Submit exactly one answer for every quiz question.');
+            abort_unless($answers->count() === $questions->count() && $questionIds->diff($answers->pluck('question_id'))->isEmpty(), 422, 'Hãy trả lời mỗi câu hỏi đúng một lần trước khi nộp bài.');
         }
         foreach ($answers as $answer) {
             if ($answer['selected_option_id'] === null) continue;
             $question = $questions->firstWhere('id', (int) $answer['question_id']);
-            abort_unless($question?->options->contains('id', (int) $answer['selected_option_id']), 422, 'A selected option does not belong to its question.');
+            abort_unless($question?->options->contains('id', (int) $answer['selected_option_id']), 422, 'Có lựa chọn không thuộc câu hỏi tương ứng.');
         }
         return $answers;
     }

@@ -1214,6 +1214,12 @@ input:disabled, textarea:disabled, select:disabled {
   background: var(--color-surface-2);
 }
 
+/* Upload hint about text layers (S8a). */
+.dropzone-note { display: block; max-width: 520px; margin: 6px auto 0; color: var(--color-text-3); line-height: 1.5; }
+
+/* The dialog itself takes focus when it has no field; the frame needs no ring. */
+.modal:focus { outline: none; }
+
 .toast {
   position: fixed;
   z-index: 2000;

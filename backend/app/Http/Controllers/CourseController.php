@@ -118,7 +118,7 @@ class CourseController
         $data = $request->validate(['student_id' => ['required', 'integer', 'exists:users,id']]);
         $student = User::findOrFail($data['student_id']);
         if ($student->role !== 'student') {
-            return response()->json(['message' => 'Only Student accounts can be enrolled.'], 422);
+            return response()->json(['message' => 'Chỉ có thể ghi danh tài khoản sinh viên.'], 422);
         }
         if ($student->account_status !== 'active') {
             return response()->json(['message' => 'Chỉ có thể ghi danh tài khoản sinh viên đang hoạt động.'], 422);
@@ -126,7 +126,7 @@ class CourseController
         // Course-level enrollment keeps working: a new student lands in the primary section.
         $course->students()->syncWithoutDetaching([$student->id]);
         return response()->json([
-            'message' => 'Student granted course access.',
+            'message' => 'Đã ghi danh sinh viên vào khóa học.',
             'class_section' => $this->studentSection($course, $student),
             'student' => [
                 'id' => $student->id,

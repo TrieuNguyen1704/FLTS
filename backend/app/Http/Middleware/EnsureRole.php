@@ -12,7 +12,7 @@ class EnsureRole
     {
         // This is a backend gate; hiding a Vue navigation link is only a usability measure.
         if (!$request->user() || !in_array($request->user()->role, $roles, true)) {
-            return response()->json(['message' => 'You are not authorized for this action.'], 403);
+            return response()->json(['message' => 'Bạn không có quyền thực hiện thao tác này.'], 403);
         }
 
         return $next($request);

@@ -100,18 +100,18 @@ class AdminUserController
             'account_status' => ['sometimes', 'required', 'in:active,suspended'],
         ]);
 
-        abort_if($data === [], 422, 'Provide a role or account status to update.');
+        abort_if($data === [], 422, 'Hãy chọn vai trò hoặc trạng thái tài khoản cần cập nhật.');
         $actor = $request->user();
 
         // Self-management is intentionally blocked so the acting Admin cannot remove their own access.
-        abort_if($actor->id === $user->id, 422, 'You cannot change your own role or account status.');
+        abort_if($actor->id === $user->id, 422, 'Bạn không thể tự đổi vai trò hoặc trạng thái tài khoản của chính mình.');
 
         $nextRole = $data['role'] ?? $user->role;
         $nextStatus = $data['account_status'] ?? $user->account_status;
         if ($user->role === 'admin' && $user->account_status === 'active'
             && ($nextRole !== 'admin' || $nextStatus !== 'active')) {
             $otherActiveAdmins = User::query()->where('role', 'admin')->where('account_status', 'active')->whereKeyNot($user->id)->exists();
-            abort_unless($otherActiveAdmins, 422, 'At least one active Administrator account must remain.');
+            abort_unless($otherActiveAdmins, 422, 'Hệ thống phải còn ít nhất một tài khoản Quản trị viên đang hoạt động.');
         }
 
         $before = ['role' => $user->role, 'account_status' => $user->account_status];

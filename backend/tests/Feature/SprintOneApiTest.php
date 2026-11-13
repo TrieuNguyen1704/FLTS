@@ -130,7 +130,7 @@ class SprintOneApiTest extends TestCase
         $this->withToken($otherToken)->post('/api/courses/'.$course->id.'/documents', ['document' => UploadedFile::fake()->create('note.pdf', 10, 'application/pdf')])->assertForbidden();
         $this->withToken($ownerToken)->post('/api/courses/'.$course->id.'/documents', ['document' => UploadedFile::fake()->create('chapter-one.pdf', 10, 'application/pdf')])->assertCreated()->assertJsonPath('document.processing_status', 'uploaded_pending_processing');
         $this->withToken($ownerToken)->post('/api/courses/'.$course->id.'/documents', ['document' => UploadedFile::fake()->create('note.txt', 10, 'text/plain')])->assertUnprocessable();
-        $this->withToken($ownerToken)->post('/api/courses/'.$course->id.'/documents', ['document' => UploadedFile::fake()->create('large.pdf', 10241, 'application/pdf')])->assertUnprocessable();
+        $this->withToken($ownerToken)->post('/api/courses/'.$course->id.'/documents', ['document' => UploadedFile::fake()->create('large.pdf', (int) config('documents.max_kb') + 1, 'application/pdf')])->assertUnprocessable();
         $documentId = $this->withToken($ownerToken)->getJson('/api/courses/'.$course->id.'/documents?q=chapter')->assertOk()->assertJsonCount(1, 'documents')->json('documents.0.id');
         // Authorization is checked before touching storage, so this remains reliable in the isolated SQLite test run.
         $this->withToken($otherToken)->get('/api/courses/'.$course->id.'/documents/'.$documentId.'/download')->assertForbidden();

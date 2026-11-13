@@ -7,6 +7,7 @@ import BaseButton from '../components/BaseButton.vue'
 import BaseInput from '../components/BaseInput.vue'
 import ClassSectionPicker from '../components/ClassSectionPicker.vue'
 import { useClassSections } from '../composables/useClassSections'
+import { skippedPagesWarning, useDocumentSettings } from '../composables/useDocumentSettings'
 import { courseService } from '../services/courseService'
 import { documentService } from '../services/documentService'
 import { learningObjectService } from '../services/learningObjectService'
@@ -49,6 +50,15 @@ const slideForm = reactive({ title: '', topic: '', difficulty: 'medium', slide_c
 const forms = { quiz: quizForm, flashcard: flashcardForm, mindmap: mindmapForm, slide: slideForm }
 const activeForm = computed(() => forms[activeType.value])
 const processedDocuments = computed(() => documents.value.filter((document) => document.processing_status === 'processed'))
+const documentSettings = useDocumentSettings()
+// Whole-document synthesis reads every processed section of the chosen documents; above
+// large_document_pages it gets slow and makes many AI calls, so the lecturer is warned first.
+const selectedPageCount = computed(() => processedDocuments.value
+  .filter((document) => activeForm.value.document_ids.map(Number).includes(document.id))
+  .reduce((total, document) => total + (document.extraction_summary?.extracted_pages || 0), 0))
+const largeWholeDocumentWarning = computed(() => isWholeDocument.value && selectedPageCount.value > documentSettings.large_document_pages
+  ? `Các tài liệu đã chọn có tổng cộng ${selectedPageCount.value} trang, vượt mức khuyến nghị ${documentSettings.large_document_pages} trang cho chế độ toàn tài liệu. Quá trình tạo có thể mất nhiều phút và dùng nhiều lượt gọi AI; nên chọn ít tài liệu hơn hoặc dùng chế độ theo chủ đề.`
+  : '')
 const visibleObjects = computed(() => objects.value.filter((object) => object.type === activeType.value
   && (selectedSectionId.value == null || object.class_section_id === selectedSectionId.value)))
 const hasPendingGeneration = computed(() => objects.value.some((object) => ['queued', 'generating'].includes(object.generation?.status)))
@@ -517,8 +527,13 @@ onBeforeUnmount(() => window.clearInterval(pollTimer))
           <p v-if="!processedDocuments.length" class="muted">Chưa có tài liệu sẵn sàng. Hãy xử lý ít nhất một tài liệu trước.</p>
           <label v-for="document in processedDocuments" :key="document.id">
             <input v-model="activeForm.document_ids" type="checkbox" :value="document.id" />
-            <span>{{ document.original_name }}</span>
+            <span>
+              {{ document.original_name }}
+              <small v-if="document.extraction_summary" class="document-picker__meta">{{ document.extraction_summary.extracted_pages }} trang</small>
+              <small v-if="skippedPagesWarning(document.extraction_summary)" class="document-picker__warning">{{ skippedPagesWarning(document.extraction_summary) }}</small>
+            </span>
           </label>
+          <p v-if="largeWholeDocumentWarning" class="document-picker__warning" role="alert">{{ largeWholeDocumentWarning }}</p>
         </fieldset>
 
         <section class="source-preview" aria-labelledby="source-preview-title">
@@ -979,4 +994,6 @@ onBeforeUnmount(() => window.clearInterval(pollTimer))
   .source-preview__metrics div { border-right: 0; border-bottom: 1px solid var(--color-border); }
   .source-preview__metrics div:last-child { border-bottom: 0; }
 }
+.document-picker__meta { margin-left: 6px; color: var(--color-text-3); }
+.document-picker__warning { display: block; margin-top: 4px; color: var(--color-warning); font-size: 0.8rem; font-weight: 600; }
 </style>

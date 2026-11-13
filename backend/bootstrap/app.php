@@ -6,9 +6,12 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\RateLimiter;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 /**
  * Builds the 429 body every named limiter returns, so the SPA can show one Vietnamese message.
@@ -37,6 +40,42 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions) {
         $exceptions->shouldRenderJsonWhen(fn ($request) => $request->is('api/*'));
+
+        // HTTP errors raised without a message (abort(404), missing route-bound models, Laravel's own
+        // "This action is unauthorized.") would reach the SPA in English, and with APP_DEBUG they can
+        // name internal model classes. Messages written by the controllers are kept as they are.
+        $vietnamese = [
+            401 => 'Vui lòng đăng nhập để tiếp tục.',
+            403 => 'Bạn không có quyền thực hiện thao tác này.',
+            404 => 'Không tìm thấy dữ liệu được yêu cầu.',
+            405 => 'Thao tác này không được hỗ trợ.',
+            409 => 'Dữ liệu vừa thay đổi. Vui lòng tải lại trang rồi thử lại.',
+            419 => 'Phiên làm việc đã hết hạn. Vui lòng tải lại trang.',
+            500 => 'Hệ thống đang gặp sự cố. Vui lòng thử lại sau.',
+            503 => 'Hệ thống tạm thời không khả dụng. Vui lòng thử lại sau.',
+        ];
+        $isFrameworkDefault = fn (string $message) => $message === ''
+            || in_array($message, ['This action is unauthorized.', 'Unauthenticated.', 'Not Found', 'Forbidden', 'Server Error', 'Method Not Allowed', 'Service Unavailable'], true)
+            || str_starts_with($message, 'No query results for model')
+            || str_starts_with($message, 'The route ');
+        $exceptions->render(function (Throwable $exception, Request $request) use ($vietnamese, $isFrameworkDefault) {
+            if (!$request->is('api/*')) {
+                return null;
+            }
+            if ($exception instanceof ModelNotFoundException) {
+                return response()->json(['message' => $vietnamese[404]], 404);
+            }
+            if ($exception instanceof AuthorizationException) {
+                return response()->json(['message' => $vietnamese[403]], 403);
+            }
+            if ($exception instanceof HttpExceptionInterface) {
+                $status = $exception->getStatusCode();
+                if (isset($vietnamese[$status]) && $isFrameworkDefault($exception->getMessage())) {
+                    return response()->json(['message' => $vietnamese[$status]], $status, $exception->getHeaders());
+                }
+            }
+            return null;
+        });
     })
     ->booted(function () use ($tooManyRequests) {
         // Limits are sized for a classroom demo: a whole class may share one public IP (NAT),

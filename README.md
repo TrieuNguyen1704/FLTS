@@ -20,7 +20,7 @@ Các file trạng thái/bằng chứng theo Sprint cũ trong `docs/` (Sprint 1�
 ## Tính năng đã có
 
 - **Tài khoản và phân quyền:** đăng ký Lecturer/Student, đăng nhập bằng bearer token tự quản lý (DB chỉ lưu SHA-256), khôi phục mật khẩu qua email (Mailpit khi chạy local), RBAC Lecturer/Student/Admin.
-- **Khóa học và tài liệu:** tạo/sửa/xóa khóa học, sinh viên tham gia bằng mã tham gia, upload PDF/DOC/DOCX (tối đa 10 MB), xử lý tài liệu chạy nền qua `queue-worker`.
+- **Khóa học và tài liệu:** tạo/sửa/xóa khóa học, sinh viên tham gia bằng mã tham gia, upload PDF/DOC/DOCX (tối đa 50 MB, cấu hình bằng `DOCUMENT_MAX_MB`), xử lý tài liệu chạy nền qua `queue-worker`.
 - **Pipeline RAG — hierarchical chunking (đoạn con – mục cha – tóm tắt mục):**
   - Dựng cây chương/mục từ bookmark PDF (có kiểm tra chất lượng, bookmark kém thì chuyển sang suy luận heading), Heading style của DOCX hoặc heading suy luận.
   - Đoạn con khoảng 180 từ không vượt ranh giới mục; mỗi mục có tóm tắt do Gemini viết từ dưới lên, kèm ý chính trích dẫn đoạn con.
@@ -80,7 +80,7 @@ docker compose exec ai pytest -q
 cd frontend; npm run build
 ```
 
-Kết quả gần nhất (chạy thật ngày 11/11/2026): PHPUnit **179 tests / 1103 assertions** trên cả SQLite và MySQL (`phpunit -c phpunit.mysql.xml`), Pytest **109 passed**, `npm run build` thành công. Pytest cần ChromaDB thật cho một test tích hợp, nên chạy trong mạng của stack. CI trên GitHub chạy `php -l`, PHPUnit (SQLite và MySQL 8.4), `npm run build` và pytest (job `ai-service` dựng ChromaDB làm service container, mọi lời gọi Gemini đều được mock).
+Kết quả gần nhất (chạy thật ngày 13/11/2026): PHPUnit **187 tests / 1133 assertions**, Pytest **113 passed**, `npm run build` thành công. Pytest cần ChromaDB thật cho một test tích hợp, nên chạy trong mạng của stack. CI trên GitHub chạy `php -l`, PHPUnit (SQLite và MySQL 8.4), `npm run build` và pytest (job `ai-service` dựng ChromaDB làm service container, mọi lời gọi Gemini đều được mock).
 
 ## Cấu hình RAG đáng chú ý (container `ai`)
 
@@ -105,7 +105,7 @@ docker compose down -v   # XÓA toàn bộ MySQL, file tài liệu, vector Chrom
 
 ## Giới hạn đã biết
 
-- Upload giới hạn 10 MB mặc định (`DOCUMENT_MAX_KB=10240`), chỉ nhận PDF/DOC/DOCX.
+- Upload giới hạn 50 MB mặc định (`DOCUMENT_MAX_MB=50`, một biến cho cả PHP, Laravel và Nginx), chỉ nhận PDF/DOC/DOCX. Hệ thống chỉ đọc lớp chữ: trang scan hoặc ảnh được báo là "trang không có chữ" và không được dùng (OCR chưa có).
 - `uploaded_pending_processing` nghĩa là file đã lưu nhưng **chưa** được trích xuất/embed; giảng viên phải bấm xử lý.
 - Cây mục suy luận từ heading là best-effort. Ví dụ, giáo trình Kinh Tế Vi Mô vẫn có tiểu mục không được nhận diện, và "BÀI 7" bị xếp dưới chương 6.
 - Mỗi tài khoản chỉ có một token đăng nhập; đăng nhập mới thay token cũ.

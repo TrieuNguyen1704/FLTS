@@ -13,7 +13,7 @@ class LearningEventRecorder
         if ($requestId) {
             $existing = LearningEvent::where('request_id', $requestId)->first();
             if ($existing) {
-                abort_unless($existing->user_id === $user->id && $existing->learning_object_id === $object->id && $existing->event_type === $eventType, 409, 'This learning event identifier has already been used.');
+                abort_unless($existing->user_id === $user->id && $existing->learning_object_id === $object->id && $existing->event_type === $eventType, 409, 'Mã sự kiện học tập này đã được sử dụng.');
                 return $existing;
             }
         }

@@ -13,7 +13,7 @@
 * **Đề tài:** **FLTS: A RAG-Based Learning Content Generation Platform for Flipped Learning** *(Hệ thống tạo học liệu hỗ trợ mô hình Lớp học đảo ngược dựa trên RAG)*.
 * **Mã lớp / Đồ án:** **C1SE.32** — Capstone Project 1, học phần **CMU-SE 450**, Viện Đào tạo Quốc tế (International School), **Đại học Duy Tân (DTU)**.
 * **Thời gian thực hiện:** 03/09/2026 – 05/12/2026.
-* **Giai đoạn hiện tại:** Sau Midterm Evaluation; đang làm các session cải thiện. Đã xong S1 (chặn chủ đề lạc đề, PR #38) và H1 (hierarchical chunking, PR #40, sửa outline PR #41). Đã merge S2 (rate limit và bảo mật nhập liệu, PR #45) và S5 (dọn nợ kỹ thuật, PR #46). C1 (Lớp học phần: dữ liệu và API) đã merge (PR #47) và đã rebuild. C2 (học liệu, phân quyền, analytics theo lớp) đã merge (PR #48). C3 (giao diện lớp học phần) đã merge (PR #49). C4 (PR #51) và sửa `AppModal` (PR #50) đã merge. Bản sửa lỗi xóa khóa học trên MySQL đã merge (PR #52); Epic Lớp học phần hoàn tất. Nhận diện thương hiệu (logo, favicon, màu teal) đã push, chờ merge (Phiên 19). Tiếp theo: S7+8a. Song song: upload Triết học, Kinh tế vi mô và hiệu chỉnh TopicGuard.
+* **Giai đoạn hiện tại:** Sau Midterm Evaluation; đang làm các session cải thiện. Đã xong S1 (chặn chủ đề lạc đề, PR #38) và H1 (hierarchical chunking, PR #40, sửa outline PR #41). Đã merge S2 (rate limit và bảo mật nhập liệu, PR #45) và S5 (dọn nợ kỹ thuật, PR #46). C1 (Lớp học phần: dữ liệu và API) đã merge (PR #47) và đã rebuild. C2 (học liệu, phân quyền, analytics theo lớp) đã merge (PR #48). C3 (giao diện lớp học phần) đã merge (PR #49). C4 (PR #51) và sửa `AppModal` (PR #50) đã merge. Bản sửa lỗi xóa khóa học trên MySQL đã merge (PR #52); Epic Lớp học phần hoàn tất. Nhận diện thương hiệu đã merge (PR #53). UX1 (Phiên 20) và S7+8a (giới hạn upload 50 MB, cảnh báo trang không có chữ, Phiên 21) đã push, chờ merge; nhánh S7+8a nối tiếp UX1 nên merge UX1 trước. Tiếp theo: UX2, rồi S3. Song song: upload Triết học, Kinh tế vi mô và hiệu chỉnh TopicGuard.
 * **Giảng viên hướng dẫn (Mentor):** ThS. Trương Đình Huy (*MSc Huy, Truong Dinh*).
 
 ---
@@ -101,8 +101,9 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
   * 4 loại học liệu hoàn chỉnh: Quiz (hẹn giờ cưỡng chế backend), Flashcard (thuật toán FSRS, Test Mode trắc nghiệm), Mindmap (Progressive Viewer), Slides (Interactive Slide Player kèm Speaker notes).
   * Quản trị & Đo lường: Admin Control Center, Audit Log, Student Learning Workspace & Lecturer Analytics Drill-down, KaTeX math normalization.
 * **Bảo mật đầu vào (S2, PR #45):** rate limit cho đăng nhập, đăng ký, đặt lại mật khẩu, tạo học liệu và source-preview; giới hạn metadata learning event; kiểm tra `q`; mật khẩu mới cần chữ và số; topic gửi Gemini nằm trong khối dữ liệu có phân cách.
-* **Độ bao phủ kiểm thử** (chạy thật ngày 11/11/2026, xem Phiên 18):
-  * Backend API: **179 tests, 1103 assertions PHPUnit**, OK trên **cả SQLite và MySQL 8.4** (19 file feature test).
+* **Độ bao phủ kiểm thử** (chạy thật ngày 13/11/2026, xem Phiên 20–21):
+  * Backend API: **187 tests, 1133 assertions PHPUnit**, OK (21 file feature test; Phiên 20 đã chạy cả MySQL 8.4).
+  * AI Service: **113 test Pytest** pass.
   * AI Service: **109 test Pytest**, pass (13 file test, kể cả test tích hợp ChromaDB; chạy trong mạng `flts_default`).
   * CI GitHub (sau S5): `php -l`, PHPUnit, `npm run build` và pytest với ChromaDB service container.
   * Frontend: `npm run build` thành công.
@@ -643,3 +644,61 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
   * Đã rebuild `web`: trang, favicon, các file logo, icon PNG, manifest đều trả 200 đúng kiểu nội dung. CSS đã build chứa màu teal và mint, không còn `#1e5eff`. API và điều hướng SPA vẫn trả 200.
   * Chưa kiểm tra bằng mắt vì phiên này không có trình duyệt. Anh Triều Nguyên cần xem: sidebar, topbar mobile, đăng nhập, đăng ký, khôi phục mật khẩu, ở cả theme sáng và tối.
 * **Độ tương phản:** teal `#0F766E` trên nền trắng khoảng 5,5:1, chữ trắng trên nút teal đạt chuẩn AA. Mint trên nền tối của theme tối và chữ `#042F2E` trên nút mint có tương phản cao.
+
+### Phiên làm việc 20 — Ngày 13/11/2026 (UX1: những lỗi trải nghiệm người dùng gặp trực tiếp)
+* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên.
+* **Bối cảnh:** sau khi merge nhận diện thương hiệu (PR #53), anh Triều Nguyên yêu cầu rà UX/UI. Kết quả rà được chia làm 2 đợt: **UX1** (làm ngay, trước S7+8a) và **UX2** (trang tài khoản, nút "Xử lý lại" tài liệu, breadcrumb; Hưng và Vương đứng tên; làm sau S7+8a, phần "Xử lý lại" nên xong trước S8b).
+* **Nhánh:** `fix/ux-essentials`, tạo từ `main` tại `dc5481b`.
+* **Commit đứng tên:** Le The Khanh Hung (frontend), Tra Van Minh Khoa (backend và tài liệu).
+* **1. Hết phiên đăng nhập** (`api.js`, `stores/auth.js`, `App.vue`, `LoginView.vue`): request có token mà nhận 401 thì xóa phiên và chuyển về trang đăng nhập, kèm `redirect` để quay lại đúng trang và dòng báo "Phiên đăng nhập đã hết hoặc tài khoản vừa đăng nhập ở nơi khác". Trước đây app vẫn ở trong trang và mọi thao tác báo lỗi tiếng Anh. Nhiều request lỗi cùng lúc chỉ chuyển trang một lần.
+* **2. Chặn rời trình soạn khi chưa lưu** (composable mới `useUnsavedChanges`): Quiz, Flashcard, Mindmap, Slide hỏi xác nhận khi chuyển trang trong app và khi đóng tab nếu form khác bản đã tải hoặc đã lưu. Xóa Quiz xong thì không hỏi.
+* **3. Hộp thoại và thông báo:**
+  * `AppModal`: đóng bằng Esc, giữ Tab bên trong hộp thoại, focus vào ô nhập đầu tiên, trả focus về nút đã mở khi đóng.
+  * Toast: có hàng đợi (thông báo mới không ghi đè thông báo cũ, tối đa 5, bỏ thông báo lặp), lỗi hiện lâu hơn (7 giây), có vùng `aria-live`, lỗi mang `role="alert"`.
+* **4. Việt hóa thông báo từ API:**
+  * Khoảng 80 câu tiếng Anh trong controller, middleware, job và service đã dịch.
+  * `app.locale = vi` cùng `lang/vi/validation.php` (các quy tắc API dùng, tên trường tiếng Việt, viết hoa chữ đầu) và `lang/vi.json` (câu "(và N lỗi khác)").
+  * Lỗi HTTP không kèm câu (abort 403, model không tồn tại, mặc định của framework) trả câu tiếng Việt. Vì Docker chạy `APP_DEBUG=true`, trước đây lỗi 404 còn lộ tên class model nội bộ.
+* **Kết quả test thật:**
+  * PHPUnit **183 tests / 1120 assertions OK trên cả SQLite và MySQL 8.4** (thêm `ApiMessagesInVietnameseTest.php`).
+  * `npm run build` thành công.
+  * Trên stack sau khi rebuild `api`, `queue-worker`, `generation-worker`, `web`: không token → "Vui lòng đăng nhập để tiếp tục."; token sai → câu hết phiên; đăng nhập sai → "Email hoặc mật khẩu không đúng."; đăng ký thiếu dữ liệu → "Vui lòng nhập tên. (và 3 lỗi khác)" với lỗi từng trường bằng tiếng Việt.
+* **Chưa kiểm tra bằng trình duyệt** (phiên không có công cụ trình duyệt). Anh Triều Nguyên cần thử:
+  * Đăng nhập cùng một tài khoản ở 2 trình duyệt: trình duyệt cũ phải được đưa về trang đăng nhập.
+  * Sửa một Quiz rồi bấm Quay lại.
+  * Mở/đóng hộp thoại bằng bàn phím.
+  * Thông báo khi 2 tác vụ cùng xong.
+
+### Phiên làm việc 21 — Ngày 13/11/2026 (Session S7 + 8a: giới hạn upload và cảnh báo trang không có chữ)
+* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên.
+* **Nhánh:** `feat/upload-limits-empty-page-warning`, **tạo nối tiếp từ `fix/ux-essentials` (UX1)** vì UX1 chưa merge khi bắt đầu và hai nhánh sửa trùng `api.js`. Merge UX1 trước.
+* **Commit đứng tên:** Le The Khanh Hung (theo prompt S7+8a).
+* **Giới hạn đã chọn:** **50 MB** (mức mặc định đề xuất trong prompt; anh Triều Nguyên chưa chọn 25 hay 50). Đổi bằng một biến `DOCUMENT_MAX_MB`, không cần build lại image.
+* **S7, gom về một nguồn:**
+  * `backend/config/documents.php` đọc `DOCUMENT_MAX_MB` và `DOCUMENT_LARGE_PAGES`. `DocumentController` dùng `config()` thay cho `env()` (vốn trả null khi đã cache config), báo lỗi tiếng Việt kèm đúng con số.
+  * Endpoint mới `GET /api/settings/documents` trả `max_mb`, `max_bytes`, `extensions`, `large_document_pages`.
+  * **PHP:** lệnh khởi động container `api` ghi `upload_max_filesize = N M` và `post_max_size = N+1 M`.
+  * **Nginx:** `frontend/docker-entrypoint.d/40-upload-limit.sh` ghi `client_max_body_size N+1 m` lúc khởi động (image nginx tự chạy script này; Dockerfile bỏ ký tự CRLF của checkout Windows).
+  * `docker-compose.yml` và `.env.example` đổi `DOCUMENT_MAX_KB` thành `DOCUMENT_MAX_MB`. **Lưu ý:** `.env` trên máy anh vẫn còn `DOCUMENT_MAX_KB=10240`. Dòng này không còn được dùng, có thể xóa; muốn đổi giới hạn thì thêm `DOCUMENT_MAX_MB=…`.
+  * Vue: dropzone và tab Tài liệu đọc giới hạn từ API; không còn chuỗi "10 MB" ghi cứng.
+* **S7, tài liệu lớn, N = 300 trang** (`DOCUMENT_LARGE_PAGES`):
+  * Số đo thật: 2 giáo trình hiện có, ~105 trang mỗi cuốn, chỉ có 259–265 chunk phân cấp và xử lý trong 25–63 giây. Con số "926 chunk" trong prompt là từ thời chunking phẳng.
+  * 300 trang ≈ 3 giáo trình. Khi chọn chế độ toàn tài liệu với tổng số trang vượt N, giao diện **cảnh báo** (không chặn) rằng quá trình có thể lâu và tốn nhiều lượt gọi AI. Tham số `max_pages` lúc xử lý tài liệu vẫn như cũ.
+* **8a, trang không có chữ:**
+  * `rag_pipeline._extract_pdf` thêm `text_pages`, `skipped_pages`, `skipped_page_numbers` (tối đa 500) vào metadata trích xuất. Chỉ thêm field; cột JSON `document_extractions.metadata` có sẵn nên **không có migration**.
+  * Danh sách tài liệu trả `extraction_summary` (tổng trang, trang đã đọc, trang có chữ, trang không có chữ, số trang, số chunk). Tài liệu xử lý trước 8a trả `null` cho số trang không có chữ (không rõ, không phải 0).
+  * Giao diện hiện "N/M trang không có chữ (có thể là ảnh), nội dung các trang này sẽ không được dùng" ở tab Tài liệu và ô chọn tài liệu nguồn. Khu upload ghi rõ hệ thống không đọc chữ trong ảnh (slide nên xuất PDF từ PowerPoint, sách scan nên OCR trước).
+* **Kết quả test thật:**
+  * PHPUnit **187 tests / 1133 assertions OK**. Thêm `DocumentUploadLimitsTest.php`; test cũ của Sprint 1 về file vượt giới hạn giờ dùng giới hạn từ config.
+  * Pytest **113 passed** (thêm `test_empty_page_report.py`: PDF trộn trang có chữ và trang trắng dựng trong test).
+  * `npm run build` thành công.
+* **Kiểm tra trên stack** (sau `docker compose up -d --build ai api queue-worker generation-worker web`):
+  * PHP trong container: `upload_max_filesize=50M`, `post_max_size=51M`. Nginx: log khởi động "client_max_body_size 51m (upload limit 50 MB)".
+  * Upload qua `http://localhost:8080/api` vào khóa demo: **45 MB → 201**; **50,5 MB → 422** "Tệp vượt quá giới hạn tải lên 50 MB hoặc tải lên bị gián đoạn." (PHP chặn ở 50 MB, Laravel báo tiếng Việt); **55 MB → 413** từ Nginx.
+  * PDF 6 trang có 2 trang trắng, xử lý thật: `extraction_summary` = 6 trang, 4 có chữ, 2 không có chữ (trang 3, 5), 1 chunk.
+  * Đã xóa cả 2 tài liệu thử qua API và các file tạm.
+* **Ngoài phạm vi (ghi chú, chưa làm):**
+  * FastAPI đọc cả file vào bộ nhớ thay vì đọc theo luồng.
+  * `php artisan serve` thay bằng PHP-FPM/Octane cho upload lớn và nhiều người dùng.
+  * Chia job xử lý tài liệu theo cụm trang.
+  * Nâng quota Gemini.

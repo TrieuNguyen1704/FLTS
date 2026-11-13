@@ -18,17 +18,69 @@ class DocumentController
         $this->ensureOwner($request, $course);
         $data = $request->validate(['q' => ['nullable', 'string', 'max:120']]);
         $query = trim((string) ($data['q'] ?? ''));
-        return response()->json(['documents' => $course->documents()
+        $documents = $course->documents()
+            ->with(['latestProcessingRun' => fn ($run) => $run->withCount('chunks')->with('extraction:id,document_processing_run_id,page_count,metadata')])
             ->when($query !== '', fn ($documents) => $documents->where('original_name', 'like', "%{$query}%"))
             ->latest()
-            ->get()]);
+            ->get()
+            ->map(function (TeachingDocument $document) {
+                $summary = self::extractionSummary($document);
+                $document->unsetRelation('latestProcessingRun');
+                $document->setAttribute('extraction_summary', $summary);
+                return $document;
+            });
+
+        return response()->json(['documents' => $documents]);
+    }
+
+    /** GET /api/settings/documents: upload limits the SPA shows and checks before sending a file. */
+    public function settings(): JsonResponse
+    {
+        return response()->json([
+            'max_mb' => (int) config('documents.max_mb'),
+            'max_bytes' => (int) config('documents.max_kb') * 1024,
+            'extensions' => config('documents.extensions'),
+            'large_document_pages' => (int) config('documents.large_document_pages'),
+        ]);
+    }
+
+    /**
+     * Page and chunk figures of the latest processing run (8a). skipped_pages are pages read
+     * without a text layer, usually scans or images, whose content the materials will not use.
+     */
+    public static function extractionSummary(TeachingDocument $document): ?array
+    {
+        $run = $document->latestProcessingRun;
+        $extraction = $run?->extraction;
+        if (!$run || !$extraction) {
+            return null;
+        }
+        $metadata = is_array($extraction->metadata) ? $extraction->metadata : [];
+
+        return [
+            'total_pages' => isset($metadata['total_pages']) ? (int) $metadata['total_pages'] : $extraction->page_count,
+            'extracted_pages' => isset($metadata['extracted_pages']) ? (int) $metadata['extracted_pages'] : $extraction->page_count,
+            // Runs from before 8a carry no page counts; null means "unknown", not "zero".
+            'text_pages' => isset($metadata['text_pages']) ? (int) $metadata['text_pages'] : null,
+            'skipped_pages' => isset($metadata['skipped_pages']) ? (int) $metadata['skipped_pages'] : null,
+            'skipped_page_numbers' => array_slice(array_map('intval', (array) ($metadata['skipped_page_numbers'] ?? [])), 0, 50),
+            'chunk_count' => (int) ($run->chunks_count ?? 0),
+        ];
     }
 
     public function store(Request $request, Course $course): JsonResponse
     {
         $this->ensureOwner($request, $course);
-        $maxKb = (int) env('DOCUMENT_MAX_KB', 10240);
-        $request->validate(['document' => ['required', 'file', 'mimes:pdf,doc,docx', 'max:'.$maxKb]]);
+        // config(), not env(): env() returns null once the configuration is cached.
+        $maxKb = (int) config('documents.max_kb');
+        $request->validate(
+            ['document' => ['required', 'file', 'mimes:'.implode(',', config('documents.extensions')), 'max:'.$maxKb]],
+            [
+                'document.max' => 'Tệp vượt quá giới hạn tải lên '.config('documents.max_mb').' MB.',
+                'document.mimes' => 'Chỉ hỗ trợ tài liệu PDF, DOC hoặc DOCX.',
+                'document.uploaded' => 'Tệp vượt quá giới hạn tải lên '.config('documents.max_mb').' MB hoặc tải lên bị gián đoạn.',
+            ],
+        );
         $file = $request->file('document');
         $extension = strtolower($file->getClientOriginalExtension());
         // A UUID prevents colliding or user-controlled storage paths while preserving the original name as metadata.
@@ -63,7 +115,7 @@ class DocumentController
 
         // Removing the source while its queued job can still upsert vectors creates an unrecoverable race.
         if ($document->processing_status === 'processing') {
-            return response()->json(['message' => 'This document is currently being processed and cannot be deleted yet.'], 409);
+            return response()->json(['message' => 'Tài liệu đang được xử lý nên chưa thể xóa.'], 409);
         }
 
         if (in_array($document->processing_status, ['processed', 'failed'], true)) {
@@ -71,12 +123,12 @@ class DocumentController
                 // Failed persistence can leave vectors behind; pending uploads cannot have been indexed yet.
                 $rag->deleteDocumentVectors($document);
             } catch (\RuntimeException $exception) {
-                return response()->json(['message' => 'Document deletion is paused because vector cleanup is unavailable.'], 503);
+                return response()->json(['message' => 'Chưa thể xóa tài liệu vì kho tìm kiếm đang không khả dụng. Dữ liệu chưa bị thay đổi.'], 503);
             }
         }
         Storage::disk('local')->delete($document->stored_path);
         $document->delete();
-        return response()->json(['message' => 'Document deleted.']);
+        return response()->json(['message' => 'Đã xóa tài liệu.']);
     }
 
     private function ensureOwner(Request $request, Course $course): void

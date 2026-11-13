@@ -30,7 +30,9 @@ services:
       DB_DATABASE: ${MYSQL_DATABASE:-flts}
       DB_USERNAME: ${MYSQL_USER:-flts}
       DB_PASSWORD: ${MYSQL_PASSWORD:-flts_secret}
-      DOCUMENT_MAX_KB: ${DOCUMENT_MAX_KB:-10240}
+      # Upload limit in MB for PHP, Laravel and Nginx (config/documents.php).
+      DOCUMENT_MAX_MB: ${DOCUMENT_MAX_MB:-50}
+      DOCUMENT_LARGE_PAGES: ${DOCUMENT_LARGE_PAGES:-300}
       # The database queue makes processing durable; the worker below consumes these jobs.
       QUEUE_CONNECTION: database
       AI_SERVICE_URL: http://ai:8001
@@ -116,7 +118,9 @@ services:
       AI_SERVICE_URL: http://ai:8001
       AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:-}
       GEMINI_EMBEDDING_MODEL: ${GEMINI_EMBEDDING_MODEL:-gemini-embedding-2}
-      DOCUMENT_MAX_KB: ${DOCUMENT_MAX_KB:-10240}
+      # Upload limit in MB for PHP, Laravel and Nginx (config/documents.php).
+      DOCUMENT_MAX_MB: ${DOCUMENT_MAX_MB:-50}
+      DOCUMENT_LARGE_PAGES: ${DOCUMENT_LARGE_PAGES:-300}
     depends_on:
       mysql:
         condition: service_healthy
@@ -171,6 +175,9 @@ services:
 
   web:
     build: ./frontend
+    environment:
+      # Nginx client_max_body_size is written from this value at start-up (frontend/docker-entrypoint.d).
+      DOCUMENT_MAX_MB: ${DOCUMENT_MAX_MB:-50}
     ports:
       - "${APP_PORT:-8080}:80"
     depends_on:

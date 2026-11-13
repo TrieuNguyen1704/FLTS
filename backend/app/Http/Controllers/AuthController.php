@@ -51,10 +51,10 @@ class AuthController
         $user = User::where('email', strtolower($data['email']))->first();
 
         if (!$user || !Hash::check($data['password'], $user->password)) {
-            return response()->json(['message' => 'Invalid email or password.'], 422);
+            return response()->json(['message' => 'Email hoặc mật khẩu không đúng.'], 422);
         }
         if ($user->account_status !== 'active') {
-            return response()->json(['message' => 'This account is suspended.'], 403);
+            return response()->json(['message' => 'Tài khoản này đang bị tạm khóa.'], 403);
         }
 
         $token = Str::random(64);
@@ -73,7 +73,7 @@ class AuthController
     {
         // This demo supports one active token per account; clearing it revokes the current session.
         $request->user()->forceFill(['api_token_hash' => null])->save();
-        return response()->json(['message' => 'Logged out.']);
+        return response()->json(['message' => 'Đã đăng xuất.']);
     }
 
     public function requestPasswordReset(Request $request): JsonResponse
@@ -92,7 +92,7 @@ class AuthController
             Mail::to($user->email)->send(new PasswordResetMail($user->email, $token));
         }
 
-        return response()->json(['message' => 'If an active account matches this email, a password-reset link has been sent.']);
+        return response()->json(['message' => 'Nếu email thuộc một tài khoản đang hoạt động, liên kết đặt lại mật khẩu đã được gửi.']);
     }
 
     public function resetPassword(Request $request): JsonResponse
@@ -106,7 +106,7 @@ class AuthController
         $record = DB::table('password_reset_tokens')->where('email', $email)->first();
 
         if (!$record || $record->expires_at < CarbonImmutable::now() || !hash_equals($record->token, hash('sha256', $data['token']))) {
-            return response()->json(['message' => 'This password-reset link is invalid or has expired.'], 422);
+            return response()->json(['message' => 'Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.'], 422);
         }
 
         DB::transaction(function () use ($email, $data) {
@@ -118,6 +118,6 @@ class AuthController
             DB::table('password_reset_tokens')->where('email', $email)->delete();
         });
 
-        return response()->json(['message' => 'Your password has been reset. Please sign in.']);
+        return response()->json(['message' => 'Mật khẩu đã được đặt lại. Vui lòng đăng nhập.']);
     }
 }
