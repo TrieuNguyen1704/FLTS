@@ -19,7 +19,7 @@ Các file trạng thái/bằng chứng theo Sprint cũ trong `docs/` (Sprint 1�
 
 ## Tính năng đã có
 
-- **Tài khoản và phân quyền:** đăng ký Lecturer/Student, đăng nhập bằng bearer token tự quản lý (DB chỉ lưu SHA-256), khôi phục mật khẩu qua email (Mailpit khi chạy local), RBAC Lecturer/Student/Admin.
+- **Tài khoản và phân quyền:** đăng ký Lecturer/Student, đăng nhập bằng bearer token tự quản lý (DB chỉ lưu SHA-256), khôi phục mật khẩu qua email (Mailpit khi chạy local), trang "Tài khoản" để tự đổi họ tên và mật khẩu (đổi mật khẩu thì đăng xuất mọi nơi), RBAC Lecturer/Student/Admin.
 - **Khóa học và tài liệu:** tạo/sửa/xóa khóa học, sinh viên tham gia bằng mã tham gia, upload PDF/DOC/DOCX (tối đa 50 MB, cấu hình bằng `DOCUMENT_MAX_MB`), xử lý tài liệu chạy nền qua `queue-worker`.
 - **Pipeline RAG — hierarchical chunking (đoạn con – mục cha – tóm tắt mục):**
   - Dựng cây chương/mục từ bookmark PDF (có kiểm tra chất lượng, bookmark kém thì chuyển sang suy luận heading), Heading style của DOCX hoặc heading suy luận.
@@ -80,7 +80,7 @@ docker compose exec ai pytest -q
 cd frontend; npm run build
 ```
 
-Kết quả gần nhất (chạy thật ngày 13/11/2026): PHPUnit **187 tests / 1133 assertions**, Pytest **113 passed**, `npm run build` thành công. Pytest cần ChromaDB thật cho một test tích hợp, nên chạy trong mạng của stack. CI trên GitHub chạy `php -l`, PHPUnit (SQLite và MySQL 8.4), `npm run build` và pytest (job `ai-service` dựng ChromaDB làm service container, mọi lời gọi Gemini đều được mock).
+Kết quả gần nhất (chạy thật ngày 13/11/2026): PHPUnit **190 tests / 1161 assertions**, Pytest **113 passed**, `npm run build` thành công. Pytest cần ChromaDB thật cho một test tích hợp, nên chạy trong mạng của stack. CI trên GitHub chạy `php -l`, PHPUnit (SQLite và MySQL 8.4), `npm run build` và pytest (job `ai-service` dựng ChromaDB làm service container, mọi lời gọi Gemini đều được mock).
 
 ## Cấu hình RAG đáng chú ý (container `ai`)
 

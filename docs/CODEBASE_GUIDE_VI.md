@@ -235,7 +235,7 @@ Tài khoản được source seeder đảm bảo: `lecturer@flts.test`, `student
 | “Chỉ ẩn nút upload có đủ bảo mật không?” | Không. Route có `auth.token`, `role:lecturer`; controller còn đối chiếu `course.lecturer_id` với user đang đăng nhập. |
 | “Tại sao dùng token chứ không dùng Laravel Sanctum?” | Source hiện dùng token random tự quản lý, hash trong `users`, một token/account cho demo. Đây là giới hạn đã ghi rõ, chưa phải giải pháp production. |
 | “File nằm ở đâu?” | Laravel local storage `storage/app/documents/{course_id}`; Compose mount volume `document_storage` để file tồn tại qua rebuild container. |
-| “Có test gì?” | Backend có 21 file feature test trong `backend/tests/Feature/` (187 test / 1133 assertion, chạy ngày 13/11/2026). Chạy trên MySQL bằng `phpunit -c phpunit.mysql.xml` với một database tên `*_test`; CI chạy cả SQLite và MySQL. AI service có 109 test pytest trong `ai-service/tests/` (chạy ngày 11/11/2026, cần ChromaDB thật cho một test tích hợp). CI chạy cả hai. Chạy cả hai trước demo để có bằng chứng của máy hiện tại. |
+| “Có test gì?” | Backend có 22 file feature test trong `backend/tests/Feature/` (190 test / 1161 assertion, chạy ngày 13/11/2026). Chạy trên MySQL bằng `phpunit -c phpunit.mysql.xml` với một database tên `*_test`; CI chạy cả SQLite và MySQL. AI service có 109 test pytest trong `ai-service/tests/` (chạy ngày 11/11/2026, cần ChromaDB thật cho một test tích hợp). CI chạy cả hai. Chạy cả hai trước demo để có bằng chứng của máy hiện tại. |
 | “Vì sao tài liệu mới upload vẫn Pending?” | Upload chỉ lưu file; status chuyển `processing` → `processed`/`failed` sau khi Lecturer bấm xử lý và job nền chạy xong. |
 | “Làm sao reset demo?” | `docker compose down -v` xóa dữ liệu; sau đó `docker compose up --build -d` chạy migration + seeder. Cần cảnh báo vì thao tác xóa tất cả upload/course, vector Chroma và cache AI local; tài liệu phải embed lại (tốn quota Gemini). |
 
@@ -280,7 +280,7 @@ Lớp reliability mức 1 dùng collection `CHROMA_STAGING_COLLECTION` làm chec
 
 FastAPI còn giữ khóa in-process theo `document_id` (`ACTIVE_DOCUMENT_PROCESSING` trong `app/services/ingestion.py`). Laravel gọi `RagService::documentProcessingStatus()` trước manual retry; nếu request cũ vẫn sống sau khi HTTP caller ngắt, controller trả 409 mà không tạo processing run mới. Khóa này chỉ bao phủ deployment một FastAPI process hiện tại, chưa phải distributed lock cho mô hình nhiều replica.
 
-`ProcessTeachingDocument::$timeout`, queue-worker `--timeout` và HTTP client đều đang là 600 giây để phù hợp với retry. Đây là thông số demo, không phải SLA production; file rất lớn vẫn có thể cần hàng đợi/timeout policy riêng. Khi lỗi provider xảy ra, FastAPI log chi tiết nội bộ nhưng trả Laravel một thông điệp an toàn, nhờ vậy UI không hiển thị raw provider diagnostics.
+HTTP client gọi `/documents/process` chờ tối đa 1200 giây; `ProcessTeachingDocument::$timeout` và queue-worker `--timeout` là 1260 giây, cao hơn một chút để lỗi timeout HTTP được bắt và ghi vào processing run trước khi worker ngắt job (UX2, 13/11/2026: lần xử lý đầu giáo trình Triết học 243 trang, 62 mục đã vượt mốc 600 giây cũ). Đây là thông số demo, không phải SLA production; file rất lớn vẫn có thể cần hàng đợi/timeout policy riêng. Khi lỗi provider xảy ra, FastAPI log chi tiết nội bộ nhưng trả Laravel một thông điệp an toàn, nhờ vậy UI không hiển thị raw provider diagnostics.
 
 ## 15. Đường đọc code Sprint 3 — Quiz Learning Object (06/10/2026)
 

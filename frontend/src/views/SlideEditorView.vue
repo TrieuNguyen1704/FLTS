@@ -1,6 +1,7 @@
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
+import AppBreadcrumb from '../components/AppBreadcrumb.vue'
 import AppState from '../components/AppState.vue'
 import BaseButton from '../components/BaseButton.vue'
 import BaseInput from '../components/BaseInput.vue'
@@ -11,7 +12,7 @@ import { learningObjectService } from '../services/learningObjectService'
 import { toast } from '../stores/toast'
 import { useUnsavedChanges } from '../composables/useUnsavedChanges'
 
-const route = useRoute(), router = useRouter()
+const route = useRoute()
 const object = ref(null), loading = ref(true), saving = ref(false), publishing = ref(false), preview = ref(true), error = ref('')
 const form = reactive({ title: '', description: '', slides: [] })
 useUnsavedChanges(form, object)
@@ -26,7 +27,7 @@ onMounted(load)
 </script>
 
 <template>
-  <button class="back-link" @click="router.push({ name: 'learning-objects', params: { courseId: route.params.courseId }, query: { type: 'slide' } })">Quay lại thư viện học liệu</button>
+  <AppBreadcrumb :course-id="route.params.courseId" :section="{ label: 'Học liệu', to: { name: 'learning-objects', params: { courseId: route.params.courseId }, query: { type: 'slide' } } }" :current="object?.title || 'Bài giảng'" />
   <AppState v-if="loading" type="loading" title="Đang tải bài giảng" message="Đang lấy nội dung và lịch sử phiên bản." />
   <AppState v-else-if="error && !object" type="error" title="Không thể mở bài giảng" :message="error" action-label="Thử lại" @action="load" />
   <template v-else>

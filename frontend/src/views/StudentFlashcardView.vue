@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
+import AppBreadcrumb from '../components/AppBreadcrumb.vue'
 import AppState from '../components/AppState.vue'
 import BaseButton from '../components/BaseButton.vue'
 import FlashcardPlayer from '../components/FlashcardPlayer.vue'
@@ -9,7 +10,6 @@ import { learningObjectService } from '../services/learningObjectService'
 import { createRequestId } from '../utils/uuid'
 
 const route = useRoute()
-const router = useRouter()
 const dashboard = ref(null)
 const loading = ref(true)
 const working = ref(false)
@@ -177,7 +177,7 @@ onBeforeUnmount(() => { stopTestTimer(); if (testDraftTimer) window.clearTimeout
 </script>
 
 <template>
-  <button class="back-link" @click="router.push({ name: 'student-course', params: { courseId: route.params.courseId } })">Quay lại khóa học</button>
+  <AppBreadcrumb :course-id="route.params.courseId" :current="dashboard?.learning_object?.title || 'Flashcard'" />
   <AppState v-if="loading" type="loading" title="Đang tải Flashcard" message="Đang chuẩn bị nội dung và tiến độ ôn tập." />
   <AppState v-else-if="error && !dashboard" type="error" title="Không thể mở Flashcard" :message="error" action-label="Thử lại" @action="load" />
   <template v-else-if="dashboard">

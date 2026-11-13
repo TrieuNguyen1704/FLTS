@@ -1,13 +1,13 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
-import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
+import { onBeforeRouteLeave, useRoute } from 'vue-router'
+import AppBreadcrumb from '../components/AppBreadcrumb.vue'
 import AppState from '../components/AppState.vue'
 import BaseButton from '../components/BaseButton.vue'
 import MathText from '../components/MathText.vue'
 import { learningObjectService } from '../services/learningObjectService'
 
 const route = useRoute()
-const router = useRouter()
 const object = ref(null)
 const quiz = ref(null)
 const attempt = ref(null)
@@ -155,12 +155,7 @@ onBeforeUnmount(() => { stopTimer(); if (draftTimer) window.clearTimeout(draftTi
 </script>
 
 <template>
-  <button
-    class="back-link"
-    @click="router.push({ name: 'student-course', params: { courseId: route.params.courseId } })"
-  >
-    Quay lại khóa học
-  </button>
+  <AppBreadcrumb :course-id="route.params.courseId" :current="object?.title || 'Quiz'" />
 
   <AppState
     v-if="loading"

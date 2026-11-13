@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import AppBreadcrumb from '../components/AppBreadcrumb.vue'
 import AppModal from '../components/AppModal.vue'
 import AppState from '../components/AppState.vue'
 import BaseButton from '../components/BaseButton.vue'
@@ -258,7 +259,13 @@ async function downloadDocument(doc) {
 
 function openProcessModal(doc) {
   documentToProcess.value = doc
-  processOption.value = 'demo'
+  // Reprocessing an already processed document is usually meant to read the whole file.
+  processOption.value = doc.processing_status === 'processed' ? 'full' : 'demo'
+}
+
+function processLabel(doc) {
+  if (doc.processing_status === 'failed') return 'Thử xử lý lại'
+  return doc.processing_status === 'processed' ? 'Xử lý lại' : 'Xử lý tài liệu'
 }
 
 async function confirmProcessDocument() {
@@ -396,9 +403,7 @@ onMounted(loadCourse)
 </script>
 
 <template>
-  <button class="back-link" @click="router.push({ name: 'course-management' })">
-    Quay lại danh sách khóa học
-  </button>
+  <AppBreadcrumb :course-id="route.params.id" />
 
   <AppState
     v-if="loading"
@@ -608,7 +613,7 @@ onMounted(loadCourse)
                   :loading="Boolean(processingIds[doc.id])"
                   @click="openProcessModal(doc)"
                 >
-                  {{ doc.processing_status === 'failed' ? 'Thử xử lý lại' : 'Xử lý tài liệu' }}
+                  {{ processLabel(doc) }}
                 </BaseButton>
                 <BaseButton variant="danger-ghost" @click="documentToDelete = doc">Xóa</BaseButton>
               </td>
@@ -875,13 +880,17 @@ onMounted(loadCourse)
   <!-- MODAL: TÙY CHỌN XỬ LÝ RAG TÀI LIỆU -->
   <AppModal
     v-model="documentToProcess"
-    title="Tùy chọn xử lý RAG tài liệu"
-    confirm-label="Bắt đầu xử lý"
+    :title="documentToProcess?.processing_status === 'processed' ? 'Xử lý lại tài liệu' : 'Tùy chọn xử lý RAG tài liệu'"
+    :confirm-label="documentToProcess?.processing_status === 'processed' ? 'Xử lý lại' : 'Bắt đầu xử lý'"
     :loading="processingDocument"
     @confirm="confirmProcessDocument"
   >
     <p>
       Chọn chế độ xử lý ngữ cảnh cho tài liệu <strong>{{ documentToProcess?.original_name }}</strong>:
+    </p>
+    <p v-if="documentToProcess?.processing_status === 'processed'" class="reprocess-note">
+      Tài liệu này đã được xử lý. Xử lý lại sẽ đọc lại tệp và tạo lại toàn bộ đoạn nội dung cùng tóm tắt mục. Học liệu đã tạo vẫn giữ nguyên
+      nội dung và trích dẫn. Trong lúc xử lý, chưa thể dùng tài liệu này để tạo học liệu mới.
     </p>
     <div class="process-options-list">
       <label class="process-option" :class="{ 'process-option--selected': processOption === 'demo' }">
@@ -1391,6 +1400,16 @@ onMounted(loadCourse)
 .status-chip--inactive {
   background: var(--color-surface-2);
   color: var(--color-text-2);
+}
+
+.reprocess-note {
+  margin: 0 0 12px;
+  border-left: 3px solid var(--color-accent);
+  padding: 8px 12px;
+  background: var(--color-accent-soft);
+  color: var(--color-text);
+  font-size: 0.875rem;
+  line-height: 1.5;
 }
 
 .process-options-list {

@@ -1,12 +1,12 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
+import AppBreadcrumb from '../components/AppBreadcrumb.vue'
 import AppState from '../components/AppState.vue'
 import MathText from '../components/MathText.vue'
 import { learningObjectService } from '../services/learningObjectService'
 
 const route = useRoute()
-const router = useRouter()
 const report = ref(null)
 const detail = ref(null)
 const loading = ref(true)
@@ -47,7 +47,7 @@ onMounted(load)
 </script>
 
 <template>
-  <button class="back-link" @click="router.push({ name: 'course-detail', params: { id: route.params.courseId } })">Quay lại khóa học</button>
+  <AppBreadcrumb :course-id="route.params.courseId" :section="{ label: 'Học liệu', to: { name: 'learning-objects', params: { courseId: route.params.courseId }, query: { type: 'quiz' } } }" :current="report?.quiz?.title ? `Kết quả: ${report.quiz.title}` : 'Kết quả Quiz'" />
   <AppState v-if="loading" type="loading" title="Đang tải kết quả" message="Đang tổng hợp các lượt làm Quiz." />
   <AppState v-else-if="error && !report" type="error" title="Không thể tải kết quả" :message="error" action-label="Thử lại" @action="load" />
   <template v-else-if="report">

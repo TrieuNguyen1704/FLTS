@@ -67,6 +67,12 @@ async function logout() {
   }
 }
 
+// The account page saved new profile fields; keep the top bar and the saved copy in step.
+function setUser(user) {
+  state.user = user
+  persist()
+}
+
 // The server no longer accepts the token: forget it locally without calling the API again.
 function expire() {
   clear()
@@ -82,4 +88,5 @@ export const authStore = {
   login,
   logout,
   expire,
+  setUser,
 }

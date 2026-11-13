@@ -1,6 +1,7 @@
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import AppBreadcrumb from '../components/AppBreadcrumb.vue'
 import AppState from '../components/AppState.vue'
 import BaseButton from '../components/BaseButton.vue'
 import BaseInput from '../components/BaseInput.vue'
@@ -99,7 +100,7 @@ onMounted(load)
 </script>
 
 <template>
-  <button class="back-link" @click="router.push({ name: 'learning-objects', params: { courseId: route.params.courseId } })">Quay lại danh sách Quiz</button>
+  <AppBreadcrumb :course-id="route.params.courseId" :section="{ label: 'Học liệu', to: { name: 'learning-objects', params: { courseId: route.params.courseId }, query: { type: 'quiz' } } }" :current="object?.title || 'Quiz'" />
   <AppState v-if="loading" type="loading" title="Đang tải Quiz" message="Đang lấy nội dung và lịch sử phiên bản." />
   <AppState v-else-if="error && !object" type="error" title="Không thể mở Quiz" :message="error" action-label="Thử lại" @action="load" />
   <template v-else>
