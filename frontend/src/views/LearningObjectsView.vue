@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import AppBreadcrumb from '../components/AppBreadcrumb.vue'
 import AppModal from '../components/AppModal.vue'
 import AppState from '../components/AppState.vue'
 import BaseButton from '../components/BaseButton.vue'
@@ -433,7 +434,7 @@ onBeforeUnmount(() => window.clearInterval(pollTimer))
 </script>
 
 <template>
-  <button class="back-link" @click="router.push({ name: 'course-detail', params: { id: route.params.courseId } })">Quay lại khóa học</button>
+  <AppBreadcrumb :course-id="route.params.courseId" current="Học liệu" />
   <AppState v-if="loading" type="loading" title="Đang tải học liệu" message="Đang lấy tài liệu nguồn và danh sách học liệu." />
   <AppState v-else-if="error && !course" type="error" title="Không thể mở thư viện học liệu" :message="error" action-label="Thử lại" @action="load" />
 

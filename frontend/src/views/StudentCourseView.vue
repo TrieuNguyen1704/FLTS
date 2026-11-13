@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
+import AppBreadcrumb from '../components/AppBreadcrumb.vue'
 import AppState from '../components/AppState.vue'
 import { studentProgressService } from '../services/studentProgressService'
 import { formatDate } from '../utils/formatters'
@@ -63,7 +64,7 @@ onMounted(load)
 </script>
 
 <template>
-  <RouterLink class="back-link" :to="{ name: 'student-dashboard' }">Quay lại khóa học của tôi</RouterLink>
+  <AppBreadcrumb :course-id="route.params.courseId" />
   <AppState v-if="loading" type="loading" title="Đang tải học liệu" message="Hệ thống đang lấy các học liệu đã xuất bản và tiến độ của bạn." />
   <AppState v-else-if="error" type="error" title="Không thể mở khóa học" :message="error" action-label="Thử lại" @action="load" />
 
