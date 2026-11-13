@@ -51,10 +51,10 @@ async function submit() {
       <p class="login-page__eyebrow">FLIPPED LEARNING TEACHING SYSTEM</p>
       <h1>Học trước, không khó<br />Hiểu sâu, không âu lo</h1>
       <p>
-        <strong>Bạn là giảng viên?</strong> Chỉ cần tải giáo trình lên, hệ thống sẽ gợi ý sẵn câu hỏi trắc nghiệm, thẻ ghi nhớ, sơ đồ tư duy và slide bám sát nội dung từng bài. Thầy cô chỉnh sửa theo ý mình rồi giao cho lớp chỉ trong vài phút.
+        <strong>Dành cho giảng viên:</strong> Nền tảng ứng dụng mô hình lớp học đảo ngược, hỗ trợ phân tích giáo trình, bài giảng và chuyển hóa thành các loại học liệu phục vụ học tập và kiểm tra cho sinh viên chỉ trong tích tắc.
       </p>
       <p>
-        <strong>Bạn là sinh viên?</strong> Xem trước bài ở nhà theo nhịp của riêng mình, ôn lại bằng thẻ ghi nhớ đúng lúc sắp quên, làm bài kiểm tra nhanh để biết mình đã hiểu đến đâu, và bước vào lớp với tâm thế tự tin.
+        <strong>Dành cho sinh viên:</strong> Nơi bạn có thể xem trước nội dung buổi học, ôn tập thuật ngữ và kiến thức chuyên ngành với thẻ ghi nhớ thông minh, cùng các chế độ học và kiểm tra để bước vào buổi học với tâm thế tự tin.
       </p>
     </div>
 
