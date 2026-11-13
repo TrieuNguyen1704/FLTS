@@ -321,12 +321,19 @@ def extract_document(content: bytes, extension: str, max_pages: int | None = Non
     raise PipelineError('UNSUPPORTED_FILE_TYPE', 'Only PDF and DOCX are processable in this Sprint 2 slice.', 'extracting')
 
 
+# Enough to name every empty page of a normal textbook without bloating the stored metadata.
+MAX_REPORTED_SKIPPED_PAGES = 500
+
+
 def _extract_pdf(content: bytes, max_pages: int | None = None) -> ExtractedDocument:
     try:
         reader = PdfReader(BytesIO(content))
         if reader.is_encrypted:
             raise PipelineError('PDF_ENCRYPTED', 'Password-protected PDFs cannot be processed.', 'extracting')
         pages = []
+        # pypdf reads only the text layer: scanned or image-only pages come back empty and are skipped.
+        # They are counted so the lecturer learns which pages the materials will not use (8a).
+        skipped_page_numbers: list[int] = []
         total_pages = len(reader.pages)
         limit = total_pages if (max_pages is None or max_pages <= 0) else min(total_pages, max_pages)
         for index in range(limit):
@@ -334,6 +341,8 @@ def _extract_pdf(content: bytes, max_pages: int | None = None) -> ExtractedDocum
             page_text = (page.extract_text() or '').strip()
             if page_text:
                 pages.append(f'[Page {index + 1}]\n{page_text}')
+            else:
+                skipped_page_numbers.append(index + 1)
     except PipelineError:
         raise
     except Exception as exception:  # pypdf exposes several version-specific parser exceptions.
@@ -354,6 +363,10 @@ def _extract_pdf(content: bytes, max_pages: int | None = None) -> ExtractedDocum
     metadata: dict[str, Any] = {
         'parser': 'pypdf', 'extracted_pages': limit, 'total_pages': total_pages,
         'structure_source': structure_source, 'outline': sections,
+        # Added fields only: pages read that had a text layer, and those without (likely images).
+        'text_pages': limit - len(skipped_page_numbers),
+        'skipped_pages': len(skipped_page_numbers),
+        'skipped_page_numbers': skipped_page_numbers[:MAX_REPORTED_SKIPPED_PAGES],
     }
     if bookmark_quality is not None:
         metadata['bookmark_quality'] = bookmark_quality
