@@ -14,14 +14,15 @@ const props = defineProps({
 const renderedHtml = computed(() => {
   if (!props.text) return ''
 
-  // 1. Normalize legacy font artifacts (e.g. Word/MathType Symbol font decoded as ANSI/CP1252)
+  // 1. Normalize legacy font artifacts (e.g. Word/MathType Symbol font decoded as ANSI/CP1252).
+  // Only a symbol standing alone between spaces: È, Ì, Í are also Vietnamese capitals ("HÌNH", "Ít").
   let clean = props.text
-    .replace(/(?<=[A-Za-z0-9\)\}\| ])\s*È\s*(?=[A-Za-z0-9\(\{\| ])/g, ' ∪ ')
-    .replace(/(?<=[A-Za-z0-9\)\}\| ])\s*Ç\s*(?=[A-Za-z0-9\(\{\| ])/g, ' ∩ ')
-    .replace(/(?<=[A-Za-z0-9\)\}\| ])\s*Î\s*(?=[A-Za-z0-9\(\{\| ])/g, ' ∈ ')
-    .replace(/(?<=[A-Za-z0-9\)\}\| ])\s*Ï\s*(?=[A-Za-z0-9\(\{\| ])/g, ' ∉ ')
-    .replace(/(?<=[A-Za-z0-9\)\}\| ])\s*Ì\s*(?=[A-Za-z0-9\(\{\| ])/g, ' ⊂ ')
-    .replace(/(?<=[A-Za-z0-9\)\}\| ])\s*Í\s*(?=[A-Za-z0-9\(\{\| ])/g, ' ⊆ ')
+    .replace(/(?<=[A-Za-z0-9\)\}\|])\s+È\s+(?=[A-Za-z0-9\(\{\|])/g, ' ∪ ')
+    .replace(/(?<=[A-Za-z0-9\)\}\|])\s+Ç\s+(?=[A-Za-z0-9\(\{\|])/g, ' ∩ ')
+    .replace(/(?<=[A-Za-z0-9\)\}\|])\s+Î\s+(?=[A-Za-z0-9\(\{\|])/g, ' ∈ ')
+    .replace(/(?<=[A-Za-z0-9\)\}\|])\s+Ï\s+(?=[A-Za-z0-9\(\{\|])/g, ' ∉ ')
+    .replace(/(?<=[A-Za-z0-9\)\}\|])\s+Ì\s+(?=[A-Za-z0-9\(\{\|])/g, ' ⊂ ')
+    .replace(/(?<=[A-Za-z0-9\)\}\|])\s+Í\s+(?=[A-Za-z0-9\(\{\|])/g, ' ⊆ ')
 
   // 2. Check if text contains LaTeX dollar delimiters ($...$ or $$...$$)
   if (clean.includes('$')) {
