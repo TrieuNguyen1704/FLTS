@@ -403,7 +403,7 @@ onMounted(loadCourse)
 </script>
 
 <template>
-  <AppBreadcrumb :course-id="route.params.id" />
+  <AppBreadcrumb :course-id="route.params.id" :course-name="course?.name" />
 
   <AppState
     v-if="loading"

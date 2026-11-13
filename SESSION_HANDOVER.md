@@ -727,7 +727,8 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
   * queue-worker chạy `--timeout=1260`.
   * Tài khoản tạm qua `http://localhost:8080/api`: đổi tên "Nguyễn Văn Bình" → 200, lưu đúng UTF-8; sai mật khẩu hiện tại → 422 "Mật khẩu hiện tại không đúng."; đổi mật khẩu → 200, token cũ → 401, đăng nhập mật khẩu mới → 200. Đã xóa các tài khoản tạm.
 * **Chưa kiểm bằng trình duyệt:** giao diện trang tài khoản, breadcrumb và hộp thoại "Xử lý lại" cần anh xem tay.
-* **Ngoài phạm vi (ghi chú, chưa làm):**
-  * `DB_QUEUE_RETRY_AFTER` (240 giây) thấp hơn timeout của worker; hiện chỉ có một worker mỗi hàng đợi nên không chạy trùng job.
-  * Bookmark rác trong giáo trình Triết học.
-  * Đổi tên khóa học thì breadcrumb giữ tên cũ tới khi tải lại trang.
+* **Sửa thêm trong cùng nhánh:**
+  * `DB_QUEUE_RETRY_AFTER` mặc định 240 → 1860 giây, cao hơn timeout dài nhất của worker (generation 1800 giây), để job chậm không bị giao cho worker thứ hai.
+  * Breadcrumb nhận tên khóa từ trang chi tiết khóa học nên đổi tên là hiện ngay.
+  * Trang tài khoản bỏ dòng ghi chú về email; trang đăng nhập đổi lời giới thiệu sang giọng thân thiện, bớt thuật ngữ.
+* **Ngoài phạm vi (ghi chú, chưa làm):** bookmark rác trong giáo trình Triết học.

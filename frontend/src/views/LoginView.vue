@@ -49,9 +49,12 @@ async function submit() {
     <div class="login-page__intro">
       <BrandLogo variant="full" on-dark :size="52" />
       <p class="login-page__eyebrow">FLIPPED LEARNING TEACHING SYSTEM</p>
-      <h1>Nâng cao chất lượng dạy và học với AI & RAG</h1>
+      <h1>Học trước, không khó<br />Hiểu sâu, không âu lo</h1>
       <p>
-        Nền tảng hỗ trợ toàn diện mô hình Lớp học đảo ngược: Tự động trích xuất tri thức từ giáo trình PDF, biên soạn câu hỏi trắc nghiệm theo chuẩn Bloom và kiểm tra mức độ sẵn sàng của sinh viên.
+        <strong>Dành cho giảng viên:</strong> Nền tảng ứng dụng mô hình lớp học đảo ngược, hỗ trợ phân tích giáo trình, bài giảng và chuyển hóa thành các loại học liệu phục vụ học tập và kiểm tra cho sinh viên chỉ trong tích tắc.
+      </p>
+      <p>
+        <strong>Dành cho sinh viên:</strong> Nơi bạn có thể xem trước nội dung, ôn tập thuật ngữ và kiến thức chuyên ngành với thẻ ghi nhớ thông minh, cùng các chế độ học và kiểm tra để bước vào buổi học với tâm thế tự tin.
       </p>
     </div>
 

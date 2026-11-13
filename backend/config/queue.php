@@ -10,7 +10,8 @@ return [
             'connection' => env('DB_QUEUE_CONNECTION'),
             'table' => env('DB_QUEUE_TABLE', 'jobs'),
             'queue' => env('DB_QUEUE', 'default'),
-            'retry_after' => env('DB_QUEUE_RETRY_AFTER', 240),
+            // Must exceed the longest worker --timeout (generation 1800 s) or a slow job is handed to a second worker.
+            'retry_after' => env('DB_QUEUE_RETRY_AFTER', 1860),
             'after_commit' => false,
         ],
     ],
