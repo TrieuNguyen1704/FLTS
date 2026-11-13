@@ -7,4 +7,6 @@ export const authService = {
   resetPassword: (payload) => apiRequest('/auth/password-reset', { method: 'POST', body: JSON.stringify(payload) }),
   logout: () => apiRequest('/auth/logout', { method: 'POST' }),
   me: () => apiRequest('/auth/me'),
+  updateProfile: (payload) => apiRequest('/auth/me', { method: 'PATCH', body: JSON.stringify(payload) }),
+  changePassword: (payload) => apiRequest('/auth/password', { method: 'PUT', body: JSON.stringify(payload) }),
 }

@@ -62,11 +62,13 @@ const themeLabel = computed(() => (activeTheme.value === 'dark' ? 'Chuyển sang
       </button>
 
       <div class="topbar__account">
-        <div class="avatar" :title="authStore.user.value?.name" aria-hidden="true">{{ userInitial }}</div>
-        <div class="topbar__identity">
-          <strong>{{ authStore.user.value?.name }}</strong>
-          <span>{{ roleLabel(authStore.user.value?.role) }}</span>
-        </div>
+        <RouterLink class="topbar__profile" :to="{ name: 'account' }" title="Tài khoản của tôi">
+          <div class="avatar" aria-hidden="true">{{ userInitial }}</div>
+          <div class="topbar__identity">
+            <strong>{{ authStore.user.value?.name }}</strong>
+            <span>{{ roleLabel(authStore.user.value?.role) }}</span>
+          </div>
+        </RouterLink>
         <button class="icon-button" type="button" aria-label="Đăng xuất" title="Đăng xuất" @click="signOut">
           <PhSignOut :size="20" />
         </button>
