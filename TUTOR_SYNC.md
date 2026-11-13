@@ -44,9 +44,9 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 
 | Mục | Giá trị |
 |---|---|
-| Commit đã giải thích tới | `9c5e831` (Merge PR #55), ngày 13/11/2026 |
+| Commit đã giải thích tới | `8857ec7` (Merge PR #57), ngày 13/11/2026 |
 | Bản bàn giao gia sư làm nền | `sample_document/FLTS_SYSTEM_TUTOR_HANDOVER_PROMPT.md`, commit `9c903bd`, ngày 09/11/2026 |
-| PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43, #44 (chỉ thêm file này), #45, #46, #47, #48, #49, #50, #51, #52, #53, #54, #55 |
+| PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43, #44 (chỉ thêm file này), #45, #46, #47, #48, #49, #50, #51, #52, #53, #54, #55, #56, #57 |
 | Cập nhật lần cuối | 13/11/2026, Claude Code |
 
 ---
@@ -61,7 +61,7 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 | Mục lục PDF (bookmark) | Lấy bookmark nếu có | Bookmark được **chấm chất lượng**. Bookmark kém thì bị bỏ toàn bộ và hệ thống tự suy luận heading | §4 K-03, K-04 |
 | Chặn chủ đề lạc đề | Không có | **TopicGuard**: ngưỡng cosine 0.48 / 0.60 cộng Gemini phán xét, kiểm ở 3 lớp. Trả 422 `TOPIC_NOT_IN_SOURCE` | §4 K-01 |
 | Gói Gemini | Gói miễn phí, hay bị 429 | **Tier 1 trả phí** từ 10/11/2026. Model **không đổi**: `gemini-embedding-2` (768 chiều), `gemini-3.5-flash-lite` | §4 K-02 |
-| Số test | 69 PHPUnit, 61 pytest | **187 PHPUnit / 1133 assertion** và **113 pytest** trên `main` sau PR #54, chạy thật ngày 13/11/2026 (PR #52 đã chạy cả MySQL) | `SESSION_HANDOVER.md` §4 |
+| Số test | 69 PHPUnit, 61 pytest | **190 PHPUnit / 1161 assertion** (sau PR #56) và **113 pytest** (sau PR #54) trên `main`, chạy thật ngày 13/11/2026 (PR #52 đã chạy cả MySQL) | `SESSION_HANDOVER.md` §4 |
 | Lớp học phần | Không có; sinh viên ghi danh thẳng vào khóa | Khóa học → **lớp học phần** → sinh viên. Mỗi khóa có ít nhất một lớp (mặc định "Lớp 1"); mã tham gia thuộc về lớp. Tài liệu và vector vẫn ở mức khóa | §4 K-09 |
 | CI GitHub | `php -l`, PHPUnit, `npm run build` | Thêm job pytest cho ai-service, dựng ChromaDB làm service container, không cần khóa Gemini | §4 K-08 |
 | Rate limit và bảo mật nhập liệu | Không có rate limit | Có giới hạn cho đăng nhập, đăng ký, đặt lại mật khẩu, tạo học liệu, source-preview. Vượt ngưỡng trả 429 `RATE_LIMITED`. Mật khẩu mới cần chữ và số | §4 K-07 |
@@ -76,6 +76,26 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 ## 4. Nhật ký kiến thức (mới nhất ở trên)
 
 Mỗi mục có: điều gì thay đổi (nói đơn giản), khái niệm mới cần dạy, file liên quan, điều cũ bị lỗi thời, và câu hỏi kiểm tra.
+
+### K-17 · 13/11/2026 · PR #56, #57 · Trang tài khoản, nút "Xử lý lại", breadcrumb, timeout xử lý tài liệu (UX2)
+
+**Chuyện gì xảy ra.** Nhánh `feat/ux2-account-reprocess-breadcrumbs` được merge hai lần: PR #56 là phần chính, PR #57 là các sửa thêm (thời gian giữ job của hàng đợi, breadcrumb, lời giới thiệu trang đăng nhập).
+
+**Khái niệm cần dạy.**
+- **Tự đổi họ tên và mật khẩu:** `PATCH /api/auth/me` chỉ nhận `name`; vai trò và email gửi kèm bị bỏ qua. `PUT /api/auth/password` cần đúng mật khẩu hiện tại, mật khẩu mới phải khác mật khẩu cũ và có cả chữ lẫn số, tối đa 5 lần mỗi phút.
+- **Đăng xuất mọi nơi:** mỗi tài khoản chỉ có một token (`users.api_token_hash`). Đổi mật khẩu thì xóa giá trị này, nên mọi thiết bị, kể cả máy đang dùng, đều phải đăng nhập lại.
+- **Xử lý lại không làm hỏng học liệu cũ:** trích dẫn lưu sẵn tên tài liệu và số trang. `vector_id` chỉ dùng làm khóa hiển thị, nên chunk đổi mã cũng không sao.
+- **Ba con số timeout phải xếp đúng thứ tự:** HTTP client chờ AI service 1200 giây < job và worker xử lý tài liệu 1260 giây (để lỗi timeout được ghi lại trước khi worker ngắt job) < thời gian giữ job của hàng đợi `retry_after` 1860 giây. `retry_after` phải lớn hơn timeout dài nhất (worker tạo học liệu 1800 giây); nếu nhỏ hơn, job đang chạy dở sẽ bị coi là treo và giao cho worker khác chạy trùng.
+- **Breadcrumb:** `AppBreadcrumb.vue` thay nút "Quay lại" ở 13 trang. Gốc đường dẫn đổi theo vai trò (giảng viên: "Khóa học"; sinh viên: "Khóa học của tôi"). Tên khóa được nhớ trong lúc trang còn mở; trang chi tiết khóa học truyền tên mới vào nên đổi tên là hiện ngay.
+
+**Điều cũ bị lỗi thời:** timeout xử lý tài liệu 600 giây; `DB_QUEUE_RETRY_AFTER` mặc định 240; nút "Quay lại …" trên các trang con; lời giới thiệu trang đăng nhập cũ ("Nâng cao chất lượng dạy và học với AI & RAG").
+
+**File chính:** `backend/app/Http/Controllers/AuthController.php`, `backend/routes/api.php`, `backend/bootstrap/app.php`, `backend/config/queue.php`, `backend/app/Jobs/ProcessTeachingDocument.php`, `backend/app/Services/RagService.php`, `docker-compose.yml`, `frontend/src/views/AccountView.vue`, `frontend/src/components/AppBreadcrumb.vue`, `frontend/src/views/CourseDetailView.vue`, `frontend/src/views/LoginView.vue`.
+
+**Câu hỏi kiểm tra:**
+1. Vì sao đổi mật khẩu xong thì chính máy đang dùng cũng bị đăng xuất?
+2. Nếu `retry_after` là 240 giây mà một job xử lý tài liệu chạy 900 giây, chuyện gì có thể xảy ra khi có hai worker?
+3. Xử lý lại một giáo trình thì quiz đã tạo trước đó có mất trích dẫn không? Vì sao?
 
 ### K-16 · 13/11/2026 · PR #55 · Chữ "HÌNH" hiện thành "H ⊂ NH" trên mindmap
 
@@ -454,9 +474,8 @@ WHERE d.id = 17 ORDER BY s.order_index;
 | Hiệu chỉnh lại TopicGuard trên dữ liệu phân cấp (bước 5 của H1) | 📋 Chờ có đủ 3 giáo trình. Ngưỡng 0.48 / 0.60 hiện vẫn là số đo trên dữ liệu cũ |
 | Ghi số liệu thật (thời gian, lượt gọi, token Gemini) của lần rebuild vào `SESSION_HANDOVER.md` | 📋 Chờ sau khi xử lý xong |
 | Lỗi đã thấy, chưa sửa | ❓ Toán rời rạc: chunk 3 ("Các mệnh đề phức hợp…") bị gán vào mục "7. Mệnh đề phức hợp" ở cuối sách. "1.1.1. Mở đầu" không có mục riêng. Bảng chân trị bị rút thành chuỗi số. Kinh tế vi mô: "BÀI 7" bị lồng dưới chương 6. Phần lời nói đầu không thuộc mục lục thì không có tóm tắt |
-| UX2 (nhánh `feat/ux2-account-reprocess-breadcrumbs`) | ⏳ Đã push, **chưa merge**. Trang tài khoản (đổi tên, đổi mật khẩu thì đăng xuất mọi nơi), nút "Xử lý lại", breadcrumb, timeout xử lý tài liệu 1200 giây. Chi tiết ở `SESSION_HANDOVER.md` Phiên 22 |
-| Kế hoạch còn lại (S3, S4, S8b, S6) | 📋 S1, H1, S2, S5, C1–C4, UX1, S7+8a đã merge; sau UX2 là S3a (bộ đánh giá, người chấm Vương và Khoa) rồi S3b (token và chi phí) |
-| Xử lý lần đầu tài liệu lớn vượt 600 giây | ⏳ Triết học (243 trang, 62 mục) bị ngắt ở lần đầu, thử lại thì xong nhờ cache. UX2 nâng lên 1200 giây (chưa merge); chia job theo cụm trang vẫn chưa làm |
+| Kế hoạch còn lại (S3, S4, S8b, S6) | 📋 S1, H1, S2, S5, C1–C4, UX1, S7+8a, UX2 đã merge; tiếp theo là S3a (bộ đánh giá, người chấm Vương và Khoa) rồi S3b (token và chi phí) |
+| Xử lý lần đầu tài liệu lớn vượt 600 giây | ⏳ Triết học (243 trang, 62 mục) bị ngắt ở lần đầu, thử lại thì xong nhờ cache. UX2 đã nâng lên 1200 giây (PR #56); chia job theo cụm trang vẫn chưa làm |
 | Bookmark rác trong giáo trình Triết học | ❓ Mục lục có tên tài liệu tham khảo và các dòng "A. Mục tiêu", "Kỹ năng", "Phương pháp". Bước làm sạch bookmark của H1 chưa lọc hết |
 
 ---
