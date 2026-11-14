@@ -44,9 +44,9 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 
 | Mục | Giá trị |
 |---|---|
-| Commit đã giải thích tới | `8857ec7` (Merge PR #57), ngày 13/11/2026 |
+| Commit đã giải thích tới | `ce57f7d` (Merge PR #59), ngày 14/11/2026 |
 | Bản bàn giao gia sư làm nền | `sample_document/FLTS_SYSTEM_TUTOR_HANDOVER_PROMPT.md`, commit `9c903bd`, ngày 09/11/2026 |
-| PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43, #44 (chỉ thêm file này), #45, #46, #47, #48, #49, #50, #51, #52, #53, #54, #55, #56, #57 |
+| PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43, #44 (chỉ thêm file này), #45, #46, #47, #48, #49, #50, #51, #52, #53, #54, #55, #56, #57, #58 (chỉ tài liệu), #59 |
 | Cập nhật lần cuối | 13/11/2026, Claude Code |
 
 ---
@@ -61,7 +61,7 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 | Mục lục PDF (bookmark) | Lấy bookmark nếu có | Bookmark được **chấm chất lượng**. Bookmark kém thì bị bỏ toàn bộ và hệ thống tự suy luận heading | §4 K-03, K-04 |
 | Chặn chủ đề lạc đề | Không có | **TopicGuard**: ngưỡng cosine 0.48 / 0.60 cộng Gemini phán xét, kiểm ở 3 lớp. Trả 422 `TOPIC_NOT_IN_SOURCE` | §4 K-01 |
 | Gói Gemini | Gói miễn phí, hay bị 429 | **Tier 1 trả phí** từ 10/11/2026. Model **không đổi**: `gemini-embedding-2` (768 chiều), `gemini-3.5-flash-lite` | §4 K-02 |
-| Số test | 69 PHPUnit, 61 pytest | **190 PHPUnit / 1161 assertion** (sau PR #56) và **113 pytest** (sau PR #54) trên `main`, chạy thật ngày 13/11/2026 (PR #52 đã chạy cả MySQL) | `SESSION_HANDOVER.md` §4 |
+| Số test | 69 PHPUnit, 61 pytest | **190 PHPUnit / 1161 assertion** và **122 pytest** trên `main` sau PR #59, chạy thật ngày 14/11/2026 (PR #52 đã chạy cả MySQL) | `SESSION_HANDOVER.md` §4 |
 | Lớp học phần | Không có; sinh viên ghi danh thẳng vào khóa | Khóa học → **lớp học phần** → sinh viên. Mỗi khóa có ít nhất một lớp (mặc định "Lớp 1"); mã tham gia thuộc về lớp. Tài liệu và vector vẫn ở mức khóa | §4 K-09 |
 | CI GitHub | `php -l`, PHPUnit, `npm run build` | Thêm job pytest cho ai-service, dựng ChromaDB làm service container, không cần khóa Gemini | §4 K-08 |
 | Rate limit và bảo mật nhập liệu | Không có rate limit | Có giới hạn cho đăng nhập, đăng ký, đặt lại mật khẩu, tạo học liệu, source-preview. Vượt ngưỡng trả 429 `RATE_LIMITED`. Mật khẩu mới cần chữ và số | §4 K-07 |
@@ -76,6 +76,31 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 ## 4. Nhật ký kiến thức (mới nhất ở trên)
 
 Mỗi mục có: điều gì thay đổi (nói đơn giản), khái niệm mới cần dạy, file liên quan, điều cũ bị lỗi thời, và câu hỏi kiểm tra.
+
+### K-18 · 14/11/2026 · PR #59 · OCR cho trang PDF không có lớp chữ (S8b)
+
+**Chuyện gì xảy ra.** Trước đây trang scan hoặc ảnh bị bỏ qua (chỉ cảnh báo, theo 8a). Nay các trang đó được dựng thành ảnh và cho Gemini chép lại chữ (phương án A). Anh Triều Nguyên yêu cầu làm 8b trước S3.
+
+**Khái niệm cần dạy.**
+- **OCR lai (hybrid):** trang có lớp chữ vẫn đọc bằng pypdf (nhanh, miễn phí). Chỉ trang có dưới 20 ký tự (`OCR_MIN_CHARS`) mới gửi OCR, và chữ OCR chỉ được dùng khi dài hơn chữ pypdf đọc được.
+- **Dựng trang thành ảnh bằng pypdfium2**, không dùng PyMuPDF vì giấy phép AGPL.
+- **Model đọc ảnh là chính `gemini-3.5-flash-lite`** đang dùng để sinh học liệu; không đổi model. Prompt yêu cầu chép nguyên văn, công thức viết LaTeX, trang trống trả `[BLANK]`.
+- **Cache theo hash ảnh trang** trong `ai_cache`: bấm thử lại hay xử lý lại không tốn lời gọi cho trang đã đọc. Câu trả lời rỗng (Gemini đôi khi dừng với lý do RECITATION) được hỏi lại tối đa 3 lần và không cache.
+- **Ba loại trang thiếu chữ:** đọc được bằng OCR (`ocr_pages`, cảnh báo "N trang được đọc bằng OCR, cần duyệt kỹ trước khi publish"); OCR xác nhận trống (`blank_pages`, không cảnh báo); chưa đọc được do vượt `OCR_MAX_PAGES` (80) hoặc Gemini không trả lời (vẫn là `skipped_pages`, cảnh báo như 8a).
+- **Marker `[Page n]` giữ nguyên**, nên chunking, trích dẫn số trang và mục lục chạy như cũ.
+
+**Số liệu đã chạy thật:** PDF 12 trang chỉ có ảnh (dựng từ trang 20–31 giáo trình Triết học): 12/12 trang đọc được, lần đầu khoảng 17–22 giây, chạy lại 2 giây nhờ cache. So với lớp chữ gốc: CER 4,45%, WER 8,20% (chỉ là kiểm tra nhanh, chưa phải số đo chính thức với bản gõ tay).
+
+**Điều cũ bị lỗi thời:** "Hệ thống chưa có OCR"; "PDF scan trả lỗi `NO_EXTRACTABLE_TEXT`" (nay chỉ khi OCR cũng không đọc được gì).
+
+**Những điểm người học hay hiểu nhầm:** bài giảng Software Process & Quality báo "1/23 trang không có chữ" sau khi xử lý lại. Trang 16 là slide trống thật, không phải ảnh; trang có hình ở cuối (trang 23) đã có sẵn lớp chữ nên không cần OCR. Sau bản sửa, trang trống không còn bị cảnh báo.
+
+**File chính:** `ai-service/app/services/ocr.py`, `ai-service/rag_pipeline.py` (`_extract_pdf`), `ai-service/app/services/gemini.py` (`read_page_image`), `ai-service/app/config.py`, `ai-service/evaluation/ocr_accuracy.py`, `backend/app/Http/Controllers/DocumentController.php`, `frontend/src/composables/useDocumentSettings.js`.
+
+**Câu hỏi kiểm tra:**
+1. Một trang có 300 ký tự lớp chữ có được gửi OCR không? Vì sao?
+2. Xử lý lại một tài liệu scan 50 trang lần thứ hai thì tốn bao nhiêu lời gọi OCR?
+3. Trang OCR trả `[BLANK]` khác gì trang bị bỏ qua vì vượt `OCR_MAX_PAGES`?
 
 ### K-17 · 13/11/2026 · PR #56, #57 · Trang tài khoản, nút "Xử lý lại", breadcrumb, timeout xử lý tài liệu (UX2)
 
@@ -474,8 +499,9 @@ WHERE d.id = 17 ORDER BY s.order_index;
 | Hiệu chỉnh lại TopicGuard trên dữ liệu phân cấp (bước 5 của H1) | 📋 Chờ có đủ 3 giáo trình. Ngưỡng 0.48 / 0.60 hiện vẫn là số đo trên dữ liệu cũ |
 | Ghi số liệu thật (thời gian, lượt gọi, token Gemini) của lần rebuild vào `SESSION_HANDOVER.md` | 📋 Chờ sau khi xử lý xong |
 | Lỗi đã thấy, chưa sửa | ❓ Toán rời rạc: chunk 3 ("Các mệnh đề phức hợp…") bị gán vào mục "7. Mệnh đề phức hợp" ở cuối sách. "1.1.1. Mở đầu" không có mục riêng. Bảng chân trị bị rút thành chuỗi số. Kinh tế vi mô: "BÀI 7" bị lồng dưới chương 6. Phần lời nói đầu không thuộc mục lục thì không có tóm tắt |
-| Kế hoạch còn lại (S3, S4, S8b, S6) | 📋 S1, H1, S2, S5, C1–C4, UX1, S7+8a, UX2 đã merge; tiếp theo là S3a (bộ đánh giá, người chấm Vương và Khoa) rồi S3b (token và chi phí) |
+| Kế hoạch còn lại (S3, S4, S6) | 📋 S1, H1, S2, S5, C1–C4, UX1, S7+8a, UX2, S8b (OCR) đã merge; tiếp theo là S3a (bộ đánh giá, người chấm Vương và Khoa) rồi S3b (token và chi phí) |
 | Xử lý lần đầu tài liệu lớn vượt 600 giây | ⏳ Triết học (243 trang, 62 mục) bị ngắt ở lần đầu, thử lại thì xong nhờ cache. UX2 đã nâng lên 1200 giây (PR #56); chia job theo cụm trang vẫn chưa làm |
+| OCR: CER/WER chính thức và thử file scan thật | 📋 Cần khoảng 10 trang scan kèm bản gõ tay; script `evaluation/ocr_accuracy.py` đã có. Chưa thử một file scan thật qua giao diện. Mã PB Jira cho OCR chưa có |
 | Bookmark rác trong giáo trình Triết học | ❓ Mục lục có tên tài liệu tham khảo và các dòng "A. Mục tiêu", "Kỹ năng", "Phương pháp". Bước làm sạch bookmark của H1 chưa lọc hết |
 
 ---

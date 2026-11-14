@@ -19,7 +19,7 @@
 | 8 | `FLTS S7+8a · Giới hạn upload & cảnh báo trang trống` | `feat/upload-limits-empty-page-warning` | Khánh Hưng | ✅ Đã merge (PR #54, gộp cả UX1) |
 | 9 | `FLTS S3 · Bộ đánh giá RAG (PB40–42)` | chia 2 nhánh: S3a bộ đánh giá, S3b token/chi phí | Trung Vương | ▶ Tiếp theo. Người chấm: Trung Vương, Minh Khoa; cả 3 giáo trình |
 | 10 | `FLTS S4 · Re-ranking (PB22)` | `feat/retrieval-reranking` | Trung Vương | |
-| 11 | `FLTS S8b · OCR hybrid` | `feat/hybrid-ocr` | Triều Nguyên | ✅ Đã push, chờ PR (làm trước S3 theo yêu cầu ngày 14/11; phương án A, Gemini đọc ảnh trang) |
+| 11 | `FLTS S8b · OCR hybrid` | `feat/hybrid-ocr` | Triều Nguyên | ✅ Đã merge (PR #59; làm trước S3 theo yêu cầu ngày 14/11; phương án A, Gemini đọc ảnh trang) |
 | 12 | `FLTS S6 · Tài liệu & dọn repo` | `docs/sessions-wrap-up` | Triều Nguyên | |
 | – | ~~`FLTS K1 · Kiểm tra bookmark PDF`~~ | — | — | ✅ Gộp vào H1, đã merge |
 | – | `FLTS · Nhận diện thương hiệu` | `feat/brand-identity` | Khánh Hưng | ✅ Đã merge (PR #53) |
