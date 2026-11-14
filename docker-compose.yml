@@ -87,6 +87,10 @@ services:
       # hierarchical = đoạn con – mục cha – tóm tắt mục (H1); flat = pre-H1 ingestion, kept for comparison.
       CHUNKING_MODE: ${CHUNKING_MODE:-hierarchical}
       SECTION_SUMMARY_CONCURRENCY: ${SECTION_SUMMARY_CONCURRENCY:-4}
+      # 8b: pages without a text layer are read by Gemini from a rendered image. 0 turns OCR off.
+      OCR_ENABLED: ${OCR_ENABLED:-1}
+      # Cap per document so one ingestion stays inside the 1200 s processing timeout.
+      OCR_MAX_PAGES: ${OCR_MAX_PAGES:-80}
     ports:
       - "${AI_PORT:-8001}:8001"
     depends_on:

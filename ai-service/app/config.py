@@ -36,6 +36,14 @@ PARENT_CONTEXT_SECTION_CHARS = int(os.getenv('PARENT_CONTEXT_SECTION_CHARS', '60
 PARENT_CONTEXT_TOTAL_CHARS = int(os.getenv('PARENT_CONTEXT_TOTAL_CHARS', '24000'))
 SUMMARY_CONCURRENCY = max(1, int(os.getenv('SECTION_SUMMARY_CONCURRENCY', '4')))
 SUMMARY_PROMPT_VERSION = 'section-summary-v1'
+# 8b: pages without a text layer are rendered and read by the generation model. OCR_MAX_PAGES keeps
+# one ingestion inside Laravel's document-processing timeout; pages past the cap stay skipped.
+OCR_ENABLED = os.getenv('OCR_ENABLED', '1') != '0'
+OCR_MAX_PAGES = int(os.getenv('OCR_MAX_PAGES', '80'))
+OCR_MIN_CHARS = int(os.getenv('OCR_MIN_CHARS', '20'))
+OCR_CONCURRENCY = max(1, int(os.getenv('OCR_CONCURRENCY', '4')))
+OCR_RENDER_SCALE = float(os.getenv('OCR_RENDER_SCALE', '2'))
+OCR_PROMPT_VERSION = 'page-ocr-v1'
 HIERARCHICAL_PROMPT_VERSION = 'document-outline-v3'
 # Topic guard (see app/services/topic_guard.py). Values are cosine similarities (1 - Chroma cosine
 # distance) of the best retrieved chunk, calibrated on 2026-11-09 with gemini-embedding-2 over five

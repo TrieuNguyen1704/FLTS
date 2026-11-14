@@ -7,7 +7,7 @@ import threading
 from typing import Any
 
 from app import config
-from app.services import gemini, summaries, vector_store
+from app.services import gemini, ocr, summaries, vector_store
 from app.services.vector_store import chunk_metadata
 from rag_pipeline import PipelineError, attach_document_sections, chunk_text, extract_document, hierarchical_chunk_text
 
@@ -78,7 +78,11 @@ def process_document_content(
 ) -> dict[str, Any]:
     usage_before = gemini.usage_snapshot()
     hierarchical = config.CHUNKING_MODE != 'flat'
-    extracted = extract_document(content, extension, max_pages=max_pages)
+    extracted = extract_document(
+        content, extension, max_pages=max_pages,
+        ocr=ocr.read_pdf_pages if config.OCR_ENABLED else None,
+        ocr_min_chars=config.OCR_MIN_CHARS, ocr_engine=config.GENERATION_MODEL,
+    )
     sections = extracted.metadata.get('outline') or []
     chunk_stats: dict[str, Any] = {}
     if hierarchical:
