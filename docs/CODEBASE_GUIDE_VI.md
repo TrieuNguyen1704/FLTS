@@ -212,7 +212,7 @@ Tài khoản được source seeder đảm bảo: `lecturer@flts.test`, `student
 
 Đối chiếu source ngày 11/11/2026:
 
-- OCR cho PDF ảnh (PDF scan trả lỗi `NO_EXTRACTABLE_TEXT`), antivirus/file scanning và đánh giá chất lượng extraction tự động.
+- OCR cho ảnh trong DOCX và chữ viết tay, antivirus/file scanning và đánh giá chất lượng extraction tự động. Trang PDF không có lớp chữ thì đã có OCR (8b, 14/11/2026): `ai-service/app/services/ocr.py` dựng trang thành ảnh bằng pypdfium2, cho `gemini-3.5-flash-lite` chép lại, cache theo hash ảnh trong `ai_cache`; metadata có `ocr_pages`, `ocr_page_numbers`, `ocr_engine`.
 - Xáo trộn câu hỏi/đáp án Quiz, anti-cheat và giới hạn số lần làm lại Quiz.
 - Push notification thời gian thực qua WebSocket (hệ thống dùng polling theo tab visibility).
 - Production-grade multi-device session: mỗi tài khoản chỉ có một `api_token_hash`, đăng nhập mới thay token cũ.
@@ -235,7 +235,7 @@ Tài khoản được source seeder đảm bảo: `lecturer@flts.test`, `student
 | “Chỉ ẩn nút upload có đủ bảo mật không?” | Không. Route có `auth.token`, `role:lecturer`; controller còn đối chiếu `course.lecturer_id` với user đang đăng nhập. |
 | “Tại sao dùng token chứ không dùng Laravel Sanctum?” | Source hiện dùng token random tự quản lý, hash trong `users`, một token/account cho demo. Đây là giới hạn đã ghi rõ, chưa phải giải pháp production. |
 | “File nằm ở đâu?” | Laravel local storage `storage/app/documents/{course_id}`; Compose mount volume `document_storage` để file tồn tại qua rebuild container. |
-| “Có test gì?” | Backend có 22 file feature test trong `backend/tests/Feature/` (190 test / 1161 assertion, chạy ngày 13/11/2026). Chạy trên MySQL bằng `phpunit -c phpunit.mysql.xml` với một database tên `*_test`; CI chạy cả SQLite và MySQL. AI service có 109 test pytest trong `ai-service/tests/` (chạy ngày 11/11/2026, cần ChromaDB thật cho một test tích hợp). CI chạy cả hai. Chạy cả hai trước demo để có bằng chứng của máy hiện tại. |
+| “Có test gì?” | Backend có 22 file feature test trong `backend/tests/Feature/` (190 test / 1161 assertion, chạy ngày 13/11/2026). Chạy trên MySQL bằng `phpunit -c phpunit.mysql.xml` với một database tên `*_test`; CI chạy cả SQLite và MySQL. AI service có 122 test pytest trong `ai-service/tests/` (chạy ngày 14/11/2026, cần ChromaDB thật cho một test tích hợp). CI chạy cả hai. Chạy cả hai trước demo để có bằng chứng của máy hiện tại. |
 | “Vì sao tài liệu mới upload vẫn Pending?” | Upload chỉ lưu file; status chuyển `processing` → `processed`/`failed` sau khi Lecturer bấm xử lý và job nền chạy xong. |
 | “Làm sao reset demo?” | `docker compose down -v` xóa dữ liệu; sau đó `docker compose up --build -d` chạy migration + seeder. Cần cảnh báo vì thao tác xóa tất cả upload/course, vector Chroma và cache AI local; tài liệu phải embed lại (tốn quota Gemini). |
 

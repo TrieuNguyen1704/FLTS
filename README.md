@@ -38,7 +38,7 @@ Các file trạng thái/bằng chứng theo Sprint cũ trong `docs/` (Sprint 1�
 ## Chưa có
 
 - Re-ranking (PB22) và bộ đánh giá RAG/dataset có ground truth (PB40–42).
-- OCR cho PDF scan (PDF ảnh trả lỗi `NO_EXTRACTABLE_TEXT`).
+- OCR cho ảnh trong DOCX và chữ viết tay (trang PDF scan đã được đọc bằng OCR, xem mục cấu hình).
 - Lớp học phần: C1–C4 và bản sửa lỗi xóa khóa học trên MySQL (PR #52) đã merge.
 - Nút "Xử lý lại" cho tài liệu đã `processed` trên giao diện (hiện phải xóa rồi upload lại).
 - Export học liệu, thông báo thời gian thực qua WebSocket, đăng nhập nhiều thiết bị cùng lúc.
@@ -80,7 +80,7 @@ docker compose exec ai pytest -q
 cd frontend; npm run build
 ```
 
-Kết quả gần nhất (chạy thật ngày 13/11/2026): PHPUnit **190 tests / 1161 assertions**, Pytest **113 passed**, `npm run build` thành công. Pytest cần ChromaDB thật cho một test tích hợp, nên chạy trong mạng của stack. CI trên GitHub chạy `php -l`, PHPUnit (SQLite và MySQL 8.4), `npm run build` và pytest (job `ai-service` dựng ChromaDB làm service container, mọi lời gọi Gemini đều được mock).
+Kết quả gần nhất (chạy thật ngày 13/11/2026): PHPUnit **190 tests / 1161 assertions**, Pytest **122 passed** (14/11/2026), `npm run build` thành công. Pytest cần ChromaDB thật cho một test tích hợp, nên chạy trong mạng của stack. CI trên GitHub chạy `php -l`, PHPUnit (SQLite và MySQL 8.4), `npm run build` và pytest (job `ai-service` dựng ChromaDB làm service container, mọi lời gọi Gemini đều được mock).
 
 ## Cấu hình RAG đáng chú ý (container `ai`)
 
@@ -89,6 +89,7 @@ Kết quả gần nhất (chạy thật ngày 13/11/2026): PHPUnit **190 tests /
 | `GEMINI_EMBEDDING_MODEL` / `GEMINI_GENERATION_MODEL` | `gemini-embedding-2` / `gemini-3.5-flash-lite` | Không đổi model embedding khi chưa có kế hoạch embed lại toàn bộ Chroma |
 | `CHUNKING_MODE` | `hierarchical` | `flat` = pipeline chunk phẳng khoảng 420 từ trước H1 |
 | `SECTION_SUMMARY_CONCURRENCY` | `4` | Số luồng tóm tắt mục song song khi xử lý tài liệu |
+| `OCR_ENABLED` / `OCR_MAX_PAGES` | `1` / `80` | Trang PDF không có lớp chữ được dựng thành ảnh và đưa cho model sinh đọc (OCR). `0` để tắt; số trang OCR tối đa mỗi tài liệu để không vượt thời gian chờ xử lý |
 | `TOPIC_MIN_SIMILARITY` / `TOPIC_HIGH_SIMILARITY` | `0.48` / `0.60` | Ngưỡng TopicGuard; sẽ hiệu chỉnh lại trên dữ liệu phân cấp |
 | `GEMINI_EMBEDDING_MAX_RETRIES`, `GEMINI_EMBEDDING_RETRY_BASE_SECONDS`, `GEMINI_EMBEDDING_RETRY_MAX_SECONDS` | `4`, `5`, `60` | Retry có backoff khi Gemini trả 429 |
 
@@ -105,7 +106,7 @@ docker compose down -v   # XÓA toàn bộ MySQL, file tài liệu, vector Chrom
 
 ## Giới hạn đã biết
 
-- Upload giới hạn 50 MB mặc định (`DOCUMENT_MAX_MB=50`, một biến cho cả PHP, Laravel và Nginx), chỉ nhận PDF/DOC/DOCX. Hệ thống chỉ đọc lớp chữ: trang scan hoặc ảnh được báo là "trang không có chữ" và không được dùng (OCR chưa có).
+- Upload giới hạn 50 MB mặc định (`DOCUMENT_MAX_MB=50`, một biến cho cả PHP, Laravel và Nginx), chỉ nhận PDF/DOC/DOCX. Trang PDF scan hoặc ảnh được đọc bằng OCR (Gemini đọc ảnh trang) và hiện cảnh báo "N trang được đọc bằng OCR, cần duyệt kỹ trước khi publish"; trang OCR không đọc được vẫn báo là "trang không có chữ".
 - `uploaded_pending_processing` nghĩa là file đã lưu nhưng **chưa** được trích xuất/embed; giảng viên phải bấm xử lý.
 - Cây mục suy luận từ heading là best-effort. Ví dụ, giáo trình Kinh Tế Vi Mô vẫn có tiểu mục không được nhận diện, và "BÀI 7" bị xếp dưới chương 6.
 - Mỗi tài khoản chỉ có một token đăng nhập; đăng nhập mới thay token cũ.
