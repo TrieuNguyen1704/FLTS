@@ -1,6 +1,9 @@
 fastapi==0.115.0
 uvicorn[standard]==0.30.6
 pypdf==5.0.1
+# 8b: renders scanned pages for OCR (Apache/BSD; PyMuPDF is AGPL). Pillow encodes the rendered page.
+pypdfium2==4.30.0
+pillow==11.0.0
 python-docx==1.1.2
 chromadb==0.5.23
 # 2.x exposes GenerateContentConfig.response_json_schema used to constrain evidence output.

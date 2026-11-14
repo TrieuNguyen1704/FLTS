@@ -103,7 +103,7 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
 * **Bảo mật đầu vào (S2, PR #45):** rate limit cho đăng nhập, đăng ký, đặt lại mật khẩu, tạo học liệu và source-preview; giới hạn metadata learning event; kiểm tra `q`; mật khẩu mới cần chữ và số; topic gửi Gemini nằm trong khối dữ liệu có phân cách.
 * **Độ bao phủ kiểm thử** (chạy thật ngày 13/11/2026, xem Phiên 20–22):
   * Backend API: **190 tests, 1161 assertions PHPUnit**, OK (22 file feature test; Phiên 20 đã chạy cả MySQL 8.4).
-  * AI Service: **113 test Pytest** pass.
+  * AI Service: **122 test Pytest** pass (14/11/2026, Phiên 23).
   * CI GitHub (sau S5): `php -l`, PHPUnit, `npm run build` và pytest với ChromaDB service container.
   * Frontend: `npm run build` thành công.
 * **Dữ liệu hiện tại:** ngày 11/11/2026 đã xóa toàn bộ học liệu và 3 giáo trình cũ để build lại theo kiến trúc phân cấp (Phiên 10). Tài khoản, khóa học, enrollment giữ nguyên. Anh Triều Nguyên upload lại giáo trình và xử lý trên giao diện.
@@ -732,3 +732,30 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
   * Breadcrumb nhận tên khóa từ trang chi tiết khóa học nên đổi tên là hiện ngay.
   * Trang tài khoản bỏ dòng ghi chú về email; trang đăng nhập đổi lời giới thiệu sang giọng thân thiện, bớt thuật ngữ.
 * **Ngoài phạm vi (ghi chú, chưa làm):** bookmark rác trong giáo trình Triết học.
+
+### Phiên làm việc 23 — Ngày 14/11/2026 (S8b: OCR cho trang PDF không có lớp chữ)
+* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên.
+* **Nhánh:** `feat/hybrid-ocr` (tạo từ `main` sau PR #58). Commit đứng tên Triều Nguyên.
+* **Thứ tự:** anh Triều Nguyên yêu cầu làm 8b trước S3. Phần CER/WER vì vậy là script độc lập, sẽ gộp vào bộ đánh giá khi làm S3a.
+* **Phạm vi đã duyệt:** phương án A (Gemini đọc ảnh trang). Mã PB Jira: chưa có, anh Triều Nguyên bổ sung sau.
+* **Thử trước khi làm** (5 trang thật của 3 giáo trình, dựng thành ảnh rồi cho `gemini-3.5-flash-lite` đọc): 2,8–7,0 giây mỗi trang; mỗi trang 1.164 token vào, 359–991 token ra. So với lớp chữ gốc, CER 4,7–9,3% ở trang văn xuôi và 28% ở một trang toán có bảng; phần lệch chủ yếu do lớp chữ pypdf tách sai từ ("th ức") và vỡ công thức, còn Gemini viết công thức bằng LaTeX. Có sót vài từ lẻ (ví dụ mất chữ "này", "rằng" thành "ràng").
+* **Cách làm:**
+  * `rag_pipeline._extract_pdf` nhận một hàm OCR tùy chọn. Trang có ít hơn `OCR_MIN_CHARS` (20) ký tự mới được gửi đi; trang có chữ vẫn đọc bằng pypdf. Chữ OCR chỉ thay khi dài hơn chữ pypdf đọc được. Marker `[Page n]` giữ nguyên nên chunking, trích dẫn và mục lục không đổi.
+  * `ai-service/app/services/ocr.py`: dựng trang bằng pypdfium2 (không dùng PyMuPDF), ảnh JPEG tỉ lệ 2; gọi Gemini song song 4 luồng; cache trong `ai_cache` (bảng `generation_cache`) theo hash ảnh, model và phiên bản prompt. Ảnh giống hệt nhau chỉ đọc một lần.
+  * Trang trống: model trả `[BLANK]`. Trang đó được đếm vào `blank_pages` và **không** báo "không có chữ" nữa (sửa sau khi anh Triều Nguyên thử bài giảng Software Process & Quality: trang 16 là slide trống nhưng vẫn bị báo 1/23 trang không có chữ). Cảnh báo chỉ còn cho trang OCR chưa đọc được. Câu trả lời rỗng (Gemini đôi khi dừng với `finish_reason` RECITATION) thì hỏi lại tối đa 3 lần và **không cache**, để lần xử lý sau thử lại.
+  * Lỗi 429 và 503 của Gemini thành `GEMINI_RATE_LIMITED` / `GEMINI_UNAVAILABLE` như các bước khác; trang đã đọc nằm trong cache nên bấm thử lại là chạy tiếp.
+  * Metadata thêm `ocr_pages`, `ocr_page_numbers`, `ocr_engine`. `text_pages` giờ chỉ đếm trang có lớp chữ.
+  * Biến môi trường: `OCR_ENABLED` (mặc định 1), `OCR_MAX_PAGES` (80; trang vượt mức vẫn là trang bị bỏ qua), `OCR_MIN_CHARS`, `OCR_CONCURRENCY`, `OCR_RENDER_SCALE`.
+  * API `extraction_summary` thêm `ocr_pages`. Giao diện hiện "N trang được đọc bằng OCR, cần duyệt kỹ trước khi publish", kèm cảnh báo trang không có chữ của 8a nếu còn.
+  * Không migration, không đổi model Gemini.
+* **Thử thật** (PDF 12 trang chỉ có ảnh, dựng từ trang 20–31 giáo trình Triết học; gọi thẳng bước trích xuất trong container `ai`):
+  * Lần đầu đọc được 11/12 trang trong 22,0 giây, 12 lời gọi, 14.232 token vào, 9.524 token ra. Trang còn lại bị Gemini trả rỗng; từ đó thêm bước hỏi lại.
+  * Sau khi sửa: 12/12 trang, trang bị rỗng cần 3 lời gọi. Chạy lại lần nữa: 0 lời gọi, 2,0 giây (cache).
+  * `python -m evaluation.ocr_accuracy <pdf> --text-layer` trên 12 trang đó: CER 4,45%, WER 8,20% **so với lớp chữ gốc**. Đây là phép kiểm tra nhanh, chưa phải số đo chính thức.
+* **CER/WER chính thức:** chưa đo. Cần khoảng 10 trang scan thật kèm bản gõ tay (`page-<n>.txt`), chạy `python -m evaluation.ocr_accuracy scan.pdf --reference-dir <thư mục>`.
+* **Kết quả test thật:** pytest **122 passed** (thêm `test_page_ocr.py`, 9 test; engine OCR được mock). PHPUnit **190 tests / 1161 assertions OK**. `npm run build` thành công.
+* **Chưa làm / giới hạn:**
+  * Chưa xử lý một tài liệu scan thật qua giao diện (upload → xử lý → tạo học liệu); anh Triều Nguyên sẽ đưa file.
+  * PDF scan không có bookmark và chữ OCR không có định dạng heading rõ, nên 12 trang thử cho `structure_source = unstructured`. Tài liệu scan dài có thể không dựng được mục lục.
+  * Mỗi trang OCR là một lời gọi Gemini (khoảng 1.200 token vào, dưới 1.000 token ra). Tài liệu scan trên 80 trang chỉ được đọc 80 trang đầu thiếu chữ.
+  * Ảnh trong DOCX và chữ viết tay ngoài phạm vi.

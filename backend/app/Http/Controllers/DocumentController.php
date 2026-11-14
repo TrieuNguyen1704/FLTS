@@ -64,6 +64,8 @@ class DocumentController
             'text_pages' => isset($metadata['text_pages']) ? (int) $metadata['text_pages'] : null,
             'skipped_pages' => isset($metadata['skipped_pages']) ? (int) $metadata['skipped_pages'] : null,
             'skipped_page_numbers' => array_slice(array_map('intval', (array) ($metadata['skipped_page_numbers'] ?? [])), 0, 50),
+            // 8b: pages read by OCR. Machine-read text, so the lecturer is told to review it.
+            'ocr_pages' => isset($metadata['ocr_pages']) ? (int) $metadata['ocr_pages'] : null,
             'chunk_count' => (int) ($run->chunks_count ?? 0),
         ];
     }

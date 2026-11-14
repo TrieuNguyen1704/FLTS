@@ -71,7 +71,7 @@ class DocumentUploadLimitsTest extends TestCase
         $document->update(['latest_processing_run_id' => $run->id]);
         DocumentExtraction::create([
             'document_processing_run_id' => $run->id, 'normalized_text' => 'x', 'character_count' => 1, 'page_count' => 40,
-            'metadata' => ['total_pages' => 40, 'extracted_pages' => 40, 'text_pages' => 28, 'skipped_pages' => 12, 'skipped_page_numbers' => [3, 4, 5]],
+            'metadata' => ['total_pages' => 40, 'extracted_pages' => 40, 'text_pages' => 21, 'skipped_pages' => 12, 'skipped_page_numbers' => [3, 4, 5], 'ocr_pages' => 7, 'ocr_engine' => 'gemini-3.5-flash-lite'],
         ]);
         // A document processed before 8a has no page counts: null means unknown, not zero.
         $legacy = TeachingDocument::create([
@@ -85,7 +85,7 @@ class DocumentUploadLimitsTest extends TestCase
 
         $documents = collect($this->withToken($token)->getJson("/api/courses/{$course->id}/documents")->assertOk()->json('documents'))->keyBy('original_name');
 
-        $this->assertSame(['total_pages' => 40, 'extracted_pages' => 40, 'text_pages' => 28, 'skipped_pages' => 12, 'skipped_page_numbers' => [3, 4, 5], 'chunk_count' => 0],
+        $this->assertSame(['total_pages' => 40, 'extracted_pages' => 40, 'text_pages' => 21, 'skipped_pages' => 12, 'skipped_page_numbers' => [3, 4, 5], 'ocr_pages' => 7, 'chunk_count' => 0],
             $documents['slides.pdf']['extraction_summary']);
         $this->assertNull($documents['legacy.pdf']['extraction_summary']['skipped_pages']);
         $this->assertArrayNotHasKey('latest_processing_run', $documents['slides.pdf']);

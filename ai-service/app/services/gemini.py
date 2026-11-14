@@ -80,6 +80,19 @@ def usage_since(before: dict[str, int]) -> dict[str, int]:
 
 
 def generate_structured_content(instruction: str, schema: type[BaseModel], stage: str):
+    return _generate(instruction, types.GenerateContentConfig(
+        response_mime_type='application/json',
+        response_json_schema=schema.model_json_schema(),
+    ), stage)
+
+
+def read_page_image(image: bytes, mime_type: str, instruction: str) -> str:
+    """Transcribe one rendered page image with the generation model (OCR for pages without a text layer)."""
+    response = _generate([types.Part.from_bytes(data=image, mime_type=mime_type), instruction], None, 'ocr')
+    return response.text or ''
+
+
+def _generate(contents: Any, generation_config: types.GenerateContentConfig | None, stage: str):
     """Retry short-lived provider 5xx failures without hiding quota or validation errors."""
     attempts = max(1, config.GENERATION_MAX_RETRIES)
     client = gemini_client()
@@ -87,11 +100,8 @@ def generate_structured_content(instruction: str, schema: type[BaseModel], stage
         try:
             response = client.models.generate_content(
                 model=config.GENERATION_MODEL,
-                contents=instruction,
-                config=types.GenerateContentConfig(
-                    response_mime_type='application/json',
-                    response_json_schema=schema.model_json_schema(),
-                ),
+                contents=contents,
+                config=generation_config,
             )
             usage = getattr(response, 'usage_metadata', None)
             record_usage(
@@ -109,7 +119,7 @@ def generate_structured_content(instruction: str, schema: type[BaseModel], stage
                 stage, attempt + 1, attempts, delay,
             )
             time.sleep(delay)
-    raise RuntimeError('Structured generation retry loop exhausted unexpectedly.')
+    raise RuntimeError('Generation retry loop exhausted unexpectedly.')
 
 
 def embed(contents: list[str], task_type: str) -> list[list[float]]:
