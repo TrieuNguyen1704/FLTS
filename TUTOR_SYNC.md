@@ -86,7 +86,7 @@ Mỗi mục có: điều gì thay đổi (nói đơn giản), khái niệm mới
 - **Dựng trang thành ảnh bằng pypdfium2**, không dùng PyMuPDF vì giấy phép AGPL.
 - **Model đọc ảnh là chính `gemini-3.5-flash-lite`** đang dùng để sinh học liệu; không đổi model. Prompt yêu cầu chép nguyên văn, công thức viết LaTeX, trang trống trả `[BLANK]`.
 - **Cache theo hash ảnh trang** trong `ai_cache`: bấm thử lại hay xử lý lại không tốn lời gọi cho trang đã đọc. Câu trả lời rỗng (Gemini đôi khi dừng với lý do RECITATION) được hỏi lại tối đa 3 lần và không cache.
-- **Ba loại trang thiếu chữ:** đọc được bằng OCR (`ocr_pages`, cảnh báo "N trang được đọc bằng OCR, cần duyệt kỹ trước khi publish"); OCR xác nhận trống (`blank_pages`, không cảnh báo); chưa đọc được do vượt `OCR_MAX_PAGES` (80) hoặc Gemini không trả lời (vẫn là `skipped_pages`, cảnh báo như 8a).
+- **Ba loại trang thiếu chữ:** đọc được bằng OCR (`ocr_pages`; giao diện **không** cảnh báo vì người dùng không hiểu "OCR" là gì, anh Triều Nguyên chốt 14/11); OCR xác nhận trống (`blank_pages`, không cảnh báo); chưa đọc được do vượt `OCR_MAX_PAGES` (80) hoặc Gemini không trả lời (vẫn là `skipped_pages`, cảnh báo như 8a).
 - **Marker `[Page n]` giữ nguyên**, nên chunking, trích dẫn số trang và mục lục chạy như cũ.
 
 **Số liệu đã chạy thật:** PDF 12 trang chỉ có ảnh (dựng từ trang 20–31 giáo trình Triết học): 12/12 trang đọc được, lần đầu khoảng 17–22 giây, chạy lại 2 giây nhờ cache. So với lớp chữ gốc: CER 4,45%, WER 8,20% (chỉ là kiểm tra nhanh, chưa phải số đo chính thức với bản gõ tay).

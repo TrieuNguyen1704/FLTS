@@ -746,7 +746,7 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
   * Lỗi 429 và 503 của Gemini thành `GEMINI_RATE_LIMITED` / `GEMINI_UNAVAILABLE` như các bước khác; trang đã đọc nằm trong cache nên bấm thử lại là chạy tiếp.
   * Metadata thêm `ocr_pages`, `ocr_page_numbers`, `ocr_engine`. `text_pages` giờ chỉ đếm trang có lớp chữ.
   * Biến môi trường: `OCR_ENABLED` (mặc định 1), `OCR_MAX_PAGES` (80; trang vượt mức vẫn là trang bị bỏ qua), `OCR_MIN_CHARS`, `OCR_CONCURRENCY`, `OCR_RENDER_SCALE`.
-  * API `extraction_summary` thêm `ocr_pages`. Giao diện hiện "N trang được đọc bằng OCR, cần duyệt kỹ trước khi publish", kèm cảnh báo trang không có chữ của 8a nếu còn.
+  * API `extraction_summary` thêm `ocr_pages`. Giao diện ban đầu hiện "N trang được đọc bằng OCR, cần duyệt kỹ trước khi publish"; sau khi xem thực tế (chữ bị cắt, người dùng không hiểu "OCR"), anh Triều Nguyên yêu cầu bỏ, nay chỉ còn cảnh báo trang không có chữ của 8a.
   * Không migration, không đổi model Gemini.
 * **Thử thật** (PDF 12 trang chỉ có ảnh, dựng từ trang 20–31 giáo trình Triết học; gọi thẳng bước trích xuất trong container `ai`):
   * Lần đầu đọc được 11/12 trang trong 22,0 giây, 12 lời gọi, 14.232 token vào, 9.524 token ra. Trang còn lại bị Gemini trả rỗng; từ đó thêm bước hỏi lại.

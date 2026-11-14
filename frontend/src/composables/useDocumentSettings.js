@@ -18,10 +18,9 @@ export function useDocumentSettings() {
   return settings
 }
 
-/** Page warnings of a processed document, or null: pages read by OCR (8b) and pages still without text (8a). */
+/** "12/40 trang không có chữ (có thể là ảnh), nội dung các trang này sẽ không được dùng" or null. */
+// Pages read by OCR (8b) get no warning: the term means nothing to lecturers and their content is used.
 export function skippedPagesWarning(summary) {
-  const parts = []
-  if (summary?.ocr_pages) parts.push(`${summary.ocr_pages} trang được đọc bằng OCR, cần duyệt kỹ trước khi publish`)
-  if (summary?.skipped_pages) parts.push(`${summary.skipped_pages}/${summary.extracted_pages} trang không có chữ (có thể là ảnh), nội dung các trang này sẽ không được dùng`)
-  return parts.join('. ') || null
+  if (!summary?.skipped_pages) return null
+  return `${summary.skipped_pages}/${summary.extracted_pages} trang không có chữ (có thể là ảnh), nội dung các trang này sẽ không được dùng`
 }
