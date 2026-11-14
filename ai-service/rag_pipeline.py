@@ -310,8 +310,8 @@ def _docx_native_outline(document: DocxDocument) -> list[dict[str, Any]]:
     return _complete_section_paths(sections)
 
 
-# (pdf bytes, 1-based page numbers) -> {page number: transcribed text}; may answer for fewer pages than asked.
-PageOcr = Callable[[bytes, list[int]], dict[int, str]]
+# (pdf bytes, 1-based page numbers) -> {page number: text, '' = seen blank, None = not read}; may omit pages.
+PageOcr = Callable[[bytes, list[int]], dict[int, str | None]]
 
 
 def extract_document(
@@ -351,16 +351,22 @@ def _extract_pdf(
 
     # 8b: pages with (almost) no text layer go to OCR; a page keeps its own text unless OCR reads more.
     ocr_page_numbers: list[int] = []
+    blank_page_numbers: set[int] = set()
     if ocr is not None:
         candidates = [number for number, value in page_texts.items() if len(value) < ocr_min_chars]
         for number, value in (ocr(content, candidates) if candidates else {}).items():
-            value = (value or '').strip()
-            if number in candidates and len(value) > len(page_texts[number]):
+            if number not in candidates or value is None:
+                continue
+            value = value.strip()
+            if len(value) > len(page_texts[number]):
                 page_texts[number] = value
                 ocr_page_numbers.append(number)
+            elif not page_texts[number]:
+                blank_page_numbers.add(number)
     ocr_page_numbers.sort()
-    # Pages still empty are counted so the lecturer learns which pages the materials will not use (8a).
-    skipped_page_numbers = [number for number, value in page_texts.items() if not value]
+    # Pages still empty and not confirmed blank by OCR are counted so the lecturer learns which pages
+    # the materials will not use (8a). A blank slide or separator page is not worth a warning.
+    skipped_page_numbers = [number for number, value in page_texts.items() if not value and number not in blank_page_numbers]
     # The [Page n] marker is kept for OCR pages too, so chunking, citations and outline work unchanged.
     pages = [f'[Page {number}]\n{value}' for number, value in page_texts.items() if value]
 
@@ -380,13 +386,15 @@ def _extract_pdf(
         'parser': 'pypdf', 'extracted_pages': limit, 'total_pages': total_pages,
         'structure_source': structure_source, 'outline': sections,
         # Added fields only: pages read that had a text layer, and those without (likely images).
-        'text_pages': limit - len(skipped_page_numbers) - len(ocr_page_numbers),
+        'text_pages': limit - len(skipped_page_numbers) - len(ocr_page_numbers) - len(blank_page_numbers),
         'skipped_pages': len(skipped_page_numbers),
         'skipped_page_numbers': skipped_page_numbers[:MAX_REPORTED_SKIPPED_PAGES],
         # Pages whose text came from OCR: machine-read, so the lecturer should review what is built on them.
         'ocr_pages': len(ocr_page_numbers),
         'ocr_page_numbers': ocr_page_numbers[:MAX_REPORTED_SKIPPED_PAGES],
         'ocr_engine': ocr_engine if ocr_page_numbers else None,
+        # Pages OCR looked at and found no text on (blank slides, separators): no content is lost.
+        'blank_pages': len(blank_page_numbers),
     }
     if bookmark_quality is not None:
         metadata['bookmark_quality'] = bookmark_quality

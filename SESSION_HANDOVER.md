@@ -742,7 +742,7 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
 * **Cách làm:**
   * `rag_pipeline._extract_pdf` nhận một hàm OCR tùy chọn. Trang có ít hơn `OCR_MIN_CHARS` (20) ký tự mới được gửi đi; trang có chữ vẫn đọc bằng pypdf. Chữ OCR chỉ thay khi dài hơn chữ pypdf đọc được. Marker `[Page n]` giữ nguyên nên chunking, trích dẫn và mục lục không đổi.
   * `ai-service/app/services/ocr.py`: dựng trang bằng pypdfium2 (không dùng PyMuPDF), ảnh JPEG tỉ lệ 2; gọi Gemini song song 4 luồng; cache trong `ai_cache` (bảng `generation_cache`) theo hash ảnh, model và phiên bản prompt. Ảnh giống hệt nhau chỉ đọc một lần.
-  * Trang trống: model trả `[BLANK]`, trang vẫn tính là "không có chữ". Câu trả lời rỗng (Gemini đôi khi dừng với `finish_reason` RECITATION) thì hỏi lại tối đa 3 lần và **không cache**, để lần xử lý sau thử lại.
+  * Trang trống: model trả `[BLANK]`. Trang đó được đếm vào `blank_pages` và **không** báo "không có chữ" nữa (sửa sau khi anh Triều Nguyên thử bài giảng Software Process & Quality: trang 16 là slide trống nhưng vẫn bị báo 1/23 trang không có chữ). Cảnh báo chỉ còn cho trang OCR chưa đọc được. Câu trả lời rỗng (Gemini đôi khi dừng với `finish_reason` RECITATION) thì hỏi lại tối đa 3 lần và **không cache**, để lần xử lý sau thử lại.
   * Lỗi 429 và 503 của Gemini thành `GEMINI_RATE_LIMITED` / `GEMINI_UNAVAILABLE` như các bước khác; trang đã đọc nằm trong cache nên bấm thử lại là chạy tiếp.
   * Metadata thêm `ocr_pages`, `ocr_page_numbers`, `ocr_engine`. `text_pages` giờ chỉ đếm trang có lớp chữ.
   * Biến môi trường: `OCR_ENABLED` (mặc định 1), `OCR_MAX_PAGES` (80; trang vượt mức vẫn là trang bị bỏ qua), `OCR_MIN_CHARS`, `OCR_CONCURRENCY`, `OCR_RENDER_SCALE`.

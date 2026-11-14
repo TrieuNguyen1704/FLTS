@@ -49,14 +49,16 @@ def test_a_retry_reads_the_pages_from_the_cache(engine) -> None:
     assert second.text == first.text
 
 
-def test_a_blank_page_stays_skipped(engine, monkeypatch) -> None:
+def test_a_page_ocr_sees_as_blank_is_not_reported_as_skipped(engine, monkeypatch) -> None:
     monkeypatch.setattr(gemini, 'read_page_image', lambda *args: ocr.BLANK)
 
     extracted = extract_document(mixed_pdf('T_'), 'pdf', ocr=ocr.read_pdf_pages, ocr_min_chars=5, ocr_engine='mock-engine')
 
     assert extracted.metadata['ocr_pages'] == 0
     assert extracted.metadata['ocr_engine'] is None
-    assert extracted.metadata['skipped_page_numbers'] == [2]
+    assert extracted.metadata['blank_pages'] == 1
+    assert extracted.metadata['skipped_pages'] == 0
+    assert extracted.metadata['text_pages'] == 1
 
 
 def test_an_empty_answer_is_asked_again_and_never_cached(engine, monkeypatch) -> None:

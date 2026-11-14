@@ -50,8 +50,8 @@ def _cache_key(image: bytes) -> str:
     }, sort_keys=True).encode('utf-8')).hexdigest()
 
 
-def read_image(image: bytes) -> str:
-    """Text of one page image; '' for a page without text. Cached, so only new images reach Gemini."""
+def read_image(image: bytes) -> str | None:
+    """Text of one page image; '' for a page OCR saw as blank; None when Gemini gave no answer. Cached, so only new images reach Gemini."""
     key = _cache_key(image)
     with hierarchical_cache_connection() as connection:
         cached = connection.execute('SELECT payload_json FROM generation_cache WHERE cache_key = ?', (key,)).fetchone()
@@ -77,7 +77,7 @@ def read_image(image: bytes) -> str:
     if not text:
         # Not cached: the page stays skipped in this run and is tried again when the document is reprocessed.
         config.LOGGER.warning('Gemini returned no text for a scanned page after 3 attempts')
-        return ''
+        return None
     if BLANK in text:
         text = ''
     with hierarchical_cache_connection() as connection:
@@ -88,7 +88,7 @@ def read_image(image: bytes) -> str:
     return text
 
 
-def read_pdf_pages(content: bytes, page_numbers: list[int]) -> dict[int, str]:
+def read_pdf_pages(content: bytes, page_numbers: list[int]) -> dict[int, str | None]:
     """OCR the given pages, at most OCR_MAX_PAGES of them; pages past the cap are left out (stay skipped)."""
     selected = page_numbers[:max(0, config.OCR_MAX_PAGES)]
     if not selected:
