@@ -106,7 +106,7 @@ docker compose down -v   # XÓA toàn bộ MySQL, file tài liệu, vector Chrom
 
 ## Giới hạn đã biết
 
-- Upload giới hạn 50 MB mặc định (`DOCUMENT_MAX_MB=50`, một biến cho cả PHP, Laravel và Nginx), chỉ nhận PDF/DOC/DOCX. Trang PDF scan hoặc ảnh được đọc bằng OCR (Gemini đọc ảnh trang) và hiện cảnh báo "N trang được đọc bằng OCR, cần duyệt kỹ trước khi publish"; trang OCR không đọc được vẫn báo là "trang không có chữ".
+- Upload giới hạn 50 MB mặc định (`DOCUMENT_MAX_MB=50`, một biến cho cả PHP, Laravel và Nginx), chỉ nhận PDF/DOC/DOCX. Trang PDF scan hoặc ảnh được đọc bằng OCR (Gemini đọc ảnh trang), không hiện cảnh báo; trang OCR không đọc được vẫn báo là "trang không có chữ".
 - `uploaded_pending_processing` nghĩa là file đã lưu nhưng **chưa** được trích xuất/embed; giảng viên phải bấm xử lý.
 - Cây mục suy luận từ heading là best-effort. Ví dụ, giáo trình Kinh Tế Vi Mô vẫn có tiểu mục không được nhận diện, và "BÀI 7" bị xếp dưới chương 6.
 - Mỗi tài khoản chỉ có một token đăng nhập; đăng nhập mới thay token cũ.
