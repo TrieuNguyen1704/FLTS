@@ -105,6 +105,17 @@ const error = ref('')
 const uploading = ref(false)
 const uploadProgress = ref('')
 const documentToDelete = ref(null)
+// Ticked documents for "Xóa đã chọn"; ids of documents no longer listed are dropped.
+const selectedDocumentIds = ref([])
+const confirmBulkDelete = ref(false)
+const selectedDocuments = computed(() => documents.value.filter((doc) => selectedDocumentIds.value.includes(doc.id)))
+const allDocumentsSelected = computed(() => documents.value.length > 0 && selectedDocuments.value.length === documents.value.length)
+watch(documents, (list) => {
+  selectedDocumentIds.value = selectedDocumentIds.value.filter((id) => list.some((doc) => doc.id === id))
+})
+function toggleAllDocuments(checked) {
+  selectedDocumentIds.value = checked ? documents.value.map((doc) => doc.id) : []
+}
 const deleting = ref(false)
 const documentToProcess = ref(null)
 const processOption = ref('demo')
@@ -227,6 +238,41 @@ async function upload(files) {
   if (uploaded) toast.show(files.length === 1 ? 'Tải lên tài liệu thành công. Trạng thái: Chờ xử lý.' : `Đã tải lên ${uploaded}/${files.length} tài liệu. Trạng thái: Chờ xử lý.`)
   if (failed.length) toast.show(`Không tải lên được: ${failed.join('; ')}`, 'error')
 }
+
+// One DELETE per document, in order: a failure is reported and the others are still removed.
+async function removeSelectedDocuments() {
+  const targets = selectedDocuments.value
+  deleting.value = true
+  const failed = []
+  try {
+    for (const doc of targets) {
+      try {
+        await documentService.remove(course.value.id, doc.id)
+        documents.value = documents.value.filter((item) => item.id !== doc.id)
+      } catch (requestError) {
+        failed.push(`${doc.original_name}: ${requestError.message || 'không thể xóa'}`)
+      }
+    }
+  } finally {
+    deleting.value = false
+    confirmBulkDelete.value = false
+  }
+  const removed = targets.length - failed.length
+  if (removed) toast.show(`Đã xóa ${removed} tài liệu.`)
+  if (failed.length) toast.show(`Không xóa được: ${failed.join('; ')}`, 'error')
+}
+
+// Processing runs in the queue. The task poller already follows it (every few seconds while a
+// task is active), so the list reloads when a document task of this course changes status.
+watch(
+  () => backgroundTasks.state.tasks
+    .filter((task) => task.type === 'document_processing' && task.course_id === course.value?.id)
+    .map((task) => `${task.id}:${task.status}`)
+    .join(','),
+  (current, previous) => {
+    if (previous !== undefined && current !== previous) loadDocumentsOnly()
+  },
+)
 
 async function removeDocument() {
   if (!documentToDelete.value) return
@@ -589,12 +635,29 @@ onMounted(loadCourse)
           aria-label="Tìm kiếm tài liệu"
         />
         <BaseButton type="submit" variant="secondary">Tìm kiếm</BaseButton>
+        <BaseButton
+          v-if="selectedDocuments.length"
+          type="button"
+          variant="danger-ghost"
+          @click="confirmBulkDelete = true"
+        >
+          Xóa {{ selectedDocuments.length }} tài liệu đã chọn
+        </BaseButton>
       </form>
 
       <div v-if="documents.length" class="document-table-wrap">
         <table class="document-table">
           <thead>
             <tr>
+              <th class="select-cell">
+                <input
+                  type="checkbox"
+                  :checked="allDocumentsSelected"
+                  :indeterminate="selectedDocuments.length > 0 && !allDocumentsSelected"
+                  aria-label="Chọn tất cả tài liệu"
+                  @change="toggleAllDocuments($event.target.checked)"
+                />
+              </th>
               <th>Tài liệu</th>
               <th>Định dạng</th>
               <th>Dung lượng</th>
@@ -605,6 +668,9 @@ onMounted(loadCourse)
           </thead>
           <tbody>
             <tr v-for="doc in documents" :key="doc.id">
+              <td class="select-cell">
+                <input v-model="selectedDocumentIds" type="checkbox" :value="doc.id" :aria-label="`Chọn ${doc.original_name}`" />
+              </td>
               <td>
                 <strong>{{ doc.original_name }}</strong>
                 <small>{{ doc.mime_type }}<template v-if="doc.extraction_summary"> · {{ doc.extraction_summary.extracted_pages }} trang · {{ doc.extraction_summary.chunk_count }} đoạn</template></small>
@@ -874,6 +940,21 @@ onMounted(loadCourse)
     </section>
   </template>
 
+  <!-- MODAL: XÓA NHIỀU TÀI LIỆU -->
+  <AppModal
+    v-model="confirmBulkDelete"
+    title="Xác nhận xóa tài liệu"
+    :confirm-label="`Xóa ${selectedDocuments.length} tài liệu`"
+    :danger="true"
+    :loading="deleting"
+    @confirm="removeSelectedDocuments"
+  >
+    <p>Bạn có chắc chắn muốn xóa {{ selectedDocuments.length }} tài liệu sau? Tệp và nội dung đã đọc từ các tệp này sẽ bị xóa.</p>
+    <ul class="bulk-delete-list">
+      <li v-for="doc in selectedDocuments" :key="doc.id">{{ doc.original_name }}</li>
+    </ul>
+  </AppModal>
+
   <!-- MODAL: XÓA TÀI LIỆU -->
   <AppModal
     v-model="documentToDelete"
@@ -1073,6 +1154,9 @@ onMounted(loadCourse)
 }
 .section-bar__hint { color: var(--color-text-2); font-size: 0.85rem; }
 .enroll-other { margin-top: 16px; }
+.select-cell { width: 36px; }
+.select-cell input { width: 16px; height: 16px; cursor: pointer; }
+.bulk-delete-list { max-height: 220px; overflow: auto; margin: 8px 0 0; padding-left: 20px; }
 .document-warning { display: block; margin-top: 4px; color: var(--color-warning); font-weight: 600; }
 .enroll-other__title { margin: 0 0 8px; color: var(--color-text-3); font-size: 0.8rem; font-weight: 700; text-transform: uppercase; }
 .enroll-item--disabled { opacity: 0.7; }
