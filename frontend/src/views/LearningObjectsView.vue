@@ -8,7 +8,7 @@ import BaseButton from '../components/BaseButton.vue'
 import BaseInput from '../components/BaseInput.vue'
 import ClassSectionPicker from '../components/ClassSectionPicker.vue'
 import { useClassSections } from '../composables/useClassSections'
-import { SKIPPED_PAGES_HINT, skippedPagesWarning, useDocumentSettings } from '../composables/useDocumentSettings'
+import { SKIPPED_PAGES_HINT, skippedPagesWarning } from '../composables/useDocumentSettings'
 import { courseService } from '../services/courseService'
 import { documentService } from '../services/documentService'
 import { learningObjectService } from '../services/learningObjectService'
@@ -51,15 +51,6 @@ const slideForm = reactive({ title: '', topic: '', difficulty: 'medium', slide_c
 const forms = { quiz: quizForm, flashcard: flashcardForm, mindmap: mindmapForm, slide: slideForm }
 const activeForm = computed(() => forms[activeType.value])
 const processedDocuments = computed(() => documents.value.filter((document) => document.processing_status === 'processed'))
-const documentSettings = useDocumentSettings()
-// Whole-document synthesis reads every processed section of the chosen documents; above
-// large_document_pages it gets slow and makes many AI calls, so the lecturer is warned first.
-const selectedPageCount = computed(() => processedDocuments.value
-  .filter((document) => activeForm.value.document_ids.map(Number).includes(document.id))
-  .reduce((total, document) => total + (document.extraction_summary?.extracted_pages || 0), 0))
-const largeWholeDocumentWarning = computed(() => isWholeDocument.value && selectedPageCount.value > documentSettings.large_document_pages
-  ? `Các tài liệu đã chọn có tổng cộng ${selectedPageCount.value} trang, vượt mức khuyến nghị ${documentSettings.large_document_pages} trang cho chế độ toàn tài liệu. Quá trình tạo có thể mất nhiều phút và dùng nhiều lượt gọi AI; nên chọn ít tài liệu hơn hoặc dùng chế độ theo chủ đề.`
-  : '')
 const visibleObjects = computed(() => objects.value.filter((object) => object.type === activeType.value
   && (selectedSectionId.value == null || object.class_section_id === selectedSectionId.value)))
 const hasPendingGeneration = computed(() => objects.value.some((object) => ['queued', 'generating'].includes(object.generation?.status)))
@@ -534,7 +525,6 @@ onBeforeUnmount(() => window.clearInterval(pollTimer))
               <small v-if="skippedPagesWarning(document.extraction_summary)" class="document-picker__warning" :title="SKIPPED_PAGES_HINT">{{ skippedPagesWarning(document.extraction_summary) }}</small>
             </span>
           </label>
-          <p v-if="largeWholeDocumentWarning" class="document-picker__warning" role="alert">{{ largeWholeDocumentWarning }}</p>
         </fieldset>
 
         <section class="source-preview" aria-labelledby="source-preview-title">

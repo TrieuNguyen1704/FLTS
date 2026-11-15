@@ -3,7 +3,7 @@ import { apiRequest } from '../services/api'
 
 // Upload limits come from the API (backend/config/documents.php, DOCUMENT_MAX_MB) so the SPA,
 // Nginx, PHP and Laravel validation always show and enforce the same number. Fetched once per page load.
-const settings = reactive({ max_mb: 50, max_bytes: 50 * 1024 * 1024, extensions: ['pdf', 'doc', 'docx'], large_document_pages: 300, loaded: false })
+const settings = reactive({ max_mb: 50, max_bytes: 50 * 1024 * 1024, extensions: ['pdf', 'doc', 'docx'], loaded: false })
 let request = null
 
 export function useDocumentSettings() {
