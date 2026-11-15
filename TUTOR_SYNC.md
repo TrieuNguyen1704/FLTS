@@ -44,9 +44,9 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 
 | Mục | Giá trị |
 |---|---|
-| Commit đã giải thích tới | `b8d8215` (Merge PR #61), ngày 14/11/2026 |
+| Commit đã giải thích tới | `19764e9` (Merge PR #63), ngày 15/11/2026 |
 | Bản bàn giao gia sư làm nền | `sample_document/FLTS_SYSTEM_TUTOR_HANDOVER_PROMPT.md`, commit `9c903bd`, ngày 09/11/2026 |
-| PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43, #44 (chỉ thêm file này), #45, #46, #47, #48, #49, #50, #51, #52, #53, #54, #55, #56, #57, #58 (chỉ tài liệu), #59, #61 (bỏ cảnh báo OCR, đã ghi trong K-18) |
+| PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43, #44 (chỉ thêm file này), #45, #46, #47, #48, #49, #50, #51, #52, #53, #54, #55, #56, #57, #58 (chỉ tài liệu), #59, #61 (bỏ cảnh báo OCR, đã ghi trong K-18), #62, #63 |
 | Cập nhật lần cuối | 13/11/2026, Claude Code |
 
 ---
@@ -61,7 +61,7 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 | Mục lục PDF (bookmark) | Lấy bookmark nếu có | Bookmark được **chấm chất lượng**. Bookmark kém thì bị bỏ toàn bộ và hệ thống tự suy luận heading | §4 K-03, K-04 |
 | Chặn chủ đề lạc đề | Không có | **TopicGuard**: ngưỡng cosine 0.48 / 0.60 cộng Gemini phán xét, kiểm ở 3 lớp. Trả 422 `TOPIC_NOT_IN_SOURCE` | §4 K-01 |
 | Gói Gemini | Gói miễn phí, hay bị 429 | **Tier 1 trả phí** từ 10/11/2026. Model **không đổi**: `gemini-embedding-2` (768 chiều), `gemini-3.5-flash-lite` | §4 K-02 |
-| Số test | 69 PHPUnit, 61 pytest | **190 PHPUnit / 1161 assertion** và **122 pytest** trên `main` sau PR #59, chạy thật ngày 14/11/2026 (PR #52 đã chạy cả MySQL) | `SESSION_HANDOVER.md` §4 |
+| Số test | 69 PHPUnit, 61 pytest | **190 PHPUnit / 1161 assertion** và **127 pytest** trên `main` sau PR #62, chạy thật ngày 15/11/2026 (PR #52 đã chạy cả MySQL) | `SESSION_HANDOVER.md` §4 |
 | Lớp học phần | Không có; sinh viên ghi danh thẳng vào khóa | Khóa học → **lớp học phần** → sinh viên. Mỗi khóa có ít nhất một lớp (mặc định "Lớp 1"); mã tham gia thuộc về lớp. Tài liệu và vector vẫn ở mức khóa | §4 K-09 |
 | CI GitHub | `php -l`, PHPUnit, `npm run build` | Thêm job pytest cho ai-service, dựng ChromaDB làm service container, không cần khóa Gemini | §4 K-08 |
 | Rate limit và bảo mật nhập liệu | Không có rate limit | Có giới hạn cho đăng nhập, đăng ký, đặt lại mật khẩu, tạo học liệu, source-preview. Vượt ngưỡng trả 429 `RATE_LIMITED`. Mật khẩu mới cần chữ và số | §4 K-07 |
@@ -76,6 +76,30 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 ## 4. Nhật ký kiến thức (mới nhất ở trên)
 
 Mỗi mục có: điều gì thay đổi (nói đơn giản), khái niệm mới cần dạy, file liên quan, điều cũ bị lỗi thời, và câu hỏi kiểm tra.
+
+### K-19 · 15/11/2026 · PR #62, #63 · Bộ slide thành một mục, chữ hoa tiếng Việt, thao tác hàng loạt trên tài liệu
+
+**Chuyện gì xảy ra.** Môn Software Process & Quality chỉ có 13 file slide rời. Mindmap toàn tài liệu tạo từ chúng có 21 nhánh lộn xộn và thiếu 7 bài. PR #62 sửa gốc lỗi; PR #63 thêm thao tác hàng loạt trên danh sách tài liệu.
+
+**Khái niệm cần dạy.**
+- **Vì sao slide làm hỏng chế độ toàn tài liệu:** chế độ này dựng dàn ý từ tóm tắt của từng mục. Slide không có mục lục, nên hoặc không có mục nào (không có tóm tắt, tài liệu "vô hình"), hoặc dòng chữ in hoa trên slide bị nhận làm tiêu đề mục ("MONITOR AND").
+- **Một tài liệu, một mục:** tài liệu không có mục, hoặc là bộ slide có tiêu đề đoán ra, thành một mục duy nhất đặt theo tên file (`structure_source = document`). Bộ slide được nhận ra khi quá nửa số trang nằm ngang. PDF có bookmark dùng được thì giữ nguyên.
+- **Thứ tự tài liệu theo tên file**, số so theo giá trị (Lecture 2 trước Lecture 10).
+- **Lỗi chữ hoa tiếng Việt ở bước xử lý:** `clean_text` đổi "CHI PHÍ" thành "CHI PH ⊆", "HÌNH" thành "H ⊂ NH" ngay trong nội dung chunk. K-16 mới sửa phần hiển thị; lần này sửa ở nguồn. Chỉ ký tự đứng riêng giữa hai khoảng trắng mới được coi là ký hiệu tập hợp.
+- **"BÀI n" nối tiếp số chương là chương:** Kinh tế vi mô có "CHƯƠNG 1–6" rồi "BÀI 7"; trước đây "BÀI 7" nằm dưới chương 6.
+- **Thao tác hàng loạt:** tải nhiều tệp một lần; tick nhiều tài liệu để tải về, xử lý / xử lý lại, hoặc xóa. Giao diện gọi API cũ cho từng tệp, nên API không đổi; tệp lỗi được nêu tên, các tệp khác vẫn chạy.
+- **Trạng thái xử lý tự cập nhật:** trang khóa học dựa vào bộ theo dõi tác vụ nền (hỏi server 3,5 giây một lần khi có tác vụ chạy) để tải lại danh sách tài liệu, không cần F5.
+
+**Điều cũ bị lỗi thời:** cảnh báo "trên 300 trang" và biến `DOCUMENT_LARGE_PAGES` (đã gỡ); câu "hệ thống chỉ đọc lớp chữ, sách scan nên chạy OCR trước" ở ô tải lên; "mỗi lần chỉ tải một tệp".
+
+**Những điểm người học hay hiểu nhầm:** "chọn 14 tài liệu ở chế độ toàn tài liệu thì hệ thống không chạy được". Hệ thống vẫn nhận nhiều tài liệu; kết quả sai là do slide không có mục. Dữ liệu cũ chỉ đổi sau khi bấm "Xử lý lại".
+
+**File chính:** `ai-service/rag_pipeline.py` (`whole_document_section`, `document_title`, `clean_text`, `_heading_level`), `ai-service/app/services/ingestion.py`, `ai-service/app/services/retrieval.py` (`document_order`), `ai-service/app/generators/document_outline.py`, `frontend/src/views/CourseDetailView.vue`, `frontend/src/components/FileDropzone.vue`.
+
+**Câu hỏi kiểm tra:**
+1. Vì sao một bài giảng không có mục nào lại không xuất hiện trong mindmap toàn tài liệu?
+2. Sau PR #62, cần làm gì để 13 bài giảng đã upload từ trước có mục mới?
+3. Xóa 5 tài liệu đã tick thì giao diện gọi API mấy lần? Một tệp xóa lỗi thì bốn tệp kia ra sao?
 
 ### K-18 · 14/11/2026 · PR #59 · OCR cho trang PDF không có lớp chữ (S8b)
 
@@ -495,15 +519,14 @@ WHERE d.id = 17 ORDER BY s.order_index;
 
 | Việc | Trạng thái |
 |---|---|
-| Upload và xử lý lại Triết học, Kinh tế vi mô | 📋 Người học tự làm trên giao diện |
 | Hiệu chỉnh lại TopicGuard trên dữ liệu phân cấp (bước 5 của H1) | 📋 Chờ có đủ 3 giáo trình. Ngưỡng 0.48 / 0.60 hiện vẫn là số đo trên dữ liệu cũ |
 | Ghi số liệu thật (thời gian, lượt gọi, token Gemini) của lần rebuild vào `SESSION_HANDOVER.md` | 📋 Chờ sau khi xử lý xong |
-| Lỗi đã thấy, chưa sửa | ❓ Toán rời rạc: chunk 3 ("Các mệnh đề phức hợp…") bị gán vào mục "7. Mệnh đề phức hợp" ở cuối sách. "1.1.1. Mở đầu" không có mục riêng. Bảng chân trị bị rút thành chuỗi số. Kinh tế vi mô: "BÀI 7" bị lồng dưới chương 6. Phần lời nói đầu không thuộc mục lục thì không có tóm tắt |
-| Kế hoạch còn lại (S3, S4, S6) | 📋 S1, H1, S2, S5, C1–C4, UX1, S7+8a, UX2, S8b (OCR) đã merge; tiếp theo là S3a (bộ đánh giá, người chấm Vương và Khoa) rồi S3b (token và chi phí) |
+| Kế hoạch còn lại | 📋 UX3 → S3a (bộ đánh giá, người chấm Vương và Khoa) → S3b (token và chi phí) → S4 (xếp hạng lại) → S6 (tài liệu) |
 | Xử lý lần đầu tài liệu lớn vượt 600 giây | ⏳ Triết học (243 trang, 62 mục) bị ngắt ở lần đầu, thử lại thì xong nhờ cache. UX2 đã nâng lên 1200 giây (PR #56); chia job theo cụm trang vẫn chưa làm |
 | OCR: CER/WER chính thức và thử file scan thật | 📋 Cần khoảng 10 trang scan kèm bản gõ tay; script `evaluation/ocr_accuracy.py` đã có. Chưa thử một file scan thật qua giao diện. Mã PB Jira cho OCR chưa có |
-| Bộ slide và mục lục (nhánh `fix/slide-deck-outline`) | ⏳ Đã push, **chưa merge**. Chi tiết ở `SESSION_HANDOVER.md` Phiên 24. Sau khi merge phải xử lý lại 13 bài giảng Software Process & Quality và 3 giáo trình |
-| Bookmark rác trong giáo trình Triết học | ✅ Kiểm tra lại ngày 15/11: mục lục hiện tại (42 mục, run 45) không còn dòng rác; chỉ còn mục rỗng "B. NỘI DUNG", không ảnh hưởng học liệu |
+| Xử lý lại sau PR #62 | 📋 Người học bấm "Xử lý lại" 13 bài giảng Software Process & Quality và 3 giáo trình, rồi tạo lại mindmap tổng quan (chọn đủ 13 bài). Chưa có kết quả kiểm chứng |
+| UX3: viết lại 17 thông báo nặng kỹ thuật | 📋 Làm ngày 16/11. Danh sách ở `sample_document/SESSION_PROMPTS_S1-S8.md`, mục "Việc kế tiếp". Chờ chốt số mục sửa và lựa chọn "Xử lý nhanh cho Demo" |
+| Lỗi mục lục còn lại | ❓ Toán rời rạc: dòng liệt kê "7. Mệnh đề phức hợp" vẫn bị nhận làm tiêu đề mục; bảng chân trị bị dàn thành chuỗi số |
 
 ---
 
