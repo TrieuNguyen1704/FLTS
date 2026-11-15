@@ -21,19 +21,25 @@ function validate(file) {
   return ''
 }
 
-function select(file) {
-  error.value = validate(file)
-  if (!error.value) emit('selected', file)
+// Emits the valid files of one pick or drop (Ctrl/Shift-click selects several); invalid ones are named in the error.
+function select(fileList) {
+  const files = Array.from(fileList || [])
+  const rejected = files.map((file) => ({ file, reason: validate(file) })).filter((item) => item.reason)
+  error.value = files.length === 1
+    ? rejected[0]?.reason || ''
+    : rejected.map((item) => `${item.file.name}: ${item.reason}`).join(' ')
+  const accepted = files.filter((file) => !rejected.some((item) => item.file === file))
+  if (accepted.length) emit('selected', accepted)
 }
 
 function fromInput(event) {
-  select(event.target.files?.[0])
+  select(event.target.files)
   event.target.value = ''
 }
 
 function drop(event) {
   dragging.value = false
-  select(event.dataTransfer.files?.[0])
+  select(event.dataTransfer.files)
 }
 </script>
 
@@ -50,6 +56,7 @@ function drop(event) {
       ref="input"
       class="sr-only"
       type="file"
+      multiple
       accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
       @change="fromInput"
     />
@@ -62,13 +69,12 @@ function drop(event) {
     </div>
     <h3>Tải lên tài liệu giáo trình</h3>
     <p>
-      Kéo thả tệp tin vào đây, hoặc
+      Kéo thả một hoặc nhiều tệp vào đây, hoặc
       <button type="button" class="link-button" @click.stop="input.click()">chọn tệp từ máy tính</button>
     </p>
     <small>Hỗ trợ tài liệu: PDF, DOC, DOCX · Tối đa: {{ maxMb }} MB</small>
     <small class="dropzone-note">
-      Hệ thống chỉ đọc lớp chữ của tài liệu, không đọc chữ trong ảnh. Slide nên xuất ra PDF từ PowerPoint;
-      sách scan nên chạy OCR trước khi tải lên.
+      Slide nên xuất ra PDF từ PowerPoint. Trang scan hoặc ảnh chụp có chữ vẫn được đọc tự động.
     </small>
     <p v-if="error" class="field__error">{{ error }}</p>
   </div>

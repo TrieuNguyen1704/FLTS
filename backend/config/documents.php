@@ -9,8 +9,4 @@ return [
     'max_mb' => $maxMb,
     'max_kb' => $maxMb * 1024,
     'extensions' => ['pdf', 'doc', 'docx'],
-    // Above this many pages, whole-document generation is slow and makes many AI calls, so the SPA
-    // warns before it starts. The two current textbooks have about 105 pages and ~260 hierarchical
-    // chunks each; 300 pages is roughly three of them.
-    'large_document_pages' => max(1, (int) env('DOCUMENT_LARGE_PAGES', 300)),
 ];

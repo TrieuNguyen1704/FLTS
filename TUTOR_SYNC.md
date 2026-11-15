@@ -44,9 +44,9 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 
 | Mục | Giá trị |
 |---|---|
-| Commit đã giải thích tới | `ce57f7d` (Merge PR #59), ngày 14/11/2026 |
+| Commit đã giải thích tới | `b8d8215` (Merge PR #61), ngày 14/11/2026 |
 | Bản bàn giao gia sư làm nền | `sample_document/FLTS_SYSTEM_TUTOR_HANDOVER_PROMPT.md`, commit `9c903bd`, ngày 09/11/2026 |
-| PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43, #44 (chỉ thêm file này), #45, #46, #47, #48, #49, #50, #51, #52, #53, #54, #55, #56, #57, #58 (chỉ tài liệu), #59 |
+| PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43, #44 (chỉ thêm file này), #45, #46, #47, #48, #49, #50, #51, #52, #53, #54, #55, #56, #57, #58 (chỉ tài liệu), #59, #61 (bỏ cảnh báo OCR, đã ghi trong K-18) |
 | Cập nhật lần cuối | 13/11/2026, Claude Code |
 
 ---
@@ -502,7 +502,8 @@ WHERE d.id = 17 ORDER BY s.order_index;
 | Kế hoạch còn lại (S3, S4, S6) | 📋 S1, H1, S2, S5, C1–C4, UX1, S7+8a, UX2, S8b (OCR) đã merge; tiếp theo là S3a (bộ đánh giá, người chấm Vương và Khoa) rồi S3b (token và chi phí) |
 | Xử lý lần đầu tài liệu lớn vượt 600 giây | ⏳ Triết học (243 trang, 62 mục) bị ngắt ở lần đầu, thử lại thì xong nhờ cache. UX2 đã nâng lên 1200 giây (PR #56); chia job theo cụm trang vẫn chưa làm |
 | OCR: CER/WER chính thức và thử file scan thật | 📋 Cần khoảng 10 trang scan kèm bản gõ tay; script `evaluation/ocr_accuracy.py` đã có. Chưa thử một file scan thật qua giao diện. Mã PB Jira cho OCR chưa có |
-| Bookmark rác trong giáo trình Triết học | ❓ Mục lục có tên tài liệu tham khảo và các dòng "A. Mục tiêu", "Kỹ năng", "Phương pháp". Bước làm sạch bookmark của H1 chưa lọc hết |
+| Bộ slide và mục lục (nhánh `fix/slide-deck-outline`) | ⏳ Đã push, **chưa merge**. Chi tiết ở `SESSION_HANDOVER.md` Phiên 24. Sau khi merge phải xử lý lại 13 bài giảng Software Process & Quality và 3 giáo trình |
+| Bookmark rác trong giáo trình Triết học | ✅ Kiểm tra lại ngày 15/11: mục lục hiện tại (42 mục, run 45) không còn dòng rác; chỉ còn mục rỗng "B. NỘI DUNG", không ảnh hưởng học liệu |
 
 ---
 

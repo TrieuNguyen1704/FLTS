@@ -17,7 +17,8 @@
 | 6 | `FLTS C3 · Lớp học phần: giao diện` | `feat/class-sections-ui` | Khánh Hưng | ✅ Đã merge (PR #49) |
 | 7 | `FLTS C4 · Lớp học phần: kiểm thử cách ly & E2E` | `test/class-isolation-e2e` | Trung Vương | ✅ Đã merge (PR #51); lỗi xóa khóa học đã sửa ở nhánh `fix/course-delete-with-sections` |
 | 8 | `FLTS S7+8a · Giới hạn upload & cảnh báo trang trống` | `feat/upload-limits-empty-page-warning` | Khánh Hưng | ✅ Đã merge (PR #54, gộp cả UX1) |
-| 9 | `FLTS S3 · Bộ đánh giá RAG (PB40–42)` | chia 2 nhánh: S3a bộ đánh giá, S3b token/chi phí | Trung Vương | ▶ Tiếp theo. Người chấm: Trung Vương, Minh Khoa; cả 3 giáo trình |
+| – | `FLTS · Bộ slide và mục lục` (thêm ngày 15/11) | `fix/slide-deck-outline` | chờ chốt | ✅ Đã push, chờ PR. Bộ slide thành một mục theo tên file; sửa chữ hoa tiếng Việt bị đổi thành ký hiệu ở bước xử lý; "BÀI 7" thành chương |
+| 9 | `FLTS S3 · Bộ đánh giá RAG (PB40–42)` | chia 2 nhánh: S3a bộ đánh giá (gộp hiệu chỉnh TopicGuard, CER/WER của OCR, thử file scan thật), S3b token/chi phí (gộp số liệu rebuild thật, quyết định chia job tài liệu lớn) | Trung Vương | ▶ Tiếp theo. Người chấm: Trung Vương, Minh Khoa; cả 3 giáo trình |
 | 10 | `FLTS S4 · Re-ranking (PB22)` | `feat/retrieval-reranking` | Trung Vương | |
 | 11 | `FLTS S8b · OCR hybrid` | `feat/hybrid-ocr` | Triều Nguyên | ✅ Đã merge (PR #59; làm trước S3 theo yêu cầu ngày 14/11; phương án A, Gemini đọc ảnh trang) |
 | 12 | `FLTS S6 · Tài liệu & dọn repo` | `docs/sessions-wrap-up` | Triều Nguyên | |

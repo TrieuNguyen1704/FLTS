@@ -29,7 +29,6 @@ class DocumentUploadLimitsTest extends TestCase
             'max_mb' => 50,
             'max_bytes' => 50 * 1024 * 1024,
             'extensions' => ['pdf', 'doc', 'docx'],
-            'large_document_pages' => 300,
         ]);
         $this->flushHeaders()->getJson('/api/settings/documents')->assertUnauthorized();
     }

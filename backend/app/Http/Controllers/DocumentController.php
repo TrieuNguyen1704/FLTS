@@ -40,7 +40,6 @@ class DocumentController
             'max_mb' => (int) config('documents.max_mb'),
             'max_bytes' => (int) config('documents.max_kb') * 1024,
             'extensions' => config('documents.extensions'),
-            'large_document_pages' => (int) config('documents.large_document_pages'),
         ]);
     }
 

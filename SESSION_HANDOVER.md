@@ -103,7 +103,7 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
 * **Bảo mật đầu vào (S2, PR #45):** rate limit cho đăng nhập, đăng ký, đặt lại mật khẩu, tạo học liệu và source-preview; giới hạn metadata learning event; kiểm tra `q`; mật khẩu mới cần chữ và số; topic gửi Gemini nằm trong khối dữ liệu có phân cách.
 * **Độ bao phủ kiểm thử** (chạy thật ngày 13/11/2026, xem Phiên 20–22):
   * Backend API: **190 tests, 1161 assertions PHPUnit**, OK (22 file feature test; Phiên 20 đã chạy cả MySQL 8.4).
-  * AI Service: **122 test Pytest** pass (14/11/2026, Phiên 23).
+  * AI Service: **127 test Pytest** pass (15/11/2026, Phiên 24).
   * CI GitHub (sau S5): `php -l`, PHPUnit, `npm run build` và pytest với ChromaDB service container.
   * Frontend: `npm run build` thành công.
 * **Dữ liệu hiện tại:** ngày 11/11/2026 đã xóa toàn bộ học liệu và 3 giáo trình cũ để build lại theo kiến trúc phân cấp (Phiên 10). Tài khoản, khóa học, enrollment giữ nguyên. Anh Triều Nguyên upload lại giáo trình và xử lý trên giao diện.
@@ -759,3 +759,34 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
   * PDF scan không có bookmark và chữ OCR không có định dạng heading rõ, nên 12 trang thử cho `structure_source = unstructured`. Tài liệu scan dài có thể không dựng được mục lục.
   * Mỗi trang OCR là một lời gọi Gemini (khoảng 1.200 token vào, dưới 1.000 token ra). Tài liệu scan trên 80 trang chỉ được đọc 80 trang đầu thiếu chữ.
   * Ảnh trong DOCX và chữ viết tay ngoài phạm vi.
+
+### Phiên làm việc 24 — Ngày 15/11/2026 (Bộ slide thành một mục; sửa mục lục và chữ hoa tiếng Việt ở bước xử lý)
+* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên.
+* **Nhánh:** `fix/slide-deck-outline` (tạo từ `main` sau PR #61).
+* **Vì sao làm:** môn Software Process & Quality chỉ có 13 file slide rời (Lecture 01–14, không có 05). Mindmap toàn tài liệu "Tổng Quan Môn Học" tạo từ 12 file có 21 nhánh lộn xộn ("MONITOR AND", "3. Hiring personnel willing to make a career within") và thiếu hẳn 7 bài.
+* **Nguyên nhân:**
+  * Chế độ toàn tài liệu dựng dàn ý từ tóm tắt mục. Slide không có mục lục; 7 bài không đoán được tiêu đề nào nên không có mục, không có tóm tắt, và không góp gì vào dàn ý.
+  * 5 bài còn lại bị lấy dòng chữ in hoa hoặc dòng đánh số trên slide làm tiêu đề mục.
+* **Đã sửa:**
+  * **Tài liệu không có mục, hoặc là bộ slide có tiêu đề đoán ra, thành một mục duy nhất** đặt theo tên file ("Lecture 07 - ISO 9000"), `structure_source = document`. Mục đó có tóm tắt riêng nên mỗi bài là một nhánh của học liệu toàn tài liệu. Bộ slide được nhận ra khi quá nửa số trang nằm ngang (`slide_deck` trong metadata). PDF có bookmark dùng được thì giữ nguyên.
+  * **Thứ tự tài liệu theo tên file**, số so theo giá trị (Lecture 2 trước Lecture 10), thay cho thứ tự upload.
+  * **Chữ hoa tiếng Việt bị đổi thành ký hiệu tập hợp ở `clean_text`**: "CHI PHÍ" thành "CHI PH ⊆", "HÌNH" thành "H ⊂ NH" ngay trong nội dung chunk (PR #55 mới sửa phần hiển thị). Nay chỉ đổi khi ký tự đứng riêng giữa hai khoảng trắng. Đo trên văn bản thô của 3 giáo trình: không có ký hiệu thật nào bị mất, mọi chỗ khớp quy tắc cũ đều là chữ tiếng Việt.
+  * **"BÀI 7" của Kinh tế vi mô** thành chương ngang hàng "CHƯƠNG 1–6" (trước nằm dưới chương 6): "BÀI n" có n nối tiếp số chương thì là chương, và được giữ làm nhánh gốc của mindmap.
+  * **Cảnh báo trang không đọc được** rút còn "N/M trang không đọc được chữ" (dòng cũ bị cắt "…" trong danh sách tài liệu); lời giải thích đầy đủ nằm trong tooltip.
+* **Thêm trong cùng nhánh (anh Triều Nguyên yêu cầu):**
+  * **Tải nhiều tệp một lần:** ô tải lên nhận nhiều tệp (Ctrl/Shift khi chọn, hoặc kéo thả nhiều tệp). Giao diện gửi từng tệp một, báo "Đang tải lên tệp i/n"; tệp lỗi được nêu tên, các tệp còn lại vẫn tải. API không đổi.
+  * **Bỏ cảnh báo tài liệu trên 300 trang** ở chế độ toàn tài liệu, gỡ luôn `DOCUMENT_LARGE_PAGES` và `large_document_pages` (config, API `/settings/documents`, compose, `.env.example`).
+  * Ghi chú ở ô tải lên bỏ câu "hệ thống chỉ đọc lớp chữ… nên chạy OCR trước" vì đã sai sau S8b.
+  * PHPUnit chạy lại: **190 tests / 1161 assertions OK**.
+* **Kiểm tra trên file thật** (chạy bước trích xuất và chia đoạn trong container `ai`, không lưu gì):
+  * Lecture 01: 0 mục → 1 mục "Lecture 01 - Introduction", 5 chunk, 810 từ. Lecture 04: 7 mục đoán sai → 1 mục, 10 chunk, 1.484 từ.
+  * Kinh tế vi mô: 7 nhánh cấp 1 gồm "BÀI 7: THỊ TRƯỜNG ĐỘC QUYỀN HOÀN TOÀN"; tiêu đề chương 5 đúng "CHI PHÍ"; 0 chunk còn ký hiệu ⊂ hay ⊆.
+  * Toán rời rạc: 4 chương cấp 1; 0 chunk còn ký hiệu ⊂ hay ⊆.
+* **Kết quả test thật:** pytest **127 passed** (thêm `test_slide_deck_outline.py`, 5 test). `npm run build` thành công.
+* **Phải làm sau khi merge:** bấm "Xử lý lại" 13 bài giảng Software Process & Quality và 3 giáo trình. Dữ liệu cũ vẫn mang mục lục và chữ lỗi cho tới lúc đó. Mỗi bài giảng thêm 1 lời gọi Gemini để tóm tắt.
+* **Chưa kiểm:** chưa tạo lại mindmap tổng quan sau khi xử lý lại (cần anh Triều Nguyên xử lý lại trên giao diện).
+* **Không sửa:**
+  * Toán rời rạc: mục "7. Mệnh đề phức hợp" ở trang 5 là dòng liệt kê bị nhận làm tiêu đề cấp 2 dưới Chương 1. Quy tắc tổng quát để loại nó sẽ ảnh hưởng các tiêu đề "1. …" thật của Triết học.
+  * Bảng chân trị bị dàn thành chuỗi số: do pypdf đọc bảng thành văn bản thường.
+  * Triết học: không còn bookmark rác trong dữ liệu hiện tại (42 mục); mục rỗng "B. NỘI DUNG" không ảnh hưởng.
+  * Tài liệu không có mục mà rất dài (ví dụ bản scan 200 trang) cũng thành một mục: tóm tắt một lần cho cả tài liệu, tối đa 12 ý chính.
