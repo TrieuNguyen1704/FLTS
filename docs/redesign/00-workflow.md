@@ -79,7 +79,19 @@ Commit → việc tiếp theo
 - [ ] Cài plugin `frontend-design`
 - [ ] Tạo `CLAUDE.md`, `.claude/agents/ui-builder.md`, `.claude/agents/ui-reviewer.md`
 - [x] Cấu hình proxy `/api` trong `frontend/vite.config.js` để dev server gọi được backend (chỉ ảnh hưởng môi trường dev)
-- [ ] Giai đoạn 1: Audit
+- [x] Giai đoạn 1: Audit → `docs/redesign/01-audit.md`
+
+## Ngoại lệ đã duyệt
+
+Các trường hợp người dùng đã cho phép vượt luật "chỉ đổi giao diện". Ngoài danh sách này, luật trong `CLAUDE.md` giữ nguyên.
+
+### NL-01 — Thông báo lỗi trong `services/api.js` (duyệt 2026-11-15)
+
+- **Lý do:** Audit, mục 4.2 và vấn đề #2 trong `01-audit.md`. Khi mất mạng hoặc server lỗi, người dùng thấy chuỗi tiếng Anh của trình duyệt ("Failed to fetch") hoặc mã kỹ thuật ("Yêu cầu thất bại (500)").
+- **Được phép:** chỉ đổi **nội dung thông báo lỗi hiển thị cho người dùng** trong `frontend/src/services/api.js` (thay chuỗi tiếng Anh hoặc mã HTTP thô bằng câu tiếng Việt dễ hiểu).
+- **Không được:** đổi cách gọi API (URL, method, header, token, body), kiểu dữ liệu trả về, cấu trúc `ApiError` (`message`, `status`, `errors`), luồng xử lý 401/hết phiên. Không sửa file nào khác trong `services/`, `stores/`, `composables/`.
+- **Thời điểm:** làm ở **Giai đoạn 4**, thành **một task riêng, một commit riêng**. Vẫn theo vòng lặp: plan → người dùng duyệt → `ui-builder` → `ui-reviewer`.
+- **Trạng thái:** [ ] Chưa làm
 
 ## Cách chạy môi trường dev
 
