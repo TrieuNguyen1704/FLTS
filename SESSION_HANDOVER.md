@@ -779,7 +779,7 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
   * Ghi chú ở ô tải lên bỏ câu "hệ thống chỉ đọc lớp chữ… nên chạy OCR trước" vì đã sai sau S8b.
   * PHPUnit chạy lại: **190 tests / 1161 assertions OK**.
   * **Sau PR #62, cùng nhánh:**
-    * **Chọn nhiều tài liệu để xóa:** cột ô chọn và ô "chọn tất cả" trong bảng tài liệu; nút "Xóa N tài liệu đã chọn" mở hộp xác nhận liệt kê tên tệp. Giao diện gọi API xóa từng tệp, tệp lỗi được nêu tên. API không đổi.
+    * **Chọn nhiều tài liệu để làm việc cùng lúc:** cột ô chọn và ô "chọn tất cả" trong bảng tài liệu. Khi có tài liệu được chọn, thanh thao tác hiện "Đã chọn N tài liệu" với **Tải về**, **Xử lý / Xử lý lại** (bỏ qua tài liệu đang xử lý; tài liệu lỗi dùng API thử lại), **Xóa** (hộp xác nhận liệt kê tên tệp) và **Bỏ chọn**. Hộp thoại xử lý dùng chung cho một hay nhiều tài liệu. Giao diện gọi API cũ cho từng tệp, tệp lỗi được nêu tên; API không đổi.
     * **Trạng thái xử lý tự cập nhật:** trang khóa học theo dõi các tác vụ xử lý tài liệu mà bộ đếm tác vụ nền vốn đã hỏi server (3,5 giây một lần khi có tác vụ chạy); khi tác vụ của khóa đổi trạng thái thì tải lại danh sách tài liệu, không cần F5.
 * **Kiểm tra trên file thật** (chạy bước trích xuất và chia đoạn trong container `ai`, không lưu gì):
   * Lecture 01: 0 mục → 1 mục "Lecture 01 - Introduction", 5 chunk, 810 từ. Lecture 04: 7 mục đoán sai → 1 mục, 10 chunk, 1.484 từ.
