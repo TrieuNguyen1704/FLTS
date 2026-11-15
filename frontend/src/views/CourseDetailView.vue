@@ -103,6 +103,7 @@ function objectEditorRoute(item) {
 const loading = ref(true)
 const error = ref('')
 const uploading = ref(false)
+const uploadProgress = ref('')
 const documentToDelete = ref(null)
 const deleting = ref(false)
 const documentToProcess = ref(null)
@@ -204,17 +205,27 @@ async function saveCourse() {
   }
 }
 
-async function upload(file) {
+// One request per file, in order: a file that fails is reported and the rest still upload.
+async function upload(files) {
   uploading.value = true
+  const failed = []
   try {
-    await documentService.upload(course.value.id, file)
+    for (const [index, file] of files.entries()) {
+      uploadProgress.value = files.length > 1 ? `Đang tải lên tệp ${index + 1}/${files.length}: ${file.name}` : ''
+      try {
+        await documentService.upload(course.value.id, file)
+      } catch (requestError) {
+        failed.push(`${file.name}: ${requestError.message || 'không thể tải lên'}`)
+      }
+    }
     await loadDocumentsOnly()
-    toast.show('Tải lên tài liệu thành công. Trạng thái: Chờ xử lý.')
-  } catch (requestError) {
-    toast.show(requestError.message || 'Không thể tải lên tài liệu.', 'error')
   } finally {
     uploading.value = false
+    uploadProgress.value = ''
   }
+  const uploaded = files.length - failed.length
+  if (uploaded) toast.show(files.length === 1 ? 'Tải lên tài liệu thành công. Trạng thái: Chờ xử lý.' : `Đã tải lên ${uploaded}/${files.length} tài liệu. Trạng thái: Chờ xử lý.`)
+  if (failed.length) toast.show(`Không tải lên được: ${failed.join('; ')}`, 'error')
 }
 
 async function removeDocument() {
@@ -568,7 +579,7 @@ onMounted(loadCourse)
         v-else
         type="loading"
         title="Đang tải lên tài liệu"
-        message="Tệp tin đang được xác thực và lưu trữ vào kho tài liệu."
+        :message="uploadProgress || 'Tệp tin đang được kiểm tra và lưu lại.'"
       />
 
       <form class="toolbar" @submit.prevent="loadDocumentsOnly">
