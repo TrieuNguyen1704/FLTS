@@ -74,8 +74,15 @@ Commit → việc tiếp theo
 
 ## Trạng thái hiện tại
 
-- [x] Có tài liệu phân tích dự án (knowledge base 01–13)
-- [ ] Commit tài liệu, tạo nhánh `redesign`
+- [x] Có tài liệu phân tích dự án (knowledge base)
+- [x] Commit tài liệu (nhánh `docs/project-analysis`), tạo nhánh `redesign`
 - [ ] Cài plugin `frontend-design`
 - [ ] Tạo `CLAUDE.md`, `.claude/agents/ui-builder.md`, `.claude/agents/ui-reviewer.md`
+- [ ] Cấu hình proxy `/api` trong `frontend/vite.config.js` để dev server gọi được backend (chỉ ảnh hưởng môi trường dev)
 - [ ] Giai đoạn 1: Audit
+
+## Ghi chú kỹ thuật đã xác minh
+
+- Frontend: Vue 3.5 + Vite 5, JavaScript, CSS tự viết, tokens `--color-*` trong `frontend/src/assets/main.css`, đã có dark mode.
+- KB `06-frontend-architecture.md` ghi tiền tố token `--cds-*` là **đã cũ** — lấy code làm chuẩn.
+- Chi tiết stack và luật redesign: xem `CLAUDE.md`.
