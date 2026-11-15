@@ -109,6 +109,8 @@ const documentToDelete = ref(null)
 const selectedDocumentIds = ref([])
 const confirmBulkDelete = ref(false)
 const selectedDocuments = computed(() => documents.value.filter((doc) => selectedDocumentIds.value.includes(doc.id)))
+// Documents already being processed are left out of a batch "Xử lý".
+const selectedProcessable = computed(() => selectedDocuments.value.filter((doc) => doc.processing_status !== 'processing'))
 const allDocumentsSelected = computed(() => documents.value.length > 0 && selectedDocuments.value.length === documents.value.length)
 watch(documents, (list) => {
   selectedDocumentIds.value = selectedDocumentIds.value.filter((id) => list.some((doc) => doc.id === id))
@@ -117,7 +119,14 @@ function toggleAllDocuments(checked) {
   selectedDocumentIds.value = checked ? documents.value.map((doc) => doc.id) : []
 }
 const deleting = ref(false)
-const documentToProcess = ref(null)
+// Documents the process dialog acts on: one from a row button, or the ticked ones.
+const processTargets = ref([])
+const processDialogOpen = computed({
+  get: () => processTargets.value.length > 0,
+  set: (open) => { if (!open) processTargets.value = [] },
+})
+const singleProcessTarget = computed(() => (processTargets.value.length === 1 ? processTargets.value[0] : null))
+const anyProcessTargetProcessed = computed(() => processTargets.value.some((doc) => doc.processing_status === 'processed'))
 const processOption = ref('demo')
 const processingDocument = ref(false)
 const quizToDelete = ref(null)
@@ -314,10 +323,10 @@ async function downloadDocument(doc) {
   }
 }
 
-function openProcessModal(doc) {
-  documentToProcess.value = doc
+function openProcessModal(docs) {
+  processTargets.value = Array.isArray(docs) ? docs : [docs]
   // Reprocessing an already processed document is usually meant to read the whole file.
-  processOption.value = doc.processing_status === 'processed' ? 'full' : 'demo'
+  processOption.value = processTargets.value.some((doc) => doc.processing_status === 'processed') ? 'full' : 'demo'
 }
 
 function processLabel(doc) {
@@ -325,34 +334,56 @@ function processLabel(doc) {
   return doc.processing_status === 'processed' ? 'Xử lý lại' : 'Xử lý tài liệu'
 }
 
+// Queues every target in order; a document that cannot start is reported and the others still queue.
 async function confirmProcessDocument() {
-  if (!documentToProcess.value) return
-  const doc = documentToProcess.value
-  processingIds.value = { ...processingIds.value, [doc.id]: true }
+  const targets = processTargets.value.filter((doc) => doc.processing_status !== 'processing')
+  if (!targets.length) return
+  const payload = processOption.value === 'demo' ? { max_pages: 25 } : {}
+  const failed = []
   processingDocument.value = true
   try {
-    const payload = processOption.value === 'demo' ? { max_pages: 25 } : {}
-    const request =
-      doc.processing_status === 'failed'
-        ? ragService.retryProcessing(course.value.id, doc.id, payload)
-        : ragService.startProcessing(course.value.id, doc.id, payload)
-    await request
-    toast.show(
-      processOption.value === 'demo'
-        ? 'Tài liệu đã được đưa vào hàng đợi xử lý nhanh (25 trang đầu).'
-        : 'Tài liệu đã được đưa vào hàng đợi xử lý toàn bộ.'
-    )
-    doc.processing_status = 'processing'
-    documentToProcess.value = null
-    backgroundTasks.fetchTasks()
-  } catch (requestError) {
-    toast.show(requestError.message || 'Không thể bắt đầu xử lý tài liệu.', 'error')
+    for (const doc of targets) {
+      processingIds.value = { ...processingIds.value, [doc.id]: true }
+      try {
+        await (doc.processing_status === 'failed'
+          ? ragService.retryProcessing(course.value.id, doc.id, payload)
+          : ragService.startProcessing(course.value.id, doc.id, payload))
+        doc.processing_status = 'processing'
+      } catch (requestError) {
+        failed.push(`${doc.original_name}: ${requestError.message || 'không thể bắt đầu xử lý'}`)
+      } finally {
+        const next = { ...processingIds.value }
+        delete next[doc.id]
+        processingIds.value = next
+      }
+    }
   } finally {
     processingDocument.value = false
-    const next = { ...processingIds.value }
-    delete next[doc.id]
-    processingIds.value = next
   }
+  const queued = targets.length - failed.length
+  if (queued) {
+    const what = queued === 1 ? 'Tài liệu' : `${queued} tài liệu`
+    toast.show(processOption.value === 'demo'
+      ? `${what} đã được đưa vào hàng đợi xử lý nhanh (25 trang đầu).`
+      : `${what} đã được đưa vào hàng đợi xử lý toàn bộ.`)
+    backgroundTasks.fetchTasks()
+  }
+  if (failed.length) toast.show(`Không bắt đầu xử lý được: ${failed.join('; ')}`, 'error')
+  if (!failed.length) processTargets.value = []
+}
+
+// The browser saves each file separately; one toast for the whole batch.
+async function downloadSelectedDocuments() {
+  const failed = []
+  for (const doc of selectedDocuments.value) {
+    try {
+      await documentService.download(course.value.id, doc)
+    } catch (requestError) {
+      failed.push(`${doc.original_name}: ${requestError.message || 'không thể tải về'}`)
+    }
+  }
+  if (failed.length) toast.show(`Không tải về được: ${failed.join('; ')}`, 'error')
+  else toast.show(`Đang tải về ${selectedDocuments.value.length} tài liệu...`)
 }
 
 // Student management functions
@@ -635,15 +666,22 @@ onMounted(loadCourse)
           aria-label="Tìm kiếm tài liệu"
         />
         <BaseButton type="submit" variant="secondary">Tìm kiếm</BaseButton>
-        <BaseButton
-          v-if="selectedDocuments.length"
-          type="button"
-          variant="danger-ghost"
-          @click="confirmBulkDelete = true"
-        >
-          Xóa {{ selectedDocuments.length }} tài liệu đã chọn
-        </BaseButton>
       </form>
+
+      <div v-if="selectedDocuments.length" class="selection-bar" role="toolbar" aria-label="Thao tác với tài liệu đã chọn">
+        <strong>Đã chọn {{ selectedDocuments.length }} tài liệu</strong>
+        <BaseButton variant="secondary" @click="downloadSelectedDocuments">Tải về</BaseButton>
+        <BaseButton
+          variant="secondary"
+          :disabled="!selectedProcessable.length"
+          :title="selectedProcessable.length ? '' : 'Các tài liệu đã chọn đang được xử lý'"
+          @click="openProcessModal(selectedProcessable)"
+        >
+          Xử lý / Xử lý lại ({{ selectedProcessable.length }})
+        </BaseButton>
+        <BaseButton variant="danger-ghost" @click="confirmBulkDelete = true">Xóa</BaseButton>
+        <button type="button" class="link-button" @click="toggleAllDocuments(false)">Bỏ chọn</button>
+      </div>
 
       <div v-if="documents.length" class="document-table-wrap">
         <table class="document-table">
@@ -971,17 +1009,23 @@ onMounted(loadCourse)
 
   <!-- MODAL: TÙY CHỌN XỬ LÝ RAG TÀI LIỆU -->
   <AppModal
-    v-model="documentToProcess"
-    :title="documentToProcess?.processing_status === 'processed' ? 'Xử lý lại tài liệu' : 'Tùy chọn xử lý RAG tài liệu'"
-    :confirm-label="documentToProcess?.processing_status === 'processed' ? 'Xử lý lại' : 'Bắt đầu xử lý'"
+    v-model="processDialogOpen"
+    :title="singleProcessTarget
+      ? (singleProcessTarget.processing_status === 'processed' ? 'Xử lý lại tài liệu' : 'Tùy chọn xử lý RAG tài liệu')
+      : `Xử lý ${processTargets.length} tài liệu`"
+    :confirm-label="singleProcessTarget?.processing_status === 'processed' ? 'Xử lý lại' : 'Bắt đầu xử lý'"
     :loading="processingDocument"
     @confirm="confirmProcessDocument"
   >
     <p>
-      Chọn chế độ xử lý ngữ cảnh cho tài liệu <strong>{{ documentToProcess?.original_name }}</strong>:
+      <template v-if="singleProcessTarget">Chọn chế độ xử lý ngữ cảnh cho tài liệu <strong>{{ singleProcessTarget.original_name }}</strong>:</template>
+      <template v-else>Chọn chế độ xử lý cho {{ processTargets.length }} tài liệu. Tài liệu đã xử lý sẽ được xử lý lại.</template>
     </p>
-    <p v-if="documentToProcess?.processing_status === 'processed'" class="reprocess-note">
-      Tài liệu này đã được xử lý. Xử lý lại sẽ đọc lại tệp và tạo lại toàn bộ đoạn nội dung cùng tóm tắt mục. Học liệu đã tạo vẫn giữ nguyên
+    <ul v-if="!singleProcessTarget" class="bulk-delete-list">
+      <li v-for="doc in processTargets" :key="doc.id">{{ doc.original_name }}</li>
+    </ul>
+    <p v-if="anyProcessTargetProcessed" class="reprocess-note">
+      {{ singleProcessTarget ? 'Tài liệu này đã được xử lý.' : 'Có tài liệu đã được xử lý.' }} Xử lý lại sẽ đọc lại tệp và tạo lại toàn bộ đoạn nội dung cùng tóm tắt mục. Học liệu đã tạo vẫn giữ nguyên
       nội dung và trích dẫn. Trong lúc xử lý, chưa thể dùng tài liệu này để tạo học liệu mới.
     </p>
     <div class="process-options-list">
@@ -1155,6 +1199,8 @@ onMounted(loadCourse)
 .section-bar__hint { color: var(--color-text-2); font-size: 0.85rem; }
 .enroll-other { margin-top: 16px; }
 .select-cell { width: 36px; }
+.selection-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: -8px 0 16px; padding: 10px 14px; border: 1px solid var(--color-border); border-radius: var(--radius-md, 10px); background: var(--color-surface-2, var(--color-surface)); }
+.selection-bar strong { margin-right: auto; }
 .select-cell input { width: 16px; height: 16px; cursor: pointer; }
 .bulk-delete-list { max-height: 220px; overflow: auto; margin: 8px 0 0; padding-left: 20px; }
 .document-warning { display: block; margin-top: 4px; color: var(--color-warning); font-weight: 600; }
