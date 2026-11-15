@@ -78,8 +78,16 @@ Commit → việc tiếp theo
 - [x] Commit tài liệu (nhánh `docs/project-analysis`), tạo nhánh `redesign`
 - [ ] Cài plugin `frontend-design`
 - [ ] Tạo `CLAUDE.md`, `.claude/agents/ui-builder.md`, `.claude/agents/ui-reviewer.md`
-- [ ] Cấu hình proxy `/api` trong `frontend/vite.config.js` để dev server gọi được backend (chỉ ảnh hưởng môi trường dev)
+- [x] Cấu hình proxy `/api` trong `frontend/vite.config.js` để dev server gọi được backend (chỉ ảnh hưởng môi trường dev)
 - [ ] Giai đoạn 1: Audit
+
+## Cách chạy môi trường dev
+
+1. Docker Desktop đang chạy (đã bật WSL integration cho Ubuntu).
+2. Thư mục gốc: `docker compose up -d api` (kéo theo mysql + mailpit). Kiểm tra: `docker compose ps` → `api` healthy.
+3. Thư mục `frontend/`: `npm run dev` → mở http://localhost:5173 (tài khoản demo có nút sẵn ở trang đăng nhập).
+4. **Sau mỗi lần `git pull` / merge `main` có thay đổi backend**: `docker compose up -d --build api` (và `docker compose exec api php artisan migrate` nếu có migration mới). Nếu không, backend chạy code cũ → lỗi kiểu "route ... could not be found".
+5. Dừng: `docker compose stop` (không dùng `down -v` — xoá dữ liệu).
 
 ## Ghi chú kỹ thuật đã xác minh
 
