@@ -11,7 +11,7 @@ import BaseInput from '../components/BaseInput.vue'
 import FileDropzone from '../components/FileDropzone.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import { useClassSections } from '../composables/useClassSections'
-import { skippedPagesWarning, useDocumentSettings } from '../composables/useDocumentSettings'
+import { SKIPPED_PAGES_HINT, skippedPagesWarning, useDocumentSettings } from '../composables/useDocumentSettings'
 import { classSectionService } from '../services/classSectionService'
 import { courseService } from '../services/courseService'
 import { documentService } from '../services/documentService'
@@ -597,7 +597,7 @@ onMounted(loadCourse)
               <td>
                 <strong>{{ doc.original_name }}</strong>
                 <small>{{ doc.mime_type }}<template v-if="doc.extraction_summary"> · {{ doc.extraction_summary.extracted_pages }} trang · {{ doc.extraction_summary.chunk_count }} đoạn</template></small>
-                <small v-if="skippedPagesWarning(doc.extraction_summary)" class="document-warning" role="note">
+                <small v-if="skippedPagesWarning(doc.extraction_summary)" class="document-warning" role="note" :title="SKIPPED_PAGES_HINT">
                   {{ skippedPagesWarning(doc.extraction_summary) }}
                 </small>
               </td>

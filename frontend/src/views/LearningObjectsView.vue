@@ -8,7 +8,7 @@ import BaseButton from '../components/BaseButton.vue'
 import BaseInput from '../components/BaseInput.vue'
 import ClassSectionPicker from '../components/ClassSectionPicker.vue'
 import { useClassSections } from '../composables/useClassSections'
-import { skippedPagesWarning, useDocumentSettings } from '../composables/useDocumentSettings'
+import { SKIPPED_PAGES_HINT, skippedPagesWarning, useDocumentSettings } from '../composables/useDocumentSettings'
 import { courseService } from '../services/courseService'
 import { documentService } from '../services/documentService'
 import { learningObjectService } from '../services/learningObjectService'
@@ -531,7 +531,7 @@ onBeforeUnmount(() => window.clearInterval(pollTimer))
             <span>
               {{ document.original_name }}
               <small v-if="document.extraction_summary" class="document-picker__meta">{{ document.extraction_summary.extracted_pages }} trang</small>
-              <small v-if="skippedPagesWarning(document.extraction_summary)" class="document-picker__warning">{{ skippedPagesWarning(document.extraction_summary) }}</small>
+              <small v-if="skippedPagesWarning(document.extraction_summary)" class="document-picker__warning" :title="SKIPPED_PAGES_HINT">{{ skippedPagesWarning(document.extraction_summary) }}</small>
             </span>
           </label>
           <p v-if="largeWholeDocumentWarning" class="document-picker__warning" role="alert">{{ largeWholeDocumentWarning }}</p>
