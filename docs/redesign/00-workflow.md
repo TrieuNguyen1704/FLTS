@@ -70,14 +70,43 @@ Commit → việc tiếp theo
 - **Agent dự phòng chỉ làm theo file task**, không tự đổi hướng thiết kế.
 - **Chỉ đổi agent ở ranh giới giữa hai việc**: commit xong việc cũ rồi mới giao việc mới cho agent khác. Không để hai agent cùng sửa một lúc.
 - **Bài review luôn do một agent khác với agent đã viết code**, và người dùng luôn xem lại trên trình duyệt.
-- Subagent trong `.claude/agents/` và plugin `frontend-design` chỉ Claude dùng được; agent khác không thừa hưởng.
+- Subagent trong `.claude/agents/` và plugin Impeccable chỉ Claude dùng được; agent khác không thừa hưởng.
+
+## Bộ công cụ
+
+### Đã cài
+
+- **Impeccable** 4.9.1 (plugin, **thay cho `frontend-design`**; không cài `frontend-design`)
+  - Scope **local**: bật trong `.claude/settings.local.json` (file bị git ignore toàn cục → chỉ máy này có, không vào repo).
+  - Engine tải về `~/.impeccable/bin/0.1.24/impeccable` (đã kiểm tra SHA-256 theo `engine-checksums.txt` của plugin).
+  - **Telemetry đã tắt**: `impeccable telemetry off` (chạy bằng launcher của plugin, **không** dùng `npx impeccable` — gói npm đó là CLI 3.x cũ) + env `DO_NOT_TRACK=1`, `IMPECCABLE_NO_TELEMETRY=1` trong `.claude/settings.local.json`.
+  - **Hook đang chạy** (cả ba gọi `scripts/impeccable hook`, chỉ quét và góp ý, không sửa file):
+    - `SessionStart` — mỗi lần mở phiên (timeout 5s)
+    - `PostToolUse`, matcher `Edit|Write` — sau mỗi lần sửa/ghi file, kể cả của `ui-builder` (timeout 5s)
+    - `Stop` ("Design deep pass") — cuối mỗi lượt trả lời (timeout 30s)
+  - **Cấm** live mode / Apply. `PRODUCT.md` (nếu Impeccable tạo) chỉ là đầu vào; `02-design-direction.md` thắng khi mâu thuẫn (luật 10 trong `CLAUDE.md`).
+- **Chromium cho Playwright**: `npx playwright install --with-deps chromium` (đã chạy; không thêm package vào `frontend/`).
+- **`ui-reviewer`**: `disallowedTools: Edit, Write, NotebookEdit, Agent`; khai báo `mcpServers.playwright` trong frontmatter.
+
+### Chưa hoạt động
+
+- **Playwright MCP** khai báo trong frontmatter `ui-reviewer` **chưa nạp được** vào subagent (chạy thử 2026-11-15: reviewer không thấy tool `mcp__playwright__*`, dù `@playwright/mcp` 0.0.84 đã vào cache npx, dev server và backend đều chạy). Tạm thời reviewer chỉ review code bằng `git diff`.
+- **Việc cần làm trước Giai đoạn 3:**
+  1. Ghim phiên bản: đổi `@playwright/mcp@latest` → `@playwright/mcp@0.0.84` trong frontmatter, khởi động lại Claude Code, chạy thử lại.
+  2. Nếu vẫn không được: đăng ký bằng `claude mcp add` ở **local scope** (không dùng `.mcp.json`), rồi kiểm tra reviewer có thấy tool không.
+
+### Để Giai đoạn 5 (chưa cài)
+
+- `@axe-core/playwright` — kiểm tra accessibility tự động
+- `@playwright/test` — test giao diện tự động
 
 ## Trạng thái hiện tại
 
 - [x] Có tài liệu phân tích dự án (knowledge base)
 - [x] Commit tài liệu (nhánh `docs/project-analysis`), tạo nhánh `redesign`
-- [ ] Cài plugin `frontend-design`
-- [ ] Tạo `CLAUDE.md`, `.claude/agents/ui-builder.md`, `.claude/agents/ui-reviewer.md`
+- [x] Cài Impeccable (thay `frontend-design`), tắt telemetry — xem mục "Bộ công cụ"
+- [x] Tạo `CLAUDE.md`, `.claude/agents/ui-builder.md`, `.claude/agents/ui-reviewer.md`
+- [ ] Playwright MCP cho `ui-reviewer` chạy được (trước Giai đoạn 3)
 - [x] Cấu hình proxy `/api` trong `frontend/vite.config.js` để dev server gọi được backend (chỉ ảnh hưởng môi trường dev)
 - [x] Giai đoạn 1: Audit → `docs/redesign/01-audit.md`
 

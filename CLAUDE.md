@@ -37,6 +37,7 @@ Bối cảnh, vai trò và quy trình của đợt redesign:
 7. **Accessibility cơ bản**: độ tương phản đủ đọc, có `:focus-visible`, input có label, ảnh/icon mang nghĩa có mô tả, điều khiển được bằng bàn phím.
 8. **Không đọc file `.env`**, không ghi secret vào bất kỳ đâu.
 9. **Không tự commit, không push.** Khi xong, đề xuất commit message để người dùng tự commit.
+10. **PRODUCT.md (do Impeccable tạo) là thông tin đầu vào; `docs/redesign/02-design-direction.md` là luật cao nhất về thẩm mỹ.** Khi Impeccable gợi ý trái với `02-design-direction.md` thì theo `02-design-direction.md`. Không dùng live mode / Apply của Impeccable.
 
 ## Cách làm mỗi task
 
