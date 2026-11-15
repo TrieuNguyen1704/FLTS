@@ -65,6 +65,25 @@ def _complete_section_paths(sections: list[dict[str, Any]], final_page: int | No
     return sections
 
 
+def document_title(filename: str) -> str:
+    """'Lecture_07_-_ISO_9000.pdf' -> 'Lecture 07 - ISO 9000'."""
+    stem = filename.rsplit('.', 1)[0] if '.' in filename else filename
+    return ' '.join(stem.replace('_', ' ').split()) or filename
+
+
+def whole_document_section(title: str, final_page: int | None = None) -> list[dict[str, Any]]:
+    """One section spanning the whole document, for files without usable headings (slide decks).
+
+    Without a section a document gets no section summary and so contributes nothing to
+    whole-document learning objects; with this one it becomes a branch named after the file.
+    """
+    return _complete_section_paths([{
+        'section_key': _section_key(1), 'parent_key': None, 'level': 1, 'order_index': 1, 'title': title,
+        'source_locator': 'page 1' if final_page else None, 'page_start': 1 if final_page else None,
+        'detection_source': 'document', 'confidence': 1.0,
+    }], final_page)
+
+
 def _title_key(value: str) -> str:
     """Identity of a heading regardless of spacing; PDF extraction often splits words ("KHÁI NIỆ M")."""
     return re.sub(r'[\W_]+', '', unicodedata.normalize('NFKC', value), flags=re.UNICODE).casefold()
@@ -344,6 +363,12 @@ def _extract_pdf(
         limit = total_pages if (max_pages is None or max_pages <= 0) else min(total_pages, max_pages)
         # pypdf reads only the text layer: scanned or image-only pages come back empty.
         page_texts = {index + 1: (reader.pages[index].extract_text() or '').strip() for index in range(limit)}
+        # Slides exported to PDF are landscape; textbooks and handouts are portrait.
+        landscape_pages = sum(
+            1 for index in range(limit)
+            if (float(reader.pages[index].mediabox.width) > float(reader.pages[index].mediabox.height))
+            != (reader.pages[index].rotation % 180 == 90)
+        )
     except PipelineError:
         raise
     except Exception as exception:  # pypdf exposes several version-specific parser exceptions.
@@ -385,6 +410,8 @@ def _extract_pdf(
     metadata: dict[str, Any] = {
         'parser': 'pypdf', 'extracted_pages': limit, 'total_pages': total_pages,
         'structure_source': structure_source, 'outline': sections,
+        # Headings guessed from slide text are noise ("MONITOR AND"); ingestion replaces them (see whole_document_section).
+        'slide_deck': landscape_pages * 2 > limit,
         # Added fields only: pages read that had a text layer, and those without (likely images).
         'text_pages': limit - len(skipped_page_numbers) - len(ocr_page_numbers) - len(blank_page_numbers),
         'skipped_pages': len(skipped_page_numbers),
@@ -465,12 +492,13 @@ def clean_text(value: str) -> str:
     # Normalize common legacy symbol-font misencodings in academic texts (e.g. Word/MathType Symbol font)
     # when appearing as binary operators or set relations between symbols or words:
     # 0xC8 -> È -> union (∪), 0xC7 -> Ç -> intersection (∩)
-    normalized = re.sub(r'(?<=[A-Za-z0-9\)\}\| ])\s*È\s*(?=[A-Za-z0-9\(\{\| ])', ' ∪ ', normalized)
-    normalized = re.sub(r'(?<=[A-Za-z0-9\)\}\| ])\s*Ç\s*(?=[A-Za-z0-9\(\{\| ])', ' ∩ ', normalized)
-    normalized = re.sub(r'(?<=[A-Za-z0-9\)\}\| ])\s*Î\s*(?=[A-Za-z0-9\(\{\| ])', ' ∈ ', normalized)
-    normalized = re.sub(r'(?<=[A-Za-z0-9\)\}\| ])\s*Ï\s*(?=[A-Za-z0-9\(\{\| ])', ' ∉ ', normalized)
-    normalized = re.sub(r'(?<=[A-Za-z0-9\)\}\| ])\s*Ì\s*(?=[A-Za-z0-9\(\{\| ])', ' ⊂ ', normalized)
-    normalized = re.sub(r'(?<=[A-Za-z0-9\)\}\| ])\s*Í\s*(?=[A-Za-z0-9\(\{\| ])', ' ⊆ ', normalized)
+    # Only a symbol standing alone between spaces: È, Ì, Í are also Vietnamese capitals ("HÌNH", "CHI PHÍ", "Ít").
+    normalized = re.sub(r'(?<=[A-Za-z0-9\)\}\|])\s+È\s+(?=[A-Za-z0-9\(\{\|])', ' ∪ ', normalized)
+    normalized = re.sub(r'(?<=[A-Za-z0-9\)\}\|])\s+Ç\s+(?=[A-Za-z0-9\(\{\|])', ' ∩ ', normalized)
+    normalized = re.sub(r'(?<=[A-Za-z0-9\)\}\|])\s+Î\s+(?=[A-Za-z0-9\(\{\|])', ' ∈ ', normalized)
+    normalized = re.sub(r'(?<=[A-Za-z0-9\)\}\|])\s+Ï\s+(?=[A-Za-z0-9\(\{\|])', ' ∉ ', normalized)
+    normalized = re.sub(r'(?<=[A-Za-z0-9\)\}\|])\s+Ì\s+(?=[A-Za-z0-9\(\{\|])', ' ⊂ ', normalized)
+    normalized = re.sub(r'(?<=[A-Za-z0-9\)\}\|])\s+Í\s+(?=[A-Za-z0-9\(\{\|])', ' ⊆ ', normalized)
     normalized = re.sub(r'[\t\r ]+', ' ', normalized)
     normalized = re.sub(r' *\n *', '\n', normalized)
     return re.sub(r'\n{3,}', '\n\n', normalized).strip()
@@ -492,9 +520,13 @@ TABLE_OF_CONTENTS = re.compile(r'^(?:mục lục|table of contents|contents)$', 
 TABLE_OF_CONTENTS_LEADER = re.compile(r'(?:\.\s?){6,}|(?:…\s?){3,}')
 
 
-def _heading_level(value: str) -> int:
+def _heading_level(value: str, chapters_so_far: int = -1) -> int:
     normalized = value.strip()
     if CHAPTER_HEADING.match(normalized):
+        return 1
+    lesson = re.match(r'(?i)^bài\s+(\d{1,3})\b', normalized)
+    if lesson and int(lesson.group(1)) == chapters_so_far + 1:
+        # Some textbooks name a late chapter "BÀI 7" after "CHƯƠNG 1"–"CHƯƠNG 6": it continues the chapters.
         return 1
     numbered = re.match(r'^(\d+(?:\.\d+)*)', normalized)
     if numbered:
@@ -652,7 +684,7 @@ def _infer_outline(text: str, final_page: int | None = None) -> tuple[list[dict[
                 parents[existing['level']] = existing['section_key']
                 parents = {key_level: value for key_level, value in parents.items() if key_level <= existing['level']}
                 continue
-            level = _heading_level(title)
+            level = _heading_level(title, sum(1 for section in sections if section['level'] == 1))
             parent_key = _nearest_parent(parents, level)
             key = _section_key(len(sections) + 1)
             sections.append({
@@ -1048,7 +1080,8 @@ def hierarchical_chunk_text(
 
     units: list[dict[str, Any]] = []
     locator: str | None = None
-    current_key: str | None = None
+    # 'document': the single whole-document section owns every line.
+    current_key: str | None = sections[0]['section_key'] if structure_source == 'document' and sections else None
     anchor_index = 0
     for offset, raw_line in lines:
         line = raw_line.strip()

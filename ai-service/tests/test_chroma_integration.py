@@ -225,7 +225,11 @@ class FakeGeneratedResponse:
 
 
 class FakeGeminiModels:
-    def generate_content(self, **_: object) -> FakeGeneratedResponse:
+    def generate_content(self, **kwargs: object) -> FakeGeneratedResponse:
+        schema = getattr(kwargs.get('config'), 'response_json_schema', None) or {}
+        if 'summary' in schema.get('properties', {}):
+            # Ingestion: a document without headings is one section and gets a section summary.
+            return FakeGeneratedResponse({'summary': 'Tóm tắt nguồn của khóa học.', 'key_points': []})
         return FakeGeneratedResponse({
             'answer': 'Grounded answer from the selected course source.',
             'citation_indexes': [1],

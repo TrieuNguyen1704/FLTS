@@ -70,7 +70,8 @@ def reliable_root_branches(canonical_sections: list[dict[str, Any]]) -> list[str
     chapters, only those are enforced, so the quality gate never demands that noise be kept.
     """
     roots = list(dict.fromkeys(section['path'][0] for section in canonical_sections if section.get('path')))
-    chapters = [root for root in roots if CHAPTER_HEADING.match(root)]
+    # A root "BÀI 7" continues the chapter numbering (see rag_pipeline._heading_level).
+    chapters = [root for root in roots if CHAPTER_HEADING.match(root) or re.match(r'(?i)^bài\s+\d', root)]
     if len(chapters) < 2:
         return roots
     numbered: dict[int, str] = {}
@@ -163,7 +164,7 @@ def section_summary_nodes(matches: list[dict[str, Any]]) -> list[dict[str, Any]]
     }
     if not summaries or not required <= available:
         return None
-    return sorted(summaries, key=lambda node: (node['document_id'], node.get('section_order', 0)))
+    return sorted(summaries, key=lambda node: (*retrieval.document_order(node), node.get('section_order', 0)))
 
 
 def summary_tree_outline(
