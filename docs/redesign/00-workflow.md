@@ -1,0 +1,81 @@
+# Redesign FLTS — Bối cảnh & quy trình làm việc
+
+> File này ghi lại các quyết định đã chốt cho đợt redesign. Mọi phiên Claude Code làm việc về redesign phải đọc file này trước.
+
+## Mục tiêu
+
+Redesign giao diện và tối ưu UX/UI cho toàn bộ frontend của FLTS. Các chức năng đã gần hoàn thiện.
+**Chỉ thay đổi phần giao diện. Không thay đổi logic, API, state management hay luồng dữ liệu đang chạy.**
+
+## Công cụ & môi trường
+
+- Ubuntu (WSL) + VS Code + Claude Code CLI, chạy trong Herdr
+- Gói Claude Pro → tiết kiệm hạn mức: Opus để suy nghĩ, Sonnet để code
+- Tài liệu dự án có sẵn: `docs/analysis/PROJECT_ANALYSIS.md` và `docs/analysis/knowledge-base/01..13`
+
+## Vai trò
+
+| Ai | Model | Việc |
+|---|---|---|
+| Người dùng (chủ dự án) | — | Quyết định hướng thiết kế, duyệt plan, xem kết quả trên trình duyệt, commit |
+| Tab 1 — phiên chính (trưởng nhóm) | Opus | Trao đổi với người dùng, lên plan, giao việc cho subagent, tổng hợp kết quả |
+| Subagent `ui-builder` | Sonnet | Sửa code giao diện theo plan đã được duyệt |
+| Subagent `ui-reviewer` | Sonnet | Kiểm tra code vừa sửa có đúng luật và design system không |
+| Tab 2 — terminal | — | Chạy dev server để xem kết quả |
+
+## Nguyên tắc bắt buộc
+
+1. **Plan trước, code sau.** Mọi thay đổi đều phải có plan và được người dùng duyệt trước khi sửa.
+2. **Chỉ đổi giao diện.** Không sửa logic, API, xử lý dữ liệu. Nếu thấy cần sửa logic → dừng lại và hỏi.
+3. **Mỗi lần một việc.** Một màn hình hoặc một nhóm component cho mỗi lần giao việc.
+4. **Commit nhỏ.** Xong mỗi màn hình hoặc component thì commit riêng.
+5. **Không sửa file song song.** Không để hai agent cùng sửa một file.
+6. **`docs/redesign/02-design-direction.md` là luật cao nhất về thẩm mỹ** (khi đã có). Mọi gợi ý từ skill hay plugin phải tuân theo file này.
+
+## Vòng lặp cho mỗi việc
+
+```
+Người dùng giao việc
+  ↓
+Phiên chính lên plan          ⏸ người dùng duyệt
+  ↓
+ui-builder sửa → ui-reviewer kiểm tra (sai thì sửa lại)
+  ↓
+Người dùng xem trên trình duyệt  ⏸ ổn chưa?
+  ↓
+Commit → việc tiếp theo
+```
+
+## Quy trình 5 giai đoạn
+
+| # | Giai đoạn | Kết quả | Ghi chú |
+|---|---|---|---|
+| 1 | Audit — tìm chỗ chưa ổn (chỉ đọc, không sửa) | `docs/redesign/01-audit.md` | Hard-code màu/kích thước, component trùng, thiếu trạng thái loading/error/empty, chỗ không nhất quán |
+| 2 | Chốt hướng thiết kế | `docs/redesign/02-design-direction.md` | Người dùng quyết định: phong cách, tham chiếu, màu, font, dark mode |
+| 3 | Xây design system — làm **tuần tự** | Tokens, component nền, trang `/styleguide` | Thứ tự: tokens → Button/Input/Select → Card/Modal/Table/Toast → Header/Sidebar/Layout → `/styleguide` |
+| 4 | Redesign từng màn hình | Mỗi màn một commit | Ưu tiên theo `knowledge-base/12-business-flows`: luồng dùng nhiều nhất làm trước |
+| 5 | Nghiệm thu & merge | Merge `redesign` → `main` | Responsive, bàn phím, so sánh trước/sau, rà hard-code còn sót |
+
+## Git
+
+- Nhánh làm việc: `redesign` (tạo từ nhánh đã commit tài liệu phân tích)
+- Nếu sau này làm song song nhiều màn: mỗi tab dùng một `git worktree` riêng
+
+## Dự phòng — CHƯA ÁP DỤNG: dùng agent khác khi Claude gần hết hạn mức (Codex, Antigravity CLI)
+
+> Chỉ áp dụng khi người dùng yêu cầu. Hiện tại chỉ dùng Claude Code.
+
+- **Luật chung đặt trong `AGENTS.md`** (Codex và Antigravity CLI đều đọc file này). `CLAUDE.md` chỉ gồm dòng `@AGENTS.md` cộng phần riêng cho Claude.
+- **Claude Opus vẫn là người lên plan.** Plan được ghi ra file `docs/redesign/tasks/NN-ten-viec.md` để agent nào cũng đọc được.
+- **Agent dự phòng chỉ làm theo file task**, không tự đổi hướng thiết kế.
+- **Chỉ đổi agent ở ranh giới giữa hai việc**: commit xong việc cũ rồi mới giao việc mới cho agent khác. Không để hai agent cùng sửa một lúc.
+- **Bài review luôn do một agent khác với agent đã viết code**, và người dùng luôn xem lại trên trình duyệt.
+- Subagent trong `.claude/agents/` và plugin `frontend-design` chỉ Claude dùng được; agent khác không thừa hưởng.
+
+## Trạng thái hiện tại
+
+- [x] Có tài liệu phân tích dự án (knowledge base 01–13)
+- [ ] Commit tài liệu, tạo nhánh `redesign`
+- [ ] Cài plugin `frontend-design`
+- [ ] Tạo `CLAUDE.md`, `.claude/agents/ui-builder.md`, `.claude/agents/ui-reviewer.md`
+- [ ] Giai đoạn 1: Audit
