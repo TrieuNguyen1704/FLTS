@@ -175,6 +175,17 @@ Các trường hợp người dùng đã cho phép vượt luật "chỉ đổi 
 - **Thời điểm:** trong Giai đoạn 3–4, cùng task của màn Hạng 1 tương ứng (hàm trong `utils/` có thể làm cùng task token/design system). Vẫn theo vòng lặp plan → duyệt → `ui-builder` → `ui-reviewer`.
 - **Trạng thái:** [ ] Chưa làm
 
+### NL-03 — Tô mục sidebar ở trang lồng (duyệt 2026-11-17)
+
+- **Lý do:** `03-scope.md` mục 6.1 #10. Các route khai báo phẳng (`router/index.js:36-55`), nên `router-link-active` không tô mục cha khi ở trang lồng (vd. `/lecturer/courses/1`, `/student/courses/1`). Phần lớn kịch bản demo diễn ra ở các trang này.
+- **Được phép:** chỉ sửa `frontend/src/components/AppSidebar.vue`, cả `<script>` lẫn `<template>`:
+  - Một mục được tô khi `route.path` **bằng** hoặc **nằm dưới** (`startsWith(prefix + '/')`) đường dẫn của chính mục đó. Đường dẫn lấy bằng `router.resolve(item.to).path`.
+  - Mục được có thêm danh sách **tiền tố phụ**. Hiện chỉ dùng cho mục SV "Khóa học của tôi" (`to` = `/student/dashboard`), thêm `'/student/courses'`. Người dùng đã duyệt 2026-11-17.
+  - Dùng lại class `router-link-active` có sẵn trong `main.css` (bind thêm qua `:class`), nên không phải sửa CSS.
+- **Không được:** sửa `router/`, `main.css` hay bất kỳ file nào khác; đổi nhãn, thứ tự, `to` của mục, props/emits; đổi logic drawer.
+- **Thời điểm:** sau commit task 3.2, **một commit riêng**. Theo vòng lặp `ui-builder` → `ui-reviewer` (kiểm tra trực quan `/lecturer/courses/1` và `/student/courses/1`, 1440 light).
+- **Trạng thái:** [x] Xong 2026-11-17 (`ui-reviewer` PASS; người dùng đã xem trên trình duyệt)
+
 ## Cách chạy môi trường dev
 
 1. Docker Desktop đang chạy (đã bật WSL integration cho Ubuntu).

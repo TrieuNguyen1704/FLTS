@@ -2,9 +2,13 @@
 import BrandLogo from './BrandLogo.vue'
 import { computed } from 'vue'
 import { PhBooks, PhChartBar, PhClockCounterClockwise, PhSquaresFour, PhUsers, PhX } from '@phosphor-icons/vue'
+import { useRoute, useRouter } from 'vue-router'
 import { authStore } from '../stores/auth'
 
 defineEmits(['close'])
+
+const route = useRoute()
+const router = useRouter()
 
 const icons = {
   dashboard: PhSquaresFour,
@@ -17,7 +21,7 @@ const icons = {
 const navigation = computed(() => {
   if (authStore.role.value === 'student') {
     return [
-      { label: 'Khóa học của tôi', to: { name: 'student-dashboard' }, icon: 'book' },
+      { label: 'Khóa học của tôi', to: { name: 'student-dashboard' }, icon: 'book', activePrefixes: ['/student/courses'] },
       { label: 'Tiến độ học tập', to: { name: 'student-progress' }, icon: 'progress' },
     ]
   }
@@ -36,6 +40,13 @@ const navigation = computed(() => {
   }
   return []
 })
+
+function isActive(item) {
+  const base = router.resolve(item.to).path
+  return [base, ...(item.activePrefixes || [])].some(
+    (p) => route.path === p || route.path.startsWith(p + '/'),
+  )
+}
 
 const homeRoute = computed(() => {
   if (authStore.role.value === 'student') return { name: 'student-dashboard' }
@@ -65,7 +76,7 @@ const workspaceLabel = computed(() => {
     </div>
 
     <nav class="sidebar__nav" aria-label="Menu chính">
-      <RouterLink v-for="item in navigation" :key="item.label" :to="item.to" class="sidebar__link">
+      <RouterLink v-for="item in navigation" :key="item.label" :to="item.to" class="sidebar__link" :class="{ 'router-link-active': isActive(item) }">
         <span class="sidebar__icon" aria-hidden="true">
           <component :is="icons[item.icon]" :size="20" />
         </span>
