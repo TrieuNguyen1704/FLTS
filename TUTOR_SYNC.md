@@ -525,7 +525,8 @@ WHERE d.id = 17 ORDER BY s.order_index;
 | Xử lý lần đầu tài liệu lớn vượt 600 giây | ⏳ Triết học (243 trang, 62 mục) bị ngắt ở lần đầu, thử lại thì xong nhờ cache. UX2 đã nâng lên 1200 giây (PR #56); chia job theo cụm trang vẫn chưa làm |
 | OCR: CER/WER chính thức và thử file scan thật | 📋 Cần khoảng 10 trang scan kèm bản gõ tay; script `evaluation/ocr_accuracy.py` đã có. Chưa thử một file scan thật qua giao diện. Mã PB Jira cho OCR chưa có |
 | Xử lý lại sau PR #62 | 📋 Người học bấm "Xử lý lại" 13 bài giảng Software Process & Quality và 3 giáo trình, rồi tạo lại mindmap tổng quan (chọn đủ 13 bài). Chưa có kết quả kiểm chứng |
-| UX3: viết lại 17 thông báo nặng kỹ thuật | 📋 Làm ngày 16/11. Danh sách ở `sample_document/SESSION_PROMPTS_S1-S8.md`, mục "Việc kế tiếp". Chờ chốt số mục sửa và lựa chọn "Xử lý nhanh cho Demo" |
+| Chọn chương cho chế độ toàn tài liệu (nhánh `feat/chapter-scope`) | ⏳ Đã push, **chưa merge**. Chi tiết ở `SESSION_HANDOVER.md` Phiên 25 |
+| UX3: viết lại 16 thông báo nặng kỹ thuật | 📋 Sau nhánh chọn chương. Danh sách ở `sample_document/SESSION_PROMPTS_S1-S8.md`, mục "Việc kế tiếp". Chờ chốt số mục sửa và lựa chọn "Xử lý nhanh cho Demo" |
 | Lỗi mục lục còn lại | ❓ Toán rời rạc: dòng liệt kê "7. Mệnh đề phức hợp" vẫn bị nhận làm tiêu đề mục; bảng chân trị bị dàn thành chuỗi số |
 
 ---

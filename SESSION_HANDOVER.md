@@ -102,8 +102,8 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
   * Quản trị & Đo lường: Admin Control Center, Audit Log, Student Learning Workspace & Lecturer Analytics Drill-down, KaTeX math normalization.
 * **Bảo mật đầu vào (S2, PR #45):** rate limit cho đăng nhập, đăng ký, đặt lại mật khẩu, tạo học liệu và source-preview; giới hạn metadata learning event; kiểm tra `q`; mật khẩu mới cần chữ và số; topic gửi Gemini nằm trong khối dữ liệu có phân cách.
 * **Độ bao phủ kiểm thử** (chạy thật ngày 13–15/11/2026, xem Phiên 22–24):
-  * Backend API: **190 tests, 1161 assertions PHPUnit**, OK (22 file feature test; Phiên 20 đã chạy cả MySQL 8.4).
-  * AI Service: **127 test Pytest** pass (15/11/2026, Phiên 24).
+  * Backend API: **191 tests, 1167 assertions PHPUnit** (17/11/2026), OK (22 file feature test; Phiên 20 đã chạy cả MySQL 8.4).
+  * AI Service: **129 test Pytest** pass (17/11/2026, Phiên 25).
   * CI GitHub (sau S5): `php -l`, PHPUnit, `npm run build` và pytest với ChromaDB service container.
   * Frontend: `npm run build` thành công.
 * **Dữ liệu hiện tại:** ngày 11/11/2026 đã xóa toàn bộ học liệu và 3 giáo trình cũ để build lại theo kiến trúc phân cấp (Phiên 10). Tài khoản, khóa học, enrollment giữ nguyên. Anh Triều Nguyên upload lại giáo trình và xử lý trên giao diện.
@@ -262,3 +262,27 @@ Cách chạy PHPUnit không đụng dữ liệu thật (từ Phiên 09): contain
   * Bảng chân trị bị dàn thành chuỗi số: do pypdf đọc bảng thành văn bản thường.
   * Triết học: không còn bookmark rác trong dữ liệu hiện tại (42 mục); mục rỗng "B. NỘI DUNG" không ảnh hưởng.
   * Tài liệu không có mục mà rất dài (ví dụ bản scan 200 trang) cũng thành một mục: tóm tắt một lần cho cả tài liệu, tối đa 12 ý chính.
+
+### Phiên làm việc 25 — Ngày 17/11/2026 (Hỏi đáp; chọn chương cho chế độ toàn tài liệu; công thức toán bị hỏng)
+* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên.
+* **Nhánh:** `feat/chapter-scope` (tạo từ `main` sau PR #64).
+* **Hỏi đáp đầu phiên** (không đổi code):
+  * Giới hạn số câu, thẻ, slide, tầng là do lập trình viên đặt, khớp ở Laravel và schema AI: Quiz 3–20, Flashcard 5–15, Slide 5–10, Mindmap 2–5 tầng (toàn tài liệu: 10–120 nút).
+  * "Phạm vi tài liệu AI sử dụng" và "Cài đặt nguồn nâng cao" chỉ áp dụng cho chế độ theo chủ đề: số đoạn văn AI đọc (Top K) và số trang nguồn tối đa.
+  * "Nguồn còn hạn chế, nên tạo tối đa n mục": n là ước lượng từ số đoạn đủ liên quan. Không làm theo thì vẫn tạo được; nếu kết quả trùng lặp hoặc thiếu độ phủ, AI sửa một lần, vẫn không đạt thì học liệu thất bại và không lưu.
+  * Câu "AI output failed grounded quality validation" không tới người dùng, nên bỏ khỏi danh sách UX3 (còn 16 mục).
+* **Vì sao làm chọn chương:** slide "Lý Thuyết Tổ Hợp" của Toán rời rạc chỉ trích trang 20–24 và 42–44 (mục 2.3 và bài tập) trong khi chương 2 dài trang 17–48. Chế độ theo chủ đề lấy 15 đoạn giống câu chủ đề nhất, không hiểu "chương"; chế độ toàn tài liệu thì đọc cả cuốn.
+* **Chọn chương (anh Triều Nguyên chốt hướng này):**
+  * Danh sách tài liệu (`GET /courses/{id}/documents`) trả thêm `chapters`: các mục cấp 1 của lần xử lý mới nhất (id, tên, trang). Tài liệu chỉ có một mục (bộ slide) không có danh sách chương.
+  * Ở chế độ toàn tài liệu, dưới mỗi tài liệu đã tick hiện danh sách chương. Không tick chương nào thì dùng cả tài liệu như cũ.
+  * Laravel nhận `section_ids`, đổi thành `section_keys` dạng `<document_id>:<section_key>` gồm chương và mọi mục con (`DocumentSection::scopeKeys`), lưu vào tham số tạo học liệu. Chương không thuộc lần xử lý mới nhất của tài liệu đã chọn thì trả 422. Áp dụng cho Quiz, Flashcard, Mindmap, Slide, kiểm tra nguồn và bộ chặn lạc đề.
+  * AI service lọc đoạn văn theo `section_keys` trong `retrieval.document_collection_matches`; dàn ý và tóm tắt mục chỉ còn phần chương đã chọn.
+  * Không migration. Tạo lại học liệu dùng lại `section_keys` đã lưu.
+* **Kiểm tra trên dữ liệu thật** (Toán rời rạc đã xử lý lại, run 75; chỉ đọc Chroma): chọn Chương 2 giữ 90/259 đoạn, trang 17–47, đủ các mục 2.1 đến 2.6.
+* **Công thức toán bị hỏng trong học liệu** (bộ flashcard "chương 2 - tiêu chuẩn", id 69, cả phía giảng viên và sinh viên):
+  * Nguyên nhân: Gemini viết LaTeX với một dấu `\` trong JSON. Trình đọc JSON hiểu `\f`, `\b`, `\t` là ký tự điều khiển, nên `\frac` thành "␌rac", `\bar` thành "␈ar", `\to` thành tab + "o". 9/10 thẻ bị ảnh hưởng.
+  * Sửa ở nguồn: `grounding.restore_latex_escapes` trả lại dấu `\` trước khi kiểm tra và lưu cache, cho mọi loại học liệu (kể cả kết quả đã nằm trong cache). `\n` chỉ được sửa khi nằm trong `$...$`, để xuống dòng thật vẫn giữ nguyên.
+  * Sửa ở hiển thị: `MathText.vue` làm cùng việc, nên học liệu đã lưu trước bản sửa (như bộ id 69) hiện đúng mà không cần tạo lại. Ô sửa chữ trong trình soạn vẫn chứa ký tự cũ cho tới khi giảng viên sửa hoặc tạo lại.
+* **Kết quả test thật:** pytest **129 passed** (thêm `test_chapter_scope.py`, 2 test); PHPUnit **191 tests / 1167 assertions OK** (thêm test chọn chương trong `SprintFourMindmapSlideApiTest.php`); `npm run build` thành công.
+* **Chưa kiểm:** chưa tạo học liệu thật theo chương qua giao diện (tốn lượt gọi Gemini; anh Triều Nguyên thử). Chưa xem trên trình duyệt.
+* **Giới hạn:** xử lý lại tài liệu đổi mã mục, nên học liệu tạo theo chương trước đó nếu bấm "Tạo lại" có thể lấy sai chương; tạo mới thì không bị.
