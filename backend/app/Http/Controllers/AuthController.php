@@ -78,6 +78,7 @@ class AuthController
             'links.*.label' => ['nullable', 'string', 'max:40'],
             'links.*.url' => ['required', 'string', 'max:255', 'url:https'],
             'ranking_anonymous' => ['nullable', 'boolean'],
+            'profile_visible' => ['nullable', 'boolean'],
         ]);
         $user = $request->user();
         $profile = $user->profile ?? [];
@@ -91,8 +92,10 @@ class AuthController
                 'url' => trim($link['url']),
             ], $data['links'] ?? []));
         }
-        if ($request->has('ranking_anonymous')) {
-            $profile['ranking_anonymous'] = (bool) $data['ranking_anonymous'];
+        foreach (['ranking_anonymous', 'profile_visible'] as $flag) {
+            if ($request->has($flag)) {
+                $profile[$flag] = (bool) $data[$flag];
+            }
         }
         $user->update(['name' => trim($data['name']), 'profile' => $profile]);
 

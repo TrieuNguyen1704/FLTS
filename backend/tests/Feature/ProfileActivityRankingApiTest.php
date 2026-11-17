@@ -104,6 +104,43 @@ class ProfileActivityRankingApiTest extends TestCase
         $this->withToken($this->token($bob))->getJson('/api/ranking/courses')->assertOk()->assertJsonPath('courses.0.id', $course->id);
     }
 
+    public function test_profiles_are_visible_to_classmates_and_teachers_only(): void
+    {
+        Storage::fake('local');
+        [$lecturer, $course, $students, $quiz] = $this->classFixture();
+        [$alice, $bob] = $students;
+        $alice->update(['profile' => ['bio' => 'Lớp trưởng', 'links' => [['label' => 'GitHub', 'url' => 'https://github.com/alice']]]]);
+        $this->event($alice, $quiz, 'quiz_completed', ['score' => 70]);
+
+        $this->withToken($this->token($bob))->getJson("/api/users/{$alice->id}/profile")->assertOk()
+            ->assertJsonPath('profile.bio', 'Lớp trưởng')->assertJsonPath('profile.class.rank', 1)
+            ->assertJsonPath('profile.class.month_points', 7)->assertJsonPath('profile.activity.streak', 1)
+            ->assertJsonMissingPath('profile.email');
+        $this->withToken($this->token($bob))->getJson("/api/users/{$lecturer->id}/profile")->assertOk()
+            ->assertJsonPath('profile.courses.0.name', 'Toán rời rạc');
+
+        // Another course: not a classmate.
+        $stranger = $this->user('student', 'Người Lạ');
+        $otherLecturer = $this->user('lecturer', 'GV Khác');
+        Course::create(['name' => 'Kinh tế', 'code' => 'KT', 'lecturer_id' => $otherLecturer->id])->students()->attach($stranger->id);
+        $this->withToken($this->token($stranger))->getJson("/api/users/{$alice->id}/profile")->assertForbidden();
+        $this->withToken($this->token($otherLecturer))->getJson("/api/users/{$alice->id}/profile")->assertForbidden();
+
+        // Hidden profile: classmates are refused, the lecturer still sees it.
+        $this->withToken($this->token($alice))->patchJson('/api/auth/me', ['name' => 'Alice', 'profile_visible' => false])->assertOk();
+        $this->withToken($this->token($bob))->getJson("/api/users/{$alice->id}/profile")->assertForbidden();
+        $this->withToken($this->token($lecturer))->getJson("/api/users/{$alice->id}/profile")->assertOk()->assertJsonPath('profile.name', 'Alice');
+
+        $image = imagecreatetruecolor(1600, 900);
+        ob_start();
+        imagejpeg($image);
+        $jpeg = (string) ob_get_clean();
+        $cover = $this->withToken($this->token($alice))->post('/api/auth/cover', ['cover' => UploadedFile::fake()->createWithContent('c.jpg', $jpeg)], ['Accept' => 'application/json'])
+            ->assertOk()->json('user.cover_url');
+        $stored = imagecreatefromstring(Storage::disk('local')->get('avatars/'.basename($cover)));
+        $this->assertSame([1200, 300], [imagesx($stored), imagesy($stored)]);
+    }
+
     private function classFixture(): array
     {
         $lecturer = $this->user('lecturer', 'Giảng Viên');

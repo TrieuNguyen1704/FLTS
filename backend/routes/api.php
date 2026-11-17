@@ -19,6 +19,7 @@ use App\Http\Controllers\LearningEventController;
 use App\Http\Controllers\StudentProgressController;
 use App\Http\Controllers\AvatarController;
 use App\Http\Controllers\LearningRankingController;
+use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', fn () => response()->json(['status' => 'ok', 'service' => 'laravel-api']));
@@ -36,6 +37,9 @@ Route::middleware('auth.token')->group(function () {
     Route::patch('/auth/me', [AuthController::class, 'updateProfile']);
     Route::post('/auth/avatar', [AvatarController::class, 'store'])->middleware('throttle:avatar-upload');
     Route::delete('/auth/avatar', [AvatarController::class, 'destroy']);
+    Route::post('/auth/cover', [AvatarController::class, 'storeCover'])->middleware('throttle:avatar-upload');
+    Route::delete('/auth/cover', [AvatarController::class, 'destroyCover']);
+    Route::get('/users/{user}/profile', [ProfileController::class, 'show']);
     // Activity page and class leaderboard (R2, R3).
     Route::get('/me/activity', [LearningRankingController::class, 'activity']);
     Route::get('/ranking/courses', [LearningRankingController::class, 'scopes']);

@@ -17,7 +17,7 @@ class User extends Model
 
     protected $hidden = ['password', 'api_token_hash', 'avatar_path'];
 
-    protected $appends = ['avatar_url'];
+    protected $appends = ['avatar_url', 'cover_url'];
 
     protected function casts(): array
     {
@@ -28,6 +28,14 @@ class User extends Model
     public function getAvatarUrlAttribute(): ?string
     {
         return $this->avatar_path ? '/api/avatars/'.$this->avatar_path : null;
+    }
+
+    /** Relative URL of the profile cover image, or null. */
+    public function getCoverUrlAttribute(): ?string
+    {
+        $file = $this->profile['cover_path'] ?? null;
+
+        return $file ? '/api/avatars/'.$file : null;
     }
 
     /** True when the student chose to appear as "Ẩn danh" on class leaderboards. */
