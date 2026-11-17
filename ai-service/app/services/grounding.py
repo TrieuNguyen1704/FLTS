@@ -8,6 +8,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import sqlite3
 from datetime import datetime, timezone
 from typing import Any, Callable
@@ -48,12 +49,30 @@ def structured_generation_cache_key(instruction: str, schema: type[BaseModel], s
     }, sort_keys=True, ensure_ascii=False).encode('utf-8')).hexdigest()
 
 
+# Gemini sometimes writes LaTeX with a single backslash inside JSON strings, so "\\frac", "\\bar" and
+# "\\times" parse as form feed, backspace and tab. Those characters never belong in learning material.
+LATEX_CONTROL_ESCAPES = {'\x0c': '\\f', '\x08': '\\b', '\t': '\\t', '\r': '\\r'}
+
+
+def restore_latex_escapes(value: Any) -> Any:
+    """Undo JSON escapes that swallowed a LaTeX command (\\frac, \\bar, \\times, \\rho; \\neq inside $...$)."""
+    if isinstance(value, str):
+        value = re.sub('[\x0c\x08\t\r](?=[A-Za-z])', lambda match: LATEX_CONTROL_ESCAPES[match.group()], value)
+        return re.sub(r'\$[^$]+\$', lambda match: re.sub('\n(?=[A-Za-z])', lambda _: '\\n', match.group()), value)
+    if isinstance(value, list):
+        return [restore_latex_escapes(item) for item in value]
+    if isinstance(value, dict):
+        return {key: restore_latex_escapes(item) for key, item in value.items()}
+    return value
+
+
 def validated_structured_payload(
     payload: dict[str, Any],
     schema: type[BaseModel],
     semantic_validator: Callable[[BaseModel], None] | None = None,
 ) -> dict[str, Any]:
     """Validate both JSON shape and domain invariants before a provider result becomes reusable."""
+    payload = restore_latex_escapes(payload)
     if schema is MindmapDraft:
         payload = dict(payload)
         payload['root'] = clean_mindmap_draft_node(payload['root'])
