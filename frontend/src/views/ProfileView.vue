@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { PhFire, PhLink, PhTrophy } from '@phosphor-icons/vue'
+import { PhClock, PhEnvelopeSimple, PhFire, PhLink, PhPhone, PhTrophy } from '@phosphor-icons/vue'
 import ActivityHeatmap from '../components/ActivityHeatmap.vue'
 import AppState from '../components/AppState.vue'
 import { profileService } from '../services/profileService'
@@ -64,6 +64,14 @@ watch(() => route.params.id, load, { immediate: true })
             <a :href="link.url" target="_blank" rel="noopener noreferrer nofollow"><PhLink :size="16" /> {{ linkLabel(link) }}</a>
           </li>
         </ul>
+        <template v-if="profile.contact && (profile.contact.email || profile.contact.phone || profile.contact.office_hours)">
+          <h2>Liên hệ</h2>
+          <ul class="profile__links">
+            <li v-if="profile.contact.email"><a :href="`mailto:${profile.contact.email}`"><PhEnvelopeSimple :size="16" /> {{ profile.contact.email }}</a></li>
+            <li v-if="profile.contact.phone"><a :href="`tel:${profile.contact.phone.replace(/[^+0-9]/g, '')}`"><PhPhone :size="16" /> {{ profile.contact.phone }}</a></li>
+            <li v-if="profile.contact.office_hours" class="profile__note"><PhClock :size="16" /> {{ profile.contact.office_hours }}</li>
+          </ul>
+        </template>
         <template v-if="profile.courses">
           <h2>Giảng dạy</h2>
           <ul class="profile__courses">
@@ -103,6 +111,7 @@ watch(() => route.params.id, load, { immediate: true })
 .profile__links, .profile__courses { display: grid; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
 .profile__links a { display: inline-flex; gap: 6px; align-items: center; color: var(--color-accent); font-weight: 600; text-decoration: none; }
 .profile__links a:hover, .profile__links a:focus-visible { text-decoration: underline; }
+.profile__note { display: flex; gap: 6px; align-items: center; }
 .profile__courses small { color: var(--color-text-2); }
 .profile__stats { display: flex; flex-wrap: wrap; gap: 20px; margin-bottom: 14px; }
 .profile__stats div { display: grid; grid-template-columns: auto auto; gap: 0 6px; align-items: center; }

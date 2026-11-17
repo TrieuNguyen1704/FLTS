@@ -21,6 +21,10 @@ const profile = reactive({
   links: (user.value?.profile?.links || []).map((link) => ({ label: link.label || '', url: link.url })),
   ranking_anonymous: Boolean(user.value?.profile?.ranking_anonymous),
   profile_visible: user.value?.profile?.profile_visible !== false,
+  phone: user.value?.profile?.phone || '',
+  office_hours: user.value?.profile?.office_hours || '',
+  // Lecturers show their e-mail unless they turn it off; students only when they turn it on.
+  show_email: user.value?.profile?.show_email ?? user.value?.role === 'lecturer',
 })
 const profileErrors = ref({})
 const savingProfile = ref(false)
@@ -90,6 +94,9 @@ async function saveProfile() {
       links: profile.links.filter((link) => link.url.trim() && link.url.trim() !== 'https://').map((link) => ({ label: link.label.trim() || null, url: link.url.trim() })),
       ranking_anonymous: profile.ranking_anonymous,
       profile_visible: profile.profile_visible,
+      phone: profile.phone.trim() || null,
+      office_hours: profile.office_hours.trim() || null,
+      show_email: profile.show_email,
     })
     authStore.setUser(data.user)
     profile.name = data.user.name
@@ -170,6 +177,17 @@ async function changePassword() {
         <small v-if="profileErrors.bio" class="field__error">{{ profileErrors.bio[0] }}</small>
       </label>
 
+      <fieldset class="contact-editor">
+        <legend class="field__label">Liên hệ (hiện trên trang cá nhân cho bạn cùng lớp và giảng viên)</legend>
+        <label class="checkbox-field">
+          <input v-model="profile.show_email" type="checkbox" />
+          <span>Hiện email {{ user?.email }}</span>
+        </label>
+        <BaseInput v-model="profile.phone" label="Số điện thoại (không bắt buộc)" type="tel" placeholder="Ví dụ: 0905 123 456" :error="profileErrors.phone?.[0]" />
+        <BaseInput v-model="profile.office_hours" :label="user?.role === 'lecturer' ? 'Giờ tiếp sinh viên / cách liên hệ' : 'Cách liên hệ khác (không bắt buộc)'" maxlength="200"
+          :placeholder="user?.role === 'lecturer' ? 'Ví dụ: Thứ 4, 14:00–16:00, phòng 302' : 'Ví dụ: Zalo cùng số điện thoại'" :error="profileErrors.office_hours?.[0]" />
+      </fieldset>
+
       <fieldset class="link-editor">
         <legend class="field__label">Liên kết (Facebook, GitHub, LinkedIn…)</legend>
         <div v-for="(link, index) in profile.links" :key="index" class="link-editor__row">
@@ -221,6 +239,7 @@ async function changePassword() {
 .avatar-editor__actions { display: grid; gap: 6px; justify-items: start; }
 .avatar-editor__actions small { color: var(--color-text-2); font-size: 0.8125rem; }
 .field textarea { width: 100%; resize: vertical; }
+.contact-editor { display: grid; gap: 10px; margin: 0; padding: 0; border: 0; }
 .link-editor { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
 .link-editor__row { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.6fr) auto; gap: 8px; align-items: center; }
 .link-editor__row input { min-width: 0; }

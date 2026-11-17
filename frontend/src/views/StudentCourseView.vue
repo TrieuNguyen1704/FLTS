@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import AppBreadcrumb from '../components/AppBreadcrumb.vue'
 import AppState from '../components/AppState.vue'
+import ClassMembers from '../components/ClassMembers.vue'
 import { studentProgressService } from '../services/studentProgressService'
 import { formatDate } from '../utils/formatters'
 
@@ -74,7 +75,10 @@ onMounted(load)
         <span class="eyebrow">{{ course.code }}<template v-if="course.class_section"> · {{ course.class_section.name }}</template> · KHÔNG GIAN HỌC TẬP</span>
         <h1>{{ course.name }}</h1>
         <p>{{ course.description || 'Học và ôn tập với các nội dung do giảng viên xuất bản.' }}</p>
-        <span class="lecturer-name">Giảng viên: <strong>{{ course.lecturer?.name || 'Chưa cập nhật' }}</strong></span>
+        <span class="lecturer-name">Giảng viên:
+          <RouterLink v-if="course.lecturer" :to="{ name: 'profile', params: { id: course.lecturer.id } }"><strong>{{ course.lecturer.name }}</strong></RouterLink>
+          <strong v-else>Chưa cập nhật</strong>
+        </span>
       </div>
       <div class="course-completion">
         <strong>{{ formatPercent(course.summary.completion_rate) }}</strong>
@@ -87,6 +91,8 @@ onMounted(load)
       <div><span>TIẾP TỤC HỌC</span><strong>{{ course.continue_learning.title }}</strong><small>{{ objectResult(course.continue_learning) }}</small></div>
       <RouterLink class="button" :to="course.continue_learning.target_url">Tiếp tục</RouterLink>
     </section>
+
+    <ClassMembers :course-id="route.params.courseId" />
 
     <section class="catalog-section">
       <header class="section-header">

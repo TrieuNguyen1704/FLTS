@@ -6,7 +6,7 @@ import timeGridPlugin from '@fullcalendar/timegrid'
 import listPlugin from '@fullcalendar/list'
 import interactionPlugin from '@fullcalendar/interaction'
 import viLocale from '@fullcalendar/core/locales/vi'
-import { PhCalendarPlus, PhDownloadSimple, PhWarningCircle } from '@phosphor-icons/vue'
+import { PhCalendarPlus, PhDownloadSimple, PhLink, PhWarningCircle } from '@phosphor-icons/vue'
 import AppModal from '../components/AppModal.vue'
 import BaseButton from '../components/BaseButton.vue'
 import { calendarService } from '../services/calendarService'
@@ -288,6 +288,41 @@ function materialRoute(session, object) {
     : { name: STUDENT_ROUTES[object.type], params: { courseId: session.course.id, objectId: object.id } }
 }
 
+// Subscription link: calendar apps poll it, so changes to sessions show up there by themselves.
+const feedOpen = ref(false)
+const feedUrl = ref('')
+async function createFeed() {
+  working.value = true
+  try {
+    const result = await calendarService.createFeed()
+    feedUrl.value = `${window.location.origin}${result.path}`
+    toast.show(result.message)
+  } catch (error) {
+    toast.show(error.message || 'Không thể tạo link đăng ký lịch.', 'error')
+  } finally {
+    working.value = false
+  }
+}
+async function revokeFeed() {
+  working.value = true
+  try {
+    toast.show((await calendarService.revokeFeed()).message)
+    feedUrl.value = ''
+  } catch (error) {
+    toast.show(error.message || 'Không thể tắt link đăng ký lịch.', 'error')
+  } finally {
+    working.value = false
+  }
+}
+async function copyFeed() {
+  try {
+    await navigator.clipboard.writeText(feedUrl.value)
+    toast.show('Đã sao chép link.')
+  } catch {
+    toast.show('Không sao chép được, hãy chọn và sao chép link thủ công.', 'error')
+  }
+}
+
 async function exportIcs() {
   try {
     await calendarService.exportIcs()
@@ -322,6 +357,7 @@ onMounted(async () => {
         <option value="">Tất cả khóa học</option>
         <option v-for="course in courses" :key="course.id" :value="course.id">{{ course.name }}</option>
       </select>
+      <BaseButton variant="secondary" @click="feedOpen = true"><PhLink :size="18" /> Đồng bộ với Google Calendar</BaseButton>
       <BaseButton variant="secondary" @click="exportIcs"><PhDownloadSimple :size="18" /> Tải lịch (.ics)</BaseButton>
       <BaseButton v-if="isLecturer" :disabled="!courses.length" @click="openCreate()"><PhCalendarPlus :size="18" /> Tạo buổi học</BaseButton>
     </div>
@@ -396,6 +432,24 @@ onMounted(async () => {
         <BaseButton v-if="selected.series_id" variant="danger-ghost" :loading="working" @click="removeSession(selected, 'following')">Xóa buổi này và các buổi sau</BaseButton>
       </div>
     </template>
+  </AppModal>
+
+  <!-- Subscription link -->
+  <AppModal v-model="feedOpen" title="Đồng bộ lịch tự động" cancel-label="Đóng" hide-confirm>
+    <p>Thêm link dưới đây vào Google Calendar, Outlook hoặc lịch điện thoại. Lịch sẽ tự cập nhật khi buổi học được thêm, dời hay hủy; ứng dụng lịch thường làm mới sau vài giờ.</p>
+    <ol class="feed-steps">
+      <li>Google Calendar trên máy tính: "Lịch khác" → dấu "+" → "Từ URL" → dán link.</li>
+      <li>iPhone: Cài đặt → Lịch → Tài khoản → Thêm tài khoản → Khác → "Thêm lịch đã đăng ký".</li>
+    </ol>
+    <p class="muted">Link là riêng của bạn, ai có link đều xem được lịch học. Tạo link mới thì link cũ ngừng hoạt động. Ứng dụng lịch trên Internet chỉ đọc được link khi FLTS chạy trên máy chủ công khai, không đọc được từ <code>localhost</code>.</p>
+    <div v-if="feedUrl" class="feed-url">
+      <input :value="feedUrl" readonly aria-label="Link đăng ký lịch" @focus="$event.target.select()" />
+      <BaseButton variant="secondary" @click="copyFeed">Sao chép</BaseButton>
+    </div>
+    <div class="detail-actions">
+      <BaseButton :loading="working" @click="createFeed">{{ feedUrl ? 'Tạo link mới' : 'Tạo link đăng ký lịch' }}</BaseButton>
+      <BaseButton variant="danger-ghost" :loading="working" @click="revokeFeed">Tắt link đang dùng</BaseButton>
+    </div>
   </AppModal>
 
   <!-- Create / edit (lecturer) -->
@@ -474,6 +528,9 @@ onMounted(async () => {
 .upcoming__item span { font-size: 0.8125rem; }
 .pill { display: inline-block; justify-self: start; padding: 2px 8px; border-radius: 999px; color: #fff; font-size: 0.75rem; font-weight: 600; }
 .detail-line { margin: 4px 0; }
+.feed-steps { margin: 8px 0; padding-left: 20px; line-height: 1.6; }
+.feed-url { display: flex; gap: 8px; margin: 12px 0 0; }
+.feed-url input { flex: 1; min-width: 0; }
 .detail-notes { margin: 8px 0; padding: 8px 10px; border-left: 3px solid var(--color-accent); white-space: pre-line; }
 .modal__body h3 { margin: 16px 0 8px; font-size: 0.95rem; }
 .detail-materials { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
