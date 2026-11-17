@@ -52,9 +52,34 @@ Commit → việc tiếp theo
 |---|---|---|---|
 | 1 | Audit — tìm chỗ chưa ổn (chỉ đọc, không sửa) | `docs/redesign/01-audit.md` | Hard-code màu/kích thước, component trùng, thiếu trạng thái loading/error/empty, chỗ không nhất quán |
 | 2 | Chốt hướng thiết kế | `docs/redesign/02-design-direction.md` | Người dùng quyết định: phong cách, tham chiếu, màu, font, dark mode |
-| 3 | Xây design system — làm **tuần tự** | Tokens, component nền, trang `/styleguide` | Thứ tự: tokens → Button/Input/Select → Card/Modal/Table/Toast → Header/Sidebar/Layout → `/styleguide`. **Thu gọn:** chỉ làm phần Hạng 1 cần (xem `03-scope.md` mục 3) |
+| 3 | Xây design system — làm **tuần tự** | Tokens, component nền, trang `/styleguide` | Thứ tự: tokens → Button/Input/Select → Card/Modal/Table/Toast → Header/Sidebar/Layout → `/styleguide`. **Thu gọn:** chỉ làm phần Hạng 1 cần (xem `03-scope.md` mục 3). Danh sách task: mục *Giai đoạn 3 — danh sách task* |
 | 4 | Redesign từng màn hình | Mỗi màn một commit | **Theo hạng và thứ tự trong `docs/redesign/03-scope.md`** (Hạng 1 = kịch bản demo) |
 | 5 | Nghiệm thu & merge | Merge `redesign` → `main` | Responsive, bàn phím, so sánh trước/sau, rà hard-code còn sót. Rút gọn nếu thiếu thời gian (xem `03-scope.md` mục 4) |
+
+## Giai đoạn 3 — danh sách task
+
+Nguồn: `03-scope.md` mục 3 ("Design system tối thiểu cho Hạng 1") và mục 6. Đường dẫn tính từ `frontend/src/`. Mỗi task theo vòng lặp plan → duyệt → `ui-builder` → `ui-reviewer`.
+
+| # | Task | Phạm vi file | Component / token liên quan | Phụ thuộc | Ước lượng | Trạng thái |
+|---|---|---|---|---|---|---|
+| 3.1 | Design tokens | `assets/main.css` (khối token, `body`, bóng thẻ, panel thương hiệu) | `--font-size-*`, `--font-weight-*`, `--duration-*`, `--touch-target`, `--color-on-brand*`, viền, focus ring | — | Vừa | [x] Xong 2026-11-17 (`0282168`) |
+| 3.2 | Khung trang + PageHeader | `layouts/AppShell.vue`, `components/AppSidebar.vue`, `AppTopbar.vue`, `AppBreadcrumb.vue`; **mới** `components/PageHeader.vue` (slot tiêu đề, mô tả 1 dòng, slot `actions` góc phải); phần sidebar/topbar/breadcrumb, `h1/h2/h3`, `.eyebrow`, `.page-heading` trong `main.css` | Mục đang chọn: nền mint + chữ `--color-text`; icon Phosphor regular 16/20px (§9); breadcrumb chứa mã khoá học thay eyebrow (`03-scope` 6.1 #1); nút theme/đăng xuất có `aria-label`; giữ nguyên logic drawer sidebar trên mobile. Tiêu đề: `--font-size-2xl` (H1), `-xl`, `-lg`; bỏ eyebrow (§7). PageHeader chỉ tạo component + style — **áp vào từng view ở GĐ4** | 3.1 | Vừa | [ ] |
+| 3.3 | Nút & ô nhập | `BaseButton.vue`, `BaseInput.vue` (chỉ markup/class); **mới** `BaseSelect.vue`, `BaseTextarea.vue`; `.button*`, `.field*`, input/select/textarea trong `main.css` | 1 nút chính teal mỗi màn (§3); biến thể viền/trơn; `--radius-sm`; `--touch-target` cho màn SV; `--color-input-border`, focus ring; BaseTextarea cho modal tạo khoá học (`views/CourseManagementView.vue:132`) | 3.1 | Vừa | [ ] |
+| 3.4 | Nhãn trạng thái | **Mới** `components/StatusChip.vue` (nhận `tone` + `label`); `.status-chip`, `.status-badge` trong `main.css`; `StatusBadge.vue` chỉ đổi sang style dùng chung | Một bộ badge thống nhất (§8); tag "AI" cạnh "Bản nháp" làm trong template (`03-scope` 6.1 #3); `--radius-pill`, màu status | 3.1 | Nhỏ | [ ] |
+| 3.5 | Khung chứa, số liệu, bảng + định dạng số/ngày (NL-02) | `main.css` (`.summary-card`, `.course-card`, wrapper bảng, danh sách); `components/AppState.vue` (style); `components/CourseCard.vue` (markup/style); `utils/formatters.js` (thêm hàm; dùng lại `formatDate`) | Phương án C (§2): khung bo góc `--radius-md`, viền, không bóng; nhóm số liệu chung một khung chia ô; class bảng/danh sách dùng chung (thay 7 tên wrapper, audit 3.3); `tabular-nums`; CourseCard không bóng khi hover. Định dạng `6,25 điểm`, `68%`, `30/10/2026` — hàm làm ở đây, áp vào view Hạng 1 ở GĐ4 | 3.1 | Vừa | [ ] |
+| 3.6 | Lớp nổi: Modal, Toast, Drawer, Menu | `AppModal.vue`, `AppToast.vue` (style/markup); **mới** `AppDrawer.vue` (dựa trên focus trap + Esc của `AppModal.vue:36-73`), `AppMenu.vue` (menu "⋯", tự quản lý đóng/mở); phần modal/toast/overlay trong `main.css` | `--shadow-overlay`, `--shadow-md`, `--color-overlay`, `--radius-lg` (modal); xem lại viền trái 3px của `.toast` (Impeccable side-tab); hành động nguy hiểm vào AppMenu (`03-scope` 6.1 #6) | 3.1, 3.3 | Vừa | [ ] |
+| 3.7 | Tabs | **Mới** `components/AppTabs.vue` (`role="tablist"`, `aria-selected`, phím mũi tên); style tab trong `main.css` | Thay 5 kiểu tab (audit 3.3). Áp vào CourseDetail/LearningObjects ở GĐ4 | 3.1 | Nhỏ | [ ] |
+| 3.8 | Trung tâm tác vụ | `components/BackgroundTaskCenter.vue` (526 dòng): chuyển drawer tự viết sang `AppDrawer`, token hoá 59 giá trị cứng, 12 cỡ chữ px | Audit #4 (drawer không Esc/bẫy focus), overlay/shadow hỏng ở dark; nằm trên Topbar, xuất hiện ở bước 3–4 của demo | 3.2, 3.6 | Vừa | [ ] |
+| 3.9 | Nghiệm thu GĐ3 | Không sửa file — chỉ `ui-reviewer` kiểm tra | Chụp đủ `/lecturer/dashboard`, `/lecturer/courses/1`, `/student/courses/1/quizzes/1` ở **1440 và 375, light và dark** (12 ảnh); đối chiếu `02-design-direction.md`; lỗi tìm thấy → sửa trong task tương ứng hoặc ghi sang GĐ4 | 3.2–3.8 | Nhỏ | [ ] |
+
+`/styleguide` (trang trưng bày token + component, cần thêm route trong `router/`): **hoãn sau 03/12** — người dùng duyệt 2026-11-17.
+
+- **Thứ tự làm:** 3.2 → 3.3 → 3.4 → 3.5 → 3.6 → 3.7 → 3.8 → 3.9. Khung + PageHeader (3.2) trước vì có ở mọi bước demo; 3.3 trước 3.6 vì modal/drawer dùng nút; 3.8 sau 3.6 vì cần `AppDrawer`; 3.9 cuối.
+- **Tuần tự, mỗi task một commit.** Style khung, nút, ô nhập, modal nằm chủ yếu trong `main.css` (`AppSidebar`, `AppTopbar`, `AppShell`, `BaseButton`, `AppModal` không có `<style>` riêng) → không làm song song.
+- **Luật 1:** không đổi props/emits của component có sẵn → cần thêm khả năng thì **tạo component mới** (`StatusChip`, `BaseSelect`, `BaseTextarea`…). Component mới được có `<script>` cho hành vi giao diện (focus trap, phím mũi tên, đóng/mở); không gọi API/store — `ui-reviewer` kiểm điểm này.
+- **Kiểm tra trực quan mặc định** cho task 3.2–3.8: **chỉ các trang bị task đó ảnh hưởng**, ở **2 tổ hợp: 1440px light và 375px dark**. Phiên chính ghi rõ danh sách trang trong prompt giao `ui-reviewer` (vd. 3.3 → `/login` và modal tạo khoá học — chỉ mở xem, không bấm tạo). Kiểm tra đủ 4 tổ hợp để dành cho 3.9.
+- **Đường cắt GĐ3 (23/11):** nếu chưa xong, 3.7 dời vào task GĐ4 của CourseDetail; 3.8 dời vào GĐ4 cùng màn LearningObjects; 3.9 vẫn làm (rút gọn) trước khi sang GĐ4.
+- **Màn Hạng 1 cần task nào:** Login → 3.3 · LecturerDashboard → 3.2, 3.5 · CourseManagement → 3.3 (BaseTextarea), 3.5, 3.6 · CourseDetail → 3.4, 3.5, 3.6, 3.7 · LearningObjects → 3.3 (BaseSelect), 3.4, 3.7, 3.8 · QuizEditor → 3.4, 3.6 (AppMenu) · StudentDashboard / StudentCourse → 3.5, 3.6 · QuizAttempt / QuizResults → 3.5.
 
 ## Mốc thời gian (hạn chót)
 

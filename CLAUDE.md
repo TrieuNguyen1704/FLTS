@@ -42,7 +42,13 @@ Bối cảnh, vai trò và quy trình của đợt redesign:
 ## Cách làm mỗi task
 
 1. Lên plan (plan mode), chờ người dùng duyệt.
+   - Mặc định **không** nạp skill Impeccable khi lên plan; dựa vào `docs/redesign/02-design-direction.md`, `docs/redesign/03-scope.md` và góp ý của hook Impeccable sẵn có.
+   - **Ngoại lệ:** CourseDetailView, LearningObjectsView, QuizAttemptView được tham khảo Impeccable khi lên plan — chỉ đọc (nạp skill, đọc playbook phù hợp như `critique-rubric`, `layout`), không chạy critique đầy đủ với sub-agent, không live mode / Apply.
 2. Giao subagent `ui-builder` thực hiện theo plan đã duyệt.
 3. Giao subagent `ui-reviewer` kiểm tra. Có lỗi → `ui-builder` sửa → kiểm tra lại.
+   - Prompt giao `ui-reviewer` ghi rõ **"Góp ý thiết kế: có/không"**. Chỉ bật "có" cho màn **Hạng 1** (`03-scope.md` mục 2) và **component dùng chung lớn** (GĐ3: task 3.2 khung trang + PageHeader, 3.3 nút & ô nhập, 3.5 khung chứa/số liệu/bảng, 3.6 lớp nổi, 3.8 trung tâm tác vụ).
+   - Góp ý "Làm ngay" của reviewer không tự động là lỗi; phiên chính quyết định có đưa vào vòng sửa hay không.
 4. Báo cáo cho người dùng: đã đổi gì, file nào, và **cách kiểm tra trên trình duyệt** (mở trang nào, thao tác gì, nhớ xem cả dark mode).
 5. Đề xuất commit message.
+
+**Impeccable — dùng tiết kiệm:** không dùng (cả khi lên plan lẫn khi review) cho task thuần tài liệu hoặc thuần token (vd. GĐ3 task 3.1), và cho task nghiệm thu chỉ kiểm tra (GĐ3 task 3.9). `02-design-direction.md` luôn thắng khi Impeccable gợi ý ngược lại.
