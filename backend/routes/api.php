@@ -29,6 +29,9 @@ Route::post('/auth/login', [AuthController::class, 'login'])->middleware('thrott
 Route::post('/auth/password-reset/request', [AuthController::class, 'requestPasswordReset'])->middleware('throttle:auth-password-reset-request');
 Route::post('/auth/password-reset', [AuthController::class, 'resetPassword'])->middleware('throttle:auth-password-reset');
 
+// Calendar subscription feed: calendar apps poll it without a bearer token; the long random token is the key.
+Route::get('/calendar/feed/{token}.ics', [ClassSessionController::class, 'feed'])->middleware('throttle:60,1');
+
 // Profile pictures have random names and are shown in <img> tags, which cannot send the token.
 Route::get('/avatars/{file}', [AvatarController::class, 'show']);
 
@@ -45,6 +48,9 @@ Route::middleware('auth.token')->group(function () {
     Route::get('/calendar', [ClassSessionController::class, 'index']);
     Route::get('/calendar/upcoming', [ClassSessionController::class, 'upcoming']);
     Route::get('/calendar/export.ics', [ClassSessionController::class, 'export']);
+    Route::post('/calendar/feed', [ClassSessionController::class, 'createFeed']);
+    Route::delete('/calendar/feed', [ClassSessionController::class, 'revokeFeed']);
+    Route::get('/courses/{course}/members', [ProfileController::class, 'members']);
     Route::post('/courses/{course}/sessions', [ClassSessionController::class, 'store'])->middleware('role:lecturer');
     Route::patch('/courses/{course}/sessions/{session}', [ClassSessionController::class, 'update'])->middleware('role:lecturer');
     Route::delete('/courses/{course}/sessions/{session}', [ClassSessionController::class, 'destroy'])->middleware('role:lecturer');

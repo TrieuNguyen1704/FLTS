@@ -95,6 +95,29 @@ class ClassCalendarApiTest extends TestCase
         $this->assertStringContainsString('SUMMARY:Buổi 1 · Toán rời rạc', $ics->getContent());
     }
 
+    public function test_the_subscription_feed_updates_without_a_token_and_can_be_replaced_or_revoked(): void
+    {
+        [$lecturer, $course, $student] = $this->fixture();
+        $startsAt = CarbonImmutable::today()->addDays(3)->setTime(7, 0);
+        ClassSession::create(['class_section_id' => $course->primarySection()->id, 'title' => 'Buổi 1', 'starts_at' => $startsAt, 'ends_at' => $startsAt->addHours(2)]);
+
+        $path = $this->withToken($this->token($student))->postJson('/api/calendar/feed')->assertOk()->json('path');
+        $this->assertMatchesRegularExpression('#^/api/calendar/feed/[a-f0-9]{48}\.ics$#', $path);
+        $this->app['auth']->forgetGuards();
+        $this->assertStringContainsString('SUMMARY:Buổi 1', $this->withHeaders(['Authorization' => ''])->get($path)->assertOk()->getContent());
+
+        // A change made later by the lecturer shows up in the same feed.
+        ClassSession::create(['class_section_id' => $course->primarySection()->id, 'title' => 'Buổi 2', 'starts_at' => $startsAt->addWeek(), 'ends_at' => $startsAt->addWeek()->addHours(2)]);
+        $this->assertStringContainsString('SUMMARY:Buổi 2', $this->get($path)->getContent());
+
+        $newPath = $this->withToken($this->token($student))->postJson('/api/calendar/feed')->assertOk()->json('path');
+        $this->get($path)->assertNotFound();
+        $this->get($newPath)->assertOk();
+        $this->withToken($this->token($student))->deleteJson('/api/calendar/feed')->assertOk();
+        $this->get($newPath)->assertNotFound();
+        $this->get('/api/calendar/feed/not-a-token.ics')->assertNotFound();
+    }
+
     private function calendar(User $user, CarbonImmutable $from, CarbonImmutable $to)
     {
         return $this->withToken($this->token($user))->getJson('/api/calendar?from='.$from->toDateString().'&to='.$to->toDateString());

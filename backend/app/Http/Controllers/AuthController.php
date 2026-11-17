@@ -79,6 +79,9 @@ class AuthController
             'links.*.url' => ['required', 'string', 'max:255', 'url:https'],
             'ranking_anonymous' => ['nullable', 'boolean'],
             'profile_visible' => ['nullable', 'boolean'],
+            'show_email' => ['nullable', 'boolean'],
+            'phone' => ['nullable', 'string', 'max:20', 'regex:/^\+?[0-9 .()-]{8,20}$/'],
+            'office_hours' => ['nullable', 'string', 'max:200'],
         ]);
         $user = $request->user();
         $profile = $user->profile ?? [];
@@ -92,7 +95,12 @@ class AuthController
                 'url' => trim($link['url']),
             ], $data['links'] ?? []));
         }
-        foreach (['ranking_anonymous', 'profile_visible'] as $flag) {
+        foreach (['phone', 'office_hours'] as $field) {
+            if ($request->has($field)) {
+                $profile[$field] = trim((string) ($data[$field] ?? '')) ?: null;
+            }
+        }
+        foreach (['ranking_anonymous', 'profile_visible', 'show_email'] as $flag) {
             if ($request->has($flag)) {
                 $profile[$flag] = (bool) $data[$flag];
             }

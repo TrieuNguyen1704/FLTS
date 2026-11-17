@@ -38,6 +38,22 @@ class User extends Model
         return $file ? '/api/avatars/'.$file : null;
     }
 
+    /**
+     * Contact details for someone allowed to see this profile. Lecturers show their e-mail unless they
+     * turn it off; students only when they turn it on. Phone and office hours appear only if filled in.
+     */
+    public function contactDetails(): array
+    {
+        $profile = $this->profile ?? [];
+        $showEmail = $profile['show_email'] ?? ($this->role === 'lecturer');
+
+        return [
+            'email' => $showEmail ? $this->email : null,
+            'phone' => $profile['phone'] ?? null,
+            'office_hours' => $profile['office_hours'] ?? null,
+        ];
+    }
+
     /** True when the student chose to appear as "Ẩn danh" on class leaderboards. */
     public function rankingAnonymous(): bool
     {

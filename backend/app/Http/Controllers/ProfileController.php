@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
  *   on the leaderboard;
  * - a lecturer sees the students of their own courses, always;
  * - students see the lecturer of a course they take.
- * The e-mail address is never part of a profile.
+ * Contact details come from User::contactDetails(): e-mail only when its owner shares it.
  */
 class ProfileController
 {
@@ -47,6 +47,7 @@ class ProfileController
             'cover_url' => $user->cover_url,
             'bio' => $profile['bio'] ?? null,
             'links' => $profile['links'] ?? [],
+            'contact' => $user->contactDetails(),
             'is_me' => $self,
             'joined_at' => $user->created_at?->toDateString(),
         ];
@@ -65,6 +66,38 @@ class ProfileController
         }
 
         return response()->json(['profile' => $payload]);
+    }
+
+    /** GET /courses/{course}/members: the lecturer (with contact) and the classmates of the student's section. */
+    public function members(Request $request, Course $course): JsonResponse
+    {
+        $viewer = $request->user();
+        $sectionId = CourseEnrollment::where('course_id', $course->id)->where('student_id', $viewer->id)->value('class_section_id');
+        abort_unless($viewer->role === 'student' && $sectionId, 403);
+        $lecturer = $course->lecturer;
+        $classmates = User::whereIn('id', CourseEnrollment::where('class_section_id', $sectionId)->select('student_id'))
+            ->orderBy('name')->get()
+            ->map(function (User $student) use ($viewer) {
+                $visible = $student->id === $viewer->id || (($student->profile['profile_visible'] ?? true) !== false && !$student->rankingAnonymous());
+
+                return [
+                    'id' => $student->id,
+                    'name' => $student->name,
+                    'avatar_url' => $student->avatar_url,
+                    'is_me' => $student->id === $viewer->id,
+                    // Hidden profiles stay in the roster (it is the class list) but cannot be opened.
+                    'profile_visible' => $visible,
+                    'contact' => $visible ? $student->contactDetails() : null,
+                ];
+            })->values();
+
+        return response()->json([
+            'lecturer' => $lecturer ? [
+                'id' => $lecturer->id, 'name' => $lecturer->name, 'avatar_url' => $lecturer->avatar_url, 'contact' => $lecturer->contactDetails(),
+            ] : null,
+            'class_section' => ClassSection::find($sectionId)?->only(['id', 'name']),
+            'members' => $classmates,
+        ]);
     }
 
     private function sectionIds(User $user)

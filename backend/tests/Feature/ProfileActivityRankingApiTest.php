@@ -141,6 +141,29 @@ class ProfileActivityRankingApiTest extends TestCase
         $this->assertSame([1200, 300], [imagesx($stored), imagesy($stored)]);
     }
 
+    public function test_contact_details_and_class_members_follow_each_owner_choice(): void
+    {
+        [$lecturer, $course, $students] = $this->classFixture();
+        [$alice, $bob, $chi] = $students;
+        $lecturer->update(['profile' => ['phone' => '0905 123 456', 'office_hours' => 'Thứ 4, 14:00–16:00, phòng 302']]);
+        $this->withToken($this->token($alice))->patchJson('/api/auth/me', ['name' => 'Alice', 'phone' => 'abc'])->assertUnprocessable()->assertJsonValidationErrors('phone');
+        $this->withToken($this->token($alice))->patchJson('/api/auth/me', ['name' => 'Alice', 'phone' => '+84 912 345 678', 'show_email' => true])->assertOk();
+        $chi->update(['profile' => ['profile_visible' => false]]);
+
+        $members = $this->withToken($this->token($bob))->getJson("/api/courses/{$course->id}/members")->assertOk();
+        // Lecturers show their e-mail by default; office hours and phone appear when filled in.
+        $members->assertJsonPath('lecturer.contact.email', $lecturer->email)->assertJsonPath('lecturer.contact.office_hours', 'Thứ 4, 14:00–16:00, phòng 302');
+        $rows = collect($members->json('members'))->keyBy('name');
+        $this->assertSame(['email' => $alice->email, 'phone' => '+84 912 345 678', 'office_hours' => null], $rows['Alice']['contact']);
+        // Students hide their e-mail unless they turn it on.
+        $this->assertNull($rows['Bob']['contact']['email']);
+        $this->assertFalse($rows['Chi']['profile_visible']);
+        $this->assertNull($rows['Chi']['contact']);
+
+        $this->withToken($this->token($bob))->getJson("/api/users/{$lecturer->id}/profile")->assertOk()->assertJsonPath('profile.contact.phone', '0905 123 456');
+        $this->withToken($this->token($lecturer))->getJson("/api/courses/{$course->id}/members")->assertForbidden();
+    }
+
     private function classFixture(): array
     {
         $lecturer = $this->user('lecturer', 'Giảng Viên');

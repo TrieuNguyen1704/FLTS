@@ -8,6 +8,7 @@ use App\Models\Course;
 use App\Models\CourseEnrollment;
 use App\Models\LearningEvent;
 use App\Models\LearningObject;
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -170,13 +171,51 @@ class ClassSessionController
 
     public function export(Request $request): Response
     {
+        return $this->ics($request->user(), 'attachment');
+    }
+
+    /**
+     * POST /calendar/feed: a private subscription link calendar apps poll, so changes show up without
+     * downloading again. Only the SHA-256 of the token is stored; a new link replaces the old one.
+     */
+    public function createFeed(Request $request): JsonResponse
+    {
+        $token = bin2hex(random_bytes(24));
         $user = $request->user();
+        $user->update(['profile' => [...($user->profile ?? []), 'calendar_feed_hash' => hash('sha256', $token)]]);
+
+        return response()->json(['path' => '/api/calendar/feed/'.$token.'.ics', 'message' => 'Đã tạo link đăng ký lịch. Link cũ (nếu có) không còn dùng được.']);
+    }
+
+    public function revokeFeed(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $profile = $user->profile ?? [];
+        unset($profile['calendar_feed_hash']);
+        $user->update(['profile' => $profile]);
+
+        return response()->json(['message' => 'Đã tắt link đăng ký lịch.']);
+    }
+
+    /** GET /calendar/feed/{token}.ics without a bearer token: calendar apps cannot send one. */
+    public function feed(string $token): Response
+    {
+        abort_unless(preg_match('/^[a-f0-9]{48}$/', $token) === 1, 404);
+        $user = User::where('profile->calendar_feed_hash', hash('sha256', $token))->where('account_status', '!=', 'suspended')->first();
+        abort_unless($user, 404);
+
+        return $this->ics($user, 'inline');
+    }
+
+    private function ics(User $user, string $disposition): Response
+    {
         $sections = $this->sectionsFor($user);
         $now = CarbonImmutable::now();
         $sessions = $this->sessionsBetween($sections->keys(), $now->subDays(30), $now->addDays(180))->where('status', 'scheduled');
         $escape = fn (?string $value) => str_replace(["\\", ';', ',', "\r\n", "\n"], ['\\\\', '\;', '\,', '\n', '\n'], (string) $value);
         $stamp = fn ($time) => CarbonImmutable::parse($time)->utc()->format('Ymd\THis\Z');
-        $lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//FLTS//Lich hoc//VI', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:FLTS'];
+        $lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//FLTS//Lich hoc//VI', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+            'X-WR-CALNAME:FLTS', 'X-WR-TIMEZONE:Asia/Ho_Chi_Minh', 'REFRESH-INTERVAL;VALUE=DURATION:PT1H', 'X-PUBLISHED-TTL:PT1H'];
         foreach ($sessions as $session) {
             $section = $sections[$session->class_section_id];
             $lines = [...$lines,
@@ -195,7 +234,9 @@ class ClassSessionController
 
         return response(implode("\r\n", $lines)."\r\n", 200, [
             'Content-Type' => 'text/calendar; charset=utf-8',
-            'Content-Disposition' => 'attachment; filename="flts-lich.ics"',
+            'Content-Disposition' => $disposition.'; filename="flts-lich.ics"',
+            // Calendar apps poll the feed; a short cache keeps edits visible within minutes.
+            'Cache-Control' => 'private, max-age=300',
         ]);
     }
 
