@@ -14,9 +14,12 @@ const props = defineProps({
 const renderedHtml = computed(() => {
   if (!props.text) return ''
 
+  // 0. Content saved before the AI-service fix: JSON parsing turned "\frac", "\bar", "\times" into
+  // form feed, backspace and tab. Put the backslash back so the formula renders.
   // 1. Normalize legacy font artifacts (e.g. Word/MathType Symbol font decoded as ANSI/CP1252).
   // Only a symbol standing alone between spaces: È, Ì, Í are also Vietnamese capitals ("HÌNH", "Ít").
   let clean = props.text
+    .replace(/[\f\x08\t\r](?=[A-Za-z])/g, (character) => ({ '\f': '\\f', '\x08': '\\b', '\t': '\\t', '\r': '\\r' })[character])
     .replace(/(?<=[A-Za-z0-9\)\}\|])\s+È\s+(?=[A-Za-z0-9\(\{\|])/g, ' ∪ ')
     .replace(/(?<=[A-Za-z0-9\)\}\|])\s+Ç\s+(?=[A-Za-z0-9\(\{\|])/g, ' ∩ ')
     .replace(/(?<=[A-Za-z0-9\)\}\|])\s+Î\s+(?=[A-Za-z0-9\(\{\|])/g, ' ∈ ')

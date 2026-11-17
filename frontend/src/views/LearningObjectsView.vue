@@ -44,10 +44,10 @@ const sourcePreviewError = ref('')
 const verifiedPreviewFingerprint = ref('')
 let pollTimer = null
 
-const quizForm = reactive({ title: '', topic: '', difficulty: 'medium', question_count: 5, source_scope: 'balanced', scope_mode: 'topic', top_k: 8, passing_score: 60, time_limit_minutes: null, document_ids: [] })
-const flashcardForm = reactive({ title: '', topic: '', difficulty: 'medium', card_count: 8, source_scope: 'balanced', scope_mode: 'topic', top_k: 10, max_pages: 5, document_ids: [] })
-const mindmapForm = reactive({ title: '', topic: '', difficulty: 'medium', depth: 3, source_scope: 'balanced', scope_mode: 'topic', target_node_count: 30, top_k: 10, max_pages: 5, document_ids: [] })
-const slideForm = reactive({ title: '', topic: '', difficulty: 'medium', slide_count: 6, source_scope: 'balanced', scope_mode: 'topic', top_k: 10, max_pages: 5, document_ids: [] })
+const quizForm = reactive({ title: '', topic: '', difficulty: 'medium', question_count: 5, source_scope: 'balanced', scope_mode: 'topic', top_k: 8, passing_score: 60, time_limit_minutes: null, document_ids: [], section_ids: [] })
+const flashcardForm = reactive({ title: '', topic: '', difficulty: 'medium', card_count: 8, source_scope: 'balanced', scope_mode: 'topic', top_k: 10, max_pages: 5, document_ids: [], section_ids: [] })
+const mindmapForm = reactive({ title: '', topic: '', difficulty: 'medium', depth: 3, source_scope: 'balanced', scope_mode: 'topic', target_node_count: 30, top_k: 10, max_pages: 5, document_ids: [], section_ids: [] })
+const slideForm = reactive({ title: '', topic: '', difficulty: 'medium', slide_count: 6, source_scope: 'balanced', scope_mode: 'topic', top_k: 10, max_pages: 5, document_ids: [], section_ids: [] })
 const forms = { quiz: quizForm, flashcard: flashcardForm, mindmap: mindmapForm, slide: slideForm }
 const activeForm = computed(() => forms[activeType.value])
 const processedDocuments = computed(() => documents.value.filter((document) => document.processing_status === 'processed'))
@@ -137,6 +137,13 @@ const activeOutputMax = computed(() => isWholeDocument.value
   : activeSettings.value.scopeCaps[activeForm.value.source_scope])
 const activeDifficulty = computed(() => activeSettings.value.difficultyOptions.find((option) => option.value === activeForm.value.difficulty))
 const selectedDocumentCount = computed(() => activeForm.value.document_ids.length)
+// Whole-document mode can be limited to chapters of the selected documents; none ticked = whole documents.
+function scopeSectionIds(form) {
+  if (form.scope_mode !== 'whole_document') return []
+  const selected = processedDocuments.value.filter((document) => form.document_ids.map(Number).includes(document.id))
+  const allowed = new Set(selected.flatMap((document) => (document.chapters || []).map((chapter) => chapter.id)))
+  return form.section_ids.map(Number).filter((id) => allowed.has(id)).sort((left, right) => left - right)
+}
 const sourceSelectionSummary = computed(() => selectedDocumentCount.value
   ? `${selectedDocumentCount.value} tài liệu được chọn`
   : `Toàn bộ ${processedDocuments.value.length} tài liệu đã xử lý`)
@@ -152,6 +159,7 @@ const previewFingerprint = computed(() => JSON.stringify({
   top_k: Number(activeForm.value.top_k),
   max_pages: 'max_pages' in activeForm.value ? Number(activeForm.value.max_pages) : null,
   scope_mode: activeForm.value.scope_mode,
+  section_ids: scopeSectionIds(activeForm.value),
   target_node_count: activeType.value === 'mindmap' ? Number(mindmapForm.target_node_count) : null,
 }))
 const hasCurrentSourcePreview = computed(() => Boolean(sourcePreview.value)
@@ -277,6 +285,7 @@ function generationPayload(form, type) {
     document_ids: form.document_ids.map(Number),
     request_id: createRequestId(),
     scope_mode: form.scope_mode,
+    section_ids: scopeSectionIds(form),
     class_section_id: selectedSectionId.value,
   }
   if (type === 'flashcard') return { ...common, card_count: Number(form.card_count), max_pages: Number(form.max_pages) }
@@ -301,6 +310,7 @@ function sourcePreviewPayload() {
     top_k: Number(form.top_k),
     max_pages: 'max_pages' in form ? Number(form.max_pages) : null,
     scope_mode: form.scope_mode,
+    section_ids: scopeSectionIds(form),
   }
 }
 
@@ -517,14 +527,31 @@ onBeforeUnmount(() => window.clearInterval(pollTimer))
           <p v-if="processedDocuments.length && !isWholeDocument" class="document-picker__help">Không chọn riêng tài liệu nào thì hệ thống sử dụng tất cả tài liệu đã xử lý trong khóa học.</p>
           <p v-if="processedDocuments.length && isWholeDocument" class="document-picker__help">Hãy chọn rõ tài liệu cần tổng hợp. Hệ thống sẽ phân tích toàn bộ các đoạn đã xử lý của những tài liệu này.</p>
           <p v-if="!processedDocuments.length" class="muted">Chưa có tài liệu sẵn sàng. Hãy xử lý ít nhất một tài liệu trước.</p>
-          <label v-for="document in processedDocuments" :key="document.id">
-            <input v-model="activeForm.document_ids" type="checkbox" :value="document.id" />
-            <span>
-              {{ document.original_name }}
-              <small v-if="document.extraction_summary" class="document-picker__meta">{{ document.extraction_summary.extracted_pages }} trang</small>
-              <small v-if="skippedPagesWarning(document.extraction_summary)" class="document-picker__warning" :title="SKIPPED_PAGES_HINT">{{ skippedPagesWarning(document.extraction_summary) }}</small>
-            </span>
-          </label>
+          <template v-for="document in processedDocuments" :key="document.id">
+            <label>
+              <input v-model="activeForm.document_ids" type="checkbox" :value="document.id" />
+              <span>
+                {{ document.original_name }}
+                <small v-if="document.extraction_summary" class="document-picker__meta">{{ document.extraction_summary.extracted_pages }} trang</small>
+                <small v-if="skippedPagesWarning(document.extraction_summary)" class="document-picker__warning" :title="SKIPPED_PAGES_HINT">{{ skippedPagesWarning(document.extraction_summary) }}</small>
+              </span>
+            </label>
+            <div
+              v-if="isWholeDocument && document.chapters?.length && activeForm.document_ids.map(Number).includes(document.id)"
+              class="chapter-picker"
+              role="group"
+              :aria-label="`Chương của ${document.original_name}`"
+            >
+              <small class="chapter-picker__help">Chỉ dùng các chương được chọn. Không chọn chương nào thì dùng cả tài liệu.</small>
+              <label v-for="chapter in document.chapters" :key="chapter.id">
+                <input v-model="activeForm.section_ids" type="checkbox" :value="chapter.id" />
+                <span>
+                  {{ chapter.title }}
+                  <small v-if="chapter.page_start" class="document-picker__meta">trang {{ chapter.page_start }}<template v-if="chapter.page_end && chapter.page_end !== chapter.page_start">–{{ chapter.page_end }}</template></small>
+                </span>
+              </label>
+            </div>
+          </template>
         </fieldset>
 
         <section class="source-preview" aria-labelledby="source-preview-title">
@@ -986,5 +1013,7 @@ onBeforeUnmount(() => window.clearInterval(pollTimer))
   .source-preview__metrics div:last-child { border-bottom: 0; }
 }
 .document-picker__meta { margin-left: 6px; color: var(--color-text-3); }
+.chapter-picker { display: grid; gap: 6px; margin: -2px 0 8px 28px; padding-left: 12px; border-left: 2px solid var(--color-border); }
+.chapter-picker__help { color: var(--color-text-2); font-size: 0.8rem; }
 .document-picker__warning { display: block; margin-top: 4px; color: var(--color-warning); font-size: 0.8rem; font-weight: 600; }
 </style>
