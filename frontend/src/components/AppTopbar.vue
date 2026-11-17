@@ -63,7 +63,8 @@ const themeLabel = computed(() => (activeTheme.value === 'dark' ? 'Chuyển sang
 
       <div class="topbar__account">
         <RouterLink class="topbar__profile" :to="{ name: 'account' }" title="Tài khoản của tôi">
-          <div class="avatar" aria-hidden="true">{{ userInitial }}</div>
+          <img v-if="authStore.user.value?.avatar_url" class="avatar avatar--image" :src="authStore.user.value.avatar_url" alt="" />
+          <div v-else class="avatar" aria-hidden="true">{{ userInitial }}</div>
           <div class="topbar__identity">
             <strong>{{ authStore.user.value?.name }}</strong>
             <span>{{ roleLabel(authStore.user.value?.role) }}</span>
