@@ -50,3 +50,22 @@ def test_latex_commands_swallowed_by_json_escapes_are_restored() -> None:
     assert payload['back'] == '$\\frac{n!}{k!}$ và $\\bar{C}_n^k$, $a \\times b$, $x \\neq y$'
     # A real line break outside a formula is kept.
     assert payload['front'] == 'Dòng 1\nDòng 2'
+
+
+def test_evidence_numbers_copied_into_the_text_are_removed() -> None:
+    payload = grounding.strip_evidence_markers({'bullet_points': [
+        'Tập hợp là tập các đối tượng có cùng bản chất [28, 29].',
+        'Lực lượng tập hợp là số phần tử của tập hợp [29]',
+        'Các định lý gồm luật De Morgan [Evidence 31] [32].',
+        '[1, 2]',
+        'Ma trận $[1, 2]$',
+    ], 'citation_indexes': [28, 29]})
+
+    assert payload['bullet_points'] == [
+        'Tập hợp là tập các đối tượng có cùng bản chất.',
+        'Lực lượng tập hợp là số phần tử của tập hợp',
+        'Các định lý gồm luật De Morgan.',
+        '[1, 2]',
+        'Ma trận $[1, 2]$',
+    ]
+    assert payload['citation_indexes'] == [28, 29]

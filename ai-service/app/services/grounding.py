@@ -66,13 +66,28 @@ def restore_latex_escapes(value: Any) -> Any:
     return value
 
 
+# Evidence numbers copied into the text ("... ký hiệu bằng chữ in hoa [28, 29].") duplicate the
+# citations the server already stores per item, and mean nothing to learners.
+TRAILING_EVIDENCE_MARKERS = re.compile(r'(?<=\S)(?:\s*\[(?:Evidence\s*)?\d+(?:\s*,\s*\d+)*\])+(?=[.;:!?]?\s*$)')
+
+
+def strip_evidence_markers(value: Any) -> Any:
+    if isinstance(value, str):
+        return TRAILING_EVIDENCE_MARKERS.sub('', value)
+    if isinstance(value, list):
+        return [strip_evidence_markers(item) for item in value]
+    if isinstance(value, dict):
+        return {key: strip_evidence_markers(item) for key, item in value.items()}
+    return value
+
+
 def validated_structured_payload(
     payload: dict[str, Any],
     schema: type[BaseModel],
     semantic_validator: Callable[[BaseModel], None] | None = None,
 ) -> dict[str, Any]:
     """Validate both JSON shape and domain invariants before a provider result becomes reusable."""
-    payload = restore_latex_escapes(payload)
+    payload = strip_evidence_markers(restore_latex_escapes(payload))
     if schema is MindmapDraft:
         payload = dict(payload)
         payload['root'] = clean_mindmap_draft_node(payload['root'])
