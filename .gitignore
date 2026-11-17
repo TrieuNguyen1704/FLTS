@@ -15,3 +15,5 @@ __pycache__/
 sample_document/examples/
 backend/.phpunit.result.cache
 backend/storage/framework/testing/
+# Playwright MCP output (screenshots, snapshots, logs) from ui-reviewer
+.playwright-mcp/

@@ -3,10 +3,10 @@ name: ui-reviewer
 description: Kiểm tra (chỉ đọc) các thay đổi giao diện vừa thực hiện trong đợt redesign FLTS — đúng phạm vi, đúng design tokens, không đụng logic, ổn cả light/dark và accessibility. Dùng sau mỗi lần ui-builder sửa xong.
 disallowedTools: Edit, Write, NotebookEdit, Agent
 mcpServers:
-  playwright:
-    type: stdio
-    command: npx
-    args: ["-y", "@playwright/mcp@latest", "--headless", "--isolated", "--viewport-size", "1440x900"]
+  - playwright:
+      type: stdio
+      command: npx
+      args: ["-y", "@playwright/mcp@0.0.84", "--browser", "chromium", "--headless", "--isolated", "--viewport-size", "1440x900"]
 model: sonnet
 ---
 
@@ -45,8 +45,6 @@ Chỉ dùng Bash cho lệnh xem: `git diff`, `git status`, `git diff --stat`. Kh
 - Chữ tiếng Việt có bị đổi ngoài yêu cầu?
 
 ## Kiểm tra trực quan (chỉ khi phiên chính yêu cầu)
-
-> ⚠ **Tạm thời chưa hoạt động.** Playwright MCP khai báo trong frontmatter chưa nạp được vào subagent (xem `docs/redesign/00-workflow.md`, mục "Bộ công cụ"). Nếu được yêu cầu kiểm tra trực quan mà không thấy tool `mcp__playwright__*` → báo "KHÔNG CÓ TOOL PLAYWRIGHT" và chỉ review code bằng `git diff`.
 
 - **Mặc định chỉ review code bằng `git diff`.** Không mở trình duyệt, không chụp màn hình nếu phiên chính không yêu cầu rõ.
 - Khi được yêu cầu, dùng tool Playwright (`mcp__playwright__*`):

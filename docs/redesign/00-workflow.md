@@ -102,14 +102,14 @@ Sau 03/12 chỉ sửa lỗi chặn demo, không thêm thay đổi giao diện.
     - `Stop` ("Design deep pass") — cuối mỗi lượt trả lời (timeout 30s)
   - **Cấm** live mode / Apply. `PRODUCT.md` (nếu Impeccable tạo) chỉ là đầu vào; `02-design-direction.md` thắng khi mâu thuẫn (luật 10 trong `CLAUDE.md`).
 - **Chromium cho Playwright**: `npx playwright install --with-deps chromium` (đã chạy; không thêm package vào `frontend/`).
-- **`ui-reviewer`**: `disallowedTools: Edit, Write, NotebookEdit, Agent`; khai báo `mcpServers.playwright` trong frontmatter.
-
-### Chưa hoạt động
-
-- **Playwright MCP** khai báo trong frontmatter `ui-reviewer` **chưa nạp được** vào subagent (chạy thử 2026-11-15: reviewer không thấy tool `mcp__playwright__*`, dù `@playwright/mcp` 0.0.84 đã vào cache npx, dev server và backend đều chạy). Tạm thời reviewer chỉ review code bằng `git diff`.
-- **Việc cần làm trước Giai đoạn 3:**
-  1. Ghim phiên bản: đổi `@playwright/mcp@latest` → `@playwright/mcp@0.0.84` trong frontmatter, khởi động lại Claude Code, chạy thử lại.
-  2. Nếu vẫn không được: đăng ký bằng `claude mcp add` ở **local scope** (không dùng `.mcp.json`), rồi kiểm tra reviewer có thấy tool không.
+- **`ui-reviewer`**: `disallowedTools: Edit, Write, NotebookEdit, Agent`; Playwright MCP khai báo inline trong frontmatter.
+- **Playwright MCP cho `ui-reviewer`** — **chạy được** (kiểm tra 2026-11-17: đăng nhập demo Giảng viên, chụp `/lecturer/dashboard` ở 1440px).
+  - Chỉ `ui-reviewer` có tool `mcp__playwright__*`; phiên chính và `ui-builder` không có (không đăng ký ở scope nào khác).
+  - Cú pháp đúng theo docs Claude Code (`code.claude.com/docs/en/sub-agents`): `mcpServers` là **danh sách** (`- playwright: {type, command, args}`). Lỗi trước đây (2026-11-15): viết dạng mapping → server không được nạp.
+  - Ghim `@playwright/mcp@0.0.84`, tham số `--browser chromium --headless --isolated --viewport-size 1440x900`.
+  - Trình duyệt: `@playwright/mcp@0.0.84` dùng Playwright `1.65.0-alpha-2026-10-30`, cần **Chromium revision 1252** (bản 1255 cài trước đó không khớp; mặc định MCP tìm Google Chrome). Đã cài: `npx -y playwright@1.65.0-alpha-2026-10-30 install chromium` (vào `~/.cache/ms-playwright`, không thêm package vào `frontend/`). **Đổi phiên bản `@playwright/mcp` → phải cài lại Chromium đúng revision.**
+  - MCP ghi ảnh chụp, snapshot, log vào thư mục `.playwright-mcp/` ở gốc repo → **không commit** thư mục này.
+  - Folder dự án phải được trust (từ CLI v2.1.238, server inline trong `.claude/agents/` chỉ nạp khi folder đã trust).
 
 ### Để Giai đoạn 5 (chưa cài)
 
@@ -122,7 +122,7 @@ Sau 03/12 chỉ sửa lỗi chặn demo, không thêm thay đổi giao diện.
 - [x] Commit tài liệu (nhánh `docs/project-analysis`), tạo nhánh `redesign`
 - [x] Cài Impeccable (thay `frontend-design`), tắt telemetry — xem mục "Bộ công cụ"
 - [x] Tạo `CLAUDE.md`, `.claude/agents/ui-builder.md`, `.claude/agents/ui-reviewer.md`
-- [ ] Playwright MCP cho `ui-reviewer` chạy được (trước Giai đoạn 3)
+- [x] Playwright MCP cho `ui-reviewer` chạy được (trước Giai đoạn 3) — 2026-11-17, xem "Bộ công cụ"
 - [x] Cấu hình proxy `/api` trong `frontend/vite.config.js` để dev server gọi được backend (chỉ ảnh hưởng môi trường dev)
 - [x] Giai đoạn 1: Audit → `docs/redesign/01-audit.md`
 - [x] Chốt phạm vi theo hạn chót → `docs/redesign/03-scope.md` (2026-11-17)
