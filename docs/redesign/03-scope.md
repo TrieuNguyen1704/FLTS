@@ -26,7 +26,7 @@ Kịch bản: giảng viên đăng nhập → tạo khoá học → tải tài l
 | 2 | Tạo khoá học | `/lecturer/courses` (nút "Tạo khóa học" từ dashboard dẫn tới đây) | CourseManagementView | AppModal "Tạo khóa học", CourseCard, BaseInput + `<textarea>` tự dựng (`:132`) | Thiếu BaseTextarea (audit 3.1); skeleton thiếu `aria-busy` (`:115`); CourseCard không có media query |
 | 3 | Tải tài liệu | `/lecturer/courses/:id` | CourseDetailView (1482 dòng) | FileDropzone, StatusBadge, ClassSectionManager, ClassSectionPicker, AppModal ×7, AppBreadcrumb; **BackgroundTaskCenter** (theo dõi xử lý tài liệu, nằm trong AppTopbar) | `<article @click>` không dùng được bằng bàn phím + `style="cursor: pointer;"` inline (`:503-513`, #4); `.status-chip` viết tay (`:696, 765, 837`); lỗi tải phụ chỉ báo toast (`:159, 168`, #9); 65 giá trị hard-code. BackgroundTaskCenter: drawer không Esc / bẫy focus / `role="dialog"` (#4), overlay và shadow rgba hỏng ở dark (`:236, 250`), 12 font-size px (#6) |
 | 4 | AI sinh quiz | `/lecturer/courses/:courseId/learning-objects` | LearningObjectsView (1000 dòng) | Form sinh học liệu, BaseInput ×8, ClassSectionPicker, AppModal; BackgroundTaskCenter | 73 hard-code (nặng thứ 2); tabs tự viết `.learning-tabs` (`:447`); `.status-chip` (`:628`); hiển thị `generation.error_message` (`:630`) |
-| 5 | Duyệt & xuất bản | `/lecturer/courses/:courseId/learning-objects/:objectId` | QuizEditorView | LearningObjectVersionPanel, MathText, BaseButton "Phê duyệt và xuất bản" | Thiếu `eyebrow` so với các editor khác (`:108`); không có media query; `.status-chip` (`:110`); VersionPanel CSS nén 883 ký tự + bảng `min-width: 680px` (`LearningObjectVersionPanel.vue:81`). Hộp xác nhận dùng `window.confirm` (`:64`) — **logic, giữ nguyên** |
+| 5 | Duyệt & xuất bản | `/lecturer/courses/:courseId/learning-objects/:objectId` | QuizEditorView | LearningObjectVersionPanel, MathText, BaseButton "Phê duyệt và xuất bản" | Tiêu đề trang không nhất quán với các editor khác (`:108`) — theo `02-design-direction.md` §7 sẽ **bỏ eyebrow ở mọi màn**, thông tin như mã khoá học chuyển sang breadcrumb; không có media query; `.status-chip` (`:110`); VersionPanel CSS nén 883 ký tự + bảng `min-width: 680px` (`LearningObjectVersionPanel.vue:81`). Hộp xác nhận dùng `window.confirm` (`:64`) — **logic, giữ nguyên** |
 | 6 | SV vào lớp | `/login` → `/student/dashboard` (nhập mã lớp) → `/student/courses/:courseId` | StudentDashboardView, StudentCourseView | AppModal nhập mã tham gia, BaseInput, AppState, AppBreadcrumb | StudentDashboard: 35 hard-code, empty tự viết `.empty-copy` (`:157`). StudentCourse: `.engagement-status` riêng (`:115`), lưới filter cột cố định (`:147`), đổi margin h1 (`:131`) |
 | 7 | Làm quiz | `/student/courses/:courseId/quizzes/:objectId` | QuizAttemptView (512 dòng) | MathText, BaseButton, AppBreadcrumb | **#1: không có `@media` nào**; sticky `top: 76px` cứng (`:361`); `min-width: 300px` (`:381`); shadow rgba tự chế mất ở dark (`:361`, #10) |
 | 8a | SV xem kết quả | (cùng route bước 7) | QuizAttemptView — khối kết quả hiện ngay sau khi nộp | `.question-result-badge`, đáp án đúng/sai, điểm gần nhất / cao nhất | Như bước 7 |
@@ -90,8 +90,8 @@ Tổng: 4 nhỏ, 4 vừa, 3 lớn.
 
 Chỉ làm những gì Hạng 1 cần:
 
-- **Token:** `--font-size-*`, `--font-weight-*` (#6); shadow cho thanh sticky; dùng chung `--color-overlay` cho drawer; `--color-on-brand*` cho panel thương hiệu. Mọi token mới có giá trị dark.
-- **Component:** `PageHeader`, `StatusChip` (hoặc mở rộng `StatusBadge`), `AppTabs`, `AppDrawer` (dựa trên logic focus của `AppModal`), `BaseSelect`, `BaseTextarea`.
+- **Token:** `--font-size-*`, `--font-weight-*` (#6); dùng chung `--color-overlay` cho drawer; `--color-on-brand*` cho panel thương hiệu. Mọi token mới có giá trị dark. Thanh sticky (QuizAttempt, Flashcard test) tách nền bằng **viền dưới**, không dùng bóng (`02-design-direction.md` §2: bóng chỉ cho lớp nổi). Danh sách token đầy đủ: mục 6.
+- **Component:** `PageHeader`, `StatusChip` (hoặc mở rộng `StatusBadge`), `AppTabs`, `AppDrawer` (dựa trên logic focus của `AppModal`), `BaseSelect`, `BaseTextarea`, `AppMenu` (menu "⋯" cho hành động nguy hiểm, tự quản lý trạng thái đóng/mở — mục 6.1 #6).
 - **`/styleguide`:** bản thu nhỏ, hoặc hoãn sau 03/12.
 - Khi thay markup bằng component mới phải **giữ nguyên mọi binding**. Chỗ nào buộc phải đổi `<script>` → dừng lại, hỏi người dùng.
 
@@ -114,5 +114,121 @@ Chỉ làm những gì Hạng 1 cần:
 | # | Rủi ro | Hiện trạng | Việc cần làm | Trạng thái |
 |---|---|---|---|---|
 | R1 | **Dữ liệu demo chưa chỉn chu** | Khoá học mẫu FLIP-101 có mô tả tiếng Anh: *"Demo course seeded for Sprint 1. Document processing is not implemented."* | Chuẩn bị bộ dữ liệu demo tiếng Việt chỉn chu (khoá học, tài liệu, học liệu, tài khoản GV/SV) **trước 03/12** | [ ] Chưa làm |
-| R2 | **Số liệu Analytics mâu thuẫn — nghi lỗi ghi nhận sự kiện mở học liệu** | Học liệu "kiểm tra 15 phút": *Đã mở 0/1* nhưng *Đã hoàn thành 1/1 (100%)*; chỉ số "Lượt mở học liệu" = 0 dù đã có 4 lượt làm quiz | Xác minh nguyên nhân bằng **đọc code, không sửa** (sự kiện "mở" có được gửi khi vào QuizAttempt không, và backend tính chỉ số này thế nào). Nếu là lỗi logic → báo lại để quyết định, ngoài phạm vi redesign. Màn này (CourseAnalyticsView) là Hạng 2, không nằm trong kịch bản demo, nhưng hội đồng có thể hỏi | [ ] Chưa xác minh |
+| R2 | **Số liệu Analytics mâu thuẫn — lỗi logic ghi nhận sự kiện** (chi tiết: mục 5.1) | Học liệu "kiểm tra 15 phút": *Đã mở 0/1* nhưng *Đã hoàn thành 1/1 (100%)*; "Lượt mở học liệu" = 0 dù có 4 lượt làm quiz. DB: **0** sự kiện `learning_object_opened` trên toàn hệ thống; 4 lượt làm nhưng chỉ 3 `quiz_completed`. Không phải do seed | (1) **Người dùng tự kiểm tra** request `POST …/events` trong tab Network khi SV mở quiz, rồi báo lại. (2) **Sửa 2 lỗi logic ở mục 5.1 trên một nhánh riêng tạo từ `main`, KHÔNG làm trên nhánh `redesign`.** (3) Làm lại dữ liệu demo sạch (gộp với R1). Màn CourseAnalyticsView là Hạng 2, không có trong kịch bản demo, nhưng hội đồng có thể hỏi | [~] Đã xác minh một phần (2026-11-17) — chờ kết quả Network |
 | R3 | **Hộp xác nhận `window.confirm` không theo design system** | QuizEditorView (`:64, 72` — xuất bản, lưu trữ) và QuizAttemptView (`:150` — rời trang khi đang làm bài) dùng hộp thoại mặc định của trình duyệt | **Chấp nhận giữ nguyên cho demo.** Chỉ khi còn dư thời gian sau 29/11 mới xem xét thay bằng `AppModal` — việc này đụng `<script>` nên **cần duyệt ngoại lệ** (ghi vào mục "Ngoại lệ đã duyệt" của `00-workflow.md`) trước khi làm | Giữ nguyên |
+
+### 5.1 Chi tiết xác minh R2 (2026-11-17, chỉ đọc)
+
+Cách xác minh: đọc code frontend + backend; đọc DB bằng lệnh `SELECT` trong container MySQL (không ghi).
+
+**Dữ liệu thực tế**
+
+| Bảng | Kết quả |
+|---|---|
+| `learning_objects` | id 1 "kiểm tra 15 phút", quiz, `published`, lớp (section) 1 |
+| `quiz_attempts` | 4 lượt của SV id 2, đều `completed`, ngày 30/10/2026. Lượt 1 bắt đầu và nộp cùng giây (13:53:46); lượt 3 kéo dài 22:21 → 23:33 (quá 15 phút → tự nộp khi hết giờ) |
+| `learning_events` | Toàn hệ thống chỉ có **3** dòng, đều `quiz_completed` (ứng với lượt 1, 2, 4). **0** dòng `learning_object_opened` |
+
+**Sự kiện "mở học liệu" được ghi ở đâu**
+
+- Frontend tự gửi khi tải trang: `frontend/src/views/QuizAttemptView.vue:45` (Flashcard `StudentFlashcardView.vue:46`, Mindmap/Slide `StudentMindmapView.vue:10`, `StudentSlideView.vue:10`) → `learningObjectService.trackEvent` → `POST /courses/{course}/learning-objects/{lo}/events`. Lỗi bị nuốt bằng `.catch(() => {})`.
+- Backend: `backend/app/Http/Controllers/LearningEventController.php@store` → `App\Services\LearningEventRecorder::record`.
+- Ngược lại, **"hoàn thành" do server tự ghi** khi nộp bài: `backend/app/Http/Controllers/QuizAttemptController.php:97`.
+- Analytics (`LearningAnalyticsController.php:57, 200, 319`) đếm "mở" và "hoàn thành" cùng một cách (cùng bảng, cùng bộ lọc lớp/ngày) → phần đếm không gây lệch.
+
+**Kết luận**
+
+| | |
+|---|---|
+| Do seed? | **Không.** `backend/database/seeders/DatabaseSeeder.php` không tạo quiz, lượt làm hay sự kiện. Dữ liệu sinh từ thao tác thật ngày 30/10. |
+| Lỗi logic 1 — đã xác nhận | "Mở" phụ thuộc hoàn toàn vào request phía trình duyệt (lỗi bị nuốt), còn "hoàn thành" do server ghi → hai số có thể mâu thuẫn. Analytics không coi "đã hoàn thành" là "đã mở". |
+| Lỗi logic 2 — đã xác nhận | Lượt làm hết giờ được tự nộp ở `QuizAttemptController.php:25, 59, 119` nhưng **không ghi `quiz_completed`** → 4 lượt nhưng 3 sự kiện; số "hoàn thành" và "lượt làm" cũng có thể lệch nhau. |
+| Chưa xác định | Vì sao request "mở" không thành công ngày 30/10 — code lúc đó (commit `b90ea0d`) và hiện tại đều đúng khi đọc. Cần thử thật (sẽ ghi dữ liệu) → người dùng kiểm tra tab Network. |
+
+**Cách kiểm tra (người dùng tự làm):** đăng nhập SV → mở quiz → DevTools › Network → request `POST …/events`. `201` = code hiện tại chạy đúng, chỉ cần làm lại dữ liệu demo (R1). Mã lỗi khác → đọc nội dung response để biết nguyên nhân.
+
+**Đề xuất sửa — chưa sửa; làm trên nhánh riêng tạo từ `main`, KHÔNG làm trên `redesign`:**
+1. Backend tự ghi `learning_object_opened` (chống trùng) khi SV bắt đầu lượt làm; hoặc trong analytics coi tập "đã mở" gồm cả những SV đã hoàn thành.
+2. Ghi `quiz_completed` ở cả 3 đường tự nộp khi hết giờ (`QuizAttemptController.php:25, 59, 119`).
+3. Frontend không nuốt lỗi im lặng khi gửi sự kiện (ít nhất ghi log).
+4. Làm lại dữ liệu demo sạch (gộp với R1).
+
+---
+
+## 6. Đối chiếu khả thi với `02-design-direction.md`
+
+> Kiểm tra ngày 2026-11-17, chỉ đọc. Là đầu vào cho Giai đoạn 3. `02-design-direction.md` vẫn là luật cao nhất; mục này chỉ ghi cách áp dụng vào code hiện có.
+
+### 6.1 Điểm mâu thuẫn / khó làm
+
+Không có mâu thuẫn với `PRODUCT.md`.
+
+| # | Điểm trong 02 | Vấn đề với code / tài liệu hiện có | Quyết định |
+|---|---|---|---|
+| 1 | §7 bỏ eyebrow (nhãn nhỏ viết hoa trên tiêu đề) | `03-scope.md` từng ghi QuizEditor "thiếu eyebrow" là lỗi | **Đã sửa** mục 1 bước 5: bỏ eyebrow ở mọi màn; mã khoá học (vd. `LearningObjectsView.vue:443`) chuyển sang breadcrumb |
+| 2 | §2 bóng chỉ cho lớp nổi | `03-scope.md` từng dự kiến token bóng cho thanh sticky | **Đã sửa** mục 3: thanh sticky dùng viền dưới |
+| 3 | §8 badge "Bản nháp AI" | Chuỗi nhãn trạng thái sinh trong `<script>` (`LearningObjectsView.vue:235`, `QuizEditorView.vue:94`, `CourseDetailView.vue:697`…) → đổi chữ là đổi logic | Giữ chuỗi "Bản nháp"; thêm tag/icon "AI" **trong template** cạnh badge. Muốn đổi chữ trong script → cần duyệt ngoại lệ |
+| 4 | §4 định dạng số kiểu Việt Nam (`6,25 điểm`, `30/10/2026`) | Điểm đang in thô, vd. `QuizAttemptView.vue:189` `{{ history.latest_score }}` → "6.25"; định dạng cần thêm hàm | **Đã duyệt ngoại lệ NL-02** (xem `00-workflow.md`). Dùng lại `formatDate` trong `frontend/src/utils/formatters.js` (đã dùng `Intl.DateTimeFormat('vi-VN')`); thêm hàm định dạng số cùng file. Chỉ cho màn Hạng 1 |
+| 5 | §8 số "0 vì chưa có dữ liệu" hiển thị khác số 0 thật | API analytics trả `0`, không trả `null` → template không phân biệt được; CourseAnalytics là Hạng 2 | **Hoãn** sau 03/12 |
+| 6 | §7 hành động nguy hiểm vào menu "⋯" | Cần component menu mới | Làm được nếu trạng thái đóng/mở nằm **trong component** (không thêm state vào view). Thêm `AppMenu` vào danh sách component GĐ3 |
+| 7 | §4 hai độ đậm 400 / 600 | Code đang dùng 500, 600, 650, 700, 750, 800; font đã nạp 400/500/600/700 (`main.js:2-5`) | Làm được: gom về token; 650/750/800 không có file font → bỏ |
+
+### 6.2 Token — so với `frontend/src/assets/main.css:7-147`
+
+**Giữ nguyên:** toàn bộ tên `--color-*`; `--space-1..7` (4/8/12/16/24/32/48 — đúng lưới 4px); `--radius-sm/md/lg/pill` (6/10/14/999px — **trùng khớp** §5); `--font-sans`, `--font-mono`; `--sidebar-width`, `--topbar-height`, `--ease`; `--shadow-md`, `--shadow-overlay` (cho dropdown/popover/modal/toast).
+
+**Thêm mới** (token màu phải có giá trị dark):
+
+| Token | Giá trị | Ghi chú |
+|---|---|---|
+| `--font-size-xs/sm/base/lg/xl/2xl/3xl` | `0.75rem / 0.875rem / 1rem / 1.125rem / 1.375rem / 1.75rem / 2.25rem` | = 12/14/16/18/22/28/36px của §4, viết bằng rem để phóng theo cài đặt trình duyệt |
+| `--font-weight-regular`, `--font-weight-semibold` | `400`, `600` | Có thể thêm `--font-weight-bold: 700` cho chỗ hạn chế |
+| `--color-on-brand`, `--color-on-brand-muted` | thay `#ffffff`, `#c7d0dd`, `#aeb8c7` ở `main.css:511, 515, 1772-1798` | Panel thương hiệu trang đăng nhập |
+| `--duration-fast`, `--duration-base` | `150ms`, `200ms` | §9 |
+| `--touch-target` (tuỳ chọn) | `44px` | §6, vùng bấm của SV |
+| Breakpoint (chỉ ghi trong tài liệu, CSS var không dùng được trong `@media`) | `640px / 900px / 1200px` | Thay 11 mốc hiện có |
+| `AppMenu` (component, không phải token) | — | Mục 6.1 #6 |
+
+**Đổi giá trị / cách dùng:**
+
+| Token / chỗ | Hiện tại | Đề xuất | Lý do |
+|---|---|---|---|
+| `--color-input-border` | light `#b3bac5`, dark `#4a5361` | light `#848d9a` (≥ 3,0 trên surface/surface-2/bg), dark `#6b7685` (3,79 / 3,47) | Viền ô nhập là thành phần điều khiển → cần ≥ 3:1 |
+| `--color-text-3` (light) | `#6b7280` | `#636a77` (5,44 trên surface; 4,90 trên surface-2) | Đang 4,35 trên surface-2 |
+| `--focus-ring` (dùng ở `.button:focus-visible` `main.css:297` và ô nhập `:1024`) | bóng accent 28% alpha | Viền đặc 2px `--color-accent` (giống `:focus-visible` toàn cục `main.css:187`) | 28% alpha chỉ đạt 1,50 (light) / 2,07 (dark); tăng lên 60% vẫn chỉ 2,56 ở light |
+| **`--color-border`, `--color-border-strong` — viền khung** | light 1,25 / 1,57; dark 1,31 / 1,72 trên surface | **Cần tăng độ đậm ở Giai đoạn 3** — chọn giá trị khi làm token, kiểm tra trên máy chiếu | WCAG không bắt buộc với viền trang trí, nhưng demo trên máy chiếu và **phương án C dựa vào viền** để tách khung |
+| `body` font-size | `0.9375rem` (15px, `main.css:164`) | `--font-size-base` (SV) / `--font-size-sm` (bảng GV) | Không nằm trong thang §4 |
+| `.card` | có `--shadow-sm` | bỏ bóng, chỉ viền | §2 |
+| Khối `@media (prefers-color-scheme: dark)` (`main.css:129-147`) | thiếu token trạng thái, overlay, shadow, `accent-hover`… | Bổ sung đủ khi thêm token | Ít ảnh hưởng: `theme.js` luôn đặt `data-theme`; chỉ phòng trường hợp không có JS |
+
+### 6.3 Độ tương phản (công thức WCAG 2.1, giá trị token hiện tại)
+
+**Chưa đạt:**
+
+| Chế độ | Cặp màu | Tỉ lệ | Mục tiêu | Xử lý |
+|---|---|---:|---:|---|
+| Light | `--color-text-3` trên `--color-surface-2` | 4,35 | 4,5 | Đổi `--color-text-3` (6.2) |
+| Light | teal `#0f766e` trên mint `#5eead4` | 3,70 | 4,5 | Không đặt chữ teal trên nền mint; mint chỉ làm nền khi chữ là `--color-text` (11,92) |
+| Light + dark | chữ trắng trên mint | 1,48 | 4,5 | Lỗi `MindmapViewer.vue:353-354` (audit #5) → dùng `--color-on-accent` |
+| Dark | `--color-text` trên mint | 1,23 | 4,5 | Ở dark, chữ trên nền mint/accent phải dùng `--color-on-accent` (9,78) |
+| Light / dark | `--color-input-border` trên surface | 1,95 / 2,25 | 3 | Đổi giá trị (6.2) |
+| Light / dark | `--focus-ring` trên surface | 1,50 / 2,07 | 3 | Đổi sang viền đặc (6.2) |
+| Light / dark | `--color-border` / `--color-border-strong` trên surface | 1,25–1,72 | (không bắt buộc) | **Tăng độ đậm ở GĐ3** (6.2) |
+
+**Đã đạt** (chọn lọc):
+
+| Cặp | Light | Dark |
+|---|---:|---:|
+| `--color-text` trên `--color-bg` / `--color-surface` | 16,45 / 17,63 | 15,56 / 14,47 |
+| `--color-text-2` trên surface / bg / surface-2 | 7,56 / 7,05 / 6,80 | 8,16 / 8,77 / 7,46 |
+| `--color-text-3` trên surface / bg | 4,83 / 4,51 (sát ngưỡng) | 5,68 / 6,11 |
+| Chữ `--color-on-accent` trên nút chính (`--color-accent`) | **5,47** (trắng trên teal) | **9,78** (`#042f2e` trên mint) |
+| `--color-on-accent` trên `--color-accent-hover` | 7,58 | 11,48 |
+| `--color-accent` (liên kết) trên surface / bg | 5,47 / 5,11 | 11,80 / 12,69 |
+| `--color-accent` trên `--color-accent-soft` / `-subtle` (mục đang chọn) | 4,86 / 5,25 | 9,71 / 11,02 |
+| `--color-text` trên `--color-accent-soft` / mint (light) | 15,65 / 11,92 | 11,91 / — |
+| success / warning / danger trên nền `-bg` của chúng | 5,48 / 5,79 / 5,75 | 8,31 / 8,27 / 7,21 |
+| success / warning / danger trên surface | 6,15 / 6,33 / 6,57 | 9,38 / 9,46 / 7,70 |
+| `--color-cat-flashcard` trên `-bg` | 7,07 | 8,02 |
+
+Script tính lại: công thức độ sáng tương đối WCAG 2.1, `(L1 + 0,05) / (L2 + 0,05)`, áp cho giá trị hex trong `:root` / `:root[data-theme='dark']`. Bóng/viền có alpha được trộn với `--color-surface` trước khi tính.
