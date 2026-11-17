@@ -32,4 +32,10 @@ defineEmits(['action'])
 .spinner {
   animation: spin 0.9s linear infinite;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 3s;
+  }
+}
 </style>

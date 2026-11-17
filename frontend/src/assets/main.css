@@ -293,7 +293,6 @@ h3 {
 .muted,
 .page-heading p,
 .section-header p,
-.course-card p,
 .app-state p {
   color: var(--color-text-2);
   line-height: 1.6;
@@ -787,43 +786,105 @@ h3 {
 /* ==========================================================================
    METRICS
    ========================================================================== */
-.summary-grid {
+.summary-grid,
+.stat-group {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: var(--space-4);
+  gap: 0;
+  overflow: hidden;
   margin: var(--space-4) 0 var(--space-6);
-}
-
-.summary-card {
-  display: grid;
-  align-content: start;
-  gap: 2px;
-  min-height: 112px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  padding: 18px 20px;
   background: var(--color-surface);
 }
 
-.summary-card__label {
-  color: var(--color-text-2);
-  font-size: 0.8125rem;
-  font-weight: 500;
+.summary-card,
+.stat {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  min-height: calc(var(--space-7) * 3);
+  margin-inline-end: -1px;
+  margin-block-end: -1px;
+  border-inline-end: 1px solid var(--color-border);
+  border-block-end: 1px solid var(--color-border);
+  padding: var(--space-4) var(--space-5);
 }
 
-.summary-card strong {
-  margin: 6px 0 2px;
+/* Skeleton has a background, so it draws its own start/top dividers over the previous cell;
+   the overflow:hidden frame clips the outer top/left edges. */
+.summary-grid > .skeleton,
+.stat-group > .skeleton {
+  min-height: calc(var(--space-7) * 3);
+  margin-inline-start: -1px;
+  margin-block-start: -1px;
+  margin-inline-end: 0;
+  margin-block-end: 0;
+  border-inline-start: 1px solid var(--color-border);
+  border-block-start: 1px solid var(--color-border);
+  border-inline-end: 0;
+  border-block-end: 0;
+  border-radius: 0;
+}
+
+.summary-card__label,
+.stat__label {
+  color: var(--color-text-2);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+}
+
+.summary-card strong,
+.stat strong {
+  margin: var(--space-1) 0;
   color: var(--color-text);
-  font-size: 1.75rem;
-  font-weight: 700;
+  font-size: var(--font-size-3xl);
+  font-weight: var(--font-weight-semibold);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
   line-height: 1.1;
 }
 
-.summary-card small {
+.summary-card small,
+.stat small {
   color: var(--color-text-3);
-  font-size: 0.8125rem;
+  font-size: var(--font-size-xs);
+}
+
+/* ==========================================================================
+   PANEL (content frame)
+   ========================================================================== */
+.panel {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-5);
+  background: var(--color-surface);
+}
+
+.panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin: calc(-1 * var(--space-2)) 0 var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  padding-bottom: var(--space-3);
+}
+
+/* List frame: one frame, each direct child is a row. */
+.list-frame {
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.list-frame > * {
+  padding: var(--space-3) var(--space-4);
+}
+
+.list-frame > * + * {
+  border-top: 1px solid var(--color-border-subtle);
 }
 
 /* ==========================================================================
@@ -887,14 +948,14 @@ h3 {
   flex-direction: column;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  padding: 20px;
+  padding: var(--space-5);
   background: var(--color-surface);
-  transition: border-color 0.15s ease, transform 0.15s var(--ease);
+  transition: border-color var(--duration-fast) var(--ease);
 }
 
-.course-card:hover {
+.course-card:hover,
+.course-card:focus-within {
   border-color: var(--color-border-strong);
-  transform: translateY(-2px);
 }
 
 .course-card__code {
@@ -907,38 +968,6 @@ h3 {
   font-family: var(--font-mono);
   font-size: 0.75rem;
   font-weight: 600;
-}
-
-.course-card h3 {
-  margin-bottom: 6px;
-  font-size: 1.0625rem;
-  font-weight: 650;
-  line-height: 1.35;
-}
-
-.course-card p {
-  display: -webkit-box;
-  overflow: hidden;
-  margin-bottom: var(--space-4);
-  font-size: 0.875rem;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-.course-card footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-top: auto;
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--color-border-subtle);
-  color: var(--color-text-3);
-  font-size: 0.8125rem;
-}
-
-.course-card footer span {
-  color: var(--color-text-2);
 }
 
 .course-card__access {
@@ -1217,9 +1246,9 @@ input:disabled, textarea:disabled, select:disabled {
   place-items: center;
   align-content: center;
   margin: var(--space-5) 0;
-  border: 1px dashed var(--color-border-strong);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  padding: 36px var(--space-5);
+  padding: var(--space-6) var(--space-5);
   background: var(--color-surface);
   text-align: center;
 }
@@ -1241,7 +1270,6 @@ input:disabled, textarea:disabled, select:disabled {
 }
 
 .app-state--error {
-  border-style: solid;
   border-color: var(--color-danger-border);
 }
 
@@ -1251,14 +1279,16 @@ input:disabled, textarea:disabled, select:disabled {
 }
 
 .app-state h3 {
-  margin-bottom: 6px;
-  font-size: 1.0625rem;
+  margin-bottom: var(--space-2);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
 }
 
 .app-state p {
-  max-width: 480px;
+  max-width: 60ch;
   margin-bottom: var(--space-4);
-  font-size: 0.875rem;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-2);
 }
 
 .skeleton {
@@ -1272,6 +1302,12 @@ input:disabled, textarea:disabled, select:disabled {
 
 @keyframes shimmer {
   to { background-position: -200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
 }
 
 .not-found {
@@ -1446,7 +1482,8 @@ input:disabled, textarea:disabled, select:disabled {
   font-size: 0.75rem;
 }
 
-.document-table-wrap {
+.document-table-wrap,
+.table-frame {
   overflow-x: auto;
   margin-top: var(--space-4);
   border: 1px solid var(--color-border);
@@ -1454,52 +1491,63 @@ input:disabled, textarea:disabled, select:disabled {
   background: var(--color-surface);
 }
 
-.document-table {
+.document-table,
+.data-table {
   width: 100%;
   min-width: 760px;
   border-collapse: collapse;
 }
 
-.document-table th {
-  padding: 10px 16px;
+.document-table th,
+.data-table th {
+  padding: var(--space-3) var(--space-4);
   border-bottom: 1px solid var(--color-border);
   background: var(--color-surface-2);
   color: var(--color-text-2);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
   text-align: left;
 }
 
-.document-table td {
+.document-table td,
+.data-table td {
   border-top: 1px solid var(--color-border-subtle);
-  padding: 12px 16px;
+  padding: var(--space-3) var(--space-4);
   color: var(--color-text);
-  font-size: 0.875rem;
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
   vertical-align: middle;
 }
 
-.document-table tr:hover td {
+.document-table tr:hover td,
+.data-table tr:hover td {
   background: var(--color-surface-2);
 }
 
-.document-table td strong {
+.data-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.document-table td strong,
+.data-table td strong {
   display: block;
   max-width: 260px;
   overflow: hidden;
   color: var(--color-text);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.document-table td small {
+.document-table td small,
+.data-table td small {
   display: block;
   max-width: 220px;
   overflow: hidden;
   margin-top: 2px;
   color: var(--color-text-3);
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -2232,18 +2280,20 @@ input:disabled, textarea:disabled, select:disabled {
     grid-template-columns: 1fr;
   }
 
-  .summary-grid {
+  .summary-grid,
+  .stat-group {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-3);
+    gap: 0;
   }
 
-  .summary-card {
-    min-height: 0;
-    padding: 14px 16px;
+  .summary-card,
+  .stat {
+    padding: var(--space-3) var(--space-4);
   }
 
-  .summary-card strong {
-    font-size: 1.5rem;
+  .summary-card strong,
+  .stat strong {
+    font-size: var(--font-size-2xl);
   }
 
   .result-banner {

@@ -43,16 +43,16 @@ defineProps({
   display: flex;
   flex: 1;
   flex-direction: column;
-  padding: 20px 20px 16px;
+  padding: var(--space-5) var(--space-5) var(--space-4);
 }
 
 .course-card__title {
   display: -webkit-box;
   overflow: hidden;
-  margin: 0 0 6px;
+  margin: 0 0 var(--space-2);
   color: var(--color-text);
-  font-size: 1.0625rem;
-  font-weight: 650;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
   line-height: 1.35;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -62,9 +62,9 @@ defineProps({
   display: -webkit-box;
   flex-grow: 1;
   overflow: hidden;
-  margin: 0 0 14px;
+  margin: 0 0 var(--space-4);
   color: var(--color-text-2);
-  font-size: 0.875rem;
+  font-size: var(--font-size-sm);
   line-height: 1.55;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -73,19 +73,25 @@ defineProps({
 .course-card__instructor {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   margin-top: auto;
   color: var(--color-text-3);
-  font-size: 0.8125rem;
+  font-size: var(--font-size-xs);
 }
 
 .course-card__footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-2);
   margin: 0;
   border-top: 1px solid var(--color-border-subtle);
-  padding: 10px 14px;
+  padding: var(--space-3) var(--space-4);
+  color: var(--color-text-3);
+  font-size: var(--font-size-xs);
+}
+
+.course-card__footer :deep(span) {
+  color: var(--color-text-2);
 }
 </style>
