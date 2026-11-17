@@ -52,9 +52,25 @@ Commit → việc tiếp theo
 |---|---|---|---|
 | 1 | Audit — tìm chỗ chưa ổn (chỉ đọc, không sửa) | `docs/redesign/01-audit.md` | Hard-code màu/kích thước, component trùng, thiếu trạng thái loading/error/empty, chỗ không nhất quán |
 | 2 | Chốt hướng thiết kế | `docs/redesign/02-design-direction.md` | Người dùng quyết định: phong cách, tham chiếu, màu, font, dark mode |
-| 3 | Xây design system — làm **tuần tự** | Tokens, component nền, trang `/styleguide` | Thứ tự: tokens → Button/Input/Select → Card/Modal/Table/Toast → Header/Sidebar/Layout → `/styleguide` |
-| 4 | Redesign từng màn hình | Mỗi màn một commit | Ưu tiên theo `knowledge-base/12-business-flows`: luồng dùng nhiều nhất làm trước |
-| 5 | Nghiệm thu & merge | Merge `redesign` → `main` | Responsive, bàn phím, so sánh trước/sau, rà hard-code còn sót |
+| 3 | Xây design system — làm **tuần tự** | Tokens, component nền, trang `/styleguide` | Thứ tự: tokens → Button/Input/Select → Card/Modal/Table/Toast → Header/Sidebar/Layout → `/styleguide`. **Thu gọn:** chỉ làm phần Hạng 1 cần (xem `03-scope.md` mục 3) |
+| 4 | Redesign từng màn hình | Mỗi màn một commit | **Theo hạng và thứ tự trong `docs/redesign/03-scope.md`** (Hạng 1 = kịch bản demo) |
+| 5 | Nghiệm thu & merge | Merge `redesign` → `main` | Responsive, bàn phím, so sánh trước/sau, rà hard-code còn sót. Rút gọn nếu thiếu thời gian (xem `03-scope.md` mục 4) |
+
+## Mốc thời gian (hạn chót)
+
+Hạn cứng: **đóng băng giao diện 03/12/2026**, **nộp toàn bộ tài liệu 05/12/2026**. Phạm vi: `docs/redesign/03-scope.md`.
+
+| Mốc | Ngày | Việc |
+|---|---|---|
+| M0 | 17–18/11 | Chốt phạm vi → `03-scope.md` |
+| M1 | đến 19/11 | GĐ2: chốt `02-design-direction.md` |
+| M2 | 20–23/11 | GĐ3 thu gọn: token + component nền cho Hạng 1 + khung trang |
+| M3 | 24–30/11 | GĐ4 Hạng 1 theo thứ tự trong `03-scope.md` (**đường cắt 29/11**) |
+| M4 | 01–02/12 | Hạng 2 + sửa lỗi mức Cao; NL-01 nếu kịp; chạy thử toàn kịch bản demo ở light/dark + điện thoại |
+| **M5** | **03/12** | **Đóng băng giao diện**, merge `redesign` → `main` (GĐ5 rút gọn) |
+| M6 | 03–05/12 | Chụp màn hình cho tài liệu, **nộp toàn bộ tài liệu 05/12** |
+
+Sau 03/12 chỉ sửa lỗi chặn demo, không thêm thay đổi giao diện.
 
 ## Git
 
@@ -109,6 +125,8 @@ Commit → việc tiếp theo
 - [ ] Playwright MCP cho `ui-reviewer` chạy được (trước Giai đoạn 3)
 - [x] Cấu hình proxy `/api` trong `frontend/vite.config.js` để dev server gọi được backend (chỉ ảnh hưởng môi trường dev)
 - [x] Giai đoạn 1: Audit → `docs/redesign/01-audit.md`
+- [x] Chốt phạm vi theo hạn chót → `docs/redesign/03-scope.md` (2026-11-17)
+- [ ] Giai đoạn 2: Chốt hướng thiết kế → `docs/redesign/02-design-direction.md` (hạn 19/11)
 
 ## Ngoại lệ đã duyệt
 
