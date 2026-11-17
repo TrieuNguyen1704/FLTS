@@ -48,6 +48,12 @@ TOPIC_REFUSAL_RULE_WHOLE_DOCUMENT = (
     'everyday, personal, joking or offensive statement; then fill the required fields with short placeholders, which '
     'the server discards. Otherwise set topic_supported to true.'
 )
+# Whole-document prompts; the topic-mode prompts carry the same LaTeX rule in their numbered lists.
+WHOLE_DOCUMENT_TEXT_RULES = (
+    '- Write every mathematical expression, formula, variable and set notation in standard LaTeX $...$ '
+    '(or $$...$$ for display), for example $C_n^k = \\frac{n!}{k!(n-k)!}$. Keep the formulas the outline states.\n'
+    '- Never write [Evidence] numbers or bracketed numbers in the text; put them only in citation_indexes.\n'
+)
 
 
 TOPIC_BLOCK_OPEN = '<requested_topic>'

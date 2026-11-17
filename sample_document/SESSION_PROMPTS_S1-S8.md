@@ -18,7 +18,8 @@
 | 7 | `FLTS C4 · Lớp học phần: kiểm thử cách ly & E2E` | `test/class-isolation-e2e` | Trung Vương | ✅ Đã merge (PR #51); lỗi xóa khóa học đã sửa ở nhánh `fix/course-delete-with-sections` |
 | 8 | `FLTS S7+8a · Giới hạn upload & cảnh báo trang trống` | `feat/upload-limits-empty-page-warning` | Khánh Hưng | ✅ Đã merge (PR #54, gộp cả UX1) |
 | – | `FLTS · Bộ slide và mục lục` (15/11) | `fix/slide-deck-outline` | Triều Nguyên | ✅ Đã merge (PR #62, #63). Kèm tải nhiều tệp, thao tác hàng loạt trên tài liệu, trạng thái xử lý tự cập nhật, bỏ cảnh báo 300 trang |
-| – | `FLTS UX3 · Viết lại 17 thông báo nặng kỹ thuật` | (chưa tạo) | chờ chốt | ▶ **Làm ngày 16/11**, trước S3a. Danh sách ở mục "Việc kế tiếp" bên dưới |
+| – | `FLTS · Chọn chương cho chế độ toàn tài liệu` (17/11) | `feat/chapter-scope` | chờ chốt | ✅ Đã push, chờ PR. Kèm sửa công thức toán bị hỏng trong học liệu (`\frac`, `\bar`) |
+| – | `FLTS UX3 · Viết lại 16 thông báo nặng kỹ thuật` | (chưa tạo) | chờ chốt | ▶ Tiếp theo, trước S3a. Danh sách ở mục "Việc kế tiếp" bên dưới |
 | 9 | `FLTS S3 · Bộ đánh giá RAG (PB40–42)` | chia 2 nhánh: S3a bộ đánh giá (gộp hiệu chỉnh TopicGuard, CER/WER của OCR, thử file scan thật), S3b token/chi phí (gộp số liệu rebuild thật, quyết định chia job tài liệu lớn) | Trung Vương | 📋 Sau UX3. Người chấm: Trung Vương, Minh Khoa; cả 3 giáo trình |
 | 10 | `FLTS S4 · Re-ranking (PB22)` | `feat/retrieval-reranking` | Trung Vương | |
 | 11 | `FLTS S8b · OCR hybrid` | `feat/hybrid-ocr` | Triều Nguyên | ✅ Đã merge (PR #59; làm trước S3 theo yêu cầu ngày 14/11; phương án A, Gemini đọc ảnh trang) |
@@ -32,7 +33,7 @@
 Prompt H1, S1, S2, S5, K1, C1–C4, S7+8a, S8b và bản thiết kế Epic Lớp học phần đã được gỡ khỏi file này ngày 15/11/2026 để file gọn hơn. Cần xem lại: `git show 19764e9:sample_document/SESSION_PROMPTS_S1-S8.md`.
 
 ### Thứ tự còn lại (chốt 14–15/11/2026)
-1. **UX3** — viết lại 17 thông báo nặng kỹ thuật (mục "Việc kế tiếp").
+1. **UX3** — viết lại 16 thông báo nặng kỹ thuật (mục "Việc kế tiếp").
 2. **S3a** (Trung Vương; người chấm Vương và Khoa) — bộ đánh giá: 30 câu hỏi mỗi giáo trình (90 câu, em soạn một nửa, hai bạn soạn một nửa, hai bạn điền trang và câu trích nguyên văn); Recall@5/@10, MRR, Hit Rate; so chia đoạn phẳng với phân cấp trong một kho Chroma riêng; tỉ lệ chặn câu hỏi lạc đề; chấm 30 câu trắc nghiệm theo 5 tiêu chí, thang 1–5. Gộp thêm: hiệu chỉnh ngưỡng TopicGuard, đo CER/WER của OCR với khoảng 10 trang gõ tay, thử một file scan thật.
 3. **S3b** (Trung Vương) — cờ chất lượng, token và chi phí, số lần dùng lại cache. Gộp thêm: ghi số liệu thật của lần xử lý lại 3 giáo trình; quyết định có chia nhỏ job cho tài liệu rất lớn không.
 4. **S4** (Trung Vương) — xếp hạng lại kết quả tìm kiếm.
@@ -43,7 +44,7 @@ Mở một phiên Claude Code mới, gõ `/rename <tên session>`, rồi dán ng
 
 ---
 
-## Việc kế tiếp — UX3: viết lại 17 thông báo nặng kỹ thuật (làm ngày 16/11/2026)
+## Việc kế tiếp — UX3: viết lại 16 thông báo nặng kỹ thuật
 
 Rà soát ngày 15/11/2026 bằng tìm từ khóa trong giao diện và thông báo phía server. Chưa sửa mục nào. Hướng viết: nói kết quả cho người dùng, không tả cách máy làm. Màn hình sinh viên và quản trị không có mục nào.
 
@@ -65,11 +66,11 @@ Rà soát ngày 15/11/2026 bằng tìm từ khóa trong giao diện và thông b
 | 14 | Nút kiểm tra chủ đề | "Kiểm tra nguồn RAG"; "Tổng đoạn trong phạm vi", "Đoạn đủ liên quan" | "RAG", đếm theo "đoạn" |
 | 15 | `LearningObjectVersionPanel.vue` | Nút "Tạo lại bằng RAG"; "…từ nguồn RAG hiện tại?" | "RAG" |
 | 16 | `RagService.php`, lỗi khi tạo học liệu | "Dịch vụ AI đang bị giới hạn lượt gọi…" | "giới hạn lượt gọi" |
-| 17 | `RagService.php`, học liệu không đạt kiểm tra chất lượng | "AI output failed grounded quality validation." | Tiếng Anh; chưa kiểm tra có hiện tới người dùng không |
+| ~~17~~ | `RagService.php` | "AI output failed grounded quality validation." | **Bỏ khỏi danh sách (17/11):** câu này không tới người dùng; job tạo học liệu đổi nó thành câu tiếng Việt |
 
 Gợi ý đã nêu: (1) "Xử lý tài liệu"; (6) "…xóa tệp và mọi nội dung đã đọc từ tệp"; (8) "Đang đọc và phân tích tài liệu"; (15) "Tạo lại từ tài liệu".
 
-**Chờ anh Triều Nguyên chốt trước khi làm:** sửa những mục nào (đề xuất: cả 17); lựa chọn "Xử lý nhanh cho Demo (25 trang đầu)" giữ và đổi tên thành "Chỉ xử lý 25 trang đầu", hay bỏ hẳn; commit đứng tên ai.
+**Chờ anh Triều Nguyên chốt trước khi làm:** sửa những mục nào (đề xuất: cả 16); lựa chọn "Xử lý nhanh cho Demo (25 trang đầu)" giữ và đổi tên thành "Chỉ xử lý 25 trang đầu", hay bỏ hẳn; commit đứng tên ai.
 
 Cùng lúc: thêm K-20 vào `TUTOR_SYNC.md` sau khi merge.
 

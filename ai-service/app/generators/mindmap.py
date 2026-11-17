@@ -99,7 +99,7 @@ def repair_mindmap_if_needed(
 
 
 def generate_whole_document_mindmap(request: MindmapGenerationRequest) -> dict[str, Any]:
-    matches = retrieval.document_collection_matches(request.course_id, request.document_ids)
+    matches = retrieval.document_collection_matches(request.course_id, request.document_ids, request.section_keys)
     if not matches:
         raise PipelineError('NO_GROUNDED_CONTEXT', 'The selected documents do not contain processed chunks.', 'generation', 422)
     topic_guard.ensure_topic_in_documents(request.course_id, request.document_ids, request.topic)
@@ -108,9 +108,12 @@ def generate_whole_document_mindmap(request: MindmapGenerationRequest) -> dict[s
         topic=request.topic, difficulty=request.difficulty, depth=request.depth, matches=matches,
         cache_namespace='shared-document-outline',
     )
+    branches = outline_meta['canonical_branches']
     canonical_requirement = (
-        '- The following persisted hierarchy is authoritative. Use its top-level headings verbatim as root branches, '
-        'in the same order; enrich below them rather than replacing them with conceptual categories:\n'
+        '- The following persisted hierarchy is authoritative. '
+        + (f'Use exactly these headings verbatim as the root\'s main branches, in this order: {" | ".join(branches)}. '
+           if branches else 'Use its top-level headings verbatim as root branches, in the same order. ')
+        + 'Enrich below them rather than replacing them with conceptual categories:\n'
         f'{outline_meta["canonical_outline"]}\n'
     ) if outline_meta['canonical_outline'] else ''
     reduce_instruction = (

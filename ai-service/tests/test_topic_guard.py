@@ -210,7 +210,7 @@ def test_whole_document_preview_uses_real_similarity_instead_of_fixed_score(monk
     for chunk in chunks:
         chunk.pop('similarity')
         chunk['score'] = 0.0
-    monkeypatch.setattr(retrieval, 'document_collection_matches', lambda _course, _documents: chunks)
+    monkeypatch.setattr(retrieval, 'document_collection_matches', lambda _course, _documents, _sections=None: chunks)
     monkeypatch.setattr(gemini, 'embed', lambda _contents, _task: [[1.0, 0.0]])
     monkeypatch.setattr(retrieval, 'search_collection', lambda _request, query_vector=None: below_floor())
     embeddings = {'11:3:0': [1.0, 0.0], '11:3:1': [0.0, 1.0], '11:3:2': [1.0, 1.0], '11:3:3': [-1.0, 0.0]}
@@ -306,7 +306,7 @@ def test_draft_schemas_require_topic_supported_from_gemini() -> None:
 
 
 def test_whole_document_generation_rejects_unrelated_theme_before_map_stage(monkeypatch) -> None:
-    monkeypatch.setattr(retrieval, 'document_collection_matches', lambda _course, _documents: on_topic()['matches'])
+    monkeypatch.setattr(retrieval, 'document_collection_matches', lambda _course, _documents, _sections=None: on_topic()['matches'])
     monkeypatch.setattr(retrieval, 'search_collection', lambda _request: below_floor())
 
     def map_stage(**_kwargs):

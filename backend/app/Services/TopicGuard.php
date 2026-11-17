@@ -51,6 +51,7 @@ class TopicGuard
                     'top_k' => (int) ($parameters['top_k'] ?? 8),
                     'max_pages' => $type === 'quiz' ? null : ($parameters['max_pages'] ?? null),
                     'scope_mode' => $parameters['scope_mode'] ?? 'topic',
+                    'section_keys' => $parameters['section_keys'] ?? [],
                 ]);
             } catch (RagServiceException $exception) {
                 if ($exception->reason === 'NO_GROUNDED_CONTEXT') {
@@ -128,6 +129,7 @@ class TopicGuard
             'topic' => $topic,
             'documents' => array_values(array_unique($documentIds)),
             'scope' => $parameters['scope_mode'] ?? 'topic',
+            'sections' => $parameters['section_keys'] ?? [],
         ]));
     }
 }
