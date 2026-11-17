@@ -696,6 +696,10 @@ h3 {
   background: var(--color-surface-2, var(--color-accent-soft));
 }
 
+.avatar--image {
+  object-fit: cover;
+}
+
 .avatar {
   display: grid;
   width: 32px;

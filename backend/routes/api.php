@@ -17,6 +17,10 @@ use App\Http\Controllers\FlashcardStudyController;
 use App\Http\Controllers\LearningAnalyticsController;
 use App\Http\Controllers\LearningEventController;
 use App\Http\Controllers\StudentProgressController;
+use App\Http\Controllers\AvatarController;
+use App\Http\Controllers\LearningRankingController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ClassSessionController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', fn () => response()->json(['status' => 'ok', 'service' => 'laravel-api']));
@@ -25,10 +29,36 @@ Route::post('/auth/login', [AuthController::class, 'login'])->middleware('thrott
 Route::post('/auth/password-reset/request', [AuthController::class, 'requestPasswordReset'])->middleware('throttle:auth-password-reset-request');
 Route::post('/auth/password-reset', [AuthController::class, 'resetPassword'])->middleware('throttle:auth-password-reset');
 
+// Calendar subscription feed: calendar apps poll it without a bearer token; the long random token is the key.
+Route::get('/calendar/feed/{token}.ics', [ClassSessionController::class, 'feed'])->middleware('throttle:60,1');
+
+// Profile pictures have random names and are shown in <img> tags, which cannot send the token.
+Route::get('/avatars/{file}', [AvatarController::class, 'show']);
+
 // Every product route below resolves the bearer token before a controller can trust $request->user().
 Route::middleware('auth.token')->group(function () {
     Route::get('/auth/me', [AuthController::class, 'me']);
     Route::patch('/auth/me', [AuthController::class, 'updateProfile']);
+    Route::post('/auth/avatar', [AvatarController::class, 'store'])->middleware('throttle:avatar-upload');
+    Route::delete('/auth/avatar', [AvatarController::class, 'destroy']);
+    Route::post('/auth/cover', [AvatarController::class, 'storeCover'])->middleware('throttle:avatar-upload');
+    Route::delete('/auth/cover', [AvatarController::class, 'destroyCover']);
+    Route::get('/users/{user}/profile', [ProfileController::class, 'show']);
+    // Teaching calendar (L1–L3): lecturers plan sessions, students see what to prepare.
+    Route::get('/calendar', [ClassSessionController::class, 'index']);
+    Route::get('/calendar/upcoming', [ClassSessionController::class, 'upcoming']);
+    Route::get('/calendar/export.ics', [ClassSessionController::class, 'export']);
+    Route::post('/calendar/feed', [ClassSessionController::class, 'createFeed']);
+    Route::delete('/calendar/feed', [ClassSessionController::class, 'revokeFeed']);
+    Route::get('/courses/{course}/members', [ProfileController::class, 'members']);
+    Route::post('/courses/{course}/sessions', [ClassSessionController::class, 'store'])->middleware('role:lecturer');
+    Route::patch('/courses/{course}/sessions/{session}', [ClassSessionController::class, 'update'])->middleware('role:lecturer');
+    Route::delete('/courses/{course}/sessions/{session}', [ClassSessionController::class, 'destroy'])->middleware('role:lecturer');
+    Route::post('/courses/{course}/sessions/{session}/learning-objects/{learningObject}', [ClassSessionController::class, 'attach'])->middleware('role:lecturer');
+    // Activity page and class leaderboard (R2, R3).
+    Route::get('/me/activity', [LearningRankingController::class, 'activity']);
+    Route::get('/ranking/courses', [LearningRankingController::class, 'scopes']);
+    Route::get('/courses/{course}/ranking', [LearningRankingController::class, 'show']);
     Route::put('/auth/password', [AuthController::class, 'changePassword'])->middleware('throttle:auth-password-change');
     Route::get('/settings/documents', [DocumentController::class, 'settings']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);

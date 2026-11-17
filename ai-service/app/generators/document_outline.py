@@ -70,7 +70,17 @@ def reliable_root_branches(canonical_sections: list[dict[str, Any]]) -> list[str
     chapters, only those are enforced, so the quality gate never demands that noise be kept.
     """
     roots = list(dict.fromkeys(section['path'][0] for section in canonical_sections if section.get('path')))
-    chapters = [root for root in roots if CHAPTER_HEADING.match(root)]
+    if len(roots) == 1:
+        # One chapter chosen (chapter scope): its numbered subsections ("2.1. TẬP HỢP") are the main
+        # branches, not the chapter itself. Exercise and stray headings below it are not enforced.
+        subsections = list(dict.fromkeys(
+            section['path'][1] for section in canonical_sections
+            if len(section.get('path') or []) > 1 and re.match(r'^\d+\.\d+', section['path'][1])
+        ))
+        if len(subsections) >= 2:
+            return subsections
+    # A root "BÀI 7" continues the chapter numbering (see rag_pipeline._heading_level).
+    chapters = [root for root in roots if CHAPTER_HEADING.match(root) or re.match(r'(?i)^bài\s+\d', root)]
     if len(chapters) < 2:
         return roots
     numbered: dict[int, str] = {}
@@ -163,7 +173,7 @@ def section_summary_nodes(matches: list[dict[str, Any]]) -> list[dict[str, Any]]
     }
     if not summaries or not required <= available:
         return None
-    return sorted(summaries, key=lambda node: (node['document_id'], node.get('section_order', 0)))
+    return sorted(summaries, key=lambda node: (*retrieval.document_order(node), node.get('section_order', 0)))
 
 
 def summary_tree_outline(
@@ -310,8 +320,9 @@ def build_whole_document_outline(
 
 def whole_document_generation_context(
     *, course_id: int, document_ids: list[int], topic: str, difficulty: str, object_type: str,
+    section_keys: list[str] | None = None,
 ) -> tuple[list[dict[str, Any]], str, dict[str, Any]]:
-    all_matches = retrieval.document_collection_matches(course_id, document_ids)
+    all_matches = retrieval.document_collection_matches(course_id, document_ids, section_keys)
     if not all_matches:
         raise PipelineError('NO_GROUNDED_CONTEXT', 'The selected documents do not contain processed chunks.', 'generation', 422)
     # Fail fast, before the map stage reads every chunk, when the theme is unrelated to the documents.

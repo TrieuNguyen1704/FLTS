@@ -13,7 +13,7 @@
 * **Đề tài:** **FLTS: A RAG-Based Learning Content Generation Platform for Flipped Learning** *(Hệ thống tạo học liệu hỗ trợ mô hình Lớp học đảo ngược dựa trên RAG)*.
 * **Mã lớp / Đồ án:** **C1SE.32** — Capstone Project 1, học phần **CMU-SE 450**, Viện Đào tạo Quốc tế (International School), **Đại học Duy Tân (DTU)**.
 * **Thời gian thực hiện:** 03/09/2026 – 05/12/2026.
-* **Giai đoạn hiện tại:** Sau Midterm Evaluation; đang làm các session cải thiện. Đã xong S1 (chặn chủ đề lạc đề, PR #38) và H1 (hierarchical chunking, PR #40, sửa outline PR #41). Đã merge S2 (rate limit và bảo mật nhập liệu, PR #45) và S5 (dọn nợ kỹ thuật, PR #46). C1 (Lớp học phần: dữ liệu và API) đã merge (PR #47) và đã rebuild. C2 (học liệu, phân quyền, analytics theo lớp) đã merge (PR #48). C3 (giao diện lớp học phần) đã merge (PR #49). C4 (PR #51) và sửa `AppModal` (PR #50) đã merge. Bản sửa lỗi xóa khóa học trên MySQL đã merge (PR #52); Epic Lớp học phần hoàn tất. Nhận diện thương hiệu đã merge (PR #53). UX1 (Phiên 20) và S7+8a (Phiên 21) đã merge (PR #54); sửa chữ "HÌNH" trên mindmap đã merge (PR #55). UX2 (trang tài khoản, nút "Xử lý lại", breadcrumb, timeout 1200 giây; Phiên 22) đã merge (PR #56, #57). S8b (OCR cho trang PDF không có lớp chữ; Phiên 23) đã merge (PR #59). Tiếp theo: S3a (bộ đánh giá), rồi S3b (token và chi phí). Song song: upload Triết học, Kinh tế vi mô và hiệu chỉnh TopicGuard.
+* **Giai đoạn hiện tại:** Sau Midterm Evaluation; đang làm các session cải thiện. Đã merge: S1, H1, S2, S5, Epic Lớp học phần C1–C4, nhận diện thương hiệu, UX1, S7+8a, UX2, S8b (OCR, PR #59, #61), bộ slide và thao tác hàng loạt trên tài liệu (PR #62, #63; Phiên 24). Chọn chương cho chế độ toàn tài liệu đã merge (PR #65; Phiên 25, sáng 17/11). Tiếp theo: UX3 (viết lại 16 thông báo nặng kỹ thuật), rồi S3a, S3b, S4, S6. Bảng công việc: `sample_document/SESSION_PROMPTS_S1-S8.md`.
 * **Giảng viên hướng dẫn (Mentor):** ThS. Trương Đình Huy (*MSc Huy, Truong Dinh*).
 
 ---
@@ -101,9 +101,9 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
   * 4 loại học liệu hoàn chỉnh: Quiz (hẹn giờ cưỡng chế backend), Flashcard (thuật toán FSRS, Test Mode trắc nghiệm), Mindmap (Progressive Viewer), Slides (Interactive Slide Player kèm Speaker notes).
   * Quản trị & Đo lường: Admin Control Center, Audit Log, Student Learning Workspace & Lecturer Analytics Drill-down, KaTeX math normalization.
 * **Bảo mật đầu vào (S2, PR #45):** rate limit cho đăng nhập, đăng ký, đặt lại mật khẩu, tạo học liệu và source-preview; giới hạn metadata learning event; kiểm tra `q`; mật khẩu mới cần chữ và số; topic gửi Gemini nằm trong khối dữ liệu có phân cách.
-* **Độ bao phủ kiểm thử** (chạy thật ngày 13/11/2026, xem Phiên 20–22):
-  * Backend API: **190 tests, 1161 assertions PHPUnit**, OK (22 file feature test; Phiên 20 đã chạy cả MySQL 8.4).
-  * AI Service: **122 test Pytest** pass (14/11/2026, Phiên 23).
+* **Độ bao phủ kiểm thử** (chạy thật ngày 13–15/11/2026, xem Phiên 22–24):
+  * Backend API: **199 tests, 1292 assertions PHPUnit** (17/11/2026), OK (22 file feature test; Phiên 20 đã chạy cả MySQL 8.4).
+  * AI Service: **133 test Pytest** pass (17/11/2026, Phiên 26).
   * CI GitHub (sau S5): `php -l`, PHPUnit, `npm run build` và pytest với ChromaDB service container.
   * Frontend: `npm run build` thành công.
 * **Dữ liệu hiện tại:** ngày 11/11/2026 đã xóa toàn bộ học liệu và 3 giáo trình cũ để build lại theo kiến trúc phân cấp (Phiên 10). Tài khoản, khóa học, enrollment giữ nguyên. Anh Triều Nguyên upload lại giáo trình và xử lý trên giao diện.
@@ -140,567 +140,34 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
 
 ## 6. Nhật ký Phiên làm việc (Session Logs)
 
-### Phiên làm việc 01 — Ngày 03/11/2026
-* **Người thực hiện:** Antigravity AI & Trương Công Triều Nguyên.
-* **Nội dung hoàn thành:**
-  * [x] Đọc và rà soát toàn bộ dự án FLTS (Codebase, CSDL, RAG Pipeline, Docs tham chiếu).
-  * [x] Thống nhất và thiết lập ma trận phân vai Team 4 người (Triều Nguyên - Minh Khoa - Khánh Hưng - Trung Vương).
-  * [x] Thiết kế hệ thống quản lý Jira chuẩn mực cho 4 người (7 Epics, quy tắc Story Points, Workflow, Sub-task).
-  * [x] Khởi tạo thư mục `sample_document/` và đưa `TemplateDocument.docx` vào lưu trữ.
-  * [x] Tạo file master handover `SESSION_HANDOVER.md` để đảm bảo ngữ cảnh cho mọi Agent AI tiếp theo.
-  * [x] Cập nhật `.gitignore` loại bỏ file Word lock tạm thời và file gốc trùng lặp.
-* **Trạng thái tài liệu:**
-  * Đang chuẩn bị triển khai bộ tài liệu Midterm theo yêu cầu tiếp theo của User.
-* **Kế hoạch phiên tiếp theo:**
-  * Lắng nghe chỉ đạo của anh Triều Nguyên để bắt đầu soạn thảo tài liệu cụ thể đầu tiên (ví dụ: Product Backlog, User Story Document Ver 1.0, Project Plan Ver 1.0, hoặc Architecture Design Document) vào thư mục `sample_document/`.
+### Phiên 01–21 (03/11–13/11/2026): bản tóm tắt
+Nhật ký đầy đủ của 21 phiên này đã được rút gọn ngày 15/11/2026. Cần chi tiết: `git show 19764e9:SESSION_HANDOVER.md`. Kiến thức của từng PR nằm ở `TUTOR_SYNC.md` §4.
 
-### Phiên làm việc 02 — Ngày 04/11/2026
-* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên (theo yêu cầu trực tiếp của anh Triều Nguyên).
-* **Nhánh:** `refactor/split-ai-service-modules` (chỉ push nhánh; anh Triều Nguyên tự tạo PR và merge).
-* **Nội dung hoàn thành:**
-  * [x] Tách `ai-service/main.py` (~2.300 dòng) thành package `ai-service/app/`: `config`, `security`, `schemas/`, `services/` (gemini, vector_store, retrieval, ingestion, grounding, citations, fsrs), `generators/` (evidence, quiz, flashcard, mindmap, slides, document_outline, mindmap_structure, quality), `routers/` (system, documents, retrieval, learning_objects, fsrs). `main.py` chỉ còn tạo app và gắn router; lệnh `uvicorn main:app` và Dockerfile giữ nguyên.
-  * [x] Không đổi hành vi: OpenAPI (15 endpoint, path/method/schema) khớp 100% với bản cũ; cache key SQLite giữ nguyên công thức nên cache Mindmap trong volume `ai_cache` vẫn dùng được; tên collection Chroma, model embedding/generation và đường dẫn cache không đổi; không có migration MySQL.
-  * [x] Cập nhật test để monkeypatch đúng module mới (không đổi assertion). Pytest: 61/61 pass (kể cả test tích hợp chạy với Chroma tạm, không dùng volume thật). Pyflakes sạch. Build image và smoke test `/health` + kiểm tra 401 khi thiếu token đều đạt.
-* **Trạng thái tài liệu:**
-  * Không thay đổi tài liệu trong `docs/`. `docs/CODEBASE_GUIDE_VI.md` còn hướng dẫn đọc `ai-service/main.py` như file chứa toàn bộ logic, nên cần cập nhật sang cấu trúc `app/` khi anh Triều Nguyên duyệt.
-* **Lưu ý triển khai:** Sau khi merge và pull, chỉ cần `docker compose up -d --build ai`. Không dùng `docker compose down -v` để tránh xóa volume dữ liệu.
-* **Bổ sung cùng ngày (sau khi PR #30 được merge):**
-  * [x] Đã pull `main` và chạy `docker compose up -d --build ai`; container `ai` healthy. Đối chiếu trước/sau: Chroma 1736 vector, cache 103 dòng, MySQL không đổi; Laravel gọi ai-service bằng token trả 200.
-  * [x] Theo cho phép của anh Triều Nguyên, cập nhật `docs/CODEBASE_GUIDE_VI.md` cho khớp source hiện tại (8 container, cây thư mục, bảng DB, danh sách "chưa có", FAQ, đường đọc code theo cấu trúc `ai-service/app/`, thêm mục 20). Nhánh `docs/update-codebase-guide`.
-  * Quy ước mới: commit/PR trên repo không gắn nhãn hay dòng `Co-Authored-By` của AI; chỉ hiển thị tác giả là user.
+| Phiên | Ngày | Việc | PR |
+|---|---|---|---|
+| 01 | 03/11 | Rà soát dự án, ma trận phân vai 4 người, thiết kế Jira, tạo file này | – |
+| 02 | 04/11 | Tách `ai-service/main.py` thành package `app/`, không đổi hành vi | #30 |
+| 03 | 05/11 | Bản nháp import Jira (PB01–PB61), Sprint 3–4 xlsx, cân tải thành viên | – |
+| 04 | 06/11 | Sửa tài liệu lệch với source (Laravel 12, PHP 8.4, pypdf) | – |
+| 05 | 06/11 | Sửa tác vụ nền (`queued` tính là đang chạy), depth Mindmap tối đa 5 | – |
+| 06 | 06–07/11 | Làm lại UI/UX frontend; `createRequestId()` thay `crypto.randomUUID()` | – |
+| 07 | 09/11 | S1: chặn chủ đề lạc đề (TopicGuard) | #38 |
+| 08 | 10/11 | Gemini chuyển gói trả phí Tier 1; sửa tràn tiêu đề mục và nhận nhầm heading | #36, #37 |
+| 09 | 10–11/11 | H1: hierarchical chunking (gộp K1 kiểm tra bookmark) | #40 |
+| 10 | 11/11 | Sửa lỗi outline còn lại của H1; xóa học liệu và 3 giáo trình cũ | #41 |
+| 11 | 11/11 | Rebuild sau PR #41, đồng bộ tài liệu Markdown | #42–#44 |
+| 12 | 11/11 | S2: rate limit và bảo mật nhập liệu | #45 |
+| 13 | 11/11 | S5: dọn nợ kỹ thuật, CI thêm pytest | #46 |
+| 14 | 11/11 | C1: lớp học phần, dữ liệu và API | #47 |
+| 15 | 11/11 | C2: học liệu, phân quyền và analytics theo lớp | #48 |
+| 16 | 11/11 | C3: giao diện lớp học phần | #49 |
+| 17 | 11/11 | Sửa `AppModal`; C4: kiểm thử cách ly và E2E | #50, #51 |
+| 18 | 11/11 | Sửa xóa khóa học trên MySQL; PHPUnit chạy được trên MySQL 8.4 | #52 |
+| 19 | 13/11 | Nhận diện thương hiệu FLTS | #53 |
+| 20 | 13/11 | UX1: hết phiên đăng nhập, chặn rời trang, hộp thoại, thông báo tiếng Việt | #54 |
+| 21 | 13/11 | S7+8a: giới hạn upload 50 MB, cảnh báo trang không có chữ | #54 |
 
-### Phiên làm việc 03 — Ngày 05/11/2026
-* **Người thực hiện:** Claude Code & User.
-* **Nhánh:** `docs/jira-product-backlog` (chưa push; chờ anh Triều Nguyên duyệt các quyết định).
-* **Nội dung hoàn thành:**
-  * [x] Rà soát Proposal v1.1, Project Plan v1.0, User Story v1.1, Sprint 1/2 xlsx và đối chiếu với git và các file evidence để xác định trạng thái thật của PB01–PB42. PB22 (Re-ranking) và PB40–PB42 (Research) chưa làm; các PB còn lại đã có code.
-  * [x] Đề xuất cách xử lý 6 điểm lệch: sprint theo kế hoạch kèm ngày thực tế; 9 Epic (thêm EP08 Research, EP09 QA/Docs/Release); SP cho Story và giờ cho Sub-task; assignee lấy theo xlsx và ma trận vai trò (nhóm cần rà lại); phạm vi bổ sung PB43–PB61; sub-task S3/S4 dựng từ Project Plan 8.1.
-  * [x] Tạo bản nháp import Jira tại `sample_document/jira/`: `FLTS_Jira_Import.csv` (309 issue), `FLTS_Jira_Import_TEST.csv`, `FLTS_Jira_Backlog_Review.xlsx`, `JIRA_IMPORT_GUIDE.md`, và script sinh lại `build_jira_import.py`.
-* **Trạng thái tài liệu:**
-  * Bản nháp Jira chờ duyệt; chưa đưa vào `docs/`. Product Backlog / User Story cần bản v1.2 để bổ sung PB43–PB61 và cập nhật PB22.
-  * [x] Jira site `shellingofficial.atlassian.net`, space key `FLTS`; đã import thử, sau đó import bản 309 issue (bản cũ, sẽ được thay bằng bản mới).
-  * [x] Tạo bản nháp `sample_document/C1SE32_FLTS_Sprint3_Capstone.xlsx` và `..._Sprint4_Capstone.xlsx` theo mẫu Sprint 2, bám Project Plan 8.1 (mỗi sprint 128h), sheet Actual để trống.
-  * [x] Sinh lại CSV (288 issue): sub-task Sprint 1–4 lấy từ 4 Sprint xlsx; thêm Start/Due date theo lịch kế hoạch; việc ngoài Plan 8.1 (PB22, Midterm docs…) chuyển về Backlog với label `out-of-plan`.
-  * [x] Phân rã chi tiết Sprint 3 (48 task) và Sprint 4 (44 task), giữ tổng giờ từng nhóm của Plan 8.1; sửa vị trí ô vàng On Time (ngày đầu tiên giờ còn lại = 0). Phát hiện bản gốc Sprint 2 trong `docs/reference/` lệch màu 28/35 dòng → bản sửa màu ở `sample_document/C1SE32_FLTS_Sprint2_Capstone.xlsx`, chờ duyệt. CSV hiện 329 issue.
-  * [x] Cân tải thành viên cho cả 4 sprint (Nguyên khoảng 35h, các bạn khoảng 31h): đổi người phụ trách 16 task đúng vai trò; Sprint 2 thay cột Estimate ghi cứng 32h bằng công thức. Bản Sprint 1/2 điều chỉnh nằm ở `sample_document/` (chưa sửa `docs/reference/`); CSV Jira đọc từ các bản này. Sửa công thức Actual theo thành viên của Sprint 3/4.
-  * [x] Đối chiếu 4 Sprint xlsx (do anh Triều Nguyên đưa vào `docs/reference/C1SE32_FLTS_Sprint{1..4}.xlsx`) với Project Plan v1.0 và xử lý các điểm lệch: PB22 → Sprint 4, PB29 và PB42 có task, demo Midterm trước 27/10, phân bổ 35/31/31/31h; tạo bản nháp `sample_document/C1SE32-Project Plan_FLTS_ver1.1.docx`. Bản Sprint 3/4 mới (Actual để trống) nằm trong `sample_document/`, cần anh chép vào `docs/reference/`. Lưu ý: sheet Actual hiện có trong `docs/reference` trùng với dữ liệu giả lập minh họa, cần thay bằng số liệu thật.
-  * [x] Anh Triều Nguyên cập nhật thủ công 4 file `docs/reference/C1SE32_FLTS_Sprint{1..4}.xlsx` (có carry-over: PB14 từ S1 sang S2, PB42 từ S4 sang QA). Theo cho phép trong phiên, đã phát hành **`docs/reference/C1SE32-Project Plan_FLTS_ver1.1.docx`** (thay v1.0): bìa và Revision History v1.1; bảng 4.1 theo mapping US v1.1, PB22 → Sprint 4; bảng 4.2 liệt kê PB theo sprint; bảng 8.1 dựng lại task S1–S4 từ Sprint xlsx (PB, người phụ trách, giờ, ngày kế hoạch) kèm 2 dòng carry-over; tổng vẫn 860h (Nguyên 228h, Khoa 211h, Hưng 209h, Vương 212h); mục lục đã cập nhật. Script: `sample_document/jira/build_project_plan_v11.py`.
-  * Chưa làm Jira: chờ anh Triều Nguyên duyệt toàn bộ và trao đổi thêm thông tin trước khi import.
-* **Kế hoạch phiên tiếp theo:**
-  * Xóa 309 issue cũ trên Jira, import bản 329 issue (map thêm Start date / Due date), rồi Start/Complete các sprint theo `sample_document/jira/JIRA_IMPORT_GUIDE.md`.
-  * Push nhánh sau khi anh Triều Nguyên duyệt. Tiếp theo: Product Backlog / User Story v1.2 (bổ sung PB43–PB61, cập nhật PB22).
-
-### Phiên làm việc 04 — Ngày 06/11/2026
-* **Người thực hiện:** Claude Code & User (anh Triều Nguyên cho phép sửa trực tiếp các file bên dưới).
-* **Nhánh:** `docs/fix-outdated-stack-facts` (chỉ push nhánh; anh Triều Nguyên tự tạo PR và merge).
-* **Nội dung hoàn thành:** sửa các tài liệu mô tả sai so với source, đối chiếu với `docs/CODEBASE_GUIDE_VI.md` và kiểm tra lại trên code (`backend/composer.json`, `backend/Dockerfile`, `AuthController`, `AuthenticateToken`, `frontend/package.json`, `ai-service/requirements.txt`, `rag_pipeline.py`, `app/config.py`, `routes/api.php`). Không sửa code.
-  * [x] `SESSION_HANDOVER.md`: mục 2 bỏ "Pinia Store" (store `reactive()` tự viết) và "PyMuPDF" (pypdf/python-docx/antiword); mục 4 sửa Laravel 12, PHP 8.4, ghi rõ cơ chế token; số test đếm từ source ngày 06/11/2026 (67 PHPUnit, 61 Pytest), chưa chạy lại vì stack Docker không chạy. Không đổi phân công người.
-  * [x] `docs/PROJECT_PROGRESS.md`: thêm ghi chú đầu file (snapshot 10/10/2026, trạng thái hiện tại xem README và CODEBASE_GUIDE_VI); sửa bảng công nghệ và các dòng Laravel 11, Sanctum, JWT, PyMuPDF, Gemini 2.5. Các số liệu test/vector của ngày 10/10 giữ nguyên.
-  * [x] `README.md`: PB32 Regenerate/restore version đã có code; mục Cấu trúc mô tả phạm vi hiện tại của `backend/` và `ai-service/`; đoạn Sprint 2 nói rõ phần còn thiếu thật là PB22 Re-ranking, không tuyên bố Sprint/MVP hoàn thành.
-  * [x] `PROJECT_CONTEXT.md`: mục 7 cập nhật model runtime (`gemini-embedding-2`, `gemini-3.5-flash-lite`) và giữ câu về lựa chọn ngày 02/10; mục 21 giữ nguyên hai dòng cũ, chỉ thêm ghi chú "đã thay thế tại runtime".
-* **Cố ý không sửa:** các mục nhật ký có ngày trong `PROJECT_CONTEXT.md` (mục 19, 24 trở đi), các Phiên làm việc 01–03 ở trên, `AntigravityTask.md`, `docs/SPRINT_2_EXECUTION_PLAN.md`, `docs/SPRINT_2_E2E_EVIDENCE.md`, `docs/LEARNING_EXPERIENCE_STATUS_2026-10-17.md`, `docs/LEARNING_OBJECT_RAG_QUALITY_ARCHITECTURE.md`, `docs/reference/`, `sample_document/` (file `TemplateDocument.docx` đang sửa dở không được stage).
-* **Bổ sung lần 2 (anh Triều Nguyên cho phép sửa các điểm phát hiện thêm):**
-  * [x] `docs/CODEBASE_GUIDE_VI.md` dòng 11: `Laravel 12/PHP 8.2` → `PHP 8.4` theo image `php:8.4-cli` (`composer.json` chỉ yêu cầu `^8.2`).
-  * [x] `PROJECT_CONTEXT.md` mục 21: giữ "Exact parsing libraries" trong danh sách TBD, thêm ghi chú đã chốt trong code (pypdf/python-docx/antiword).
-  * [x] `docs/PROJECT_PROGRESS.md` mục 6: ghi chú `main.py` đã tách sang package `app/` từ 04/11/2026. Các con số 22/36 test, 14 views và dòng về prompt trong `main.py` ở mục 3 giữ nguyên vì là snapshot 10/10.
-
-### Phiên làm việc 05 — Ngày 06/11/2026
-* **Người thực hiện:** Claude Code & User (theo yêu cầu sửa lỗi cụ thể của anh Triều Nguyên).
-* **Nhánh:** `fix/background-tasks-and-regenerate-depth` (chỉ push nhánh; anh Triều Nguyên tự tạo PR và merge).
-* **Lỗi đã sửa:**
-  * [x] `BackgroundTaskController`: run tài liệu `queued` giờ được tính là đang chạy (`queued`/`processing`, giữ `pending` để tương thích) nên `active_count`, tốc độ poll 3.5s và toast chuyển trạng thái hoạt động đúng.
-  * [x] `BackgroundTaskController`: nhãn giai đoạn theo đúng stage pipeline ghi (`queued`, `extracting`, `persisting`, `completed`, `failed`), bỏ các key không tồn tại (`extraction`, `cleaning`, `chunking`, `embedding`, `indexing`).
-  * [x] `frontend/src/stores/backgroundTasks.js` `retryTask`: mọi type `*_generation` (kể cả Mindmap/Slide) gọi `retryGenerationTask`; type không xác định báo lỗi thay vì báo thành công.
-  * [x] `LearningObjectController::regenerate`: depth Mindmap `max:4` → `max:5`, khớp tạo mới và FastAPI.
-* **Kiểm thử:** thêm 2 test PHPUnit (run `queued` tính vào `active_count` với nhãn tiếng Việt; regenerate Mindmap depth 5 trả 202, depth 6 trả 422). Đã xác nhận 2 test này fail trên code cũ. Toàn bộ: **69 tests, 517 assertions, OK**. `npm run build` thành công (chỉ có cảnh báo chunk > 500 kB đã có từ trước).
-  * Cách chạy: container `api` đang chạy dùng code đóng gói trong image (không mount source) và env MySQL, nên PHPUnit được chạy ở container tạm từ image `flts-api` với `--network none`, mount `backend/` hiện tại, override entrypoint để không chạy migrate. Không đụng MySQL/Chroma/volume thật.
-* **Lưu ý triển khai:** sau khi merge cần `docker compose up -d --build api queue-worker generation-worker web` để image nhận code mới. Không dùng `docker compose down -v`.
-
-### Phiên làm việc 06 — Ngày 06–07/11/2026
-* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên. Commit đứng tên Lê Thế Khánh Hưng (task UX/UI của Hưng do anh Triều Nguyên hoàn thành thay).
-* **Nhánh:** `refactor/frontend-ui-ux` (chỉ push nhánh; anh Triều Nguyên tự tạo PR và merge bằng "Create a merge commit").
-* **Nội dung hoàn thành:**
-  * [x] Áp dụng các quy tắc phù hợp với web app từ taste-skill (bản 2.5 thiên về landing page nên chỉ lấy phần hệ thống: một màu nhấn, một bộ nút, một kiểu card, thang bo góc, trạng thái loading/trống/lỗi, chuyển động nhẹ, tôn trọng reduced-motion).
-  * [x] `fix(frontend)`: `createRequestId()` thay `crypto.randomUUID()` (hàm này không có khi mở FLTS qua IP LAN không HTTPS, làm hỏng Flashcard/Mindmap/Slide của sinh viên và các request tạo học liệu).
-  * [x] Design tokens sáng/tối thay biến `--cds-*` và 129 mã màu viết cứng; viết lại `main.css` giữ nguyên toàn bộ tên class; font Be Vietnam Pro đóng gói qua `@fontsource` (chạy offline); icon `@phosphor-icons/vue`; dark mode lưu ở key `flts_theme` (tách khỏi `flts_token`/`flts_user`).
-  * [x] App shell: sidebar dạng ngăn kéo trên mobile, nút đổi giao diện sáng/tối, bỏ logo trùng; chỉnh màn hình Lecturer, Student, Admin, Auth; câu hỏi trong trang sửa Quiz thu gọn được bằng `<details>`; bảng tài khoản Admin thành thẻ trên mobile.
-  * [x] Sửa lỗi bảng Tác vụ nền bị cắt (do `backdrop-filter` của topbar, phát sinh trong chính đợt này, anh Triều Nguyên phát hiện).
-* **Kiểm thử:**
-  * Chốt chặn: `git diff` trên `frontend/src/router`, `stores`, `services` rỗng sau mọi giai đoạn (ngoại trừ commit `fix` đổi `crypto.randomUUID`). `npm run build` thành công.
-  * Chụp màn hình tự động (Playwright, chặn mọi request ghi): 23 trang × 1440/768/375 sáng + 1440 tối; không tràn ngang, không chuyển hướng sai, không lỗi console ngoài các request ghi bị chặn có chủ đích.
-  * Kịch bản thao tác thật 15/15 pass: đăng nhập 3 vai trò, tạo/xóa khóa học, đọc mã ghi danh, sinh viên tham gia bằng mã, làm và nộp Quiz, đăng ký tài khoản, Admin tạm khóa/kích hoạt lại, audit log, đổi theme giữ phiên, menu mobile, đăng xuất.
-  * Dữ liệu test (3 lượt Quiz, 6 learning events, 3 audit log, 2 tài khoản `ui.test.*`) đã xóa; số bản ghi các bảng liên quan khớp mốc trước khi test.
-* **Lưu ý:** mỗi tài khoản chỉ giữ một token, nên khi chạy test bằng tài khoản seed, phiên đăng nhập của người khác với cùng tài khoản sẽ bị đăng xuất. Sau khi merge chỉ cần `docker compose up -d --build web`.
-* **Việc còn lại:** chưa có test tự động cho frontend trong repo (kịch bản Playwright mới nằm ngoài repo); có thể đưa vào CI ở đợt sau nếu nhóm muốn.
-
-### Phiên làm việc 07 — Ngày 09/11/2026 (Session S1/8: chặn chủ đề lạc đề)
-* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên. Commit đứng tên Trương Công Triều Nguyên <Shellingofficial@gmail.com>.
-* **Nhánh:** `fix/off-topic-topic-guard` (chỉ push nhánh; anh Triều Nguyên tự tạo PR và merge).
-* **Xác minh nguyên nhân trên source (đúng cả 4 điểm):**
-  * Chroma dùng không gian cosine nên điểm `1/(1+d)` < 0.45 chỉ xảy ra khi cosine < −0.22; đo thật: 0/21 chủ đề lạc đề bị chặn (điểm cũ của chúng 0.64–0.68).
-  * Giao diện chỉ khóa nút khi `insufficient`; `limited` vẫn cho tạo.
-  * Schema draft bắt Gemini trả đủ N item, không có đường từ chối.
-  * Laravel không kiểm tra nguồn khi tạo/Regenerate/Retry; `document_collection_matches` gán cứng điểm 1.0 nên chế độ toàn tài liệu luôn "phù hợp".
-* **Nội dung hoàn thành:**
-  * [x] Lớp 1 (`ai-service/app/services/topic_guard.py`): ngưỡng cosine hiệu chỉnh + Gemini phán xét `topic_supported: none|partial|full` kèm lý do tiếng Việt. Source preview thêm `topic_supported`, `topic_reason`, `topic_check`, `similarity` (giữ nguyên field cũ). `none` → `insufficient`, `partial` → `limited`. Khi Gemini không trả lời được (429/503) thì báo lỗi, không cho qua.
-  * [x] Lớp 2: draft Quiz/Flashcard/Slide/Mindmap có `topic_supported` (bắt buộc trong schema gửi Gemini); Gemini từ chối → `NO_GROUNDED_CONTEXT` trước bước sửa citation. Generation chạy ngưỡng vector trước mọi lời gọi Gemini; chế độ toàn tài liệu kiểm tra chủ đề trước bước map. `MindmapPathDraft` giữ nguyên để cache map-stage trong `ai_cache` vẫn dùng được.
-  * [x] Lớp 3: bộ chủ đề `ai-service/evaluation/topic_guard_set.json` (21 đúng, 21 lạc đề trên 5 tài liệu thật, kèm nhóm ngoài phạm vi đã xử lý, nhãn chung), script `calibrate_topic_guard.py`, kết quả `evaluation/results/topic_guard_calibration_2026-11-09.json`.
-  * [x] Backend `App\Services\TopicGuard`: tạo mới, Regenerate, Retry đều phải qua kiểm tra; dùng lại kết quả "Kiểm tra nguồn" (cache 30 phút) hoặc tự gọi FastAPI; trả 422 `TOPIC_NOT_IN_SOURCE` kèm lý do tiếng Việt; không kiểm tra được thì 503/429.
-  * [x] Bỏ điểm 1.0 gán cứng: mẫu đại diện toàn tài liệu được tính cosine thật với chủ đề.
-  * [x] Giao diện: hiển thị "Chủ đề trong tài liệu: Có / Một phần / Không có", độ tương đồng cosine, sửa câu "không gọi Gemini".
-* **Hiệu chỉnh (gemini-embedding-2, top_k 8, 09/11/2026):**
-  * Cosine cao nhất: chủ đề đúng 0.5296–0.7722, lạc đề 0.4382–0.5341 → hai khoảng chồng nhau, vector không tự tách được; Gemini là bên quyết định.
-  * Chọn `TOPIC_MIN_SIMILARITY = 0.48` (giữ biên ≈0.05 dưới chủ đề đúng thấp nhất; riêng ngưỡng này chặn 9/21 lạc đề mà không tốn lời gọi Gemini); nhãn "phù hợp cao" từ 0.60.
-  * Kết quả cả hệ thống (ngưỡng + Gemini), cả chế độ chủ đề và toàn tài liệu: chặn 21/21 lạc đề, chặn nhầm 0/21 chủ đề đúng (4/21 bị đánh "một phần" ở chế độ chủ đề, vẫn cho tạo). Ngoài phạm vi đã xử lý: chặn 2/3. Nhãn chung ở chế độ toàn tài liệu: cho qua 15/20 (bị chặn: "Homework 1" ở 4/5 môn, "Chương 1" ở Toán rời rạc).
-  * Lưu ý: bộ hiệu chỉnh cũng là bộ đánh giá (chưa có tập giữ riêng); S3 nên đo trên bộ mới.
-* **Kiểm thử (chạy thật):**
-  * Pytest: **83 passed** (61 cũ + 22 mới), kể cả test Chroma tích hợp chạy với container Chroma tạm (đã xóa sau khi chạy).
-  * PHPUnit: **OK (82 tests, 605 assertions)** (69 cũ + 13 mới). 12/13 test mới fail khi chạy với controller cũ (test "partial vẫn cho tạo" pass ở cả hai, đúng kỳ vọng).
-  * `npm run build` thành công (chỉ có cảnh báo chunk > 500 kB đã có từ trước).
-  * Đã rebuild `ai api queue-worker generation-worker web`. Kiểm tra thủ công qua `localhost:8080/api` (đúng đường giao diện gọi): gọi API trực tiếp Quiz/Slides với "Bố mày là siêu nhân", "Công thức nấu ăn ngon" → 422 kèm lý do tiếng Việt; Kiểm tra nguồn (chủ đề và toàn tài liệu) → `insufficient`; Regenerate #34 → 422; chủ đề đúng "Mối quan hệ giữa vật chất và ý thức" tạo Quiz hoàn tất (3 câu), sau đó đã xóa. Số bản ghi learning object/run/version, cache (103) và vector (1777) khớp trước khi kiểm tra. Chưa bấm thử trên trình duyệt (máy không có Playwright).
-* **Lỗi/điểm khác phát hiện, chưa sửa:**
-  * Tài liệu Lịch sử Đảng (HIS 361) mới được xử lý trang 1–25 (41 đoạn) nên các chủ đề sau Chương 1 nay bị từ chối đúng; cần xử lý lại toàn bộ tài liệu.
-  * Flashcard #9 "Ôn tập Quan hệ và Hàm" (Toán rời rạc, đã xuất bản): giáo trình không có chương này, nên rà lại. Học liệu lạc đề tạo trước bản sửa không được đánh dấu lại.
-  * `LearningObjectSourcePreviewController` bắt `\RuntimeException` nhưng không bắt `ConnectionException` (AI service tắt → 500 thay vì 503); thông báo lỗi ở đó còn tiếng Anh.
-  * Free tier Gemini flash-lite giới hạn 15 request/phút; mỗi lần Kiểm tra nguồn nay tốn thêm 1 lời gọi (trừ khi bị chặn bởi ngưỡng vector).
-  * Gemini đôi khi khuyên "chọn tài liệu chuyên ngành ẩm thực"; khi chủ đề bị đánh "một phần" thì thông báo `limited` vẫn gợi ý số mục theo số đoạn (ví dụ 12 dù chỉ yêu cầu 3).
-  * `docs/CODEBASE_GUIDE_VI.md` mục 20 chưa có `topic_guard.py`.
-* **Lưu ý triển khai:** sau khi merge cần `docker compose up -d --build ai api queue-worker generation-worker web`. Có thể chỉnh `TOPIC_MIN_SIMILARITY`, `TOPIC_HIGH_SIMILARITY`, `TOPIC_JUDGE_ENABLED` bằng biến môi trường của `ai` (chưa thêm vào docker-compose). Không dùng `docker compose down -v`.
-
-### Phiên làm việc 08 — Ngày 10/11/2026 (Gemini trả phí, lỗi ingest và cấu trúc tài liệu)
-* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên. Hai commit sửa lỗi đứng tên Đặng Trung Vương <dangtrungvuong2020@gmail.com> (giao việc cho Vương).
-* **Nhánh và PR (đã merge vào `main`):** `fix/document-section-title-overflow` (PR #36), `fix/heading-detection-false-positives` (PR #37). PR #38 (`fix/off-topic-topic-guard`, Phiên 07) cũng merge cùng ngày; dòng import trong `document_outline.py` bị conflict và đã được ghép đúng (`topic_guard` + `CHAPTER_HEADING`).
-* **Gemini API chuyển sang trả phí (Tier 1):**
-  * Key mới thuộc FLTS-Project (`...afBQ`, billing account `01C5FE-14E904-5566D1`). Nạp trước 800.000 ₫ credit trong AI Studio nhưng project vẫn ở Free tier vì tài khoản Google Cloud còn ở free trial và thẻ Visa ••7743 bị ngân hàng từ chối. Lỗi đo được: `embed_content_free_tier_requests`, giới hạn 100 lượt embed/phút (mỗi chunk tính 1 lượt).
-  * Cách gỡ: khoản "free trial prepayment" tối thiểu chỉ **150.000 ₫** (con số 2.000.000 ₫ trên trang Postpay là ngưỡng thanh toán, không phải khoản bắt nạp). Trả 150.000 ₫ bằng Visa ••7369 → AI Studio báo cả hai project **Tier 1**. Đã kiểm tra: 4 batch × 40 chunk liên tiếp đều thành công (trước đó batch thứ 3 đã bị 429).
-  * Hai ví riêng: 800.000 ₫ (Prepay, trả cho Gemini API) và 150.000 ₫ (Postpay, cho dịch vụ Cloud khác; FLTS không dùng). Không bấm "Request a refund" khoản 150.000 ₫ khi còn dùng tài khoản; được hoàn khi đóng billing account.
-  * Việc còn lại: đặt Visa ••7369 làm thẻ chính và xóa ••7743 (banner "issues with your payments account" vẫn còn); có thể đặt ngân sách cảnh báo trong Budgets & caps. Bài hỏi hoàn tiền đã đăng trên `discuss.ai.google.dev` (mục Gemini API) nay không cần nữa, nên đánh dấu đã giải quyết.
-* **Lỗi 1 — Ingest giáo trình Triết học thất bại dù embedding xong** (`fix(api)`, PR #36):
-  * Nguyên nhân: bộ nhận diện heading coi một đoạn văn dài là tiêu đề; MySQL từ chối khi lưu (`SQLSTATE[22001] Data too long for column 'title'`) nên cả run bị hủy, giao diện chỉ hiện "Processing could not be completed".
-  * Sửa `ProcessTeachingDocument`: cắt `title`, `normalized_title`, `section_title` (255) và `source_locator`, `source_start`, `source_end` (160) bằng `mb_substr`, thêm `…` khi bị cắt.
-  * Tra cứu `failed_jobs` (24 lần lỗi tới nay): 12 do quota Gemini, 8 do timeout 600 giây, 2 do vượt số lần thử, 1 do HTTP 422, 1 do lỗi tiêu đề này. Từ 21/10 ingest có checkpoint nên timeout/quota không còn làm mất phần đã embed.
-* **Lỗi 2 — Mindmap toàn tài liệu Toán rời rạc bị từ chối** (`fix(ai)`, PR #37):
-  * Báo lỗi: `LEARNING_OBJECT_QUALITY_INSUFFICIENT` — "the root preserves only 4/17 canonical top-level document sections; at least 14 are required". Gemini giữ đúng 4 chương thật; 13 nhánh còn lại là heading giả.
-  * Nguyên nhân trong `rag_pipeline.py`: mọi dòng bắt đầu bằng "phần" (phần tử, phần trăm) hoặc "chương" (chương trình) bị coi là chương; chữ số La Mã khớp cả chữ thường (biến `m`, `c`, `i`); dòng bảng chân trị ("0 1"), công thức, số dài và đề bài bị coi là mục; chân trang "MAI THỊ THANH TRÚC n" thành heading; sau trang MỤC LỤC mọi mục thân sách bị gắn vào chương cuối của mục lục; cấp heading bị nhảy thì mục con thành nhánh gốc.
-  * Sửa: từ khóa chương/phần/bài phải kèm số thứ tự (hoặc "Chương nhập môn/mở đầu/tổng quan/kết luận"); La Mã chỉ chữ in hoa; loại công thức, dòng số, đề bài dài hoặc kết thúc bằng `:`/`?`; loại dòng lặp trên ≥30% số trang khỏi cả heading lẫn nội dung chunk; heading thân sách trùng mục lục mở lại đúng nhánh; mục bị nhảy cấp gắn vào heading gần nhất. `document_outline.reliable_root_branches`: khi có chương rõ ràng chỉ bắt buộc giữ các chương, mỗi chương một lần (chọn nhãn đầy đủ hơn), xếp theo số chương.
-  * Đo trên văn bản thật của 5 giáo trình (số mục cũ → mới): Toán rời rạc 525 → 127 (4 chương), Triết học 199 → 56, Kinh tế vi mô 405 → 45, Lịch sử Đảng 88 → 42 (giữ "Chương nhập môn"), KTCT Mác-Lênin 127 → 103. Các chương bị loại đều là dòng rác, không mất chương thật nào.
-* **Kiểm thử (chạy thật trên `main` sau khi merge cả 3 PR):** Pytest **87 passed** (kể cả test Chroma tích hợp, chạy trong mạng của stack); PHPUnit **OK (83 tests, 621 assertions)**. Test mới gồm: tiêu đề tiếng Việt 580 ký tự (fail trên code cũ: lưu 580 ký tự), các dòng lỗi lấy từ giáo trình thật, chân trang + mục lục, nhảy cấp heading, và thứ tự/khử trùng chương.
-* **Trạng thái hệ thống đang chạy:**
-  * Hai bản sửa đã được chép thẳng vào container (`ai`, `api`, `queue-worker`, `generation-worker`) trước khi merge; `document_outline.py` trong container được ghép trên bản topic-guard. Code trong container nay khớp `main`, nhưng image vẫn là bản build cũ, nên lần tới chạy `docker compose up -d --build ai api queue-worker generation-worker` để image khớp source. Không dùng `docker compose down -v`.
-  * Đã xử lý lại tài liệu Toán rời rạc (document 15, run 37: 112 chunk, 18 giây ở Tier 1, 127 mục, 4 chương). Run được tạo qua đúng `DocumentProcessingController::queueRun` (script PHP tạm, đã xóa) vì endpoint retry chỉ nhận tài liệu `failed`.
-  * Dọn branch local: xóa 26 branch đã merge (chỉ ở local, không xóa trên GitHub).
-* **Việc còn lại:**
-  * Mindmap Toán rời rạc (learning object #42) cần bấm "Thử lại" để xác nhận trên giao diện; slide #41 "Chương 1" vẫn trích dẫn chunk của run cũ.
-  * 4 giáo trình còn lại vẫn mang cấu trúc cũ có heading rác cho đến khi được xử lý lại; nên xử lý lại trước khi tạo mindmap toàn tài liệu. Giao diện chưa có nút "Xử lý lại" cho tài liệu đã `processed`.
-  * Chunk đầu (trang mục lục) của Toán rời rạc được gắn vào "CHƯƠNG 3" theo heading cuối trong mục lục; vô hại cho mindmap (nhánh đã xếp theo số chương) nhưng có thể làm trích dẫn của chunk đó khó hiểu.
-  * Giới hạn 15 request/phút của free tier ghi ở Phiên 07 không còn áp dụng sau khi lên Tier 1.
-
-### Phiên làm việc 09 — Ngày 10–11/11/2026 (Session H1: hierarchical chunking, gộp K1)
-* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên. Commit đứng tên Truong Cong Trieu Nguyen <Shellingofficial@gmail.com>.
-* **Nhánh:** `feat/hierarchical-chunking` (chỉ push nhánh; anh Triều Nguyên tự tạo PR và merge).
-* **Hiện trạng xác minh lại trên DB (10/11):**
-  * Triết học là **document 16** (run 39, course 8), không phải 11.
-  * Kinh Tế Vi Mô (12) đã được xử lý lại ở run 38 (45 mục), không còn 405 mục; nhưng vẫn còn heading rác như `QD2 QS1 Q0…`, `AVC AFCQVC FC`, `0 SAC 1 SAC 2 SAC 3`, `MC. Nhưng trong trường hợp này…`.
-  * Toán rời rạc (15) ở run 37.
-* **Thiết kế đã duyệt** (anh xác nhận ngày 10/11). Tên gọi chính thức: **hierarchical chunking (đoạn con – mục cha – tóm tắt mục)**.
-  * **A. Chất lượng cấu trúc:**
-    * Lọc từng bookmark rác: link/"Xem:", câu mục tiêu, câu văn dài, bookmark lệch thứ tự trang (giữ dãy trang không giảm dài nhất). Gộp "CHƯƠNG 2" + tên chương.
-    * Loại cả cây bookmark khi quá thưa (> 12 trang/bookmark), > 50% tiêu đề là câu văn, phủ < 60% tài liệu hoặc > 20% trang đích lỗi; khi đó dùng `infer_document_outline`. Lưu `bookmark_quality` (quyết định, lý do, số mục bỏ theo lý do).
-    * Bộ suy luận: loại nhãn biểu đồ, dòng bìa (chức danh tác giả, dòng mở ngoặc), câu văn bắt đầu bằng "số La Mã" chữ thường; so khớp mục lục với thân sách bỏ qua khoảng trắng.
-  * **B. Đoạn con:** khoảng 180 từ (tối đa 240), chồng 30 từ, không vượt ranh giới mục. Mục dưới 80 từ riêng được cắt chung với mục cha. Với bookmark, tiêu đề được định vị trong trang đích.
-  * **C. Tóm tắt mục:** từ dưới lên, có ý chính trích dẫn đoạn con. Cache trong `ai_cache` theo nội dung mục. Chạy song song 4 luồng (`SECTION_SUMMARY_CONCURRENCY`).
-  * **D. Lưu trữ:**
-    * Migration `2026_11_11_000032` chỉ thêm cột (có `down()`).
-    * Chroma `node_type = child | section_summary`; vector tóm tắt có id `doc:run:s:<order>`.
-  * **E. Truy xuất chủ đề:**
-    * Gom kết quả theo mục và trả ngữ cảnh mục cha: ≤ 6.000 ký tự mỗi mục, ≤ 24.000 ký tự tổng.
-    * Mỗi nguồn là một đoạn con có `vector_id` thật. Tóm tắt chỉ dùng để chọn mục.
-    * Source preview hiển thị "Mục: …".
-  * **F. Toàn tài liệu:** dựng dàn ý từ cây tóm tắt, 0 lời gọi map; thiếu tóm tắt thì dùng map-reduce cũ; quality gate giữ nguyên.
-  * **G. Cờ:** `CHUNKING_MODE=hierarchical|flat` (đã thêm vào docker-compose; mặc định `hierarchical`).
-  * **H. TopicGuard:** độ tương đồng tính trên đoạn con trúng; độ tương đồng với tóm tắt chỉ ghi kèm.
-* **Đo trên file gốc** (đọc từ `document_storage`, chỉ đọc, chưa gọi Gemini):
-
-  | Giáo trình | Mục trước → sau | Ghi chú | Chunk phẳng → đoạn con |
-  |---|---|---|---|
-  | Triết học (16) | 61 bookmark → 42 | Bookmark vẫn được dùng; bỏ 2 link, 15 câu văn, gộp 2 nhãn chương; định vị được 41/42 tiêu đề | 429 → 980 |
-  | KTVM (12) | 45 → 40 | 6 chương thật; hết các heading rác kể trên | 115 → 270 |
-  | Toán rời rạc (15) | 127 → 112 | Hết mục trùng do lỗi khoảng trắng | 112 → 264 |
-
-  * Mục lớn nhất của Triết học có 18.249 từ ("2. Nội dung của phép biện chứng duy vật" không có bookmark con), nên ngữ cảnh cha phải là cửa sổ có giới hạn.
-* **Gọi Gemini thật 1 lần** để kiểm tra prompt/schema tóm tắt (mục KTVM 1.3.3, 669 từ): 2,5 giây, 1.176 token vào, 301 token ra. Tóm tắt bám nội dung mục và ý chính trích dẫn đúng đoạn con.
-* **Migration chạy thử trên bản dump:**
-  * Dump DB thật lưu tại scratchpad của phiên: `C:/Users/ASUS/AppData/Local/Temp/claude/4e601ab09365567e/4bb68a7d-2d20-4405-8028-bbd5046a7283/scratchpad/backup/flts_mysql_before_h1_migration_test.sql`. Đã import vào MySQL 8.4 tạm (xóa sau khi kiểm tra).
-  * `migrate`: 17 bảng đếm trước/sau giống hệt (chỉ `migrations` 31 → 32). `migrate:rollback --step=1` đưa số bản ghi về y hệt bản gốc; `migrate` lại vẫn thành công.
-* **Kiểm thử (chạy thật):**
-  * Pytest: **102 passed** (87 cũ + 15 mới trong `tests/test_hierarchical_chunking.py`), chạy trong mạng `flts_default`. Collection Chroma tạm `pytest_h1_chunks*` đã xóa sau khi chạy.
-  * Test cũ `test_resumable_ingestion` được đặt rõ `CHUNKING_MODE=flat` vì nó kiểm tra đường phẳng.
-  * PHPUnit: **OK (84 tests, 634 assertions)**, thêm 1 test lưu cấu trúc phân cấp.
-  * `npm run build` thành công (chỉ có cảnh báo chunk > 500 kB đã có từ trước).
-* **Chưa làm (chờ merge, rebuild image và anh xác nhận lần cuối):**
-  * Bước 7: build lại dữ liệu RAG (sao lưu volume, xóa học liệu cũ, xử lý lại 3 giáo trình).
-  * Bước 5: hiệu chỉnh lại TopicGuard trên dữ liệu mới. Ngưỡng hiện vẫn là 0.48/0.60, đo trên chunk phẳng.
-  * Số liệu của hai bước này sẽ được ghi bổ sung vào phiên này sau khi chạy.
-* **Lỗi/điểm khác phát hiện, chưa sửa:**
-  * Outline suy luận gộp các tiêu đề trùng tên (ví dụ "BÀI TẬP", "CÂU HỎI ÔN TẬP" của nhiều chương) thành một mục, gắn vào chương xuất hiện đầu tiên. Vì vậy đoạn con của mục đó đến từ nhiều chương.
-  * KTVM vẫn còn vài dòng bìa sách được nhận là tiêu đề ("CĂN BẢN KINH TẾ VI MÔ", "DUY TAN UNIVERSITY", "GIỜ THỨ NỘI DUNG") và cấu trúc thưa (nhiều tiểu mục không được nhận diện).
-  * Bookmark Triết học không có chương "CHƯƠNG 1" (chỉ có "TRIẾT HỌC VÀ VAI TRÒ…"). `reliable_root_branches` chỉ bắt buộc 2 chương có nhãn "CHƯƠNG".
-  * Đoạn đầu tài liệu (bìa/mục lục trước tiêu đề đầu tiên) không thuộc mục nào nên không có tóm tắt, và không xuất hiện trong dàn ý toàn tài liệu dựng từ tóm tắt.
-
-### Phiên làm việc 10 — Ngày 11/11/2026 (Sửa lỗi outline còn lại của H1 và bước 7: dọn dữ liệu)
-* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên.
-* **Trạng thái đầu phiên:** PR #40 (H1) đã merge. Đã `git pull` và chạy `docker compose up -d --build ai api queue-worker generation-worker web`; migration `000032` chạy trên DB thật (trạng thái `Ran`); `ai` ở `CHUNKING_MODE=hierarchical`.
-* **Nhánh:** `fix/outline-heading-noise`. Commit `fix(ai)` đứng tên Truong Cong Trieu Nguyen; commit `test(ai)` và `docs` đứng tên Dang Trung Vuong.
-* **Vì sao Phiên 09 chỉ ghi lỗi mà không sửa:** prompt H1 yêu cầu "chỉ làm phạm vi H1, lỗi khác ghi vào báo cáo" để PR gọn và dễ review. Tuy vậy, dòng bìa sách của KTVM thuộc tiêu chí "KTVM hết heading rác", lẽ ra phải báo là tiêu chí đó chưa đạt trọn vẹn. Các lỗi được sửa ở phiên này, trước khi xử lý lại dữ liệu, để chỉ tốn Gemini một lần.
-* **Đã sửa (`ai-service/rag_pipeline.py`):**
-  * **Tiêu đề chung lặp theo chương:** "BÀI TẬP", "CÂU HỎI ÔN TẬP" không đánh số, đã có nội dung và gặp lại ở chương khác thì thành mục mới của chương đó. Nhãn lặp trong cùng một chương (ví dụ tiêu đề bảng "INPUT OUT PUT") vẫn là một mục.
-  * **Cắt đoạn phát lại thứ tự tiêu đề:** bước cắt đoạn con dùng lại đúng thứ tự gặp tiêu đề mà bộ suy luận đã ghi (`inferred_heading_events`), thay vì đoán theo số trang (nhiều dòng không có số trang).
-  * **Dòng bìa sách:** khi sách có từ 2 chương trở lên, các mục không đánh số, không có mục con, đứng trước chương đầu tiên bị bỏ.
-  * **Nhãn chương của bookmark:** bookmark gốc cấp 1 thiếu nhãn được bổ sung nhãn chương in ngay dòng trên trong trang ("CHƯƠNG I: TRIẾT HỌC VÀ VAI TRÒ…").
-  * **Dòng mục lục:** dòng có dấu chấm dẫn ("…… 42") không còn được đưa vào đoạn con. Phần đầu tài liệu của Toán rời rạc trước đây là 5 đoạn toàn mục lục; nay không còn.
-* **Đo trên file gốc** (chưa gọi Gemini):
-
-  | Giáo trình | Số mục | Đoạn con | Thay đổi chính |
-  |---|---|---|---|
-  | Triết học | 42 | 977 | 3 chương đều có nhãn (CHƯƠNG I, CHƯƠNG 2, CHƯƠNG III) |
-  | KTVM | 42 | 265 | Hết dòng bìa; "CÂU HỎI ÔN TẬP" và "BÀI TẬP" tách theo chương (434–855 từ mỗi mục) |
-  | Toán rời rạc | 115 | 259 | "BÀI TẬP" tách theo 4 chương; không còn đoạn mục lục |
-
-* **Kiểm thử:** Pytest **105 passed** (thêm 3 test). Collection Chroma tạm của test đã xóa.
-* **Bước 7 (anh chọn: xóa học liệu và 3 tài liệu; anh tự upload và xử lý lại trên giao diện):**
-  * Sao lưu trước khi xóa, trong scratchpad của phiên `C:/Users/ASUS/AppData/Local/Temp/claude/4e601ab09365567e/4bb68a7d-2d20-4405-8028-bbd5046a7283/scratchpad/backup/step7/`:
-    * `flts_mysql_before_step7.sql` (mysqldump);
-    * `flts_chroma_data.tar.gz`, `flts_ai_cache.tar.gz` (tar của volume);
-    * `source_pdfs/` (3 file PDF gốc, đúng tên ban đầu).
-  * Số bản ghi trước khi xóa:
-    * learning object 13 (quiz 5, flashcard 4, slide 2, mindmap 2), version 16, generation run 14, quiz 5, quiz attempt 3;
-    * flashcard progress 23, study session 16, review log 60, flashcard test 3;
-    * vector Chroma 656 (staging 0), dòng `ai_cache` 143.
-  * Cách xóa: script PHP tạm (đã xóa sau khi chạy) dùng Eloquent. Học liệu xóa qua cascade khóa ngoại. 3 tài liệu (12, 15, 16) xóa theo đúng đường của `DocumentController::destroy`: gỡ vector Chroma, xóa file, xóa bản ghi (run, mục, chunk cascade). Xóa 143 dòng cache map/generation (chưa có cache tóm tắt).
-  * Sau khi xóa:
-    * tài liệu, run, mục, chunk, học liệu đều 0; Chroma active 0, staging 0; `ai_cache` 0;
-    * giữ nguyên user 5, course 4, enrollment 5;
-    * `learning_events` 32 được giữ (khóa ngoại `nullOnDelete`, prompt không yêu cầu xóa).
-* **Việc còn lại:**
-  * Merge nhánh này, rebuild `ai`.
-  * Anh upload lại 3 giáo trình vào đúng khóa học (Toán rời rạc: course 5, Triết học: course 8, Kinh Tế Vi Mô: course 9) và bấm xử lý.
-  * Sau đó hiệu chỉnh lại TopicGuard (bước 5) và ghi số liệu xử lý thật: thời gian, số mục, số tóm tắt, số lời gọi/token Gemini trong `pipeline_config.hierarchical_chunking`.
-* **Còn tồn tại, chưa sửa:**
-  * KTVM: bộ suy luận xếp "BÀI 7: THỊ TRƯỜNG ĐỘC QUYỀN HOÀN TOÀN" dưới chương 6, nên phần ôn tập của bài 7 gộp với chương 6. Nhiều tiểu mục KTVM vẫn không được nhận diện.
-  * Phần đầu tài liệu không phải mục lục (bìa, bảng phân bố giờ giảng; khoảng 4 đoạn ở KTVM, 1 đoạn ở Triết học) vẫn được embed nhưng không có tóm tắt.
-
-### Phiên làm việc 11 — Ngày 11/11/2026 (Rebuild sau PR #41 và đồng bộ tài liệu Markdown)
-* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên.
-* **Rebuild:**
-  * PR #41 (`fix/outline-heading-noise`) đã merge. Đã `git pull` trên `main` và `docker compose up -d --build ai`; PR #41 chỉ đổi `ai-service`, các container khác đã build từ PR #40.
-  * Xác nhận: 8 service chạy (các service có healthcheck đều healthy); `ai` ở `CHUNKING_MODE=hierarchical` và có các bản sửa outline; `http://localhost:8080` trả 200.
-* **Nhánh:** `docs/sync-project-markdown`.
-* **Tài liệu đã đồng bộ với hiện trạng ngày 11/11/2026:**
-  * `README.md`: viết lại theo hiện trạng (tính năng, phần chưa có, cấu hình RAG, kiểm thử) và bỏ liên kết tới file đã xóa.
-  * `SESSION_HANDOVER.md`: chế độ làm việc sau Midterm, giai đoạn hiện tại, snapshot kỹ thuật, nhật ký phiên.
-  * `PROJECT_CONTEXT.md`: ngày cập nhật, hướng kiến trúc, quyết định đã chốt, mục 54 tóm tắt tháng 11; đánh dấu các tham chiếu tới file đã xóa.
-  * `docs/CODEBASE_GUIDE_VI.md`: số test, cây `docs/`, mục 9 "Chưa có", câu hỏi demo; bỏ liên kết tới file đã xóa.
-  * `docs/ADMIN_CONTROL_CENTER_STATUS.md`: ghi chú rằng số test trong file là số tại thời điểm đó.
-  * `AntigravityTask.md`: ghi chú đây là nhật ký lịch sử đến 16/10/2026.
-  * Ngoài repo: bảng trạng thái trong `sample_document/SESSION_PROMPTS_S1-S8.md` (file chưa track, không commit).
-* **File đã xóa:** anh Triều Nguyên xóa thủ công 15 file trạng thái/bằng chứng cũ trong `docs/` (Sprint 1–4, Priority 3/4, RAG reliability, kiến trúc chất lượng RAG, DEMO, DEVELOPMENT, PROJECT_PROGRESS...); việc xóa được đưa vào commit của nhánh này. Nội dung vẫn còn trong lịch sử Git.
-* **Việc tiếp theo:**
-  * Anh upload lại 3 giáo trình (Toán rời rạc: course 5, Triết học: course 8, Kinh Tế Vi Mô: course 9) và xử lý trên giao diện.
-  * Hiệu chỉnh lại TopicGuard trên dữ liệu mới (bước 5 của H1) và ghi số liệu xử lý thật.
-
-### Phiên làm việc 12 — Ngày 11/11/2026 (Session S2: rate limit và bảo mật nhập liệu)
-* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên.
-* **Nhánh:** `fix/rate-limit-input-hardening`.
-* **Commit đứng tên:** Tra Van Minh Khoa (phần S2); Le The Khanh Hung (commit đưa tài liệu Midterm vào repo).
-* **Đã làm:**
-  * **Rate limit** (`backend/bootstrap/app.php`, `backend/routes/api.php`). Limiter có tên, trả 429 với `code: RATE_LIMITED`, `retry_after` và thông báo tiếng Việt:
-    * Đăng nhập: 5 lần/phút theo email + IP, 30 lần/phút theo IP.
-    * Đăng ký: 20 lần/giờ theo IP.
-    * Yêu cầu link đặt lại mật khẩu: 3 lần/phút theo email, 30 lần/giờ theo IP. Gửi mật khẩu mới: 10 lần/phút theo IP.
-    * Tạo, regenerate, retry học liệu: dùng chung 6 lần/phút và 60 lần/giờ cho mỗi giảng viên.
-    * Source-preview: 20 lần/phút cho mỗi giảng viên.
-    * Ngưỡng theo IP được đặt rộng vì cả lớp có thể dùng chung một IP (NAT).
-    * `AuthenticateToken` được đưa vào danh sách ưu tiên middleware, đứng trước `ThrottleRequests`. Nếu thiếu bước này, Laravel chạy throttle trước khi xác thực, và mọi giảng viên dùng chung một khóa IP. Hệ quả phụ: route cần đăng nhập giờ xác thực token trước khi bind model, nên request không có token tới khóa học không tồn tại nhận 401 thay vì 404.
-    * Cache của limiter dùng store `file` mặc định trong container `api`. Đã kiểm tra trên stack thật: 5 lần đăng nhập sai nhận 422, lần thứ 6 nhận 429.
-  * **Metadata learning event**: tối đa 20 key (tính cả các cấp lồng), sâu 3 cấp, 2048 byte JSON. Vượt ngưỡng nhận 422.
-  * **Tham số `q`** ở `availableStudents`: phải là chuỗi, dài tối đa 100 ký tự.
-  * **Mật khẩu mới** (đăng ký, đặt lại): `Password::min(8)->letters()->numbers()`, tối đa 72 ký tự (giới hạn của bcrypt). Mật khẩu cũ và tài khoản demo (`DemoPass123!`) không bị ảnh hưởng.
-  * **Prompt injection**: `topic_data_block()` trong `ai-service/app/schemas/common.py` đặt topic vào khối `<requested_topic>` dưới dạng chuỗi JSON, có escape `<` và `>`, kèm câu dặn model coi topic là dữ liệu. Áp dụng cho 9 prompt trong `quiz`, `flashcard`, `mindmap`, `slides`, `document_outline`. TopicGuard đã có cơ chế tương tự từ trước. Model, schema và contract API không đổi. Vì prompt đổi, cache Gemini cũ của các học liệu này sẽ không còn khớp.
-  * Frontend: `api.js` có thông báo tiếng Việt dự phòng khi nhận 429.
-  * Tài liệu: đưa vào repo các file thiết kế CSDL và kiến trúc, `Review Midterm.xlsx`, prompt bàn giao gia sư, `SESSION_PROMPTS_S1-S8.md`, và cập nhật `TemplateDocument.docx`.
-* **Kết quả test thật:**
-  * PHPUnit **94 tests / 727 assertions OK**. Thêm 10 test mới trong `tests/Feature/RateLimitInputHardeningApiTest.php`.
-  * Pytest **109 passed** (106 cũ + 3 mới trong `tests/test_topic_prompt_isolation.py`), chạy trong mạng `flts_default`.
-  * `npm run build` thành công.
-  * Đã rebuild: `docker compose up -d --build ai api queue-worker generation-worker web`.
-* **Việc còn lại của H1 vẫn giữ nguyên:** upload Triết học và Kinh tế vi mô, hiệu chỉnh TopicGuard.
-
-### Phiên làm việc 13 — Ngày 11/11/2026 (Session S5: dọn nợ kỹ thuật)
-* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên.
-* **Nhánh:** `chore/tech-debt-cleanup`, tạo từ `main` sau khi PR #45 (S2) được merge.
-* **Commit đứng tên:** Le The Khanh Hung (code, test, CI); Tra Van Minh Khoa (tài liệu).
-* **Đối chiếu 7 điểm trong prompt S5 với source:**
-  1. **Nhãn chunking sai — đã sửa.** `DocumentProcessingController::queueRun` ghi cứng `paragraph-window-v1`. Giờ run bắt đầu với `chunking: pending`, và `ProcessTeachingDocument` ghi lại các giá trị `chunking_strategy` mà ai-service thật sự trả về (ví dụ `hierarchical-child-v1`). Dữ liệu cũ trong DB không bị sửa.
-  2. **`backend/.phpunit.result.cache` bị track — đã sửa.** Gỡ khỏi index, thêm vào `.gitignore` cùng `backend/storage/framework/testing/`.
-  3. **CI chưa chạy pytest — đã sửa.** Thêm job `ai-service` (Python 3.12, cài `requirements.txt`, `pytest -q`). Test tích hợp ChromaDB chạy với `chromadb/chroma:0.5.23` làm service container thay vì bị skip. Không cấu hình `GEMINI_API_KEY` vì mọi lời gọi Gemini trong test đều được mock. Đã kiểm tra: không có mạng thì 108 pass và chỉ test Chroma lỗi; có Chroma và không có khóa Gemini thì **109 passed**. YAML hợp lệ. CI thật sẽ chạy khi tạo PR.
-  4. **Mô tả course seed lỗi thời — đã sửa.** Seeder vẫn dùng `firstOrCreate`, nên chạy lại không tạo bản trùng và không ghi đè khóa học đã có. Khóa học demo đang có trong DB vẫn giữ mô tả cũ.
-  5. **Điểm 1.0 cứng ở chế độ toàn tài liệu — đã xử lý từ S1.** Kiểm tra lại trên `main`: `retrieval.py` không còn gán cứng, preview dùng độ tương đồng thật (`attach_topic_similarity`).
-  6. **Source-preview trả 500 khi ai-service tắt — đã sửa.** `ConnectionException` không phải `RuntimeException` nên trước đây lọt thành 500. Giờ trả 503 kèm thông báo tiếng Việt, không lộ chi tiết cURL. Thông báo 429 cũng chuyển sang tiếng Việt. Có test mới.
-  7. **`topic_guard.py` chưa có trong mục 20 của CODEBASE_GUIDE — không cần làm.** Dòng này đã có sẵn trên `main`.
-* **Kết quả test thật:** PHPUnit **95 tests / 731 assertions OK**, Pytest **109 passed**, `npm run build` thành công.
-* **Rebuild:** `docker compose up -d --build api queue-worker generation-worker` (ai-service không đổi). API `/api/health` trả 200.
-* **Tài liệu cập nhật:** `README.md`, `docs/CODEBASE_GUIDE_VI.md`, `SESSION_HANDOVER.md`, `TUTOR_SYNC.md` (K-07 cho PR #45), bảng trạng thái trong `sample_document/SESSION_PROMPTS_S1-S8.md`.
-* **Phát hiện nhưng chưa sửa (ngoài phạm vi):**
-  * `RagService::generateEvidence` và các endpoint RAG khác của `DocumentProcessingController` có cùng kiểu bắt lỗi như source-preview: `ConnectionException` có thể lọt thành 500, và thông báo vẫn bằng tiếng Anh.
-  * Từ S2: route cần đăng nhập giờ xác thực token trước khi bind model. Request không có token tới tài nguyên không tồn tại nhận 401 thay vì 404. Đây là hành vi đúng hơn nhưng cần biết khi viết test.
-* **Việc tiếp theo:** merge PR S5, rồi mở **C1 · Lớp học phần: nền dữ liệu & API** (Minh Khoa). Phần còn lại của H1 không đổi: upload Triết học và Kinh tế vi mô, hiệu chỉnh TopicGuard.
-
-### Phiên làm việc 14 — Ngày 11/11/2026 (Epic Lớp học phần C1: nền dữ liệu và API quản lý lớp)
-* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên.
-* **Nhánh:** `feat/class-sections-foundation`, tạo từ `main` sau khi PR #46 (S5) được merge.
-* **Commit đứng tên:** Tra Van Minh Khoa (migration, backfill, model, seeder và test của phần này); Truong Cong Trieu Nguyen (API quản lý lớp, tham gia bằng mã lớp, response, test API); Dang Trung Vuong (tài liệu).
-* **Quyết định thêm trong phiên (anh Triều Nguyên đồng ý):** tên và mã lớp do giảng viên tự đặt, không trùng trong một khóa. Mã lớp chỉ gồm chữ không dấu, số, `.`, `-`, `_`. Lớp mặc định khi backfill và khi tạo khóa mới là "Lớp 1", mã `L01`; giảng viên đổi tên được.
-* **Dữ liệu (migration `2026_11_11_000033_create_class_sections`):**
-  * Bảng `class_sections`: `course_id`, `name`, `code`, `enrollment_code` (unique toàn hệ thống), `is_enrollment_open`. Unique (`course_id`, `code`) và (`course_id`, `name`).
-  * `class_section_id` trên `course_enrollments` (bắt buộc, chặn xóa lớp còn sinh viên), `learning_objects` (bắt buộc, chặn xóa lớp còn học liệu), `learning_events` (nullable, set null khi xóa lớp). Unique (`course_id`, `student_id`) giữ nguyên, nên một sinh viên chỉ thuộc một lớp mỗi khóa.
-  * Backfill: mỗi khóa có một lớp "Lớp 1" nhận mã tham gia và trạng thái đóng/mở của khóa; mọi enrollment, học liệu, event của khóa gán vào lớp đó. Cột `courses.enrollment_code` và `is_enrollment_open` **giữ lại** và được đồng bộ theo lớp chính. Việc xóa hai cột này để sau khi xong Epic.
-* **Tương thích ngược (cho tới C2/C3):**
-  * Khóa học mới tự tạo "Lớp 1" mang mã tham gia của khóa.
-  * "Lớp chính" là lớp có id nhỏ nhất của khóa. Enrollment, học liệu, event được tạo mà không chỉ định lớp sẽ tự vào lớp chính (hook trên model, pivot `CourseEnrollment`).
-  * Endpoint cũ ở mức khóa (`enrollments`, `enrollment-code/regenerate`, `enrollment-code/toggle`) thao tác trên lớp chính. Frontend hiện tại chạy bình thường.
-  * Response chỉ thêm field. Riêng response cho sinh viên **không còn** `course.enrollment_code` / `is_enrollment_open`, để sinh viên lớp này không thấy mã của lớp khác. Frontend không dùng hai field này ở phía sinh viên.
-* **Endpoint mới cho C2/C3** (đều cần token giảng viên chủ khóa; người khác nhận 403; lớp của khóa khác nhận 404):
-
-  | Method | Đường dẫn | Ghi chú |
-  |---|---|---|
-  | GET | `/api/courses/{course}/class-sections` | `class_sections[]` kèm `students_count`, `learning_objects_count` |
-  | POST | `/api/courses/{course}/class-sections` | Body `name`, `code`; trả 201 |
-  | PATCH | `/api/courses/{course}/class-sections/{classSection}` | Đổi `name` và/hoặc `code` |
-  | DELETE | `/api/courses/{course}/class-sections/{classSection}` | 422 nếu còn sinh viên, còn học liệu, hoặc là lớp cuối cùng |
-  | POST | `…/{classSection}/enrollment-code/regenerate` | Mã mới cho lớp |
-  | PATCH | `…/{classSection}/enrollment-code/toggle` | Đóng/mở tham gia |
-  | GET | `…/{classSection}/students` | Danh sách sinh viên của lớp |
-  | POST | `…/{classSection}/students` | Body `student_id`; 201 khi thêm mới, 200 nếu đã ở lớp này, 422 nếu đã ở lớp khác cùng khóa |
-  | DELETE | `…/{classSection}/students/{student}` | Bớt sinh viên khỏi lớp; 404 nếu không ở lớp này |
-
-  * Đổi ở endpoint cũ: `POST /api/courses/join` tìm lớp theo mã và trả thêm `class_section`. Sinh viên đã ở lớp khác cùng khóa nhận 422. `GET /api/courses`, `GET /api/courses/{course}` trả `class_sections` cho giảng viên/admin và `class_section` (lớp của mình) cho sinh viên. `GET /api/courses/{course}/students` có `class_section` cho từng sinh viên.
-* **Chạy thử migration trên bản dump DB thật** (MySQL 8.4 tạm, mạng riêng, đã xóa sau khi chạy; bản dump giữ trong scratchpad của phiên):
-
-  | | Trước | Sau |
-  |---|---|---|
-  | Khóa học | 4 | 4 |
-  | Lớp học phần | – | 4 (mỗi khóa một "Lớp 1", mã tham gia và trạng thái giống khóa) |
-  | Enrollment | 5 | 5 (0 dòng thiếu lớp) |
-  | Học liệu | 8 | 8 (0 dòng thiếu lớp) |
-  | Learning event | 32 | 32 (0 dòng thiếu lớp) |
-
-  * Phân bổ: course 5 (MTH-254) 2 sinh viên, 4 học liệu; course 8 (PHI_101) 2 sinh viên; course 9 (KTE-101) 4 học liệu; course 16 (FLIP-101) 1 sinh viên.
-  * Đã thử `migrate:rollback --step=1` rồi `migrate` lại: dữ liệu giữ nguyên, lớp được tạo lại đúng.
-* **Kết quả test thật:** PHPUnit **106 tests / 839 assertions OK** (thêm 4 test trong `ClassSectionFoundationTest.php`, 7 test trong `ClassSectionApiTest.php`). `npm run build` thành công. ai-service không đổi.
-* **Chưa rebuild** `api`, `queue-worker`, `generation-worker`: rebuild sẽ chạy migration thẳng vào MySQL thật, nên chờ anh Triều Nguyên đồng ý.
-* **Lưu ý cho người chạy test local:** nếu `vendor/` được cài trước khi `composer.json` có namespace `Database\Seeders`, cần chạy `composer dump-autoload` một lần. CI và image Docker không bị ảnh hưởng.
-* **Phát hiện nhưng chưa sửa:**
-  * Trong test SQLite, `->change()` dựng lại bảng `learning_objects` bên trong transaction, nên `ON DELETE SET NULL` xóa `learning_events.learning_object_id`. MySQL không bị (đã xác nhận bằng chạy thử). Chỉ ảnh hưởng test có dùng lại migration.
-  * Học liệu chưa được lọc theo lớp: sinh viên vẫn thấy học liệu của cả khóa. Đây là việc của C2.
-
-### Phiên làm việc 15 — Ngày 11/11/2026 (Epic Lớp học phần C2: học liệu, phân quyền và analytics theo lớp)
-* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên.
-* **Nhánh:** `feat/class-scoped-learning`, tạo từ `main` sau khi PR #47 (C1) được merge và rebuild.
-* **Commit đứng tên:** Truong Cong Trieu Nguyen (code, test, tài liệu), theo prompt C2.
-* **Không có migration mới.** C2 chỉ dùng các cột C1 đã thêm.
-* **Cách làm:** service mới `app/Services/ClassSectionScope.php` là nơi duy nhất quyết định phạm vi lớp:
-  * `ensureStudentCanReach`: sinh viên phải thuộc khóa (nếu không thì 403) và học liệu phải thuộc lớp của sinh viên (nếu không thì **404**, giống học liệu không tồn tại, để không lộ học liệu của lớp khác).
-  * `sectionForCreation`: lớp của học liệu mới. Khóa có **một** lớp thì không cần gửi `class_section_id`, nên frontend hiện tại vẫn tạo học liệu được. Khóa có **từ hai lớp** thì bắt buộc gửi; lớp không thuộc khóa nhận 422.
-  * `optionalFilter`: bộ lọc `?class_section_id=` cho giảng viên; lớp của khóa khác nhận 404.
-* **Thay đổi API cho C3** (chỉ thêm field hoặc tham số, không bỏ field nào):
-
-  | Endpoint | Thay đổi |
-  |---|---|
-  | `POST …/learning-objects/quizzes`, `/flashcards`, `/mindmaps`, `/slides` | Nhận `class_section_id`. Bắt buộc khi khóa có từ 2 lớp; lỗi `errors.class_section_id` bằng tiếng Việt |
-  | `GET …/learning-objects` | Giảng viên lọc được bằng `?class_section_id=`. Sinh viên chỉ thấy học liệu đã publish của lớp mình |
-  | Payload học liệu (danh sách, chi tiết) | Thêm `class_section_id` và `class_section {id, name, code}` |
-  | `GET …/learning-objects/{id}`, quiz attempts, flashcard study/test, `…/events` | Sinh viên lớp khác nhận 404. Event lưu `class_section_id` theo học liệu |
-  | `GET /api/student/progress`, `/api/student/courses/{course}/progress` | Chỉ tính học liệu của lớp sinh viên; mỗi khóa có `class_section` |
-  | `GET …/learning-analytics`, `/students`, `/activity` | Nhận `?class_section_id=`; `show` trả thêm `class_section`. Danh sách sinh viên có `class_section_id`, tỷ lệ hoàn thành của mỗi sinh viên tính theo học liệu của lớp mình |
-  | `GET …/learning-analytics/class-sections` (**mới**) | So sánh các lớp: `enrolled_students`, `active_students`, `published_learning_objects`, `completions`, `completion_rate`, `quiz_attempts`, `average_quiz_score` |
-  | `GET …/learning-analytics/students/{student}` | Chỉ liệt kê học liệu thuộc lớp của sinh viên; thêm `class_section` |
-  | `GET …/learning-analytics/learning-objects/{id}`, `…/quiz-results` | Mẫu số là sinh viên **của lớp sở hữu học liệu**; quiz-results thêm `quiz.class_section` |
-  | `GET /api/background-tasks` | Task tạo học liệu có `class_section_id`, `class_section_name`; `target_url` của task chưa xong mở danh sách đã lọc `class_section_id` |
-
-* **Rà soát 11 controller:**
-
-  | Controller | Kết luận |
-  |---|---|
-  | `LearningObjectController` | **Giới hạn theo lớp:** tạo (chọn lớp), danh sách (sinh viên theo lớp, giảng viên lọc), xem chi tiết. Sửa, publish, regenerate, retry, restore version, archive, xóa giữ nguyên lớp vì thao tác trên chính học liệu đó (có test regenerate) |
-  | `QuizAttemptController` | **Giới hạn theo lớp** (start, saveDraft, submit, history) |
-  | `FlashcardStudyController` | **Giới hạn theo lớp** (dashboard, session, review, star, test, history) |
-  | `LearningEventController` | **Giới hạn theo lớp**; event ghi `class_section_id` |
-  | `StudentProgressController` | **Giới hạn theo lớp** |
-  | `LearningAnalyticsController` | **Giới hạn theo lớp** (bộ lọc, mẫu số theo lớp, endpoint so sánh) |
-  | `LecturerQuizResultController` | **Giới hạn theo lớp** (mẫu số là lớp của quiz) |
-  | `BackgroundTaskController` | **Thêm thông tin lớp** cho task học liệu. Task xử lý tài liệu **cố ý giữ mức khóa** |
-  | `CourseController` | **Cố ý giữ mức khóa**; thông tin lớp đã thêm ở C1 |
-  | `DocumentController` | **Cố ý giữ mức khóa**: tài liệu dùng chung cho mọi lớp (quyết định của Epic) |
-  | `DocumentProcessingController` | **Cố ý giữ mức khóa**: chunk, vector, retrieval test dùng chung |
-  | `LearningObjectSourcePreviewController` (ngoài danh sách 11) | **Cố ý giữ mức khóa**: chỉ giảng viên dùng, tài liệu nguồn chọn ở mức khóa. TopicGuard không đổi |
-
-* **Kết quả test thật:** PHPUnit **110 tests / 905 assertions OK**. Thêm 4 test trong `ClassScopedLearningApiTest.php`: chọn lớp khi tạo, cách ly sinh viên giữa 2 lớp, analytics không trộn lớp, regenerate giữ lớp. 106 test cũ pass mà không phải sửa. `npm run build` thành công.
-* **Lỗi tìm thấy trong lúc làm (đã sửa trong nhánh):** gọi `->when(...)` trên quan hệ belongsToMany rồi dùng `wherePivot` bên trong sẽ bị chuyển xuống query builder thường, biến thành điều kiện `where pivot = ...` và luôn trả rỗng. Analytics dùng `if` thường thay cho `when`.
-* **Kiểm tra thủ công trên stack** (anh Triều Nguyên đồng ý; đã rebuild `api`, `queue-worker`, `generation-worker` từ nhánh C2): **19/19 điểm kiểm tra đạt**, gọi Gemini thật.
-  * Dữ liệu tạo trên course 9 (Kinh Tế Vi Mô), tài liệu 18: lớp mới **"Lớp 2 (kiểm thử C2)"** (id 5, mã `KT02`); 2 sinh viên kiểm thử `c2test-a@flts.test` (id 15, Lớp 1) và `c2test-b@flts.test` (id 16, Lớp 2), mật khẩu `C2test2026`; quiz 3 câu **58** ("Cung và cầu trên thị trường", Lớp 1) và **59** ("Độ co giãn của cầu theo giá", Lớp 2), cả hai đã publish; sinh viên A có một lượt làm quiz 58.
-  * Kết quả: tạo quiz đúng lớp; tạo không chọn lớp trên khóa 2 lớp nhận 422 tiếng Việt; mỗi sinh viên chỉ thấy quiz của lớp mình; sinh viên A mở hoặc bắt đầu quiz 59 nhận 404; analytics Lớp 1 có 1 lượt làm, Lớp 2 có 0; endpoint so sánh lớp và trang kết quả quiz chỉ tính sinh viên của lớp sở hữu quiz.
-  * Dữ liệu kiểm thử được giữ lại để anh xem trên giao diện; có thể xóa sau (bớt 2 sinh viên khỏi lớp, xóa 2 quiz, rồi xóa lớp `KT02`).
-* **Phát hiện nhưng chưa sửa:**
-  * Giao diện hiện tại chưa gửi `class_section_id`. Khóa có từ 2 lớp sẽ không tạo được học liệu từ web cho tới C3 (API trả 422 rõ ràng).
-  * Lịch sử quiz attempt và flashcard của một sinh viên vẫn gắn với học liệu. Việc chuyển sinh viên giữa các lớp nằm ngoài phạm vi Epic.
-
-### Phiên làm việc 16 — Ngày 11/11/2026 (Epic Lớp học phần C3: giao diện)
-* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên.
-* **Nhánh:** `feat/class-sections-ui`, tạo từ `main` sau khi PR #48 (C2) được merge.
-* **Commit đứng tên:** Le The Khanh Hung (code và tài liệu), theo prompt C3.
-* **Không sửa backend, không thêm thư viện.** Dùng design tokens và base components có sẵn; style mới dùng biến màu chung nên chạy được cả theme sáng/tối; bố cục co lại trên màn hình hẹp.
-* **Phần dùng chung mới (`frontend/src/`):**
-  * `services/classSectionService.js`: gọi 9 endpoint lớp của C1.
-  * `composables/useClassSections.js`: tải danh sách lớp và **nhớ lớp đang chọn theo từng khóa** trong `localStorage` (khóa `flts.classSection.<courseId>`, mọi lần đọc/ghi đều bọc try/catch). Mặc định chọn lớp đầu tiên; analytics có thêm lựa chọn "Tất cả lớp".
-  * `components/ClassSectionPicker.vue`: ô chọn lớp.
-  * `components/ClassSectionManager.vue`: bảng lớp (tên, mã lớp, mã tham gia bấm để sao chép, trạng thái, số sinh viên, số học liệu) với các thao tác Chọn, Sửa, Đóng/Mở tham gia, Đổi mã, Xóa, và form tạo/sửa lớp. Lỗi của API (xóa lớp còn sinh viên, còn học liệu, lớp cuối cùng; trùng tên/mã) hiện bằng tiếng Việt.
-* **Màn hình đã sửa:**
-
-  | Màn hình | Thay đổi |
-  |---|---|
-  | `CourseDetailView` (giảng viên) | Thanh "Lớp đang chọn" dưới phần đầu trang; tab mới **Lớp học phần**; tab Học liệu và Sinh viên lọc theo lớp đang chọn (số trên tab cũng theo lớp); thẻ mã tham gia, đổi mã, đóng/mở dùng API của lớp; "Thêm sinh viên vào lớp" / "Bớt khỏi lớp" dùng API của lớp; hộp thêm sinh viên liệt kê riêng những sinh viên **đã thuộc lớp khác** với nhãn "Không thể thêm"; nút tạo học liệu mang theo lớp đang chọn |
-  | `LearningObjectsView` | Ô chọn lớp ở đầu trang; tiêu đề form ghi **"Tạo Quiz mới cho {lớp}"**; gửi `class_section_id` khi tạo; danh sách chỉ hiện học liệu của lớp; nhận `?class_section_id=` từ trang khóa học và Task Center |
-  | `CourseAnalyticsView` | Bộ lọc lớp (có "Tất cả lớp", hiện khi khóa có từ 2 lớp); bảng **So sánh các lớp** ở tab Tổng quan, bấm một hàng để lọc theo lớp đó |
-  | `StudentDashboardView` | Hộp tham gia đổi thành "Mã tham gia lớp"; thông báo sau khi tham gia ghi tên khóa và tên lớp; thẻ khóa học hiện tên lớp |
-  | `StudentCourseView` | Dòng đầu trang hiện tên lớp |
-  | `BackgroundTaskCenter` | Task tạo học liệu hiện tên lớp |
-
-* **Kiểm tra:**
-  * `npm run build` thành công (chỉ còn cảnh báo kích thước chunk có từ trước).
-  * Đã rebuild `web`; `http://localhost:8080` trả 200 và bundle chứa các chuỗi giao diện mới.
-  * **Không mở được trình duyệt trong phiên này** (không có công cụ trình duyệt; WebFetch không truy cập được localhost), nên chưa kiểm tra lỗi console và giao diện bằng mắt. Thay vào đó đã chạy kịch bản ở mức API, gọi đúng các endpoint mà màn hình mới gọi, trên course 9: **11/11 điểm kiểm tra đạt**:
-    * Tab Lớp học phần có 2 lớp kèm mã và số đếm.
-    * 2 sinh viên mới `c3test-a@flts.test` và `c3test-b@flts.test` (mật khẩu `C3test2026`) tự tham gia bằng 2 mã và vào đúng lớp. Sinh viên A nhập mã lớp kia nhận 422.
-    * Dashboard của mỗi sinh viên hiện đúng tên lớp; mỗi sinh viên chỉ thấy quiz của lớp mình (58 hoặc 59).
-    * Bảng so sánh có 2 hàng (Lớp 1: 2 sinh viên, 1 lượt làm quiz; Lớp 2: 2 sinh viên, 0 lượt); analytics lọc lớp 2 chỉ tính lớp 2.
-    * Task Center có tên lớp.
-  * Bước "mỗi lớp tạo và publish một quiz" dùng lại quiz 58 và 59 của bài kiểm tra C2 để không gọi thêm Gemini.
-* **Anh Triều Nguyên cần kiểm tra bằng trình duyệt:** các màn hình ở bảng trên, theme tối, màn hình hẹp, và console không có lỗi.
-* **Phát hiện nhưng chưa sửa:**
-  * `AppModal` không có prop `hide-confirm`. Hộp thêm sinh viên (có từ trước) vẫn hiện nút "Xác nhận" không làm gì.
-  * Một số `AppModal` cũ truyền object vào `v-model` kiểu Boolean, nên Vue có thể in cảnh báo kiểu prop. Các modal mới của C3 dùng Boolean.
-  * Trang tổng quan khóa học vẫn đếm học liệu và sinh viên của cả khóa (có chủ đích); chỉ tab Học liệu và Sinh viên theo lớp.
-
-### Phiên làm việc 17 — Ngày 11/11/2026 (Sửa lỗi `AppModal` và Epic Lớp học phần C4: kiểm thử cách ly và E2E)
-* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên.
-* **Phần 1: sửa lỗi có từ trước (đã báo ở Phiên 16).**
-  * Nhánh `fix/app-modal-props`, commit đứng tên Le The Khanh Hung (người phụ trách frontend), đã push và chờ PR.
-  * `AppModal.vue` nhận `v-model` là Boolean **hoặc object** (hết cảnh báo kiểu prop ở các hộp thoại truyền bản ghi), và có thêm `hideConfirm`, `cancelLabel`. Hộp "Thêm sinh viên vào lớp" không còn nút "Xác nhận" vô tác dụng và nút đóng ghi "Đóng".
-  * `npm run build` thành công. Container `web` đang chạy chưa có bản sửa này; cần rebuild `web` sau khi merge.
-* **Phần 2: C4.** Nhánh `test/class-isolation-e2e`, tạo từ `main` tại `ffcfd89`. Commit đứng tên Dang Trung Vuong. Không sửa code ứng dụng.
-  * **Ma trận cách ly** `ClassIsolationMatrixTest.php`: 5 vai trò (chủ khóa, giảng viên khác, SV lớp A, SV lớp B, SV chưa vào khóa) × 12 thao tác (quiz, flashcard study, flashcard test, mindmap, slide, source preview, analytics, learning event, danh sách SV của lớp, tạo, regenerate, retry). Kết quả **60/60 ô đúng mã kỳ vọng**; không có lỗi cách ly.
-  * **Ràng buộc** `ClassSectionConstraintsTest.php`: 7 test ở tầng database (unique một lớp mỗi khóa, FK chặn xóa lớp còn sinh viên hoặc học liệu, NOT NULL, mã lớp đã đóng, xóa khóa xóa lớp, và một test tái hiện xóa khóa qua API).
-  * **Lỗi tìm thấy (mức cao, chưa sửa, cần giao người phụ trách C1):** trên **MySQL**, xóa khóa học còn sinh viên hoặc học liệu bị từ chối với `ERROR 1451`. Khóa ngoại `class_section_id` (`RESTRICT`) chặn cascade xóa `class_sections`. SQLite xử lý cascade theo thứ tự khác nên PHPUnit không bắt được. Nghiêm trọng hơn, `CourseController@destroy` xóa vector Chroma và file **trước** khi xóa DB, nên khi DB từ chối, khóa còn nhưng vector và file đã mất. Tái hiện, nguyên nhân và hướng sửa ở `sample_document/CLASS_SECTIONS_E2E_EVIDENCE.md` mục 3.3.
-  * **E2E trên stack** (qua `http://localhost:8080/api`, Gemini thật, course 9): 2 lớp `E2E-C4`, 2 sinh viên vào bằng 2 mã, mỗi lớp một quiz (60, 61), làm bài, analytics và bảng so sánh tách đúng. **26/26 điểm kiểm tra đạt.** Đã dọn: số bản ghi ở 7 bảng sau bằng trước (`users` 10, `class_sections` 5, `course_enrollments` 11, `learning_objects` 10, `learning_object_generation_runs` 10, `quiz_attempts` 3, `learning_events` 37).
-  * **File bằng chứng:** `sample_document/CLASS_SECTIONS_E2E_EVIDENCE.md` (bản nháp, chờ anh duyệt rồi chuyển sang `docs/`).
-  * **Kết quả test thật:** PHPUnit **178 tests / 1099 assertions OK** (thêm 68 test).
-* **Đề xuất:** thêm job CI chạy PHPUnit trên MySQL. `phpunit.xml` đang ép dùng SQLite, nên các lỗi phụ thuộc thứ tự khóa ngoại như trên không bị bắt.
-
-### Phiên làm việc 18 — Ngày 11/11/2026 (Sửa lỗi xóa khóa học trên MySQL và chạy PHPUnit trên MySQL)
-* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên.
-* **Nhánh:** `fix/course-delete-with-sections`, tạo từ `main` tại `d44f672` (sau PR #50, #51).
-* **Commit đứng tên:** Tra Van Minh Khoa (người đứng tên migration C1 gây ra lỗi; anh Triều Nguyên chưa chỉ định người khác).
-* **Lỗi (tìm ở C4, Phiên 17):** trên MySQL, xóa khóa học còn sinh viên hoặc học liệu bị từ chối với `ERROR 1451`, do khóa ngoại `class_section_id` RESTRICT chặn cascade xóa `class_sections`. Trước khi bị từ chối, controller đã xóa vector Chroma và file.
-* **Cách sửa** (`CourseController@destroy`, không cần migration):
-  1. Trong transaction: xóa học liệu và enrollment của khóa trước, rồi mới xóa khóa.
-  2. Gọi dọn vector Chroma **bên trong** transaction: Chroma lỗi thì mọi dòng đã xóa được rollback, API trả 503 "Dữ liệu chưa bị thay đổi".
-  3. Xóa file **sau khi** commit. File không xóa được chỉ ghi log cảnh báo, không chặn việc xóa đã hoàn tất.
-* **Vì sao PHPUnit không bắt được:** `tests/CreatesApplication.php` luôn ép SQLite `:memory:`, một rào an toàn có chủ đích để PHPUnit không xóa trắng DB demo. Trong lúc làm, lần chạy đầu với cấu hình MySQL thực ra **vẫn chạy SQLite**; kết quả đó đã bị loại.
-* **Chạy PHPUnit trên MySQL:**
-  * `backend/phpunit.mysql.xml` bật `FLTS_TEST_DB=mysql`. `CreatesApplication` chỉ dùng MySQL khi có biến này **và** `DB_DATABASE` kết thúc bằng `_test`, nên DB demo `flts` vẫn được bảo vệ.
-  * CI có thêm job `backend-mysql` (MySQL 8.4 service container).
-  * Lần chạy MySQL đầu tiên lộ thêm 1 test so thứ tự key JSON bằng `assertSame` (MySQL trả key JSON theo thứ tự riêng). Đây không phải lỗi ứng dụng; test đổi sang `assertEquals`.
-* **Kết quả test thật:**
-  * Test tái hiện trên MySQL: **fail khi chưa sửa** (đúng `1451`), **pass sau khi sửa**.
-  * Thêm test: Chroma lỗi thì enrollment, học liệu và lớp đều được giữ lại.
-  * Toàn bộ suite: **179 tests / 1103 assertions OK trên SQLite và trên MySQL 8.4**.
-* **Kiểm tra trên stack** (sau khi rebuild `api`, `queue-worker`, `generation-worker`, `web`): tạo khóa tạm `E2E-FIX` có 2 lớp và 1 sinh viên, xóa qua `DELETE /api/courses/{id}` → **200**. Số bản ghi `courses`/`class_sections`/`course_enrollments` trước 4/5/11, trong lúc chạy 5/7/12, sau 4/5/11.
-* `web` cũng đã rebuild với bản sửa `AppModal` (PR #50).
-
-### Phiên làm việc 19 — Ngày 13/11/2026 (Nhận diện thương hiệu FLTS trên giao diện)
-* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên.
-* **Nhánh:** `feat/brand-identity`, tạo từ `main` tại `3aa8bc3` (sau PR #52).
-* **Commit đứng tên:** Le The Khanh Hung (người phụ trách giao diện; anh Triều Nguyên chưa chỉ định người khác).
-* **Nguồn:** anh Triều Nguyên thêm thư mục `flts-logo/` (logo phương án B "Sách tri thức": SVG, PNG, favicon, bảng màu teal `#0F766E`, mint `#5EEAD4`, ink `#141A2E`). Thư mục này được commit làm nguồn gốc của bộ nhận diện.
-* **Đã làm:**
-  * `frontend/public/`: `favicon.ico`, `logo/` (5 SVG và icon PNG 180, 192, 512), `site.webmanifest`.
-  * `index.html`: favicon ICO và SVG, `apple-touch-icon`, manifest, `theme-color` `#0F766E`, thẻ `description`.
-  * Component mới `BrandLogo.vue`: biểu tượng (sidebar, topbar mobile) hoặc logo ngang (màn hình đăng nhập, đăng ký, khôi phục mật khẩu). Logo ngang tự đổi sang bản trắng ở theme tối; màn hình đăng nhập luôn dùng bản trắng vì nền tối.
-  * `main.css`: màu nhấn đổi từ xanh dương `#1e5eff` sang **teal `#0F766E`** (theme sáng) và **mint `#5EEAD4`** (theme tối), kèm các sắc hover, nền nhạt, viền. Nền khu giới thiệu ở trang đăng nhập dùng màu ink của thương hiệu. Màu loại học liệu **Flashcard** đổi từ teal sang **indigo** để không trùng màu nhấn mới.
-  * `nginx.conf`: phục vụ `site.webmanifest` với `application/manifest+json`.
-* **Kiểm tra:**
-  * `npm run build` thành công.
-  * Đã rebuild `web`: trang, favicon, các file logo, icon PNG, manifest đều trả 200 đúng kiểu nội dung. CSS đã build chứa màu teal và mint, không còn `#1e5eff`. API và điều hướng SPA vẫn trả 200.
-  * Chưa kiểm tra bằng mắt vì phiên này không có trình duyệt. Anh Triều Nguyên cần xem: sidebar, topbar mobile, đăng nhập, đăng ký, khôi phục mật khẩu, ở cả theme sáng và tối.
-* **Độ tương phản:** teal `#0F766E` trên nền trắng khoảng 5,5:1, chữ trắng trên nút teal đạt chuẩn AA. Mint trên nền tối của theme tối và chữ `#042F2E` trên nút mint có tương phản cao.
-
-### Phiên làm việc 20 — Ngày 13/11/2026 (UX1: những lỗi trải nghiệm người dùng gặp trực tiếp)
-* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên.
-* **Bối cảnh:** sau khi merge nhận diện thương hiệu (PR #53), anh Triều Nguyên yêu cầu rà UX/UI. Kết quả rà được chia làm 2 đợt: **UX1** (làm ngay, trước S7+8a) và **UX2** (trang tài khoản, nút "Xử lý lại" tài liệu, breadcrumb; Hưng và Vương đứng tên; làm sau S7+8a, phần "Xử lý lại" nên xong trước S8b).
-* **Nhánh:** `fix/ux-essentials`, tạo từ `main` tại `dc5481b`.
-* **Commit đứng tên:** Le The Khanh Hung (frontend), Tra Van Minh Khoa (backend và tài liệu).
-* **1. Hết phiên đăng nhập** (`api.js`, `stores/auth.js`, `App.vue`, `LoginView.vue`): request có token mà nhận 401 thì xóa phiên và chuyển về trang đăng nhập, kèm `redirect` để quay lại đúng trang và dòng báo "Phiên đăng nhập đã hết hoặc tài khoản vừa đăng nhập ở nơi khác". Trước đây app vẫn ở trong trang và mọi thao tác báo lỗi tiếng Anh. Nhiều request lỗi cùng lúc chỉ chuyển trang một lần.
-* **2. Chặn rời trình soạn khi chưa lưu** (composable mới `useUnsavedChanges`): Quiz, Flashcard, Mindmap, Slide hỏi xác nhận khi chuyển trang trong app và khi đóng tab nếu form khác bản đã tải hoặc đã lưu. Xóa Quiz xong thì không hỏi.
-* **3. Hộp thoại và thông báo:**
-  * `AppModal`: đóng bằng Esc, giữ Tab bên trong hộp thoại, focus vào ô nhập đầu tiên, trả focus về nút đã mở khi đóng.
-  * Toast: có hàng đợi (thông báo mới không ghi đè thông báo cũ, tối đa 5, bỏ thông báo lặp), lỗi hiện lâu hơn (7 giây), có vùng `aria-live`, lỗi mang `role="alert"`.
-* **4. Việt hóa thông báo từ API:**
-  * Khoảng 80 câu tiếng Anh trong controller, middleware, job và service đã dịch.
-  * `app.locale = vi` cùng `lang/vi/validation.php` (các quy tắc API dùng, tên trường tiếng Việt, viết hoa chữ đầu) và `lang/vi.json` (câu "(và N lỗi khác)").
-  * Lỗi HTTP không kèm câu (abort 403, model không tồn tại, mặc định của framework) trả câu tiếng Việt. Vì Docker chạy `APP_DEBUG=true`, trước đây lỗi 404 còn lộ tên class model nội bộ.
-* **Kết quả test thật:**
-  * PHPUnit **183 tests / 1120 assertions OK trên cả SQLite và MySQL 8.4** (thêm `ApiMessagesInVietnameseTest.php`).
-  * `npm run build` thành công.
-  * Trên stack sau khi rebuild `api`, `queue-worker`, `generation-worker`, `web`: không token → "Vui lòng đăng nhập để tiếp tục."; token sai → câu hết phiên; đăng nhập sai → "Email hoặc mật khẩu không đúng."; đăng ký thiếu dữ liệu → "Vui lòng nhập tên. (và 3 lỗi khác)" với lỗi từng trường bằng tiếng Việt.
-* **Chưa kiểm tra bằng trình duyệt** (phiên không có công cụ trình duyệt). Anh Triều Nguyên cần thử:
-  * Đăng nhập cùng một tài khoản ở 2 trình duyệt: trình duyệt cũ phải được đưa về trang đăng nhập.
-  * Sửa một Quiz rồi bấm Quay lại.
-  * Mở/đóng hộp thoại bằng bàn phím.
-  * Thông báo khi 2 tác vụ cùng xong.
-
-### Phiên làm việc 21 — Ngày 13/11/2026 (Session S7 + 8a: giới hạn upload và cảnh báo trang không có chữ)
-* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên.
-* **Nhánh:** `feat/upload-limits-empty-page-warning`, **tạo nối tiếp từ `fix/ux-essentials` (UX1)** vì UX1 chưa merge khi bắt đầu và hai nhánh sửa trùng `api.js`. Merge UX1 trước.
-* **Commit đứng tên:** Le The Khanh Hung (theo prompt S7+8a).
-* **Giới hạn đã chọn:** **50 MB** (mức mặc định đề xuất trong prompt; anh Triều Nguyên chưa chọn 25 hay 50). Đổi bằng một biến `DOCUMENT_MAX_MB`, không cần build lại image.
-* **S7, gom về một nguồn:**
-  * `backend/config/documents.php` đọc `DOCUMENT_MAX_MB` và `DOCUMENT_LARGE_PAGES`. `DocumentController` dùng `config()` thay cho `env()` (vốn trả null khi đã cache config), báo lỗi tiếng Việt kèm đúng con số.
-  * Endpoint mới `GET /api/settings/documents` trả `max_mb`, `max_bytes`, `extensions`, `large_document_pages`.
-  * **PHP:** lệnh khởi động container `api` ghi `upload_max_filesize = N M` và `post_max_size = N+1 M`.
-  * **Nginx:** `frontend/docker-entrypoint.d/40-upload-limit.sh` ghi `client_max_body_size N+1 m` lúc khởi động (image nginx tự chạy script này; Dockerfile bỏ ký tự CRLF của checkout Windows).
-  * `docker-compose.yml` và `.env.example` đổi `DOCUMENT_MAX_KB` thành `DOCUMENT_MAX_MB`. **Lưu ý:** `.env` trên máy anh vẫn còn `DOCUMENT_MAX_KB=10240`. Dòng này không còn được dùng, có thể xóa; muốn đổi giới hạn thì thêm `DOCUMENT_MAX_MB=…`.
-  * Vue: dropzone và tab Tài liệu đọc giới hạn từ API; không còn chuỗi "10 MB" ghi cứng.
-* **S7, tài liệu lớn, N = 300 trang** (`DOCUMENT_LARGE_PAGES`):
-  * Số đo thật: 2 giáo trình hiện có, ~105 trang mỗi cuốn, chỉ có 259–265 chunk phân cấp và xử lý trong 25–63 giây. Con số "926 chunk" trong prompt là từ thời chunking phẳng.
-  * 300 trang ≈ 3 giáo trình. Khi chọn chế độ toàn tài liệu với tổng số trang vượt N, giao diện **cảnh báo** (không chặn) rằng quá trình có thể lâu và tốn nhiều lượt gọi AI. Tham số `max_pages` lúc xử lý tài liệu vẫn như cũ.
-* **8a, trang không có chữ:**
-  * `rag_pipeline._extract_pdf` thêm `text_pages`, `skipped_pages`, `skipped_page_numbers` (tối đa 500) vào metadata trích xuất. Chỉ thêm field; cột JSON `document_extractions.metadata` có sẵn nên **không có migration**.
-  * Danh sách tài liệu trả `extraction_summary` (tổng trang, trang đã đọc, trang có chữ, trang không có chữ, số trang, số chunk). Tài liệu xử lý trước 8a trả `null` cho số trang không có chữ (không rõ, không phải 0).
-  * Giao diện hiện "N/M trang không có chữ (có thể là ảnh), nội dung các trang này sẽ không được dùng" ở tab Tài liệu và ô chọn tài liệu nguồn. Khu upload ghi rõ hệ thống không đọc chữ trong ảnh (slide nên xuất PDF từ PowerPoint, sách scan nên OCR trước).
-* **Kết quả test thật:**
-  * PHPUnit **187 tests / 1133 assertions OK**. Thêm `DocumentUploadLimitsTest.php`; test cũ của Sprint 1 về file vượt giới hạn giờ dùng giới hạn từ config.
-  * Pytest **113 passed** (thêm `test_empty_page_report.py`: PDF trộn trang có chữ và trang trắng dựng trong test).
-  * `npm run build` thành công.
-* **Kiểm tra trên stack** (sau `docker compose up -d --build ai api queue-worker generation-worker web`):
-  * PHP trong container: `upload_max_filesize=50M`, `post_max_size=51M`. Nginx: log khởi động "client_max_body_size 51m (upload limit 50 MB)".
-  * Upload qua `http://localhost:8080/api` vào khóa demo: **45 MB → 201**; **50,5 MB → 422** "Tệp vượt quá giới hạn tải lên 50 MB hoặc tải lên bị gián đoạn." (PHP chặn ở 50 MB, Laravel báo tiếng Việt); **55 MB → 413** từ Nginx.
-  * PDF 6 trang có 2 trang trắng, xử lý thật: `extraction_summary` = 6 trang, 4 có chữ, 2 không có chữ (trang 3, 5), 1 chunk.
-  * Đã xóa cả 2 tài liệu thử qua API và các file tạm.
-* **Ngoài phạm vi (ghi chú, chưa làm):**
-  * FastAPI đọc cả file vào bộ nhớ thay vì đọc theo luồng.
-  * `php artisan serve` thay bằng PHP-FPM/Octane cho upload lớn và nhiều người dùng.
-  * Chia job xử lý tài liệu theo cụm trang.
-  * Nâng quota Gemini.
+Cách chạy PHPUnit không đụng dữ liệu thật (từ Phiên 09): container tạm từ image `flts-api` với `--network none`, chép `backend/` hiện tại vào, chạy `php vendor/bin/phpunit`.
 
 ### Phiên làm việc 22 — Ngày 13/11/2026 (UX2: trang tài khoản, nút "Xử lý lại", breadcrumb, timeout xử lý tài liệu)
 * **Người thực hiện:** Claude Code & Trương Công Triều Nguyên.
@@ -759,3 +226,154 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
   * PDF scan không có bookmark và chữ OCR không có định dạng heading rõ, nên 12 trang thử cho `structure_source = unstructured`. Tài liệu scan dài có thể không dựng được mục lục.
   * Mỗi trang OCR là một lời gọi Gemini (khoảng 1.200 token vào, dưới 1.000 token ra). Tài liệu scan trên 80 trang chỉ được đọc 80 trang đầu thiếu chữ.
   * Ảnh trong DOCX và chữ viết tay ngoài phạm vi.
+
+### Phiên làm việc 24 — Ngày 15/11/2026 (Bộ slide thành một mục; sửa mục lục và chữ hoa tiếng Việt ở bước xử lý)
+* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên.
+* **Nhánh:** `fix/slide-deck-outline` (tạo từ `main` sau PR #61). Đã merge: PR #62 và PR #63. Commit đứng tên Triều Nguyên.
+* **Vì sao làm:** môn Software Process & Quality chỉ có 13 file slide rời (Lecture 01–14, không có 05). Mindmap toàn tài liệu "Tổng Quan Môn Học" tạo từ 12 file có 21 nhánh lộn xộn ("MONITOR AND", "3. Hiring personnel willing to make a career within") và thiếu hẳn 7 bài.
+* **Nguyên nhân:**
+  * Chế độ toàn tài liệu dựng dàn ý từ tóm tắt mục. Slide không có mục lục; 7 bài không đoán được tiêu đề nào nên không có mục, không có tóm tắt, và không góp gì vào dàn ý.
+  * 5 bài còn lại bị lấy dòng chữ in hoa hoặc dòng đánh số trên slide làm tiêu đề mục.
+* **Đã sửa:**
+  * **Tài liệu không có mục, hoặc là bộ slide có tiêu đề đoán ra, thành một mục duy nhất** đặt theo tên file ("Lecture 07 - ISO 9000"), `structure_source = document`. Mục đó có tóm tắt riêng nên mỗi bài là một nhánh của học liệu toàn tài liệu. Bộ slide được nhận ra khi quá nửa số trang nằm ngang (`slide_deck` trong metadata). PDF có bookmark dùng được thì giữ nguyên.
+  * **Thứ tự tài liệu theo tên file**, số so theo giá trị (Lecture 2 trước Lecture 10), thay cho thứ tự upload.
+  * **Chữ hoa tiếng Việt bị đổi thành ký hiệu tập hợp ở `clean_text`**: "CHI PHÍ" thành "CHI PH ⊆", "HÌNH" thành "H ⊂ NH" ngay trong nội dung chunk (PR #55 mới sửa phần hiển thị). Nay chỉ đổi khi ký tự đứng riêng giữa hai khoảng trắng. Đo trên văn bản thô của 3 giáo trình: không có ký hiệu thật nào bị mất, mọi chỗ khớp quy tắc cũ đều là chữ tiếng Việt.
+  * **"BÀI 7" của Kinh tế vi mô** thành chương ngang hàng "CHƯƠNG 1–6" (trước nằm dưới chương 6): "BÀI n" có n nối tiếp số chương thì là chương, và được giữ làm nhánh gốc của mindmap.
+  * **Cảnh báo trang không đọc được** rút còn "N/M trang không đọc được chữ" (dòng cũ bị cắt "…" trong danh sách tài liệu); lời giải thích đầy đủ nằm trong tooltip.
+* **Thêm trong cùng nhánh (anh Triều Nguyên yêu cầu):**
+  * **Tải nhiều tệp một lần:** ô tải lên nhận nhiều tệp (Ctrl/Shift khi chọn, hoặc kéo thả nhiều tệp). Giao diện gửi từng tệp một, báo "Đang tải lên tệp i/n"; tệp lỗi được nêu tên, các tệp còn lại vẫn tải. API không đổi.
+  * **Bỏ cảnh báo tài liệu trên 300 trang** ở chế độ toàn tài liệu, gỡ luôn `DOCUMENT_LARGE_PAGES` và `large_document_pages` (config, API `/settings/documents`, compose, `.env.example`).
+  * Ghi chú ở ô tải lên bỏ câu "hệ thống chỉ đọc lớp chữ… nên chạy OCR trước" vì đã sai sau S8b.
+  * PHPUnit chạy lại: **190 tests / 1161 assertions OK**.
+  * **Sau PR #62, cùng nhánh:**
+    * **Chọn nhiều tài liệu để làm việc cùng lúc:** cột ô chọn và ô "chọn tất cả" trong bảng tài liệu. Khi có tài liệu được chọn, thanh thao tác hiện "Đã chọn N tài liệu" với **Tải về**, **Xử lý / Xử lý lại** (bỏ qua tài liệu đang xử lý; tài liệu lỗi dùng API thử lại), **Xóa** (hộp xác nhận liệt kê tên tệp) và **Bỏ chọn**. Hộp thoại xử lý dùng chung cho một hay nhiều tài liệu. Giao diện gọi API cũ cho từng tệp, tệp lỗi được nêu tên; API không đổi.
+    * **Trạng thái xử lý tự cập nhật:** trang khóa học theo dõi các tác vụ xử lý tài liệu mà bộ đếm tác vụ nền vốn đã hỏi server (3,5 giây một lần khi có tác vụ chạy); khi tác vụ của khóa đổi trạng thái thì tải lại danh sách tài liệu, không cần F5.
+* **Kiểm tra trên file thật** (chạy bước trích xuất và chia đoạn trong container `ai`, không lưu gì):
+  * Lecture 01: 0 mục → 1 mục "Lecture 01 - Introduction", 5 chunk, 810 từ. Lecture 04: 7 mục đoán sai → 1 mục, 10 chunk, 1.484 từ.
+  * Kinh tế vi mô: 7 nhánh cấp 1 gồm "BÀI 7: THỊ TRƯỜNG ĐỘC QUYỀN HOÀN TOÀN"; tiêu đề chương 5 đúng "CHI PHÍ"; 0 chunk còn ký hiệu ⊂ hay ⊆.
+  * Toán rời rạc: 4 chương cấp 1; 0 chunk còn ký hiệu ⊂ hay ⊆.
+* **Kết quả test thật:** pytest **127 passed** (thêm `test_slide_deck_outline.py`, 5 test). `npm run build` thành công.
+* **Rà soát thông báo nặng kỹ thuật:** tìm được 17 câu trên giao diện giảng viên và phía server (RAG, vector, Top K, ChromaDB, Free Tier API…). Chưa sửa; danh sách và các điểm chờ chốt nằm ở `sample_document/SESSION_PROMPTS_S1-S8.md`, mục "Việc kế tiếp". Làm ngày 16/11.
+* **Dọn tài liệu (anh Triều Nguyên cho phép 15/11):** rút gọn nhật ký Phiên 01–21 của file này thành bảng tóm tắt; gỡ prompt của các session đã xong khỏi `SESSION_PROMPTS_S1-S8.md`. Bản đầy đủ ở commit `19764e9`.
+* **Phải làm sau khi merge:** bấm "Xử lý lại" 13 bài giảng Software Process & Quality và 3 giáo trình. Dữ liệu cũ vẫn mang mục lục và chữ lỗi cho tới lúc đó. Mỗi bài giảng thêm 1 lời gọi Gemini để tóm tắt.
+* **Chưa kiểm:** chưa tạo lại mindmap tổng quan sau khi xử lý lại (cần anh Triều Nguyên xử lý lại trên giao diện).
+* **Không sửa:**
+  * Toán rời rạc: mục "7. Mệnh đề phức hợp" ở trang 5 là dòng liệt kê bị nhận làm tiêu đề cấp 2 dưới Chương 1. Quy tắc tổng quát để loại nó sẽ ảnh hưởng các tiêu đề "1. …" thật của Triết học.
+  * Bảng chân trị bị dàn thành chuỗi số: do pypdf đọc bảng thành văn bản thường.
+  * Triết học: không còn bookmark rác trong dữ liệu hiện tại (42 mục); mục rỗng "B. NỘI DUNG" không ảnh hưởng.
+  * Tài liệu không có mục mà rất dài (ví dụ bản scan 200 trang) cũng thành một mục: tóm tắt một lần cho cả tài liệu, tối đa 12 ý chính.
+
+### Phiên làm việc 25 — Sáng 17/11/2026 (Hỏi đáp; chọn chương cho chế độ toàn tài liệu; công thức toán bị hỏng)
+* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên.
+* **Nhánh:** `feat/chapter-scope` (tạo từ `main` sau PR #64). Đã merge: PR #65 (anh Triều Nguyên test xong).
+* **Commit đứng tên** (anh chọn chia theo phần): Trung Vương (AI service), Minh Khoa (Laravel), Khánh Hưng (giao diện), Triều Nguyên (tài liệu).
+* **Hỏi đáp đầu phiên** (không đổi code):
+  * Giới hạn số câu, thẻ, slide, tầng là do lập trình viên đặt, khớp ở Laravel và schema AI: Quiz 3–20, Flashcard 5–15, Slide 5–10, Mindmap 2–5 tầng (toàn tài liệu: 10–120 nút).
+  * "Phạm vi tài liệu AI sử dụng" và "Cài đặt nguồn nâng cao" chỉ áp dụng cho chế độ theo chủ đề: số đoạn văn AI đọc (Top K) và số trang nguồn tối đa.
+  * "Nguồn còn hạn chế, nên tạo tối đa n mục": n là ước lượng từ số đoạn đủ liên quan. Không làm theo thì vẫn tạo được; nếu kết quả trùng lặp hoặc thiếu độ phủ, AI sửa một lần, vẫn không đạt thì học liệu thất bại và không lưu.
+  * Câu "AI output failed grounded quality validation" không tới người dùng, nên bỏ khỏi danh sách UX3 (còn 16 mục).
+* **Vì sao làm chọn chương:** slide "Lý Thuyết Tổ Hợp" của Toán rời rạc chỉ trích trang 20–24 và 42–44 (mục 2.3 và bài tập) trong khi chương 2 dài trang 17–48. Chế độ theo chủ đề lấy 15 đoạn giống câu chủ đề nhất, không hiểu "chương"; chế độ toàn tài liệu thì đọc cả cuốn.
+* **Chọn chương (anh Triều Nguyên chốt hướng này):**
+  * Danh sách tài liệu (`GET /courses/{id}/documents`) trả thêm `chapters`: các mục cấp 1 của lần xử lý mới nhất (id, tên, trang). Tài liệu chỉ có một mục (bộ slide) không có danh sách chương.
+  * Ở chế độ toàn tài liệu, dưới mỗi tài liệu đã tick hiện danh sách chương. Không tick chương nào thì dùng cả tài liệu như cũ.
+  * Laravel nhận `section_ids`, đổi thành `section_keys` dạng `<document_id>:<section_key>` gồm chương và mọi mục con (`DocumentSection::scopeKeys`), lưu vào tham số tạo học liệu. Chương không thuộc lần xử lý mới nhất của tài liệu đã chọn thì trả 422. Áp dụng cho Quiz, Flashcard, Mindmap, Slide, kiểm tra nguồn và bộ chặn lạc đề.
+  * AI service lọc đoạn văn theo `section_keys` trong `retrieval.document_collection_matches`; dàn ý và tóm tắt mục chỉ còn phần chương đã chọn.
+  * Không migration. Tạo lại học liệu dùng lại `section_keys` đã lưu.
+* **Kiểm tra trên dữ liệu thật** (Toán rời rạc đã xử lý lại, run 75; chỉ đọc Chroma): chọn Chương 2 giữ 90/259 đoạn, trang 17–47, đủ các mục 2.1 đến 2.6.
+* **Công thức toán bị hỏng trong học liệu** (bộ flashcard "chương 2 - tiêu chuẩn", id 69, cả phía giảng viên và sinh viên):
+  * Nguyên nhân: Gemini viết LaTeX với một dấu `\` trong JSON. Trình đọc JSON hiểu `\f`, `\b`, `\t` là ký tự điều khiển, nên `\frac` thành "␌rac", `\bar` thành "␈ar", `\to` thành tab + "o". 9/10 thẻ bị ảnh hưởng.
+  * Sửa ở nguồn: `grounding.restore_latex_escapes` trả lại dấu `\` trước khi kiểm tra và lưu cache, cho mọi loại học liệu (kể cả kết quả đã nằm trong cache). `\n` chỉ được sửa khi nằm trong `$...$`, để xuống dòng thật vẫn giữ nguyên.
+  * Sửa ở hiển thị: `MathText.vue` làm cùng việc, nên học liệu đã lưu trước bản sửa (như bộ id 69) hiện đúng mà không cần tạo lại. Ô sửa chữ trong trình soạn vẫn chứa ký tự cũ cho tới khi giảng viên sửa hoặc tạo lại.
+* **Số dẫn chứng lọt vào nội dung** (slide "Chương 2. Lý Thuyết Tổ Hợp (Trung Cấp)", id 72, tạo theo chương): mỗi ý kết thúc bằng "[28, 29]". Đó là số thứ tự đoạn nguồn trong dàn ý toàn tài liệu ("[Evidence n] …") mà AI chép vào chữ; trích dẫn thật đã lưu riêng cho từng slide. Sửa: `grounding.strip_evidence_markers` bỏ cụm số trong ngoặc ở cuối câu trước khi lưu (không đụng công thức `$...$` hay chuỗi chỉ có "[1, 2]"); `MathText.vue` làm cùng việc cho học liệu đã lưu.
+* **Mindmap theo chương bị từ chối** (id 73, "Chương 2. Lý Thuyết Tổ Hợp (Tiêu chuẩn)", lỗi "chưa đạt độ phủ yêu cầu"):
+  * Bộ kiểm tra chất lượng mindmap toàn tài liệu bắt nhánh chính phải giữ đúng các mục cấp 1 của dàn ý. Chọn một chương thì mục cấp 1 chỉ còn "CHƯƠNG 2", nên lần đầu AI làm nhánh 2.1–2.6 bị chê "giữ 0/1 mục cấp 1"; lần sửa AI gom thành một nhánh "Chương 2" thì bị chê "ít hơn hai nhánh chính". Hai điều kiện mâu thuẫn nên luôn thất bại.
+  * Sửa: dàn ý chỉ có một mục cấp 1 thì các mục con đánh số kiểu "2.1." của nó là nhánh chính bắt buộc (bỏ qua "BÀI TẬP", "27. Cung điện"); lời nhắc cho AI ghi rõ danh sách nhánh đó.
+  * Thử thật cùng tham số (gọi thẳng AI service, không lưu): mindmap gốc "Chương 2. Lý Thuyết Tổ Hợp" với 6 nhánh 2.1–2.6, mỗi nhánh 2–3 nhánh con.
+* **Công thức trên slide, flashcard, quiz toàn tài liệu:** lời nhắc chế độ theo chủ đề có yêu cầu viết LaTeX `$...$`, lời nhắc toàn tài liệu thì không, nên AI viết "n!", "|A|" như chữ thường (slide id 75, flashcard id 74 không có công thức nào). Thêm `WHOLE_DOCUMENT_TEXT_RULES` (viết công thức bằng LaTeX, không chép số dẫn chứng vào chữ) cho cả ba loại. Thử thật: bộ 10 slide chương 2 mới có 25 công thức, KaTeX của giao diện hiển thị được cả 25.
+* **Kết quả test thật:** pytest **131 passed** (thêm `test_chapter_scope.py`, 4 test); PHPUnit **191 tests / 1167 assertions OK** (thêm test chọn chương trong `SprintFourMindmapSlideApiTest.php`); `npm run build` thành công.
+* **Chưa kiểm:** chưa tạo học liệu thật theo chương qua giao diện (tốn lượt gọi Gemini; anh Triều Nguyên thử). Chưa xem trên trình duyệt.
+* **Giới hạn:** xử lý lại tài liệu đổi mã mục, nên học liệu tạo theo chương trước đó nếu bấm "Tạo lại" có thể lấy sai chương; tạo mới thì không bị.
+
+### Phiên làm việc 26 — Chiều 17/11/2026 (Mindmap toàn tài liệu không bám mục lục; chọn chương lấy thiếu mục; bookmark Triết học)
+* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên.
+* **Nhánh:** `feat/chapter-scope` (tiếp tục, fast-forward lên `main` sau PR #66). Commit chia theo phần như Phiên 25.
+* **Anh Triều Nguyên phát hiện:** mindmap toàn tài liệu không còn bám mục lục và không chạm tới mục con thấp nhất. So sánh:
+  * Triết học: "Tổng quan" (13/11) 67 nút, Chương I có đủ mục I, II và 6 mục con; "Tổng Quan… (Sửa lần 2)" (17/11, tick đủ 3 chương) 57 nút, Chương I chỉ còn một nhánh "Nội dung cơ bản và mục tiêu học phần".
+  * Kinh tế vi mô: bản 11/11 55 nút, 5 tầng; bản 17/11 31 nút, gần như dừng ở tầng 3.
+* **Nguyên nhân 1, lỗi chọn chương (Phiên 25):** chương được mở rộng theo liên kết cha–con. 3 mục cấp 2 của Chương I Triết học không có liên kết về chương, nên tick đủ 3 chương vẫn chỉ lấy 31/42 mục (thiếu gần hết trang 3–54).
+* **Vì sao 3 mục mất liên kết:** trong file PDF, tác giả lồng bookmark "B. NỘI DUNG", "I. TRIẾT HỌC VÀ VẤN ĐỀ CƠ BẢN…", "II. TRIẾT HỌC MÁC - LÊNIN…" **dưới bookmark "Phương pháp: Thuyết trình, vấn đáp, làm việc nhóm"** (một dòng mục tiêu bài học), không dưới tiêu đề chương. `clean_pdf_bookmarks` loại dòng "Phương pháp…" vì là câu văn và chuyển con của nó lên cấp của nó (cấp cao nhất), nên 3 mục thành mồ côi.
+* **Nguyên nhân 2, mindmap do AI tự chọn nhánh:** số nút mục tiêu (30) chỉ là gợi ý; bộ kiểm tra chỉ đòi khoảng 18 nút và 3 tầng. Dàn ý của sách có 42–44 mục và 175–276 ý chính, nên AI bỏ các mục con, và mỗi lần tạo cho kết quả khác nhau.
+* **Đã sửa:**
+  * **Bookmark:** mục có cha bị loại và cha đó ở cấp cao nhất thì gắn vào mục gần nhất phía trước có cấp cao hơn (`clean_pdf_bookmarks`). Thử trên file Triết học thật: 42 mục, 0 mục mồ côi; "1. Khái lược về triết học" có đường dẫn Chương I > I. … > 1. ….
+  * **Chọn chương (A):** một chương là mọi mục từ tiêu đề chương tới trước tiêu đề cùng cấp kế tiếp, theo thứ tự trong sách, không dựa vào liên kết cha–con (`DocumentSection::scopeKeys`). Tài liệu đã chọn mà không tick chương nào, hoặc tick đủ mọi chương, thì dùng cả tài liệu.
+  * **Mindmap toàn tài liệu dựng từ mục lục (B):** `ai-service/app/generators/mindmap_skeleton.py`. Nhánh (chương > mục > mục con) lấy từ tóm tắt mục đã lưu, xuống tới số tầng đã chọn; mục sâu hơn gộp vào mục cha. Dưới mỗi mục thấp nhất còn chỗ là 2–4 ý chính (theo "mức độ chi tiết"). AI chỉ đặt tên mindmap và rút gọn các ý thành nhãn ngắn (một lời gọi, có cache); lỗi gọi AI thì dùng câu rút gọn. Bỏ các mục "BÀI TẬP", "CÂU HỎI ÔN TẬP". Một chương duy nhất thì chương là gốc. Dữ liệu chưa có tóm tắt mục (chia đoạn phẳng) vẫn dùng cách cũ.
+* **Thử thật** (gọi thẳng AI service, không lưu; độ sâu 5, mức chi tiết 30):
+  * Triết học (dữ liệu cũ, chưa xử lý lại): 97 nút, các tầng 1/5/16/33/42. Mục "I." và "II." của Chương I còn nằm ngoài chương cho tới khi xử lý lại.
+  * Kinh tế vi mô: 69 nút, các tầng 1/7/15/30/16, không còn nhánh bài tập.
+* **Kết quả test thật:** pytest **133 passed** (thêm 2 test: bookmark lồng sai, mindmap theo mục lục); PHPUnit **191 tests / 1168 assertions OK** (test chọn chương thêm mục lồng sai và trường hợp tick đủ chương).
+* **Phải làm sau khi merge:** bấm "Xử lý lại" giáo trình Triết học để có mục lục đúng.
+* **Giới hạn:**
+  * Mindmap phản ánh đúng mục lục hệ thống đọc được. Kinh tế vi mô dùng tiêu đề đoán từ chữ (không có bookmark), nên chương 2–5 chỉ có 1–2 mục mỗi chương (ví dụ chương 2 chỉ có 2.1.3 và 2.3); muốn dày hơn phải cải thiện bước nhận tiêu đề.
+  * Tên mục giữ nguyên văn, kể cả lỗi tách chữ của PDF ("Khái niệm k inh tế học").
+  * "Mức độ chi tiết" giờ chỉ quyết định số ý dưới mỗi mục thấp nhất; khung mục lục luôn đầy đủ, nên số nút có thể vượt con số đã đặt.
+
+### Phiên làm việc 27 — Tối 17/11/2026 (R1 hồ sơ và ảnh đại diện; R2 hoạt động học tập; R3 xếp hạng lớp)
+* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên.
+* **Nhánh:** `feat/profile-activity-ranking` (tạo từ `main` sau PR #67).
+* **Ý tưởng:** anh Triều Nguyên tham khảo trang xếp hạng của openquiz.ai; chỉ lấy ý tưởng (chuỗi ngày học, lịch hoạt động, bảng xếp hạng có ẩn danh), giao diện và luật điểm là của FLTS. Không làm "đóng băng chuỗi" và "cửa hàng".
+* **Các lựa chọn anh giao em tự chốt:** xếp hạng theo lớp học phần; mặc định hiện tên, sinh viên tự bật ẩn danh; giảng viên chủ khóa thấy tên thật và tắt được bảng xếp hạng của từng lớp; luật điểm như dưới.
+* **Migration** `2026_11_17_000034_add_profiles_and_class_ranking`: `users.avatar_path`, `users.profile` (JSON: giới thiệu, liên kết, ẩn danh), `class_sections.ranking_enabled` (mặc định bật).
+  * Đã sao lưu MySQL trước khi chạy: `backups/flts-before-profiles-2026-11-17.sql` (không đưa vào git).
+  * Chạy thử trên MySQL 8.4 tạm từ bản sao lưu: lên, lùi, lên lại đều đạt; dữ liệu giữ nguyên (10 tài khoản, 7 lớp). Sau đó container `api` chạy migration trên DB thật khi rebuild.
+* **R1, hồ sơ và ảnh đại diện:**
+  * Image `api` trước đây không có GD hay Imagick; Dockerfile cài thêm GD (JPEG, PNG, WebP).
+  * `POST /api/auth/avatar`: JPG, PNG hoặc WebP tối đa 2 MB; GD đọc lại ảnh, cắt vuông, thu về 256×256 và lưu WebP (xóa thông tin ẩn như vị trí GPS, chặn tệp không phải ảnh). Tên tệp ngẫu nhiên, lưu ở volume `avatar_storage`. Giới hạn 10 lần/phút.
+  * `GET /api/avatars/{tên}` phục vụ ảnh không cần token (thẻ `<img>` không gửi được token); chỉ nhận tên dạng 32 ký tự hex `.webp`. `DELETE /api/auth/avatar` gỡ ảnh.
+  * `PATCH /api/auth/me` nhận thêm giới thiệu (300 ký tự), tối đa 5 liên kết (chỉ `https://`), ẩn danh trên bảng xếp hạng. Trường không gửi thì giữ nguyên.
+  * Mọi đối tượng người dùng trả về có `avatar_url`. Ảnh hiện ở thanh trên cùng, trang Tài khoản và bảng xếp hạng.
+* **R2, hoạt động học tập** (`GET /api/me/activity`, chỉ sinh viên; tính từ `learning_events` và `flashcard_review_logs`, không thêm bảng):
+  * Chuỗi ngày học: số ngày liên tiếp có hoạt động học; hôm nay chưa học thì chưa mất chuỗi.
+  * Lịch hoạt động 26 tuần; điểm hôm nay, hệ số, điểm tháng; thẻ đã ôn hôm nay trên 40.
+* **R3, xếp hạng lớp** (`GET /api/ranking/courses`, `GET /api/courses/{id}/ranking?period=week|month`):
+  * Luật điểm (`App\Services\LearningPoints`): quiz và bài kiểm tra flashcard = điểm ÷ 10, chỉ 2 lần đầu mỗi bài mỗi ngày; xem hết mindmap hoặc slide = 2, một lần mỗi học liệu mỗi ngày; mỗi thẻ ôn = 1, tối đa 40/ngày; hệ số 1 + 0,1 × (chuỗi − 1), tối đa 2. Chỉ tính hoạt động trong lớp học phần đó.
+  * Sinh viên thấy top 10 và dòng của mình ("top X% của lớp", nút "Ẩn danh tôi"); bạn cùng lớp đã ẩn danh hiện "Ẩn danh", không ảnh. Giảng viên thấy cả lớp với tên thật, và có công tắc "Hiển thị bảng xếp hạng cho sinh viên lớp này".
+  * Bằng điểm thì cùng hạng.
+* **Giao diện:** mục "Xếp hạng" (sinh viên) và "Xếp hạng lớp" (giảng viên) trên thanh điều hướng, trang `/ranking`; trang Tài khoản thêm ảnh đại diện, giới thiệu, liên kết và tùy chọn ẩn danh.
+* **Kết quả test thật:**
+  * PHPUnit **194 tests / 1221 assertions OK** (thêm `ProfileActivityRankingApiTest.php`, 3 test: hồ sơ và ảnh, luật điểm và hệ số, ẩn danh và tắt bảng xếp hạng). `npm run build` thành công.
+  * Thử thật qua `http://localhost:8080/api` với tài khoản sinh viên tạm vào lớp Triết học: link `http://` bị từ chối 422; ảnh JPG thành WebP và tải về được; trang hoạt động 200; bảng 7 ngày và tháng trả đúng 3 sinh viên của lớp; bật ẩn danh giữ nguyên giới thiệu và liên kết. Đã xóa tài khoản tạm.
+* **Trang cá nhân (cùng nhánh, anh Triều Nguyên giao em tự chốt):**
+  * `GET /api/users/{id}/profile`. Ai xem được: bạn cùng lớp học phần; giảng viên xem sinh viên của khóa mình (luôn luôn); sinh viên xem giảng viên của khóa mình học. Người khác nhận 403. Không bao giờ trả email.
+  * Sinh viên tắt "Cho bạn cùng lớp xem trang cá nhân của tôi" (mặc định bật) hoặc đang ẩn danh trên bảng xếp hạng thì bạn cùng lớp nhận 403; giảng viên vẫn xem được.
+  * Nội dung: ảnh bìa, ảnh đại diện, tên, vai trò, lớp, giới thiệu, liên kết (mở tab mới, `rel="noopener noreferrer nofollow"`). Sinh viên có chuỗi ngày học, lịch hoạt động, hạng và điểm tháng trong lớp (vốn đã công khai trên bảng xếp hạng). Giảng viên có danh sách khóa đang dạy.
+  * Ảnh bìa: `POST/DELETE /api/auth/cover`, tối đa 4 MB, cắt khung 4:1 và lưu 1200×300 WebP; tên tệp lưu trong `users.profile.cover_path`, nên không cần migration thêm.
+  * Bấm tên trên bảng xếp hạng mở trang `/profile/:id`; trang Tài khoản có nút "Xem trang cá nhân", ô ảnh bìa và tùy chọn hiển thị. Lịch hoạt động tách thành component dùng chung `ActivityHeatmap.vue`.
+  * PHPUnit thêm 1 test (ai xem được hồ sơ, ẩn hồ sơ, ảnh bìa 1200×300): **195 tests / 1237 assertions OK**.
+* **10 tài khoản sinh viên thử nghiệm** (chỉ có trên MySQL của máy này, tạo qua API đăng ký thật, không nằm trong seeder; đã vào lớp **MTH-254 CIS** của khóa Toán Rời Rạc, lớp này giờ có 11 sinh viên). Mật khẩu chung `Sinhvien@2026`. Email: `trieunguyen.sv`, `khanhlinh.sv`, `yennhi.sv`, `minhquan.sv`, `thaovy.sv`, `giahuy.sv`, `baongoc.sv`, `quockhanh.sv`, `thanhtam.sv`, `ducanh.sv` (đuôi `@flts.test`). Một số tài khoản có sẵn giới thiệu và liên kết; chưa có hoạt động học nên điểm đều 0.
+* **Chưa kiểm:** chưa xem trên trình duyệt (trang Xếp hạng, trang cá nhân, ảnh đại diện và ảnh bìa, giao diện điện thoại).
+* **Giới hạn:**
+  * Điểm tính lại mỗi lần mở trang từ dữ liệu gốc; lớp vài trăm sinh viên vẫn nhanh, lớn hơn nhiều thì nên lưu sẵn điểm theo ngày.
+  * Hoạt động trước ngày có sự kiện "xem hết slide/mindmap" không có điểm phần đó; điểm tháng 11 chỉ phản ánh dữ liệu đang có.
+
+### Phiên làm việc 28 — Tối 17/11/2026 (L1–L3: lịch dạy của giảng viên, lịch học của sinh viên, nhắc nhở)
+* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên.
+* **Nhánh:** `feat/profile-activity-ranking` (tiếp tục, chưa merge). Commit chia theo phần: Minh Khoa (API), Khánh Hưng (giao diện), Triều Nguyên (tài liệu).
+* **Các lựa chọn anh giao em tự chốt:** buổi học thuộc lớp học phần; hạn chuẩn bị = giờ bắt đầu buổi; làm sau buổi vẫn ghi nhận nhưng gắn nhãn "làm sau buổi học" và không tính là đã chuẩn bị; dùng FullCalendar 6.1.20; nhắc nhở trong ứng dụng và xuất `.ics`, không làm email (cần máy chủ gửi thư thật).
+* **Migration** `2026_11_17_000035_create_class_sessions`: bảng `class_sessions` (lớp, chuỗi lặp, tiêu đề, giờ bắt đầu/kết thúc, phòng, link học online, ghi chú, chương, trạng thái) và `class_session_learning_objects`. Đã sao lưu `backups/flts-before-calendar-2026-11-17.sql`; chạy thử lên, lùi, lên lại trên MySQL tạm đều đạt (20 tài khoản, 22 lượt ghi danh giữ nguyên) rồi mới chạy trên DB thật.
+* **L1, Lịch dạy (giảng viên):**
+  * Tạo buổi học một lần hoặc lặp hằng tuần đến một ngày (tối đa 52 buổi); sửa, dời (kéo thả trên lịch), hủy/khôi phục, xóa; buổi trong chuỗi sửa hoặc xóa được "chỉ buổi này" hoặc "buổi này và các buổi sau".
+  * Mỗi buổi gắn chương của giáo trình và học liệu cần chuẩn bị (chỉ học liệu cùng lớp học phần).
+  * Màu theo trạng thái: xanh = đã có học liệu xuất bản, cam = còn bản nháp, đỏ = chưa có học liệu. Xem buổi: số sinh viên đã làm đủ học liệu **trước giờ học**.
+  * Nút "Tạo học liệu cho buổi này" mở thư viện học liệu đúng lớp, điền sẵn chủ đề và chương (chế độ toàn tài liệu); học liệu tạo xong tự gắn vào buổi.
+* **L2, Lịch học (sinh viên):** các buổi của mọi lớp mình học (buổi hủy gạch ngang); học liệu đã xuất bản của từng buổi với trạng thái chưa làm / đã làm / làm sau buổi học, bấm vào là mở; số thẻ flashcard đến hạn ôn mỗi ngày (thẻ quá hạn tính vào hôm nay).
+* **L3, nhắc nhở:** khối "Buổi học sắp tới" (giảng viên) và "Cần chuẩn bị trước buổi học" (sinh viên) trên trang Tổng quan và trang lịch, cho 7 ngày tới; tải lịch `.ics` (30 ngày trước đến 180 ngày sau) để thêm vào Google Calendar hoặc điện thoại.
+* **API:** `GET /api/calendar?from&to` (tối đa 4 tháng), `GET /api/calendar/upcoming`, `GET /api/calendar/export.ics`, `POST/PATCH/DELETE /api/courses/{id}/sessions[/{session}]`, `POST /api/courses/{id}/sessions/{session}/learning-objects/{object}`.
+* **Kết quả test thật:** PHPUnit **197 tests / 1267 assertions OK** (thêm `ClassCalendarApiTest.php`, 2 test); `npm run build` thành công.
+* **Thử thật** qua `http://localhost:8080/api` (giảng viên `lecturer@flts.test`, sinh viên `khanhlinh.sv`): tạo chuỗi 3 buổi hằng tuần cho lớp MTH-254 CIS; giảng viên thấy 3 buổi "chưa có học liệu", 11 sinh viên; khối nhắc nhở đếm 1 buổi trong 7 ngày; sinh viên thấy đủ 3 buổi; tệp `.ics` có 3 sự kiện; xóa "buổi này và các buổi sau" xóa cả 3. Đã xóa dữ liệu thử.
+* **Chưa kiểm:** chưa xem trên trình duyệt (lịch tháng/tuần/danh sách, kéo thả, hộp thoại, bản điện thoại).
+* **Bổ sung cùng phiên (anh Triều Nguyên yêu cầu):**
+  * **Lịch tự cập nhật:** nút "Đồng bộ với Google Calendar" tạo link đăng ký riêng `GET /api/calendar/feed/{token}.ics` (không cần đăng nhập, token 48 ký tự hex, chỉ lưu SHA-256 trong `users.profile`). Ứng dụng lịch tự tải lại (gợi ý mỗi giờ); tạo link mới thì link cũ ngừng, có nút tắt link. Ứng dụng lịch trên Internet chỉ đọc được khi FLTS chạy trên máy chủ công khai.
+  * **Thông tin liên hệ trên hồ sơ:** số điện thoại, "giờ tiếp sinh viên / cách liên hệ", tùy chọn hiện email (giảng viên mặc định hiện, sinh viên mặc định ẩn). Hiện trên trang cá nhân cho người được xem hồ sơ (`User::contactDetails`).
+  * **Trước đây sinh viên chỉ thấy tên giảng viên.** Nay trang khóa học của sinh viên có thẻ giảng viên (ảnh, liên hệ, link trang cá nhân) và "Thành viên lớp" có ô tìm kiếm (`GET /api/courses/{id}/members`); bạn đã ẩn hồ sơ vẫn có tên trong danh sách nhưng không mở được. Giảng viên bấm tên sinh viên trong danh sách lớp để mở trang cá nhân.
+  * PHPUnit thêm 2 test (link đăng ký lịch; liên hệ và danh sách thành viên): **199 tests / 1292 assertions OK**. Thử thật: link đăng ký có 1 buổi, giảng viên thêm buổi thì link có 2 buổi, tắt link thì trả 404; sinh viên `khanhlinh.sv` thấy giảng viên "Cô Thảo" kèm email và 11 thành viên lớp MTH-254 CIS. Đã xóa buổi thử, giữ buổi "Chương 2. Lý Thuyết Tổ Hợp" anh Triều Nguyên tạo.
+* **Giới hạn:** không có email nhắc; học liệu chọn khi tạo chuỗi chỉ gắn vào buổi đầu tiên; chương lưu theo mã mục, xử lý lại giáo trình có thể làm chương đã chọn không còn khớp (khi đó chỉ mất phần điền sẵn).

@@ -19,14 +19,24 @@ class DocumentController
         $data = $request->validate(['q' => ['nullable', 'string', 'max:120']]);
         $query = trim((string) ($data['q'] ?? ''));
         $documents = $course->documents()
-            ->with(['latestProcessingRun' => fn ($run) => $run->withCount('chunks')->with('extraction:id,document_processing_run_id,page_count,metadata')])
+            ->with(['latestProcessingRun' => fn ($run) => $run->withCount('chunks')->with([
+                'extraction:id,document_processing_run_id,page_count,metadata',
+                // Top-level sections (chapters) for the whole-document chapter picker.
+                'sections' => fn ($sections) => $sections->where('level', 1)->orderBy('order_index')
+                    ->select(['id', 'document_processing_run_id', 'title', 'page_start', 'page_end']),
+            ])])
             ->when($query !== '', fn ($documents) => $documents->where('original_name', 'like', "%{$query}%"))
             ->latest()
             ->get()
             ->map(function (TeachingDocument $document) {
                 $summary = self::extractionSummary($document);
+                $chapters = $document->latestProcessingRun?->sections ?? collect();
                 $document->unsetRelation('latestProcessingRun');
                 $document->setAttribute('extraction_summary', $summary);
+                // A single section is the whole document (slide decks): nothing to choose.
+                $document->setAttribute('chapters', $chapters->count() > 1
+                    ? $chapters->map(fn ($chapter) => $chapter->only(['id', 'title', 'page_start', 'page_end']))->values()
+                    : []);
                 return $document;
             });
 
@@ -40,7 +50,6 @@ class DocumentController
             'max_mb' => (int) config('documents.max_mb'),
             'max_bytes' => (int) config('documents.max_kb') * 1024,
             'extensions' => config('documents.extensions'),
-            'large_document_pages' => (int) config('documents.large_document_pages'),
         ]);
     }
 

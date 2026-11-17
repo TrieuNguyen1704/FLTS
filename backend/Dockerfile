@@ -5,7 +5,9 @@ RUN composer install --no-interaction --prefer-dist --no-progress
 
 FROM php:8.4-cli
 RUN apt-get update && apt-get install -y --no-install-recommends libzip-dev libicu-dev libxml2-dev libsqlite3-dev libonig-dev \
-    && docker-php-ext-install pdo_mysql pdo_sqlite mbstring xml intl zip \
+    libpng-dev libjpeg62-turbo-dev libwebp-dev \
+    && docker-php-ext-configure gd --with-jpeg --with-webp \
+    && docker-php-ext-install pdo_mysql pdo_sqlite mbstring xml intl zip gd \
     && rm -rf /var/lib/apt/lists/*
 # Default PHP upload limits; the start command rewrites them from DOCUMENT_MAX_MB (config/documents.php)
 # so PHP, Laravel validation and Nginx always agree. post_max_size adds 1 MB for multipart overhead.

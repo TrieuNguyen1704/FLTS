@@ -7,7 +7,7 @@ from typing import Any
 from app import config
 from app.generators import document_outline
 from app.generators.quality import generated_item_quality_issues, repair_structured_items_if_needed
-from app.schemas.common import topic_data_block, TOPIC_REFUSAL_RULE, TOPIC_REFUSAL_RULE_WHOLE_DOCUMENT
+from app.schemas.common import topic_data_block, TOPIC_REFUSAL_RULE, TOPIC_REFUSAL_RULE_WHOLE_DOCUMENT, WHOLE_DOCUMENT_TEXT_RULES
 from app.schemas.retrieval import SearchRequest
 from app.schemas.slide import SlideDraft, SlideGenerationRequest, SlideItem, SlidePayload
 from app.services import grounding, retrieval, topic_guard
@@ -75,7 +75,7 @@ def generate_topic_slides(request: SlideGenerationRequest) -> dict[str, Any]:
 def generate_whole_document_slides(request: SlideGenerationRequest) -> dict[str, Any]:
     matches, outline, retrieval_meta = document_outline.whole_document_generation_context(
         course_id=request.course_id, document_ids=request.document_ids, topic=request.topic,
-        difficulty=request.difficulty, object_type='slide',
+        difficulty=request.difficulty, object_type='slide', section_keys=request.section_keys,
     )
     instruction = (
         'Create a coherent Vietnamese lecture slide deck from the complete grounded document outline below.\n'
@@ -86,7 +86,8 @@ def generate_whole_document_slides(request: SlideGenerationRequest) -> dict[str,
         '- Every slide needs 3-5 concise bullet_points, useful speaker_notes, and valid citation_indexes referencing '
         '[Evidence] numbers. Use title layout first, summary last, and bullet_points between them.\n'
         '- Return exactly the requested slide count and remain strictly grounded.\n'
-        f'- {TOPIC_REFUSAL_RULE_WHOLE_DOCUMENT}\n\n'
+        + WHOLE_DOCUMENT_TEXT_RULES
+        + f'- {TOPIC_REFUSAL_RULE_WHOLE_DOCUMENT}\n\n'
         f'Complete document outline:\n{outline}'
     )
     raw, cache_hit, citation_repaired = grounding.grounded_generation_cached(

@@ -7,6 +7,7 @@ use App\Jobs\GenerateMindmapLearningObject;
 use App\Jobs\GenerateQuizLearningObject;
 use App\Jobs\GenerateSlideLearningObject;
 use App\Models\Course;
+use App\Models\DocumentSection;
 use App\Models\LearningObject;
 use App\Models\LearningObjectGenerationRun;
 use App\Models\LearningObjectVersion;
@@ -49,6 +50,8 @@ class LearningObjectController
             'document_ids.*' => ['integer'],
             'top_k' => ['nullable', 'integer', 'min:3', 'max:15'],
             'scope_mode' => ['nullable', 'in:topic,whole_document'],
+            'section_ids' => ['nullable', 'array', 'max:100'],
+            'section_ids.*' => ['integer'],
             'time_limit_minutes' => ['nullable', 'integer', 'min:1', 'max:480'],
             'passing_score' => ['nullable', 'integer', 'min:0', 'max:100'],
             'request_id' => ['required', 'uuid'],
@@ -60,6 +63,10 @@ class LearningObjectController
         }
         if ($documentIds !== [] && $course->documents()->whereIn('id', $documentIds)->where('processing_status', 'processed')->count() !== count($documentIds)) {
             return response()->json(['message' => 'Mọi tài liệu được chọn phải thuộc khóa học này và đã xử lý xong.'], 422);
+        }
+        $sectionKeys = DocumentSection::scopeKeys($course, $documentIds, ($data['scope_mode'] ?? 'topic') === 'whole_document' ? ($data['section_ids'] ?? []) : []);
+        if ($sectionKeys === null) {
+            return response()->json(['message' => 'Chương đã chọn không thuộc các tài liệu đã chọn. Hãy tải lại trang và chọn lại.'], 422);
         }
 
         $existingRun = LearningObjectGenerationRun::with('learningObject')->where('request_id', $data['request_id'])->first();
@@ -75,6 +82,7 @@ class LearningObjectController
             'document_ids' => $documentIds,
             'top_k' => $data['top_k'] ?? 8,
             'scope_mode' => $data['scope_mode'] ?? 'topic',
+            'section_keys' => $sectionKeys,
             'requested_title' => $data['title'] ?? null,
             'requested_description' => $data['description'] ?? null,
             'time_limit_minutes' => $data['time_limit_minutes'] ?? null,
@@ -121,6 +129,8 @@ class LearningObjectController
             'top_k' => ['nullable', 'integer', 'min:3', 'max:15'],
             'max_pages' => ['nullable', 'integer', 'min:1', 'max:10'],
             'scope_mode' => ['nullable', 'in:topic,whole_document'],
+            'section_ids' => ['nullable', 'array', 'max:100'],
+            'section_ids.*' => ['integer'],
             'request_id' => ['required', 'uuid'],
         ]);
         $section = app(ClassSectionScope::class)->sectionForCreation($request, $course);
@@ -130,6 +140,10 @@ class LearningObjectController
         }
         if ($documentIds !== [] && $course->documents()->whereIn('id', $documentIds)->where('processing_status', 'processed')->count() !== count($documentIds)) {
             return response()->json(['message' => 'Mọi tài liệu được chọn phải thuộc khóa học này và đã xử lý xong.'], 422);
+        }
+        $sectionKeys = DocumentSection::scopeKeys($course, $documentIds, ($data['scope_mode'] ?? 'topic') === 'whole_document' ? ($data['section_ids'] ?? []) : []);
+        if ($sectionKeys === null) {
+            return response()->json(['message' => 'Chương đã chọn không thuộc các tài liệu đã chọn. Hãy tải lại trang và chọn lại.'], 422);
         }
 
         $existingRun = LearningObjectGenerationRun::with('learningObject')->where('request_id', $data['request_id'])->first();
@@ -146,6 +160,7 @@ class LearningObjectController
             'top_k' => $data['top_k'] ?? 10,
             'max_pages' => $data['max_pages'] ?? 5,
             'scope_mode' => $data['scope_mode'] ?? 'topic',
+            'section_keys' => $sectionKeys,
             'requested_title' => $data['title'] ?? null,
             'requested_description' => $data['description'] ?? null,
         ];
@@ -652,11 +667,15 @@ class LearningObjectController
             ? [
                 'depth' => ['required', 'integer', 'min:2', 'max:5'],
                 'scope_mode' => ['nullable', 'in:topic,whole_document'],
+            'section_ids' => ['nullable', 'array', 'max:100'],
+            'section_ids.*' => ['integer'],
                 'target_node_count' => ['nullable', 'integer', 'min:10', 'max:120'],
             ]
             : [
                 'slide_count' => ['required', 'integer', 'min:5', 'max:10'],
                 'scope_mode' => ['nullable', 'in:topic,whole_document'],
+            'section_ids' => ['nullable', 'array', 'max:100'],
+            'section_ids.*' => ['integer'],
             ];
         $data = $request->validate(array_merge([
             'title' => ['nullable', 'string', 'max:255'], 'description' => ['nullable', 'string', 'max:2000'],
@@ -673,6 +692,10 @@ class LearningObjectController
         if ($documentIds !== [] && $course->documents()->whereIn('id', $documentIds)->where('processing_status', 'processed')->count() !== count($documentIds)) {
             return response()->json(['message' => 'Mọi tài liệu được chọn phải thuộc khóa học này và đã xử lý xong.'], 422);
         }
+        $sectionKeys = DocumentSection::scopeKeys($course, $documentIds, ($data['scope_mode'] ?? 'topic') === 'whole_document' ? ($data['section_ids'] ?? []) : []);
+        if ($sectionKeys === null) {
+            return response()->json(['message' => 'Chương đã chọn không thuộc các tài liệu đã chọn. Hãy tải lại trang và chọn lại.'], 422);
+        }
         $existingRun = LearningObjectGenerationRun::with('learningObject')->where('request_id', $data['request_id'])->first();
         if ($existingRun) {
             abort_unless($existingRun->learningObject->course_id === $course->id && $existingRun->learningObject->created_by === $request->user()->id, 409);
@@ -685,6 +708,7 @@ class LearningObjectController
         ];
         $parameters[$type === 'mindmap' ? 'depth' : 'slide_count'] = $data[$type === 'mindmap' ? 'depth' : 'slide_count'];
         $parameters['scope_mode'] = $data['scope_mode'] ?? 'topic';
+        $parameters['section_keys'] = $sectionKeys;
         if ($type === 'mindmap') {
             $parameters['target_node_count'] = $data['target_node_count'] ?? 30;
         }

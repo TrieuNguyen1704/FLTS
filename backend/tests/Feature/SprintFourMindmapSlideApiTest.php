@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Jobs\GenerateMindmapLearningObject;
 use App\Jobs\GenerateSlideLearningObject;
 use App\Models\Course;
+use App\Models\DocumentProcessingRun;
+use App\Models\DocumentSection;
 use App\Models\LearningObject;
 use App\Services\RagService;
 use App\Models\User;
@@ -160,6 +162,50 @@ class SprintFourMindmapSlideApiTest extends TestCase
         ])->assertAccepted();
         $flashcardRun = LearningObject::findOrFail($flashcardResponse->json('learning_object.id'))->generationRuns()->firstOrFail();
         $this->assertSame('whole_document', $flashcardRun->generation_params['scope_mode']);
+    }
+
+    public function test_whole_document_generation_can_be_limited_to_chosen_chapters(): void
+    {
+        [$lecturer, , $course, $lecturerToken] = $this->courseActors();
+        Queue::fake();
+        $document = $course->documents()->create([
+            'uploaded_by' => $lecturer->id, 'original_name' => 'toan-roi-rac.pdf', 'stored_path' => 'documents/toan-roi-rac.pdf',
+            'mime_type' => 'application/pdf', 'extension' => 'pdf', 'size_bytes' => 1024, 'processing_status' => 'processed', 'processed_at' => now(),
+        ]);
+        $run = DocumentProcessingRun::create(['teaching_document_id' => $document->id, 'requested_by' => $lecturer->id, 'attempt_number' => 1, 'status' => 'completed', 'stage' => 'completed']);
+        $document->update(['latest_processing_run_id' => $run->id]);
+        $section = fn (string $key, int $level, string $title, ?int $parent = null) => DocumentSection::create([
+            'document_processing_run_id' => $run->id, 'parent_id' => $parent, 'section_key' => $key, 'level' => $level,
+            'order_index' => (int) substr($key, -4), 'title' => $title, 'normalized_title' => $title, 'page_start' => 1,
+            'detection_source' => 'inferred_heading', 'confidence' => 0.7,
+        ]);
+        $chapterOne = $section('section-0001', 1, 'CHƯƠNG 1: CÁC KIẾN THỨC CƠ SỞ');
+        $chapterTwo = $section('section-0021', 1, 'CHƯƠNG 2: LÝ THUYẾT TỔ HỢP');
+        $subsection = $section('section-0029', 2, '2.3. CÁC CẤU HÌNH TỔ HỢP ĐƠN GIẢN', $chapterTwo->id);
+        $section('section-0030', 3, '2.3.1. Chỉnh hợp lặp', $subsection->id);
+        // Mis-nested bookmark: no parent link, but printed inside chapter 2.
+        $section('section-0031', 2, '2.4. BÀI TOÁN ĐẾM');
+        $section('section-0045', 1, 'CHƯƠNG 3: LÝ THUYẾT ĐỒ THỊ');
+
+        $this->withToken($lecturerToken)->getJson("/api/courses/{$course->id}/documents")->assertOk()
+            ->assertJsonPath('documents.0.chapters.1.id', $chapterTwo->id)
+            ->assertJsonCount(3, 'documents.0.chapters');
+
+        $payload = [...$this->slidePayload((string) Str::uuid()), 'scope_mode' => 'whole_document', 'document_ids' => [$document->id], 'section_ids' => [$chapterTwo->id]];
+        $response = $this->withToken($lecturerToken)->postJson("/api/courses/{$course->id}/learning-objects/slides", $payload)->assertAccepted();
+        $parameters = LearningObject::findOrFail($response->json('learning_object.id'))->generationRuns()->firstOrFail()->generation_params;
+        $this->assertSame(["{$document->id}:section-0021", "{$document->id}:section-0029", "{$document->id}:section-0030", "{$document->id}:section-0031"], $parameters['section_keys']);
+        $this->assertSame(
+            ['section-0001', 'section-0021', 'section-0029', 'section-0030', 'section-0031', 'section-0045'],
+            array_map(fn ($key) => explode(':', $key)[1], DocumentSection::scopeKeys($course, [$document->id], $course->documents()->first()->latestProcessingRun->sections()->where('level', 1)->pluck('id')->all())),
+            'Every chapter ticked means the whole document.'
+        );
+
+        // A section of another document (or of an older run) is refused instead of silently widening the scope.
+        $otherRun = DocumentProcessingRun::create(['teaching_document_id' => $document->id, 'requested_by' => $lecturer->id, 'attempt_number' => 2, 'status' => 'completed', 'stage' => 'completed']);
+        $stale = DocumentSection::create([...$chapterOne->only(['section_key', 'level', 'order_index', 'title', 'normalized_title', 'detection_source', 'confidence']), 'document_processing_run_id' => $otherRun->id]);
+        $this->withToken($lecturerToken)->postJson("/api/courses/{$course->id}/learning-objects/slides", [...$payload, 'request_id' => (string) Str::uuid(), 'section_ids' => [$stale->id]])
+            ->assertUnprocessable();
     }
 
     public function test_owner_edits_versions_and_students_only_see_published_content(): void

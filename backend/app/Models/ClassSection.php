@@ -18,11 +18,11 @@ class ClassSection extends Model
     public const DEFAULT_NAME = 'Lớp 1';
     public const DEFAULT_CODE = 'L01';
 
-    protected $fillable = ['course_id', 'name', 'code', 'enrollment_code', 'is_enrollment_open'];
+    protected $fillable = ['course_id', 'name', 'code', 'enrollment_code', 'is_enrollment_open', 'ranking_enabled'];
 
     protected function casts(): array
     {
-        return ['is_enrollment_open' => 'boolean'];
+        return ['is_enrollment_open' => 'boolean', 'ranking_enabled' => 'boolean'];
     }
 
     protected static function booted(): void

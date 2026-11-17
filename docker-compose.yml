@@ -32,7 +32,6 @@ services:
       DB_PASSWORD: ${MYSQL_PASSWORD:-flts_secret}
       # Upload limit in MB for PHP, Laravel and Nginx (config/documents.php).
       DOCUMENT_MAX_MB: ${DOCUMENT_MAX_MB:-50}
-      DOCUMENT_LARGE_PAGES: ${DOCUMENT_LARGE_PAGES:-300}
       # The database queue makes processing durable; the worker below consumes these jobs.
       QUEUE_CONNECTION: database
       AI_SERVICE_URL: http://ai:8001
@@ -58,6 +57,8 @@ services:
     volumes:
       # Uploaded source files survive image rebuilds and are read only by authorized processing jobs.
       - document_storage:/var/www/html/storage/app/documents
+      # Resized profile pictures (R1); served publicly by random file name.
+      - avatar_storage:/var/www/html/storage/app/avatars
     healthcheck:
       test: ["CMD-SHELL", "php -r \"exit(@file_get_contents('http://127.0.0.1:8000/api/health') ? 0 : 1);\""]
       interval: 5s
@@ -124,7 +125,6 @@ services:
       GEMINI_EMBEDDING_MODEL: ${GEMINI_EMBEDDING_MODEL:-gemini-embedding-2}
       # Upload limit in MB for PHP, Laravel and Nginx (config/documents.php).
       DOCUMENT_MAX_MB: ${DOCUMENT_MAX_MB:-50}
-      DOCUMENT_LARGE_PAGES: ${DOCUMENT_LARGE_PAGES:-300}
     depends_on:
       mysql:
         condition: service_healthy
@@ -190,5 +190,6 @@ services:
 volumes:
   mysql_data:
   document_storage:
+  avatar_storage:
   chroma_data:
   ai_cache:
