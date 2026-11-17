@@ -64,7 +64,7 @@ Nguồn: `03-scope.md` mục 3 ("Design system tối thiểu cho Hạng 1") và 
 |---|---|---|---|---|---|---|
 | 3.1 | Design tokens | `assets/main.css` (khối token, `body`, bóng thẻ, panel thương hiệu) | `--font-size-*`, `--font-weight-*`, `--duration-*`, `--touch-target`, `--color-on-brand*`, viền, focus ring | — | Vừa | [x] Xong 2026-11-17 (`0282168`) |
 | 3.2 | Khung trang + PageHeader | `layouts/AppShell.vue`, `components/AppSidebar.vue`, `AppTopbar.vue`, `AppBreadcrumb.vue`; **mới** `components/PageHeader.vue` (slot tiêu đề, mô tả 1 dòng, slot `actions` góc phải); phần sidebar/topbar/breadcrumb, `h1/h2/h3`, `.eyebrow`, `.page-heading` trong `main.css` | Mục đang chọn: nền mint + chữ `--color-text`; icon Phosphor regular 16/20px (§9); breadcrumb chứa mã khoá học thay eyebrow (`03-scope` 6.1 #1); nút theme/đăng xuất có `aria-label`; giữ nguyên logic drawer sidebar trên mobile. Tiêu đề: `--font-size-2xl` (H1), `-xl`, `-lg`; bỏ eyebrow (§7). PageHeader chỉ tạo component + style — **áp vào từng view ở GĐ4** | 3.1 | Vừa | [x] Xong 2026-11-17 (eyebrow ẩn chung, 8 màn giữ bằng `eyebrow--keep` — `03-scope` 6.1 #8; lỗi phát hiện thêm: #9, #10 → NL-03) |
-| 3.3 | Nút & ô nhập | `BaseButton.vue`, `BaseInput.vue` (chỉ markup/class); **mới** `BaseSelect.vue`, `BaseTextarea.vue`; `.button*`, `.field*`, input/select/textarea trong `main.css` | 1 nút chính teal mỗi màn (§3); biến thể viền/trơn; `--radius-sm`; `--touch-target` cho màn SV; `--color-input-border`, focus ring; BaseTextarea cho modal tạo khoá học (`views/CourseManagementView.vue:132`) | 3.1 | Vừa | [ ] |
+| 3.3 | Nút & ô nhập | `BaseButton.vue`, `BaseInput.vue` (chỉ markup/class); **mới** `BaseSelect.vue`, `BaseTextarea.vue`; `.button*`, `.field*`, input/select/textarea trong `main.css` | 1 nút chính teal mỗi màn (§3); biến thể viền/trơn; `--radius-sm`; `--touch-target` cho màn SV; `--color-input-border`, focus ring; BaseTextarea cho modal tạo khoá học (`views/CourseManagementView.vue:132`) | 3.1 | Vừa | [x] Xong 2026-11-17 (biến thể ghost, button--small, NL-04) |
 | 3.4 | Nhãn trạng thái | **Mới** `components/StatusChip.vue` (nhận `tone` + `label`); `.status-chip`, `.status-badge` trong `main.css`; `StatusBadge.vue` chỉ đổi sang style dùng chung | Một bộ badge thống nhất (§8); tag "AI" cạnh "Bản nháp" làm trong template (`03-scope` 6.1 #3); `--radius-pill`, màu status | 3.1 | Nhỏ | [ ] |
 | 3.5 | Khung chứa, số liệu, bảng + định dạng số/ngày (NL-02) | `main.css` (`.summary-card`, `.course-card`, wrapper bảng, danh sách); `components/AppState.vue` (style); `components/CourseCard.vue` (markup/style); `utils/formatters.js` (thêm hàm; dùng lại `formatDate`) | Phương án C (§2): khung bo góc `--radius-md`, viền, không bóng; nhóm số liệu chung một khung chia ô; class bảng/danh sách dùng chung (thay 7 tên wrapper, audit 3.3); `tabular-nums`; CourseCard không bóng khi hover. Định dạng `6,25 điểm`, `68%`, `30/10/2026` — hàm làm ở đây, áp vào view Hạng 1 ở GĐ4 | 3.1 | Vừa | [ ] |
 | 3.6 | Lớp nổi: Modal, Toast, Drawer, Menu | `AppModal.vue`, `AppToast.vue` (style/markup); **mới** `AppDrawer.vue` (dựa trên focus trap + Esc của `AppModal.vue:36-73`), `AppMenu.vue` (menu "⋯", tự quản lý đóng/mở); phần modal/toast/overlay trong `main.css` | `--shadow-overlay`, `--shadow-md`, `--color-overlay`, `--radius-lg` (modal); xem lại viền trái 3px của `.toast` (Impeccable side-tab); hành động nguy hiểm vào AppMenu (`03-scope` 6.1 #6) | 3.1, 3.3 | Vừa | [ ] |
@@ -185,6 +185,14 @@ Các trường hợp người dùng đã cho phép vượt luật "chỉ đổi 
 - **Không được:** sửa `router/`, `main.css` hay bất kỳ file nào khác; đổi nhãn, thứ tự, `to` của mục, props/emits; đổi logic drawer.
 - **Thời điểm:** sau commit task 3.2, **một commit riêng**. Theo vòng lặp `ui-builder` → `ui-reviewer` (kiểm tra trực quan `/lecturer/courses/1` và `/student/courses/1`, 1440 light).
 - **Trạng thái:** [x] Xong 2026-11-17 (`ui-reviewer` PASS; người dùng đã xem trên trình duyệt)
+
+### NL-04 — `useId()` trong component form dùng chung (duyệt 2026-11-17)
+
+- **Lý do:** task 3.3. `BaseInput` không nối dòng lỗi với ô nhập; `BaseSelect`, `BaseTextarea` mới cần nối nhãn, gợi ý và lỗi cho trình đọc màn hình.
+- **Được phép:** trong `BaseInput.vue`, `BaseSelect.vue`, `BaseTextarea.vue`, thêm `useId()` vào `<script>` **chỉ để** tạo id nối nhãn, gợi ý và dòng lỗi (`id` / `for` / `aria-describedby`).
+- **Không được:** đổi props, emits, v-model hay logic khác; gọi API/store.
+- **Thời điểm:** trong task 3.3.
+- **Trạng thái:** [x] Áp dụng trong task 3.3, 2026-11-17
 
 ## Cách chạy môi trường dev
 

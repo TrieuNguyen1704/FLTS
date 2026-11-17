@@ -8,7 +8,7 @@ defineProps({
 </script>
 
 <template>
-  <button :type="type" class="button" :class="`button--${variant}`" :disabled="loading || disabled">
+  <button :type="type" class="button" :class="`button--${variant}`" :disabled="loading || disabled" :aria-busy="loading || undefined">
     <span v-if="loading" class="button__spinner" aria-hidden="true" />
     <slot />
   </button>

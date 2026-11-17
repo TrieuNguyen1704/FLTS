@@ -1,4 +1,6 @@
 <script setup>
+import { useId } from 'vue'
+
 defineProps({
   modelValue: { type: String, default: '' },
   label: { type: String, required: true },
@@ -9,12 +11,14 @@ defineProps({
   disabled: Boolean,
 })
 defineEmits(['update:modelValue'])
+
+const id = useId()
 </script>
 
 <template>
-  <label class="field">
-    <span class="field__label">{{ label }} <em v-if="required">*</em></span>
-    <input :value="modelValue" :type="type" :placeholder="placeholder" :aria-invalid="Boolean(error)" :disabled="disabled" @input="$emit('update:modelValue', $event.target.value)" />
-    <span v-if="error" class="field__error">{{ error }}</span>
-  </label>
+  <div class="field">
+    <label class="field__label" :for="id">{{ label }} <em v-if="required" aria-hidden="true">*</em></label>
+    <input :id="id" :value="modelValue" :type="type" :placeholder="placeholder" :aria-invalid="Boolean(error)" :aria-describedby="error ? `${id}-error` : undefined" :aria-required="required || undefined" :disabled="disabled" @input="$emit('update:modelValue', $event.target.value)" />
+    <p v-if="error" :id="`${id}-error`" class="field__error">{{ error }}</p>
+  </div>
 </template>
