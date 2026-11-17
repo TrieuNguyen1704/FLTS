@@ -15,14 +15,19 @@
   /* Text */
   --color-text: #16191d;
   --color-text-2: #4b5563;
-  --color-text-3: #6b7280;
+  --color-text-3: #636a77;
   --color-on-accent: #ffffff;
 
+  /* Text on the brand-ink panel (same in light and dark: the panel is always ink) */
+  --color-on-brand: #ffffff;
+  --color-on-brand-muted: #c7d0dd;
+  --color-on-brand-subtle: #aeb8c7;
+
   /* Lines */
-  --color-border: #e3e6ea;
-  --color-border-subtle: #eef0f3;
-  --color-border-strong: #c9cfd7;
-  --color-input-border: #b3bac5;
+  --color-border: #c9cfd7;
+  --color-border-subtle: #e3e6ea;
+  --color-border-strong: #a9b1bc;
+  --color-input-border: #848d9a;
 
   /* Accent: the only brand colour */
   /* Brand kit (flts-logo/README.md): teal #0F766E, mint #5EEAD4, ink #141A2E. */
@@ -62,7 +67,26 @@
   --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06);
   --shadow-md: 0 6px 20px rgba(16, 24, 40, 0.08);
   --shadow-overlay: 0 24px 56px rgba(16, 24, 40, 0.22);
-  --focus-ring: 0 0 0 3px color-mix(in srgb, var(--color-accent) 28%, transparent);
+  --focus-ring: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-accent);
+
+  /* Type scale */
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.375rem;
+  --font-size-2xl: 1.75rem;
+  --font-size-3xl: 2.25rem;
+  --font-weight-regular: 400;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  /* Motion and touch */
+  --duration-fast: 150ms;
+  --duration-base: 200ms;
+  --touch-target: 44px;
+
+  /* Breakpoints (CSS variables cannot be used in @media; keep these values in sync): 640px, 900px, 1200px */
 
   /* Rhythm */
   --space-1: 4px;
@@ -98,10 +122,13 @@
   --color-text-2: #aab2bd;
   --color-text-3: #8a94a1;
   --color-on-accent: #042f2e;
-  --color-border: #2a3039;
-  --color-border-subtle: #222730;
-  --color-border-strong: #3a424e;
-  --color-input-border: #4a5361;
+  --color-on-brand: #ffffff;
+  --color-on-brand-muted: #c7d0dd;
+  --color-on-brand-subtle: #aeb8c7;
+  --color-border: #3a424e;
+  --color-border-subtle: #2a3039;
+  --color-border-strong: #4a5361;
+  --color-input-border: #6b7685;
   --color-accent: #5eead4;
   --color-accent-hover: #99f6e4;
   --color-accent-active: #ccfbf1;
@@ -132,16 +159,39 @@
     --color-surface: #161a20;
     --color-surface-2: #1d222a;
     --color-surface-3: #262c36;
+    --color-overlay: rgba(0, 0, 0, 0.62);
     --color-text: #e7eaee;
     --color-text-2: #aab2bd;
     --color-text-3: #8a94a1;
     --color-on-accent: #042f2e;
-    --color-border: #2a3039;
-    --color-border-strong: #3a424e;
-    --color-input-border: #4a5361;
+    --color-on-brand: #ffffff;
+    --color-on-brand-muted: #c7d0dd;
+    --color-on-brand-subtle: #aeb8c7;
+    --color-border: #3a424e;
+    --color-border-subtle: #2a3039;
+    --color-border-strong: #4a5361;
+    --color-input-border: #6b7685;
     --color-accent: #5eead4;
+    --color-accent-hover: #99f6e4;
+    --color-accent-active: #ccfbf1;
     --color-accent-soft: #0e2f2c;
     --color-accent-subtle: #0b2421;
+    --color-accent-border: #1f5f58;
+    --color-success: #5fd39b;
+    --color-success-bg: #11291c;
+    --color-success-border: #1f5539;
+    --color-warning: #f0b45a;
+    --color-warning-bg: #2e2410;
+    --color-warning-border: #5c4617;
+    --color-danger: #ff8b80;
+    --color-danger-bg: #351714;
+    --color-danger-border: #6a2721;
+    --color-cat-flashcard: #a5b4fc;
+    --color-cat-flashcard-bg: #1e1b4b;
+    --color-cat-flashcard-border: #3730a3;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
+    --shadow-overlay: 0 24px 56px rgba(0, 0, 0, 0.6);
     color-scheme: dark;
   }
 }
@@ -161,7 +211,7 @@ body {
   min-height: 100vh;
   background-color: var(--color-bg);
   color: var(--color-text);
-  font-size: 0.9375rem;
+  font-size: var(--font-size-base);
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -508,11 +558,11 @@ h3 {
 
 .brand--light,
 .brand--light:hover {
-  color: #ffffff;
+  color: var(--color-on-brand);
 }
 
 .brand--light .brand__mark {
-  background: #ffffff;
+  background: var(--color-on-brand);
   color: var(--color-brand-ink);
 }
 
@@ -810,12 +860,11 @@ h3 {
   border-radius: var(--radius-md);
   padding: 20px;
   background: var(--color-surface);
-  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s var(--ease);
+  transition: border-color 0.15s ease, transform 0.15s var(--ease);
 }
 
 .course-card:hover {
   border-color: var(--color-border-strong);
-  box-shadow: var(--shadow-md);
   transform: translateY(-2px);
 }
 
@@ -1569,12 +1618,11 @@ input:disabled, textarea:disabled, select:disabled {
   border-radius: var(--radius-md);
   padding: 20px;
   background: var(--color-surface);
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color 0.15s ease;
 }
 
 .learning-card:hover {
   border-color: var(--color-border-strong);
-  box-shadow: var(--shadow-sm);
 }
 
 .learning-card__header {
@@ -1769,7 +1817,7 @@ input:disabled, textarea:disabled, select:disabled {
   justify-content: center;
   padding: clamp(40px, 8vw, 112px);
   background: var(--color-brand-ink);
-  color: #c7d0dd;
+  color: var(--color-on-brand-muted);
 }
 
 .login-page__eyebrow {
@@ -1782,7 +1830,7 @@ input:disabled, textarea:disabled, select:disabled {
 
 .login-page__intro h1 {
   max-width: 540px;
-  color: #ffffff;
+  color: var(--color-on-brand);
   font-size: clamp(2rem, 3.2vw, 2.75rem);
   letter-spacing: -0.025em;
   line-height: 1.15;
@@ -1790,12 +1838,12 @@ input:disabled, textarea:disabled, select:disabled {
 
 .login-page__intro > p:not(.login-page__eyebrow) {
   max-width: 480px;
-  color: #aeb8c7;
+  color: var(--color-on-brand-subtle);
   font-size: 1rem;
   line-height: 1.7;
 }
 
-.login-page__intro strong { color: #ffffff; }
+.login-page__intro strong { color: var(--color-on-brand); }
 
 .login-card {
   align-self: center;
@@ -1872,7 +1920,6 @@ input:disabled, textarea:disabled, select:disabled {
   border-radius: var(--radius-lg);
   padding: 36px;
   background: var(--color-surface);
-  box-shadow: var(--shadow-md);
 }
 
 .auth-card__brand {

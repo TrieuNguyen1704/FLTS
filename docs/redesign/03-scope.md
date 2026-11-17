@@ -73,7 +73,7 @@ Admin chỉ một nhóm nhỏ dùng; NotFound / AccessUnavailable chỉ gặp kh
 | 0 | Khung: AppShell, AppSidebar, AppTopbar, AppBreadcrumb + BackgroundTaskCenter | Vừa | BackgroundTaskCenter 526 dòng, 59 hard-code, cần AppDrawer; 4 file khung còn lại đã sạch |
 | 1 | LoginView | Nhỏ | 127 dòng, style nằm ở `main.css`; chỉ token hoá panel thương hiệu + kiểm tra mobile |
 | 2 | LecturerDashboardView | Nhỏ | 178 dòng, skeleton + summary-card |
-| 3 | CourseManagementView (+ CourseCard) | Nhỏ | 140 dòng, 0 hard-code; thêm BaseTextarea cho modal tạo khoá học |
+| 3 | CourseManagementView (+ CourseCard) | Nhỏ | 140 dòng, 0 hard-code; thêm BaseTextarea cho modal tạo khoá học. **Ghi chú:** kiểm tra CourseCard không còn đổ bóng khi hover (`02-design-direction.md` §2) — task 3.1 đã bỏ bóng `.course-card:hover` trong `main.css`, cần xác nhận trên trình duyệt và trong style riêng của `CourseCard.vue` |
 | 4 | CourseDetailView (+ FileDropzone, ClassSectionManager/Picker, StatusBadge) | **Lớn** | 1482 dòng, nhiều tab, 7 modal, lỗi bàn phím ở thẻ tổng quan, lỗi tải phụ |
 | 5 | LearningObjectsView | **Lớn** | 1000 dòng, form sinh AI nhiều trạng thái và tuỳ chọn phạm vi tài liệu |
 | 6 | QuizEditorView (+ LearningObjectVersionPanel) | Vừa | View chỉ 181 dòng, nhưng VersionPanel CSS nén + bảng rộng, có MathText |
@@ -114,7 +114,7 @@ Chỉ làm những gì Hạng 1 cần:
 | # | Rủi ro | Hiện trạng | Việc cần làm | Trạng thái |
 |---|---|---|---|---|
 | R1 | **Dữ liệu demo chưa chỉn chu** | Khoá học mẫu FLIP-101 có mô tả tiếng Anh: *"Demo course seeded for Sprint 1. Document processing is not implemented."* | Chuẩn bị bộ dữ liệu demo tiếng Việt chỉn chu (khoá học, tài liệu, học liệu, tài khoản GV/SV) **trước 03/12** | [ ] Chưa làm |
-| R2 | **Số liệu Analytics mâu thuẫn — lỗi logic ghi nhận sự kiện** (chi tiết: mục 5.1) | Học liệu "kiểm tra 15 phút": *Đã mở 0/1* nhưng *Đã hoàn thành 1/1 (100%)*; "Lượt mở học liệu" = 0 dù có 4 lượt làm quiz. DB: **0** sự kiện `learning_object_opened` trên toàn hệ thống; 4 lượt làm nhưng chỉ 3 `quiz_completed`. Không phải do seed | (1) **Người dùng tự kiểm tra** request `POST …/events` trong tab Network khi SV mở quiz, rồi báo lại. (2) **Sửa 2 lỗi logic ở mục 5.1 trên một nhánh riêng tạo từ `main`, KHÔNG làm trên nhánh `redesign`.** (3) Làm lại dữ liệu demo sạch (gộp với R1). Màn CourseAnalyticsView là Hạng 2, không có trong kịch bản demo, nhưng hội đồng có thể hỏi | [~] Đã xác minh một phần (2026-11-17) — chờ kết quả Network |
+| R2 | **Số liệu Analytics mâu thuẫn — lỗi logic ghi nhận sự kiện** (chi tiết: mục 5.1) | Học liệu "kiểm tra 15 phút": *Đã mở 0/1* nhưng *Đã hoàn thành 1/1 (100%)*; "Lượt mở học liệu" = 0 dù có 4 lượt làm quiz. DB: **0** sự kiện `learning_object_opened` trên toàn hệ thống; 4 lượt làm nhưng chỉ 3 `quiz_completed`. Không phải do seed. **Cập nhật 2026-11-17:** sự kiện "mở" **đang được ghi đúng với code hiện tại** (DB có các dòng `learning_object_opened` mới hôm nay); số liệu lệch là do **dữ liệu cũ ngày 30/10** | (1) **Sửa 2 lỗi logic ở mục 5.1 (vẫn còn) trên một nhánh riêng tạo từ `main`, KHÔNG làm trên nhánh `redesign`.** (2) Làm lại dữ liệu demo sạch (gộp với R1) để xoá số liệu lệch cũ. Màn CourseAnalyticsView là Hạng 2, không có trong kịch bản demo, nhưng hội đồng có thể hỏi | [x] Đã xác minh (2026-11-17) — còn 2 lỗi logic chờ sửa trên nhánh riêng |
 | R3 | **Hộp xác nhận `window.confirm` không theo design system** | QuizEditorView (`:64, 72` — xuất bản, lưu trữ) và QuizAttemptView (`:150` — rời trang khi đang làm bài) dùng hộp thoại mặc định của trình duyệt | **Chấp nhận giữ nguyên cho demo.** Chỉ khi còn dư thời gian sau 29/11 mới xem xét thay bằng `AppModal` — việc này đụng `<script>` nên **cần duyệt ngoại lệ** (ghi vào mục "Ngoại lệ đã duyệt" của `00-workflow.md`) trước khi làm | Giữ nguyên |
 
 ### 5.1 Chi tiết xác minh R2 (2026-11-17, chỉ đọc)
@@ -143,9 +143,8 @@ Cách xác minh: đọc code frontend + backend; đọc DB bằng lệnh `SELECT
 | Do seed? | **Không.** `backend/database/seeders/DatabaseSeeder.php` không tạo quiz, lượt làm hay sự kiện. Dữ liệu sinh từ thao tác thật ngày 30/10. |
 | Lỗi logic 1 — đã xác nhận | "Mở" phụ thuộc hoàn toàn vào request phía trình duyệt (lỗi bị nuốt), còn "hoàn thành" do server ghi → hai số có thể mâu thuẫn. Analytics không coi "đã hoàn thành" là "đã mở". |
 | Lỗi logic 2 — đã xác nhận | Lượt làm hết giờ được tự nộp ở `QuizAttemptController.php:25, 59, 119` nhưng **không ghi `quiz_completed`** → 4 lượt nhưng 3 sự kiện; số "hoàn thành" và "lượt làm" cũng có thể lệch nhau. |
-| Chưa xác định | Vì sao request "mở" không thành công ngày 30/10 — code lúc đó (commit `b90ea0d`) và hiện tại đều đúng khi đọc. Cần thử thật (sẽ ghi dữ liệu) → người dùng kiểm tra tab Network. |
-
-**Cách kiểm tra (người dùng tự làm):** đăng nhập SV → mở quiz → DevTools › Network → request `POST …/events`. `201` = code hiện tại chạy đúng, chỉ cần làm lại dữ liệu demo (R1). Mã lỗi khác → đọc nội dung response để biết nguyên nhân.
+| Sự kiện "mở" với code hiện tại | **Ghi đúng.** Đọc lại DB ngày 2026-11-17: có 4 dòng `learning_object_opened` mới (13:04, 13:23 ×2, 14:57) sinh khi SV mở quiz, cùng lượt làm 5 có `quiz_completed`. → Số liệu lệch trên Analytics là do **dữ liệu cũ ngày 30/10** (lúc đó request "mở" không được ghi, nguyên nhân không còn tái hiện được). Không cần kiểm tra Network nữa. |
+| Còn lại | **2 lỗi logic ở trên vẫn còn** và có thể tạo lại số liệu lệch trong tương lai (vd. một lượt hết giờ tự nộp). |
 
 **Đề xuất sửa — chưa sửa; làm trên nhánh riêng tạo từ `main`, KHÔNG làm trên `redesign`:**
 1. Backend tự ghi `learning_object_opened` (chống trùng) khi SV bắt đầu lượt làm; hoặc trong analytics coi tập "đã mở" gồm cả những SV đã hoàn thành.
