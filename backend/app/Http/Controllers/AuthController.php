@@ -71,9 +71,30 @@ class AuthController
 
     public function updateProfile(Request $request): JsonResponse
     {
-        $data = $request->validate(['name' => ['required', 'string', 'max:120']]);
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'bio' => ['nullable', 'string', 'max:300'],
+            'links' => ['nullable', 'array', 'max:5'],
+            'links.*.label' => ['nullable', 'string', 'max:40'],
+            'links.*.url' => ['required', 'string', 'max:255', 'url:https'],
+            'ranking_anonymous' => ['nullable', 'boolean'],
+        ]);
         $user = $request->user();
-        $user->update(['name' => trim($data['name'])]);
+        $profile = $user->profile ?? [];
+        // Fields left out of the request keep their value, so the leaderboard can toggle anonymity alone.
+        if ($request->has('bio')) {
+            $profile['bio'] = trim((string) ($data['bio'] ?? '')) ?: null;
+        }
+        if ($request->has('links')) {
+            $profile['links'] = array_values(array_map(fn ($link) => [
+                'label' => trim((string) ($link['label'] ?? '')) ?: null,
+                'url' => trim($link['url']),
+            ], $data['links'] ?? []));
+        }
+        if ($request->has('ranking_anonymous')) {
+            $profile['ranking_anonymous'] = (bool) $data['ranking_anonymous'];
+        }
+        $user->update(['name' => trim($data['name']), 'profile' => $profile]);
 
         return response()->json(['user' => $user, 'message' => 'Đã cập nhật thông tin tài khoản.']);
     }
