@@ -20,6 +20,8 @@ const renderedHtml = computed(() => {
   // Only a symbol standing alone between spaces: È, Ì, Í are also Vietnamese capitals ("HÌNH", "Ít").
   let clean = props.text
     .replace(/[\f\x08\t\r](?=[A-Za-z])/g, (character) => ({ '\f': '\\f', '\x08': '\\b', '\t': '\\t', '\r': '\\r' })[character])
+    // Evidence numbers the AI copied into older items ('... chữ in hoa [28, 29].'); citations are shown separately.
+    .replace(/(?<=\S)(?:\s*\[(?:Evidence\s*)?\d+(?:\s*,\s*\d+)*\])+(?=[.;:!?]?\s*$)/, '')
     .replace(/(?<=[A-Za-z0-9\)\}\|])\s+È\s+(?=[A-Za-z0-9\(\{\|])/g, ' ∪ ')
     .replace(/(?<=[A-Za-z0-9\)\}\|])\s+Ç\s+(?=[A-Za-z0-9\(\{\|])/g, ' ∩ ')
     .replace(/(?<=[A-Za-z0-9\)\}\|])\s+Î\s+(?=[A-Za-z0-9\(\{\|])/g, ' ∈ ')
