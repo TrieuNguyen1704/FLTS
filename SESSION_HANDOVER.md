@@ -103,7 +103,7 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
 * **Bảo mật đầu vào (S2, PR #45):** rate limit cho đăng nhập, đăng ký, đặt lại mật khẩu, tạo học liệu và source-preview; giới hạn metadata learning event; kiểm tra `q`; mật khẩu mới cần chữ và số; topic gửi Gemini nằm trong khối dữ liệu có phân cách.
 * **Độ bao phủ kiểm thử** (chạy thật ngày 13–15/11/2026, xem Phiên 22–24):
   * Backend API: **191 tests, 1167 assertions PHPUnit** (17/11/2026), OK (22 file feature test; Phiên 20 đã chạy cả MySQL 8.4).
-  * AI Service: **130 test Pytest** pass (17/11/2026, Phiên 25).
+  * AI Service: **131 test Pytest** pass (17/11/2026, Phiên 25).
   * CI GitHub (sau S5): `php -l`, PHPUnit, `npm run build` và pytest với ChromaDB service container.
   * Frontend: `npm run build` thành công.
 * **Dữ liệu hiện tại:** ngày 11/11/2026 đã xóa toàn bộ học liệu và 3 giáo trình cũ để build lại theo kiến trúc phân cấp (Phiên 10). Tài khoản, khóa học, enrollment giữ nguyên. Anh Triều Nguyên upload lại giáo trình và xử lý trên giao diện.
@@ -284,6 +284,11 @@ Cách chạy PHPUnit không đụng dữ liệu thật (từ Phiên 09): contain
   * Sửa ở nguồn: `grounding.restore_latex_escapes` trả lại dấu `\` trước khi kiểm tra và lưu cache, cho mọi loại học liệu (kể cả kết quả đã nằm trong cache). `\n` chỉ được sửa khi nằm trong `$...$`, để xuống dòng thật vẫn giữ nguyên.
   * Sửa ở hiển thị: `MathText.vue` làm cùng việc, nên học liệu đã lưu trước bản sửa (như bộ id 69) hiện đúng mà không cần tạo lại. Ô sửa chữ trong trình soạn vẫn chứa ký tự cũ cho tới khi giảng viên sửa hoặc tạo lại.
 * **Số dẫn chứng lọt vào nội dung** (slide "Chương 2. Lý Thuyết Tổ Hợp (Trung Cấp)", id 72, tạo theo chương): mỗi ý kết thúc bằng "[28, 29]". Đó là số thứ tự đoạn nguồn trong dàn ý toàn tài liệu ("[Evidence n] …") mà AI chép vào chữ; trích dẫn thật đã lưu riêng cho từng slide. Sửa: `grounding.strip_evidence_markers` bỏ cụm số trong ngoặc ở cuối câu trước khi lưu (không đụng công thức `$...$` hay chuỗi chỉ có "[1, 2]"); `MathText.vue` làm cùng việc cho học liệu đã lưu.
-* **Kết quả test thật:** pytest **130 passed** (thêm `test_chapter_scope.py`, 3 test); PHPUnit **191 tests / 1167 assertions OK** (thêm test chọn chương trong `SprintFourMindmapSlideApiTest.php`); `npm run build` thành công.
+* **Mindmap theo chương bị từ chối** (id 73, "Chương 2. Lý Thuyết Tổ Hợp (Tiêu chuẩn)", lỗi "chưa đạt độ phủ yêu cầu"):
+  * Bộ kiểm tra chất lượng mindmap toàn tài liệu bắt nhánh chính phải giữ đúng các mục cấp 1 của dàn ý. Chọn một chương thì mục cấp 1 chỉ còn "CHƯƠNG 2", nên lần đầu AI làm nhánh 2.1–2.6 bị chê "giữ 0/1 mục cấp 1"; lần sửa AI gom thành một nhánh "Chương 2" thì bị chê "ít hơn hai nhánh chính". Hai điều kiện mâu thuẫn nên luôn thất bại.
+  * Sửa: dàn ý chỉ có một mục cấp 1 thì các mục con đánh số kiểu "2.1." của nó là nhánh chính bắt buộc (bỏ qua "BÀI TẬP", "27. Cung điện"); lời nhắc cho AI ghi rõ danh sách nhánh đó.
+  * Thử thật cùng tham số (gọi thẳng AI service, không lưu): mindmap gốc "Chương 2. Lý Thuyết Tổ Hợp" với 6 nhánh 2.1–2.6, mỗi nhánh 2–3 nhánh con.
+* **Công thức trên slide, flashcard, quiz toàn tài liệu:** lời nhắc chế độ theo chủ đề có yêu cầu viết LaTeX `$...$`, lời nhắc toàn tài liệu thì không, nên AI viết "n!", "|A|" như chữ thường (slide id 75, flashcard id 74 không có công thức nào). Thêm `WHOLE_DOCUMENT_TEXT_RULES` (viết công thức bằng LaTeX, không chép số dẫn chứng vào chữ) cho cả ba loại. Thử thật: bộ 10 slide chương 2 mới có 25 công thức, KaTeX của giao diện hiển thị được cả 25.
+* **Kết quả test thật:** pytest **131 passed** (thêm `test_chapter_scope.py`, 4 test); PHPUnit **191 tests / 1167 assertions OK** (thêm test chọn chương trong `SprintFourMindmapSlideApiTest.php`); `npm run build` thành công.
 * **Chưa kiểm:** chưa tạo học liệu thật theo chương qua giao diện (tốn lượt gọi Gemini; anh Triều Nguyên thử). Chưa xem trên trình duyệt.
 * **Giới hạn:** xử lý lại tài liệu đổi mã mục, nên học liệu tạo theo chương trước đó nếu bấm "Tạo lại" có thể lấy sai chương; tạo mới thì không bị.
