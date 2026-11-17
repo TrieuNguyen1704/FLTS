@@ -64,6 +64,10 @@ Chỉ dùng Bash cho lệnh xem: `git diff`, `git status`, `git diff --stat`. Kh
   2. Chỉ đánh giá **phần vừa sửa** (theo `git diff`) và các ảnh đã chụp ở bước "Kiểm tra trực quan"; không chụp thêm nếu ảnh đã đủ.
   3. **Không**: chạy Assessment B, `impeccable live-server`, inject script vào trang, live mode / Apply, lưu snapshot, ghi file, hỏi người dùng, gọi sub-agent. (Detector đã chạy qua hook Impeccable sau mỗi lần `ui-builder` sửa file.)
   4. Đối chiếu từng góp ý với `docs/redesign/02-design-direction.md` (`PRODUCT.md` chỉ là đầu vào). **02 luôn thắng** khi mâu thuẫn.
+- **Không được tự viết góp ý thiết kế khi chưa nạp skill.** Nếu không nạp được skill hay không đọc được rubric thì dừng phần này và ghi lý do. Không dùng nhận xét của riêng mình để thay thế.
+- **Dòng đầu tiên của mục "Góp ý thiết kế (Impeccable)" BẮT BUỘC** là đúng một trong hai câu sau:
+  - `Đã nạp skill impeccable:impeccable và critique-rubric.md`
+  - `KHÔNG chạy được vì: <lý do>` (kèm thông báo lỗi nguyên văn nếu có). Khi đó mục này dừng ở dòng này, không có 3 nhóm bên dưới.
 - Báo cáo trong mục riêng **"Góp ý thiết kế (Impeccable)"**, **tối đa ~150 từ**, chia 3 nhóm:
   - **Làm ngay** — trong phạm vi task, không trái 02;
   - **Để sau** — đúng nhưng ngoài phạm vi task hoặc thuộc màn khác;
