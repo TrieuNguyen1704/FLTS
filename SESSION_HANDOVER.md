@@ -13,7 +13,7 @@
 * **Đề tài:** **FLTS: A RAG-Based Learning Content Generation Platform for Flipped Learning** *(Hệ thống tạo học liệu hỗ trợ mô hình Lớp học đảo ngược dựa trên RAG)*.
 * **Mã lớp / Đồ án:** **C1SE.32** — Capstone Project 1, học phần **CMU-SE 450**, Viện Đào tạo Quốc tế (International School), **Đại học Duy Tân (DTU)**.
 * **Thời gian thực hiện:** 03/09/2026 – 05/12/2026.
-* **Giai đoạn hiện tại:** Sau Midterm Evaluation; đang làm các session cải thiện. Đã merge: S1, H1, S2, S5, Epic Lớp học phần C1–C4, nhận diện thương hiệu, UX1, S7+8a, UX2, S8b (OCR, PR #59, #61), bộ slide và thao tác hàng loạt trên tài liệu (PR #62, #63; Phiên 24). Tiếp theo: UX3 (viết lại 17 thông báo nặng kỹ thuật, 16/11), rồi S3a, S3b, S4, S6. Bảng công việc: `sample_document/SESSION_PROMPTS_S1-S8.md`.
+* **Giai đoạn hiện tại:** Sau Midterm Evaluation; đang làm các session cải thiện. Đã merge: S1, H1, S2, S5, Epic Lớp học phần C1–C4, nhận diện thương hiệu, UX1, S7+8a, UX2, S8b (OCR, PR #59, #61), bộ slide và thao tác hàng loạt trên tài liệu (PR #62, #63; Phiên 24). Chọn chương cho chế độ toàn tài liệu đã merge (PR #65; Phiên 25, sáng 17/11). Tiếp theo: UX3 (viết lại 16 thông báo nặng kỹ thuật), rồi S3a, S3b, S4, S6. Bảng công việc: `sample_document/SESSION_PROMPTS_S1-S8.md`.
 * **Giảng viên hướng dẫn (Mentor):** ThS. Trương Đình Huy (*MSc Huy, Truong Dinh*).
 
 ---
@@ -263,9 +263,10 @@ Cách chạy PHPUnit không đụng dữ liệu thật (từ Phiên 09): contain
   * Triết học: không còn bookmark rác trong dữ liệu hiện tại (42 mục); mục rỗng "B. NỘI DUNG" không ảnh hưởng.
   * Tài liệu không có mục mà rất dài (ví dụ bản scan 200 trang) cũng thành một mục: tóm tắt một lần cho cả tài liệu, tối đa 12 ý chính.
 
-### Phiên làm việc 25 — Ngày 17/11/2026 (Hỏi đáp; chọn chương cho chế độ toàn tài liệu; công thức toán bị hỏng)
+### Phiên làm việc 25 — Sáng 17/11/2026 (Hỏi đáp; chọn chương cho chế độ toàn tài liệu; công thức toán bị hỏng)
 * **Người thực hiện:** Claude Code & Trương Công Triều Nguyên.
-* **Nhánh:** `feat/chapter-scope` (tạo từ `main` sau PR #64).
+* **Nhánh:** `feat/chapter-scope` (tạo từ `main` sau PR #64). Đã merge: PR #65 (anh Triều Nguyên test xong).
+* **Commit đứng tên** (anh chọn chia theo phần): Trung Vương (AI service), Minh Khoa (Laravel), Khánh Hưng (giao diện), Triều Nguyên (tài liệu).
 * **Hỏi đáp đầu phiên** (không đổi code):
   * Giới hạn số câu, thẻ, slide, tầng là do lập trình viên đặt, khớp ở Laravel và schema AI: Quiz 3–20, Flashcard 5–15, Slide 5–10, Mindmap 2–5 tầng (toàn tài liệu: 10–120 nút).
   * "Phạm vi tài liệu AI sử dụng" và "Cài đặt nguồn nâng cao" chỉ áp dụng cho chế độ theo chủ đề: số đoạn văn AI đọc (Top K) và số trang nguồn tối đa.
