@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import { PhCards, PhCrown, PhEye, PhEyeSlash, PhFire, PhMedal } from '@phosphor-icons/vue'
+import ActivityHeatmap from '../components/ActivityHeatmap.vue'
 import AppState from '../components/AppState.vue'
 import { authService } from '../services/authService'
 import { classSectionService } from '../services/classSectionService'
@@ -23,29 +24,6 @@ const course = computed(() => courses.value.find((item) => item.id === courseId.
 const sections = computed(() => course.value?.class_sections || [])
 const hiddenByMe = computed(() => Boolean(authStore.user.value?.profile?.ranking_anonymous))
 const meOutsideTop = computed(() => board.value?.me && !board.value.rows.some((row) => row.is_me))
-
-// 26 weeks of activity, Monday first, oldest column on the left.
-const HEATMAP_WEEKS = 26
-const heatmap = computed(() => {
-  const counts = new Map((activity.value?.heatmap || []).map((day) => [day.date, day.count]))
-  const today = new Date()
-  const start = new Date(today)
-  start.setDate(today.getDate() - ((today.getDay() + 6) % 7) - (HEATMAP_WEEKS - 1) * 7)
-  const weeks = []
-  for (let week = 0; week < HEATMAP_WEEKS; week += 1) {
-    const days = []
-    for (let day = 0; day < 7; day += 1) {
-      const date = new Date(start)
-      date.setDate(start.getDate() + week * 7 + day)
-      const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
-      const count = counts.get(key) || 0
-      days.push({ key, count, future: date > today, level: count === 0 ? 0 : count < 3 ? 1 : count < 6 ? 2 : count < 10 ? 3 : 4 })
-    }
-    const month = days[0].key.slice(5, 7)
-    weeks.push({ days, label: week === 0 || weeks[week - 1].days[0].key.slice(5, 7) !== month ? `Th${Number(month)}` : '' })
-  }
-  return weeks
-})
 
 function initials(name) {
   return (name || '?').trim().split(/\s+/).slice(-2).map((part) => part[0]).join('').toUpperCase()
@@ -154,23 +132,7 @@ onMounted(async () => {
 
       <article class="ranking-card">
         <h2>Hoạt động 6 tháng gần đây</h2>
-        <div class="heatmap" role="img" :aria-label="`Lịch hoạt động: ${activity.heatmap.length} ngày có học trong 6 tháng`">
-          <div class="heatmap__months">
-            <span v-for="(week, index) in heatmap" :key="index">{{ week.label }}</span>
-          </div>
-          <div class="heatmap__grid">
-            <div v-for="(week, index) in heatmap" :key="index" class="heatmap__week">
-              <span
-                v-for="day in week.days"
-                :key="day.key"
-                class="heatmap__day"
-                :class="[`heatmap__day--${day.level}`, { 'heatmap__day--future': day.future }]"
-                :title="`${day.key}: ${day.count} hoạt động`"
-              />
-            </div>
-          </div>
-        </div>
-        <p class="heatmap__legend">Ít <span v-for="level in 5" :key="level" class="heatmap__day" :class="`heatmap__day--${level - 1}`" /> Nhiều</p>
+        <ActivityHeatmap :days="activity.heatmap" />
         <details class="rules">
           <summary>Cách tính điểm</summary>
           <ul>
@@ -222,7 +184,8 @@ onMounted(async () => {
             <img v-if="row.avatar_url" class="board__avatar" :src="row.avatar_url" alt="" />
             <span v-else class="board__avatar board__avatar--empty" aria-hidden="true">{{ row.user_id || row.is_me ? initials(row.name) : '?' }}</span>
             <span class="board__name">
-              {{ row.name }}
+              <RouterLink v-if="row.user_id" :to="{ name: 'profile', params: { id: row.user_id } }" class="board__link">{{ row.name }}</RouterLink>
+              <template v-else>{{ row.name }}</template>
               <small v-if="row.is_me">(bạn)</small>
               <small v-if="board.viewer_is_lecturer && row.anonymous" class="badge-anon">ẩn danh với lớp</small>
             </span>
@@ -264,17 +227,6 @@ onMounted(async () => {
 .points__formula { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .points__formula strong { color: #f97316; }
 .points__formula small, .points__hint { color: var(--color-text-2); font-size: 0.8rem; }
-.heatmap { overflow-x: auto; padding-bottom: 6px; }
-.heatmap__months, .heatmap__grid { display: grid; grid-template-columns: repeat(26, 14px); gap: 3px; width: max-content; }
-.heatmap__months span { font-size: 0.7rem; color: var(--color-text-2); white-space: nowrap; height: 16px; }
-.heatmap__week { display: grid; grid-template-rows: repeat(7, 14px); gap: 3px; }
-.heatmap__day { display: inline-block; width: 14px; height: 14px; border-radius: 50%; background: var(--color-border); }
-.heatmap__day--1 { background: #14532d; }
-.heatmap__day--2 { background: #15803d; }
-.heatmap__day--3 { background: #22c55e; }
-.heatmap__day--4 { background: #4ade80; }
-.heatmap__day--future { opacity: 0.25; }
-.heatmap__legend { display: flex; gap: 4px; align-items: center; margin: 10px 0 0; color: var(--color-text-2); font-size: 0.8rem; }
 .rules { margin-top: 14px; font-size: 0.875rem; }
 .rules summary { cursor: pointer; font-weight: 600; }
 .rules ul { margin: 8px 0 0; padding-left: 20px; color: var(--color-text-2); line-height: 1.6; }
@@ -298,6 +250,8 @@ onMounted(async () => {
 .board__avatar { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
 .board__avatar--empty { display: grid; place-items: center; background: var(--color-accent-soft); color: var(--color-accent); font-weight: 700; font-size: 0.875rem; }
 .board__name { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.board__link { color: inherit; text-decoration: none; }
+.board__link:hover, .board__link:focus-visible { color: var(--color-accent); text-decoration: underline; }
 .board__name small { margin-left: 6px; color: var(--color-text-2); font-weight: 500; }
 .badge-anon { padding: 1px 6px; border-radius: 999px; background: var(--color-accent-soft); }
 .board__points { display: grid; justify-items: end; line-height: 1.1; }

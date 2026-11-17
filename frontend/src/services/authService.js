@@ -15,4 +15,10 @@ export const authService = {
     return apiRequest('/auth/avatar', { method: 'POST', body: formData })
   },
   removeAvatar: () => apiRequest('/auth/avatar', { method: 'DELETE' }),
+  uploadCover: (file) => {
+    const formData = new FormData()
+    formData.append('cover', file)
+    return apiRequest('/auth/cover', { method: 'POST', body: formData })
+  },
+  removeCover: () => apiRequest('/auth/cover', { method: 'DELETE' }),
 }

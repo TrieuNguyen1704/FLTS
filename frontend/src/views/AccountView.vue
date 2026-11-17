@@ -13,17 +13,20 @@ const user = computed(() => authStore.user.value)
 const ROLE_LABELS = { admin: 'Quản trị viên', lecturer: 'Giảng viên', student: 'Sinh viên' }
 const MAX_LINKS = 5
 const MAX_AVATAR_MB = 2
+const MAX_COVER_MB = 4
 
 const profile = reactive({
   name: user.value?.name || '',
   bio: user.value?.profile?.bio || '',
   links: (user.value?.profile?.links || []).map((link) => ({ label: link.label || '', url: link.url })),
   ranking_anonymous: Boolean(user.value?.profile?.ranking_anonymous),
+  profile_visible: user.value?.profile?.profile_visible !== false,
 })
 const profileErrors = ref({})
 const savingProfile = ref(false)
 
 const avatarInput = ref(null)
+const coverInput = ref(null)
 const savingAvatar = ref(false)
 const avatarError = ref('')
 const initials = computed(() => (user.value?.name || 'U').trim().split(/\s+/).slice(-2).map((part) => part[0]).join('').toUpperCase())
@@ -32,35 +35,38 @@ const passwords = reactive({ current_password: '', password: '', password_confir
 const passwordErrors = ref({})
 const savingPassword = ref(false)
 
-async function pickAvatar(event) {
+// Avatar (2 MB, cropped square) and cover (4 MB, cropped 4:1) share the same checks.
+async function pickImage(event, kind = 'avatar') {
   const file = event.target.files?.[0]
   event.target.value = ''
   if (!file) return
+  const label = kind === 'cover' ? 'Ảnh bìa' : 'Ảnh đại diện'
+  const limit = kind === 'cover' ? MAX_COVER_MB : MAX_AVATAR_MB
   avatarError.value = ''
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-    avatarError.value = 'Ảnh đại diện phải là JPG, PNG hoặc WebP.'
+    avatarError.value = `${label} phải là JPG, PNG hoặc WebP.`
     return
   }
-  if (file.size > MAX_AVATAR_MB * 1024 * 1024) {
-    avatarError.value = `Ảnh đại diện tối đa ${MAX_AVATAR_MB} MB.`
+  if (file.size > limit * 1024 * 1024) {
+    avatarError.value = `${label} tối đa ${limit} MB.`
     return
   }
   savingAvatar.value = true
   try {
-    const data = await authService.uploadAvatar(file)
+    const data = await (kind === 'cover' ? authService.uploadCover(file) : authService.uploadAvatar(file))
     authStore.setUser(data.user)
     toast.show(data.message || 'Đã cập nhật ảnh đại diện.')
   } catch (error) {
-    avatarError.value = error.errors?.avatar?.[0] || error.message || 'Không thể tải ảnh lên.'
+    avatarError.value = error.errors?.[kind]?.[0] || error.message || 'Không thể tải ảnh lên.'
   } finally {
     savingAvatar.value = false
   }
 }
 
-async function removeAvatar() {
+async function removeImage(kind = 'avatar') {
   savingAvatar.value = true
   try {
-    const data = await authService.removeAvatar()
+    const data = await (kind === 'cover' ? authService.removeCover() : authService.removeAvatar())
     authStore.setUser(data.user)
     toast.show(data.message || 'Đã gỡ ảnh đại diện.')
   } catch (error) {
@@ -83,6 +89,7 @@ async function saveProfile() {
       bio: profile.bio.trim() || null,
       links: profile.links.filter((link) => link.url.trim() && link.url.trim() !== 'https://').map((link) => ({ label: link.label.trim() || null, url: link.url.trim() })),
       ranking_anonymous: profile.ranking_anonymous,
+      profile_visible: profile.profile_visible,
     })
     authStore.setUser(data.user)
     profile.name = data.user.name
@@ -132,17 +139,24 @@ async function changePassword() {
 
   <div class="account-grid">
     <form class="account-panel" @submit.prevent="saveProfile">
-      <h2>Thông tin cá nhân</h2>
+      <h2>Thông tin cá nhân <RouterLink v-if="user" class="view-profile" :to="{ name: 'profile', params: { id: user.id } }">Xem trang cá nhân</RouterLink></h2>
+      <div class="cover-editor" :style="user?.cover_url ? { backgroundImage: `url(${user.cover_url})` } : null">
+        <input ref="coverInput" class="sr-only" type="file" accept="image/jpeg,image/png,image/webp" @change="pickImage($event, 'cover')" />
+        <div class="cover-editor__actions">
+          <BaseButton type="button" variant="secondary" :loading="savingAvatar" @click="coverInput.click()">{{ user?.cover_url ? 'Đổi ảnh bìa' : 'Thêm ảnh bìa' }}</BaseButton>
+          <button v-if="user?.cover_url" type="button" class="link-button cover-editor__remove" :disabled="savingAvatar" @click="removeImage('cover')">Gỡ ảnh bìa</button>
+        </div>
+      </div>
       <div class="avatar-editor">
         <img v-if="user?.avatar_url" class="avatar-editor__image" :src="user.avatar_url" alt="Ảnh đại diện" />
         <div v-else class="avatar-editor__image avatar-editor__image--empty" aria-hidden="true">{{ initials }}</div>
         <div class="avatar-editor__actions">
-          <input ref="avatarInput" class="sr-only" type="file" accept="image/jpeg,image/png,image/webp" @change="pickAvatar" />
+          <input ref="avatarInput" class="sr-only" type="file" accept="image/jpeg,image/png,image/webp" @change="pickImage($event, 'avatar')" />
           <BaseButton type="button" variant="secondary" :loading="savingAvatar" @click="avatarInput.click()">
             {{ user?.avatar_url ? 'Đổi ảnh' : 'Tải ảnh lên' }}
           </BaseButton>
-          <button v-if="user?.avatar_url" type="button" class="link-button" :disabled="savingAvatar" @click="removeAvatar">Gỡ ảnh</button>
-          <small>JPG, PNG hoặc WebP, tối đa {{ MAX_AVATAR_MB }} MB. Ảnh được cắt vuông.</small>
+          <button v-if="user?.avatar_url" type="button" class="link-button" :disabled="savingAvatar" @click="removeImage('avatar')">Gỡ ảnh</button>
+          <small>JPG, PNG hoặc WebP. Ảnh đại diện tối đa {{ MAX_AVATAR_MB }} MB, cắt vuông; ảnh bìa tối đa {{ MAX_COVER_MB }} MB, cắt theo khung 4:1.</small>
           <small v-if="avatarError" class="field__error" role="alert">{{ avatarError }}</small>
         </div>
       </div>
@@ -173,6 +187,10 @@ async function changePassword() {
         <input v-model="profile.ranking_anonymous" type="checkbox" />
         <span>Ẩn tên và ảnh của tôi trên bảng xếp hạng lớp (giảng viên vẫn thấy tên thật)</span>
       </label>
+      <label v-if="user?.role === 'student'" class="checkbox-field">
+        <input v-model="profile.profile_visible" type="checkbox" />
+        <span>Cho bạn cùng lớp xem trang cá nhân của tôi</span>
+      </label>
       <BaseButton type="submit" :loading="savingProfile">Lưu thông tin</BaseButton>
     </form>
 
@@ -193,6 +211,10 @@ async function changePassword() {
 .account-panel h2 { margin: 0 0 4px; font-size: 1.0625rem; }
 .account-panel :deep(.button) { justify-self: start; }
 .account-note { margin: 0; color: var(--color-text-2); font-size: 0.8125rem; line-height: 1.5; }
+.view-profile { margin-left: 8px; font-size: 0.8125rem; font-weight: 600; }
+.cover-editor { position: relative; aspect-ratio: 4 / 1; border-radius: var(--radius-md, 10px); background: linear-gradient(120deg, var(--color-accent), var(--color-accent-soft)) center / cover no-repeat; }
+.cover-editor__actions { position: absolute; right: 10px; bottom: 10px; display: flex; gap: 8px; align-items: center; }
+.cover-editor__remove { padding: 4px 8px; border-radius: 6px; background: var(--color-surface); }
 .avatar-editor { display: flex; gap: 16px; align-items: center; }
 .avatar-editor__image { width: 88px; height: 88px; flex: 0 0 88px; border-radius: 50%; object-fit: cover; }
 .avatar-editor__image--empty { display: grid; place-items: center; background: var(--color-accent-soft); color: var(--color-accent); font-size: 1.75rem; font-weight: 700; }
