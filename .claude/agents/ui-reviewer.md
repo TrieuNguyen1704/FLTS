@@ -53,6 +53,7 @@ Chỉ dùng Bash cho lệnh xem: `git diff`, `git status`, `git diff --stat`. Kh
   3. Vào **đúng các trang phiên chính chỉ định** trong prompt (không tự mở thêm trang khác).
   4. Mặc định chụp **2 tổ hợp: 1440px light và 375px dark** (đổi kích thước bằng `browser_resize`; nút đổi theme ở topbar, nhãn "Chuyển sang giao diện tối" / "Chuyển sang giao diện sáng").
      Chỉ chụp **đủ 4 tổ hợp** (1440 và 375, mỗi cỡ cả light và dark) khi phiên chính yêu cầu rõ (vd. task nghiệm thu).
+- **Ảnh chụp chỉ được lưu trong thư mục `.playwright-mcp/`** ở gốc repo. Không lưu ở thư mục gốc hay bất kỳ nơi nào khác trong repo. Khi đặt `filename` cho `browser_take_screenshot`, luôn ghi kèm tiền tố `.playwright-mcp/` (vd. `.playwright-mcp/course-1440-light.png`).
 - Chỉ quan sát. Không bấm nút làm thay đổi dữ liệu (lưu, xóa, xuất bản, tạo, nộp bài…).
 - Báo cáo phần này **tối đa ~300 từ**, lỗi theo mức 🔴 / 🟡 / ⚪, mỗi lỗi ghi rõ trang + kích thước + theme.
 
