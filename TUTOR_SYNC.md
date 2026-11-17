@@ -551,7 +551,7 @@ WHERE d.id = 17 ORDER BY s.order_index;
 | OCR: CER/WER chính thức và thử file scan thật | 📋 Cần khoảng 10 trang scan kèm bản gõ tay; script `evaluation/ocr_accuracy.py` đã có. Chưa thử một file scan thật qua giao diện. Mã PB Jira cho OCR chưa có |
 | Xử lý lại sau PR #62 | 📋 Người học bấm "Xử lý lại" 13 bài giảng Software Process & Quality và 3 giáo trình, rồi tạo lại mindmap tổng quan (chọn đủ 13 bài). Chưa có kết quả kiểm chứng |
 | Mindmap toàn tài liệu dựng từ mục lục (nhánh `feat/chapter-scope`, chiều 17/11) | ⏳ Đã push, **chưa merge**. Chi tiết ở `SESSION_HANDOVER.md` Phiên 26. Sau khi merge phải xử lý lại giáo trình Triết học |
-| Hồ sơ, hoạt động học tập, xếp hạng lớp (nhánh `feat/profile-activity-ranking`) | ⏳ Đã push, **chưa merge**. Chi tiết ở `SESSION_HANDOVER.md` Phiên 27 |
+| Hồ sơ, trang cá nhân, xếp hạng lớp, lịch dạy và lịch học (nhánh `feat/profile-activity-ranking`) | ⏳ Đã push, **chưa merge**. Chi tiết ở `SESSION_HANDOVER.md` Phiên 27 và 28. Có 2 migration |
 | UX3: viết lại 16 thông báo nặng kỹ thuật | 📋 Sau nhánh chọn chương. Danh sách ở `sample_document/SESSION_PROMPTS_S1-S8.md`, mục "Việc kế tiếp". Chờ chốt số mục sửa và lựa chọn "Xử lý nhanh cho Demo" |
 | Lỗi mục lục còn lại | ❓ Toán rời rạc: dòng liệt kê "7. Mệnh đề phức hợp" vẫn bị nhận làm tiêu đề mục; bảng chân trị bị dàn thành chuỗi số |
 

@@ -102,7 +102,7 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
   * Quản trị & Đo lường: Admin Control Center, Audit Log, Student Learning Workspace & Lecturer Analytics Drill-down, KaTeX math normalization.
 * **Bảo mật đầu vào (S2, PR #45):** rate limit cho đăng nhập, đăng ký, đặt lại mật khẩu, tạo học liệu và source-preview; giới hạn metadata learning event; kiểm tra `q`; mật khẩu mới cần chữ và số; topic gửi Gemini nằm trong khối dữ liệu có phân cách.
 * **Độ bao phủ kiểm thử** (chạy thật ngày 13–15/11/2026, xem Phiên 22–24):
-  * Backend API: **195 tests, 1237 assertions PHPUnit** (17/11/2026), OK (22 file feature test; Phiên 20 đã chạy cả MySQL 8.4).
+  * Backend API: **197 tests, 1267 assertions PHPUnit** (17/11/2026), OK (22 file feature test; Phiên 20 đã chạy cả MySQL 8.4).
   * AI Service: **133 test Pytest** pass (17/11/2026, Phiên 26).
   * CI GitHub (sau S5): `php -l`, PHPUnit, `npm run build` và pytest với ChromaDB service container.
   * Frontend: `npm run build` thành công.
@@ -354,3 +354,21 @@ Cách chạy PHPUnit không đụng dữ liệu thật (từ Phiên 09): contain
 * **Giới hạn:**
   * Điểm tính lại mỗi lần mở trang từ dữ liệu gốc; lớp vài trăm sinh viên vẫn nhanh, lớn hơn nhiều thì nên lưu sẵn điểm theo ngày.
   * Hoạt động trước ngày có sự kiện "xem hết slide/mindmap" không có điểm phần đó; điểm tháng 11 chỉ phản ánh dữ liệu đang có.
+
+### Phiên làm việc 28 — Tối 17/11/2026 (L1–L3: lịch dạy của giảng viên, lịch học của sinh viên, nhắc nhở)
+* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên.
+* **Nhánh:** `feat/profile-activity-ranking` (tiếp tục, chưa merge). Commit chia theo phần: Minh Khoa (API), Khánh Hưng (giao diện), Triều Nguyên (tài liệu).
+* **Các lựa chọn anh giao em tự chốt:** buổi học thuộc lớp học phần; hạn chuẩn bị = giờ bắt đầu buổi; làm sau buổi vẫn ghi nhận nhưng gắn nhãn "làm sau buổi học" và không tính là đã chuẩn bị; dùng FullCalendar 6.1.20; nhắc nhở trong ứng dụng và xuất `.ics`, không làm email (cần máy chủ gửi thư thật).
+* **Migration** `2026_11_17_000035_create_class_sessions`: bảng `class_sessions` (lớp, chuỗi lặp, tiêu đề, giờ bắt đầu/kết thúc, phòng, link học online, ghi chú, chương, trạng thái) và `class_session_learning_objects`. Đã sao lưu `backups/flts-before-calendar-2026-11-17.sql`; chạy thử lên, lùi, lên lại trên MySQL tạm đều đạt (20 tài khoản, 22 lượt ghi danh giữ nguyên) rồi mới chạy trên DB thật.
+* **L1, Lịch dạy (giảng viên):**
+  * Tạo buổi học một lần hoặc lặp hằng tuần đến một ngày (tối đa 52 buổi); sửa, dời (kéo thả trên lịch), hủy/khôi phục, xóa; buổi trong chuỗi sửa hoặc xóa được "chỉ buổi này" hoặc "buổi này và các buổi sau".
+  * Mỗi buổi gắn chương của giáo trình và học liệu cần chuẩn bị (chỉ học liệu cùng lớp học phần).
+  * Màu theo trạng thái: xanh = đã có học liệu xuất bản, cam = còn bản nháp, đỏ = chưa có học liệu. Xem buổi: số sinh viên đã làm đủ học liệu **trước giờ học**.
+  * Nút "Tạo học liệu cho buổi này" mở thư viện học liệu đúng lớp, điền sẵn chủ đề và chương (chế độ toàn tài liệu); học liệu tạo xong tự gắn vào buổi.
+* **L2, Lịch học (sinh viên):** các buổi của mọi lớp mình học (buổi hủy gạch ngang); học liệu đã xuất bản của từng buổi với trạng thái chưa làm / đã làm / làm sau buổi học, bấm vào là mở; số thẻ flashcard đến hạn ôn mỗi ngày (thẻ quá hạn tính vào hôm nay).
+* **L3, nhắc nhở:** khối "Buổi học sắp tới" (giảng viên) và "Cần chuẩn bị trước buổi học" (sinh viên) trên trang Tổng quan và trang lịch, cho 7 ngày tới; tải lịch `.ics` (30 ngày trước đến 180 ngày sau) để thêm vào Google Calendar hoặc điện thoại.
+* **API:** `GET /api/calendar?from&to` (tối đa 4 tháng), `GET /api/calendar/upcoming`, `GET /api/calendar/export.ics`, `POST/PATCH/DELETE /api/courses/{id}/sessions[/{session}]`, `POST /api/courses/{id}/sessions/{session}/learning-objects/{object}`.
+* **Kết quả test thật:** PHPUnit **197 tests / 1267 assertions OK** (thêm `ClassCalendarApiTest.php`, 2 test); `npm run build` thành công.
+* **Thử thật** qua `http://localhost:8080/api` (giảng viên `lecturer@flts.test`, sinh viên `khanhlinh.sv`): tạo chuỗi 3 buổi hằng tuần cho lớp MTH-254 CIS; giảng viên thấy 3 buổi "chưa có học liệu", 11 sinh viên; khối nhắc nhở đếm 1 buổi trong 7 ngày; sinh viên thấy đủ 3 buổi; tệp `.ics` có 3 sự kiện; xóa "buổi này và các buổi sau" xóa cả 3. Đã xóa dữ liệu thử.
+* **Chưa kiểm:** chưa xem trên trình duyệt (lịch tháng/tuần/danh sách, kéo thả, hộp thoại, bản điện thoại).
+* **Giới hạn:** không có email nhắc; tệp `.ics` là ảnh chụp tại lúc tải (không tự cập nhật); học liệu chọn khi tạo chuỗi chỉ gắn vào buổi đầu tiên; chương lưu theo mã mục, xử lý lại giáo trình có thể làm chương đã chọn không còn khớp (khi đó chỉ mất phần điền sẵn).
