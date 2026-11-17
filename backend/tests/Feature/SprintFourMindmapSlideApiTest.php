@@ -183,15 +183,23 @@ class SprintFourMindmapSlideApiTest extends TestCase
         $chapterTwo = $section('section-0021', 1, 'CHƯƠNG 2: LÝ THUYẾT TỔ HỢP');
         $subsection = $section('section-0029', 2, '2.3. CÁC CẤU HÌNH TỔ HỢP ĐƠN GIẢN', $chapterTwo->id);
         $section('section-0030', 3, '2.3.1. Chỉnh hợp lặp', $subsection->id);
+        // Mis-nested bookmark: no parent link, but printed inside chapter 2.
+        $section('section-0031', 2, '2.4. BÀI TOÁN ĐẾM');
+        $section('section-0045', 1, 'CHƯƠNG 3: LÝ THUYẾT ĐỒ THỊ');
 
         $this->withToken($lecturerToken)->getJson("/api/courses/{$course->id}/documents")->assertOk()
             ->assertJsonPath('documents.0.chapters.1.id', $chapterTwo->id)
-            ->assertJsonCount(2, 'documents.0.chapters');
+            ->assertJsonCount(3, 'documents.0.chapters');
 
         $payload = [...$this->slidePayload((string) Str::uuid()), 'scope_mode' => 'whole_document', 'document_ids' => [$document->id], 'section_ids' => [$chapterTwo->id]];
         $response = $this->withToken($lecturerToken)->postJson("/api/courses/{$course->id}/learning-objects/slides", $payload)->assertAccepted();
         $parameters = LearningObject::findOrFail($response->json('learning_object.id'))->generationRuns()->firstOrFail()->generation_params;
-        $this->assertSame(["{$document->id}:section-0021", "{$document->id}:section-0029", "{$document->id}:section-0030"], $parameters['section_keys']);
+        $this->assertSame(["{$document->id}:section-0021", "{$document->id}:section-0029", "{$document->id}:section-0030", "{$document->id}:section-0031"], $parameters['section_keys']);
+        $this->assertSame(
+            ['section-0001', 'section-0021', 'section-0029', 'section-0030', 'section-0031', 'section-0045'],
+            array_map(fn ($key) => explode(':', $key)[1], DocumentSection::scopeKeys($course, [$document->id], $course->documents()->first()->latestProcessingRun->sections()->where('level', 1)->pluck('id')->all())),
+            'Every chapter ticked means the whole document.'
+        );
 
         // A section of another document (or of an older run) is refused instead of silently widening the scope.
         $otherRun = DocumentProcessingRun::create(['teaching_document_id' => $document->id, 'requested_by' => $lecturer->id, 'attempt_number' => 2, 'status' => 'completed', 'stage' => 'completed']);
