@@ -17,6 +17,8 @@ use App\Http\Controllers\FlashcardStudyController;
 use App\Http\Controllers\LearningAnalyticsController;
 use App\Http\Controllers\LearningEventController;
 use App\Http\Controllers\StudentProgressController;
+use App\Http\Controllers\AvatarController;
+use App\Http\Controllers\LearningRankingController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', fn () => response()->json(['status' => 'ok', 'service' => 'laravel-api']));
@@ -25,10 +27,19 @@ Route::post('/auth/login', [AuthController::class, 'login'])->middleware('thrott
 Route::post('/auth/password-reset/request', [AuthController::class, 'requestPasswordReset'])->middleware('throttle:auth-password-reset-request');
 Route::post('/auth/password-reset', [AuthController::class, 'resetPassword'])->middleware('throttle:auth-password-reset');
 
+// Profile pictures have random names and are shown in <img> tags, which cannot send the token.
+Route::get('/avatars/{file}', [AvatarController::class, 'show']);
+
 // Every product route below resolves the bearer token before a controller can trust $request->user().
 Route::middleware('auth.token')->group(function () {
     Route::get('/auth/me', [AuthController::class, 'me']);
     Route::patch('/auth/me', [AuthController::class, 'updateProfile']);
+    Route::post('/auth/avatar', [AvatarController::class, 'store'])->middleware('throttle:avatar-upload');
+    Route::delete('/auth/avatar', [AvatarController::class, 'destroy']);
+    // Activity page and class leaderboard (R2, R3).
+    Route::get('/me/activity', [LearningRankingController::class, 'activity']);
+    Route::get('/ranking/courses', [LearningRankingController::class, 'scopes']);
+    Route::get('/courses/{course}/ranking', [LearningRankingController::class, 'show']);
     Route::put('/auth/password', [AuthController::class, 'changePassword'])->middleware('throttle:auth-password-change');
     Route::get('/settings/documents', [DocumentController::class, 'settings']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);
