@@ -8,6 +8,7 @@ from pydantic import BaseModel
 
 from app import config
 from app.generators import document_outline
+from app.generators.mindmap_skeleton import build_skeleton_draft
 from app.generators.mindmap_structure import (
     mindmap_draft_stats,
     mindmap_markdown,
@@ -103,6 +104,28 @@ def generate_whole_document_mindmap(request: MindmapGenerationRequest) -> dict[s
     if not matches:
         raise PipelineError('NO_GROUNDED_CONTEXT', 'The selected documents do not contain processed chunks.', 'generation', 422)
     topic_guard.ensure_topic_in_documents(request.course_id, request.document_ids, request.topic)
+
+    # Hierarchical data: branches come from the stored outline, so every section in scope is present.
+    summaries = document_outline.section_summary_nodes(matches)
+    skeleton = build_skeleton_draft(request, matches, summaries) if summaries else None
+    if skeleton is not None:
+        draft, evidence_matches, stats = skeleton
+        root = normalize_mindmap_node(draft.root, evidence_matches, [], request.depth)
+        payload = MindmapPayload(title=draft.title, description=draft.description, root=root, markdown='\n'.join(mindmap_markdown(root)))
+        return {
+            'mindmap': payload.model_dump(),
+            'retrieval': {
+                'query': request.topic,
+                'scope_mode': 'whole_document',
+                'match_count': len(matches),
+                'document_count': len({match['document_id'] for match in matches}),
+                'outline_source': 'section_tree',
+                **stats,
+                'embedding_model': config.EMBEDDING_MODEL,
+                'collection': config.COLLECTION_NAME,
+            },
+            'generation_model': config.GENERATION_MODEL,
+        }
 
     outline_context, evidence_matches, outline_meta = document_outline.build_whole_document_outline(
         topic=request.topic, difficulty=request.difficulty, depth=request.depth, matches=matches,

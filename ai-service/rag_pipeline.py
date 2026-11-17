@@ -196,6 +196,12 @@ def clean_pdf_bookmarks(sections: list[dict[str, Any]], page_limit: int) -> tupl
         new_key = _section_key(order)
         renumbered[section['section_key']] = new_key
         parent = resolve(section.get('parent_key'))
+        if parent is None and section['level'] > 1:
+            # Its parent bookmark was dropped and was itself top-level (Triết học nests "B. NỘI DUNG",
+            # "I. …", "II. …" under the sentence "Phương pháp: Thuyết trình…"): attach the entry to
+            # the closest earlier kept entry of a higher level instead of leaving it orphaned.
+            higher = next((item for item in reversed(merged[:order - 1]) if item['level'] < section['level']), None)
+            parent = higher['section_key'] if higher else None
         cleaned.append({
             **section,
             'section_key': new_key,

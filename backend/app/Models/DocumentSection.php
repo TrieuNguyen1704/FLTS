@@ -44,16 +44,36 @@ class DocumentSection extends Model
             ->join('teaching_documents', 'teaching_documents.latest_processing_run_id', '=', 'document_sections.document_processing_run_id')
             ->where('teaching_documents.course_id', $course->id)
             ->whereIn('teaching_documents.id', $documentIds)
-            ->get(['document_sections.id', 'document_sections.parent_id', 'document_sections.section_key', 'teaching_documents.id as document_id']);
-        $queue = $sections->whereIn('id', $sectionIds)->values()->all();
-        if (count($queue) !== count($sectionIds)) {
+            ->orderBy('document_sections.order_index')
+            ->get(['document_sections.id', 'document_sections.level', 'document_sections.section_key', 'teaching_documents.id as document_id']);
+        $chosen = $sections->whereIn('id', $sectionIds);
+        if ($chosen->count() !== count($sectionIds)) {
             return null;
         }
-        $children = $sections->groupBy('parent_id');
         $keys = [];
-        while ($section = array_shift($queue)) {
-            $keys[] = $section->document_id.':'.$section->section_key;
-            array_push($queue, ...($children[$section->id] ?? collect())->all());
+        foreach ($sections->groupBy('document_id') as $documentSections) {
+            $documentSections = $documentSections->values();
+            $chapters = $documentSections->where('level', 1);
+            $picked = $chosen->where('document_id', $documentSections->first()->document_id);
+            if ($picked->isEmpty() || $chapters->pluck('id')->diff($picked->pluck('id'))->isEmpty()) {
+                // No chapter ticked for this document, or every chapter: the whole document.
+                $keys = [...$keys, ...$documentSections->map(fn ($section) => $section->document_id.':'.$section->section_key)];
+                continue;
+            }
+            // A chapter is everything printed from its heading up to the next heading of the same or a
+            // higher level, in reading order; parent links are not trusted (bookmarks can be mis-nested).
+            foreach ($documentSections as $index => $section) {
+                if (!$picked->contains('id', $section->id)) {
+                    continue;
+                }
+                for ($next = $index; $next < $documentSections->count(); $next++) {
+                    $member = $documentSections[$next];
+                    if ($next > $index && $member->level <= $section->level) {
+                        break;
+                    }
+                    $keys[] = $member->document_id.':'.$member->section_key;
+                }
+            }
         }
 
         return array_values(array_unique($keys));

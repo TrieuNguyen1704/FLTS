@@ -102,8 +102,8 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
   * Quản trị & Đo lường: Admin Control Center, Audit Log, Student Learning Workspace & Lecturer Analytics Drill-down, KaTeX math normalization.
 * **Bảo mật đầu vào (S2, PR #45):** rate limit cho đăng nhập, đăng ký, đặt lại mật khẩu, tạo học liệu và source-preview; giới hạn metadata learning event; kiểm tra `q`; mật khẩu mới cần chữ và số; topic gửi Gemini nằm trong khối dữ liệu có phân cách.
 * **Độ bao phủ kiểm thử** (chạy thật ngày 13–15/11/2026, xem Phiên 22–24):
-  * Backend API: **191 tests, 1167 assertions PHPUnit** (17/11/2026), OK (22 file feature test; Phiên 20 đã chạy cả MySQL 8.4).
-  * AI Service: **131 test Pytest** pass (17/11/2026, Phiên 25).
+  * Backend API: **191 tests, 1168 assertions PHPUnit** (17/11/2026), OK (22 file feature test; Phiên 20 đã chạy cả MySQL 8.4).
+  * AI Service: **133 test Pytest** pass (17/11/2026, Phiên 26).
   * CI GitHub (sau S5): `php -l`, PHPUnit, `npm run build` và pytest với ChromaDB service container.
   * Frontend: `npm run build` thành công.
 * **Dữ liệu hiện tại:** ngày 11/11/2026 đã xóa toàn bộ học liệu và 3 giáo trình cũ để build lại theo kiến trúc phân cấp (Phiên 10). Tài khoản, khóa học, enrollment giữ nguyên. Anh Triều Nguyên upload lại giáo trình và xử lý trên giao diện.
@@ -293,3 +293,26 @@ Cách chạy PHPUnit không đụng dữ liệu thật (từ Phiên 09): contain
 * **Kết quả test thật:** pytest **131 passed** (thêm `test_chapter_scope.py`, 4 test); PHPUnit **191 tests / 1167 assertions OK** (thêm test chọn chương trong `SprintFourMindmapSlideApiTest.php`); `npm run build` thành công.
 * **Chưa kiểm:** chưa tạo học liệu thật theo chương qua giao diện (tốn lượt gọi Gemini; anh Triều Nguyên thử). Chưa xem trên trình duyệt.
 * **Giới hạn:** xử lý lại tài liệu đổi mã mục, nên học liệu tạo theo chương trước đó nếu bấm "Tạo lại" có thể lấy sai chương; tạo mới thì không bị.
+
+### Phiên làm việc 26 — Chiều 17/11/2026 (Mindmap toàn tài liệu không bám mục lục; chọn chương lấy thiếu mục; bookmark Triết học)
+* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên.
+* **Nhánh:** `feat/chapter-scope` (tiếp tục, fast-forward lên `main` sau PR #66). Commit chia theo phần như Phiên 25.
+* **Anh Triều Nguyên phát hiện:** mindmap toàn tài liệu không còn bám mục lục và không chạm tới mục con thấp nhất. So sánh:
+  * Triết học: "Tổng quan" (13/11) 67 nút, Chương I có đủ mục I, II và 6 mục con; "Tổng Quan… (Sửa lần 2)" (17/11, tick đủ 3 chương) 57 nút, Chương I chỉ còn một nhánh "Nội dung cơ bản và mục tiêu học phần".
+  * Kinh tế vi mô: bản 11/11 55 nút, 5 tầng; bản 17/11 31 nút, gần như dừng ở tầng 3.
+* **Nguyên nhân 1, lỗi chọn chương (Phiên 25):** chương được mở rộng theo liên kết cha–con. 3 mục cấp 2 của Chương I Triết học không có liên kết về chương, nên tick đủ 3 chương vẫn chỉ lấy 31/42 mục (thiếu gần hết trang 3–54).
+* **Vì sao 3 mục mất liên kết:** trong file PDF, tác giả lồng bookmark "B. NỘI DUNG", "I. TRIẾT HỌC VÀ VẤN ĐỀ CƠ BẢN…", "II. TRIẾT HỌC MÁC - LÊNIN…" **dưới bookmark "Phương pháp: Thuyết trình, vấn đáp, làm việc nhóm"** (một dòng mục tiêu bài học), không dưới tiêu đề chương. `clean_pdf_bookmarks` loại dòng "Phương pháp…" vì là câu văn và chuyển con của nó lên cấp của nó (cấp cao nhất), nên 3 mục thành mồ côi.
+* **Nguyên nhân 2, mindmap do AI tự chọn nhánh:** số nút mục tiêu (30) chỉ là gợi ý; bộ kiểm tra chỉ đòi khoảng 18 nút và 3 tầng. Dàn ý của sách có 42–44 mục và 175–276 ý chính, nên AI bỏ các mục con, và mỗi lần tạo cho kết quả khác nhau.
+* **Đã sửa:**
+  * **Bookmark:** mục có cha bị loại và cha đó ở cấp cao nhất thì gắn vào mục gần nhất phía trước có cấp cao hơn (`clean_pdf_bookmarks`). Thử trên file Triết học thật: 42 mục, 0 mục mồ côi; "1. Khái lược về triết học" có đường dẫn Chương I > I. … > 1. ….
+  * **Chọn chương (A):** một chương là mọi mục từ tiêu đề chương tới trước tiêu đề cùng cấp kế tiếp, theo thứ tự trong sách, không dựa vào liên kết cha–con (`DocumentSection::scopeKeys`). Tài liệu đã chọn mà không tick chương nào, hoặc tick đủ mọi chương, thì dùng cả tài liệu.
+  * **Mindmap toàn tài liệu dựng từ mục lục (B):** `ai-service/app/generators/mindmap_skeleton.py`. Nhánh (chương > mục > mục con) lấy từ tóm tắt mục đã lưu, xuống tới số tầng đã chọn; mục sâu hơn gộp vào mục cha. Dưới mỗi mục thấp nhất còn chỗ là 2–4 ý chính (theo "mức độ chi tiết"). AI chỉ đặt tên mindmap và rút gọn các ý thành nhãn ngắn (một lời gọi, có cache); lỗi gọi AI thì dùng câu rút gọn. Bỏ các mục "BÀI TẬP", "CÂU HỎI ÔN TẬP". Một chương duy nhất thì chương là gốc. Dữ liệu chưa có tóm tắt mục (chia đoạn phẳng) vẫn dùng cách cũ.
+* **Thử thật** (gọi thẳng AI service, không lưu; độ sâu 5, mức chi tiết 30):
+  * Triết học (dữ liệu cũ, chưa xử lý lại): 97 nút, các tầng 1/5/16/33/42. Mục "I." và "II." của Chương I còn nằm ngoài chương cho tới khi xử lý lại.
+  * Kinh tế vi mô: 69 nút, các tầng 1/7/15/30/16, không còn nhánh bài tập.
+* **Kết quả test thật:** pytest **133 passed** (thêm 2 test: bookmark lồng sai, mindmap theo mục lục); PHPUnit **191 tests / 1168 assertions OK** (test chọn chương thêm mục lồng sai và trường hợp tick đủ chương).
+* **Phải làm sau khi merge:** bấm "Xử lý lại" giáo trình Triết học để có mục lục đúng.
+* **Giới hạn:**
+  * Mindmap phản ánh đúng mục lục hệ thống đọc được. Kinh tế vi mô dùng tiêu đề đoán từ chữ (không có bookmark), nên chương 2–5 chỉ có 1–2 mục mỗi chương (ví dụ chương 2 chỉ có 2.1.3 và 2.3); muốn dày hơn phải cải thiện bước nhận tiêu đề.
+  * Tên mục giữ nguyên văn, kể cả lỗi tách chữ của PDF ("Khái niệm k inh tế học").
+  * "Mức độ chi tiết" giờ chỉ quyết định số ý dưới mỗi mục thấp nhất; khung mục lục luôn đầy đủ, nên số nút có thể vượt con số đã đặt.
