@@ -591,3 +591,25 @@ def test_out_of_range_summary_citations_are_dropped_instead_of_failing_the_docum
     ]
     assert call_stats['citation_repairs'] >= 1
     assert 'section-summary-lenient' in calls
+
+
+def test_entries_nested_under_a_dropped_top_level_bookmark_rejoin_the_chapter() -> None:
+    # The real Triết học file nests "B. NỘI DUNG", "I. …", "II. …" under the sentence "Phương pháp: …",
+    # a top-level bookmark that is dropped; they used to become orphans outside chapter I.
+    entries = [
+        bookmark(1, 'TRIẾT HỌC VÀ VAI TRÒ CỦA TRIẾT HỌC TRONG ĐỜI SỐNG XÃ HỘI', 3),
+        bookmark(2, 'Phương pháp: Thuyết trình, vấn đáp, làm việc nhóm trong suốt buổi học', 3),
+        bookmark(3, 'I. TRIẾT HỌC VÀ VẤN ĐỀ CƠ BẢN CỦA TRIẾT HỌC', 3, 2, 2),
+        bookmark(4, '1. Khái lược về triết học', 4, 3, 3),
+        bookmark(5, 'II. TRIẾT HỌC MÁC - LÊNIN', 21, 2, 2),
+        bookmark(6, 'CHƯƠNG 2: CHỦ NGHĨA DUY VẬT BIỆN CHỨNG', 30),
+        bookmark(7, 'I. VẬT CHẤT VÀ Ý THỨC', 31, 2, 6),
+    ]
+    cleaned, report = clean_pdf_bookmarks(entries, 40)
+
+    assert report['decision'] == 'accepted' and report['dropped_by_reason'] == {'sentence_like': 1}
+    by_title = {section['title']: section for section in cleaned}
+    chapter_one = by_title['TRIẾT HỌC VÀ VAI TRÒ CỦA TRIẾT HỌC TRONG ĐỜI SỐNG XÃ HỘI']
+    assert by_title['I. TRIẾT HỌC VÀ VẤN ĐỀ CƠ BẢN CỦA TRIẾT HỌC']['parent_key'] == chapter_one['section_key']
+    assert by_title['II. TRIẾT HỌC MÁC - LÊNIN']['parent_key'] == chapter_one['section_key']
+    assert by_title['1. Khái lược về triết học']['heading_path'][0] == chapter_one['title']
