@@ -82,3 +82,37 @@ def test_one_chosen_chapter_uses_its_numbered_subsections_as_main_branches() -> 
     assert reliable_root_branches(sections) == ['2.1. TẬP HỢP', '2.2. MỘT SỐ NGUYÊN LÝ CƠ BẢN']
     # Several chapters keep the chapter-level rule.
     assert reliable_root_branches(sections + [{'path': ['CHƯƠNG 3: LÝ THUYẾT ĐỒ THỊ']}]) == [chapter, 'CHƯƠNG 3: LÝ THUYẾT ĐỒ THỊ']
+
+
+def test_whole_document_mindmap_follows_the_stored_outline_down_to_the_requested_depth(monkeypatch) -> None:
+    from app.generators.mindmap_skeleton import build_skeleton_draft
+    from app.schemas.mindmap import MindmapGenerationRequest
+
+    monkeypatch.setattr(grounding, 'structured_generation_cached', lambda instruction, schema, stage: (
+        {'title': 'Triết học Mác - Lênin', 'labels': [f'Ý {index}' for index in range(1, instruction.split('Sentences:\n')[1].count('\n') + 2)]}, False,
+    ))
+    one, two = 'CHƯƠNG I: TRIẾT HỌC', 'CHƯƠNG 2: DUY VẬT BIỆN CHỨNG'
+    outline = [
+        [one], [one, 'I. VẤN ĐỀ CƠ BẢN'], [one, 'I. VẤN ĐỀ CƠ BẢN', '1. Khái lược'], [one, 'I. VẤN ĐỀ CƠ BẢN', '2. Biện chứng'],
+        [one, 'I. VẤN ĐỀ CƠ BẢN', '1. Khái lược', 'Nguồn gốc'], [two], [two, 'I. VẬT CHẤT VÀ Ý THỨC'],
+    ]
+    matches = [{'vector_id': f'21:9:{index}', 'document_id': 21, 'heading_path': path} for index, path in enumerate(outline)]
+    summaries = [{
+        'document_id': 21, 'heading_path': path,
+        'key_points': [{'text': f'Ý chính {index}.{point} của mục.', 'vector_ids': [f'21:9:{index}']} for point in range(3)],
+    } for index, path in enumerate(outline)]
+    request = MindmapGenerationRequest(course_id=1, topic='Tổng quan', difficulty='medium', depth=4,
+                                       scope_mode='whole_document', document_ids=[21], target_node_count=30)
+
+    draft, evidence, stats = build_skeleton_draft(request, matches, summaries)
+
+    root = draft.root
+    assert root.label == 'Triết học Mác - Lênin'
+    assert [child.label for child in root.children] == [one, two]
+    section = root.children[0].children[0]
+    assert [child.label for child in section.children] == ['1. Khái lược', '2. Biện chứng']
+    # Depth 4: "Nguồn gốc" (5th level) folds into "1. Khái lược", which sits at level 4 and gets no points.
+    assert section.children[0].children == []
+    # Leaf sections above the last level carry key points as their children.
+    assert [child.label for child in root.children[1].children[0].children] == ['Ý 1', 'Ý 2', 'Ý 3']
+    assert stats['skeleton_leaf_sections'] >= 1 and evidence
