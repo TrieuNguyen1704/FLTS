@@ -102,7 +102,7 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
   * Quản trị & Đo lường: Admin Control Center, Audit Log, Student Learning Workspace & Lecturer Analytics Drill-down, KaTeX math normalization.
 * **Bảo mật đầu vào (S2, PR #45):** rate limit cho đăng nhập, đăng ký, đặt lại mật khẩu, tạo học liệu và source-preview; giới hạn metadata learning event; kiểm tra `q`; mật khẩu mới cần chữ và số; topic gửi Gemini nằm trong khối dữ liệu có phân cách.
 * **Độ bao phủ kiểm thử** (chạy thật ngày 13–15/11/2026, xem Phiên 22–24):
-  * Backend API: **194 tests, 1221 assertions PHPUnit** (17/11/2026), OK (22 file feature test; Phiên 20 đã chạy cả MySQL 8.4).
+  * Backend API: **195 tests, 1237 assertions PHPUnit** (17/11/2026), OK (22 file feature test; Phiên 20 đã chạy cả MySQL 8.4).
   * AI Service: **133 test Pytest** pass (17/11/2026, Phiên 26).
   * CI GitHub (sau S5): `php -l`, PHPUnit, `npm run build` và pytest với ChromaDB service container.
   * Frontend: `npm run build` thành công.
@@ -342,7 +342,15 @@ Cách chạy PHPUnit không đụng dữ liệu thật (từ Phiên 09): contain
 * **Kết quả test thật:**
   * PHPUnit **194 tests / 1221 assertions OK** (thêm `ProfileActivityRankingApiTest.php`, 3 test: hồ sơ và ảnh, luật điểm và hệ số, ẩn danh và tắt bảng xếp hạng). `npm run build` thành công.
   * Thử thật qua `http://localhost:8080/api` với tài khoản sinh viên tạm vào lớp Triết học: link `http://` bị từ chối 422; ảnh JPG thành WebP và tải về được; trang hoạt động 200; bảng 7 ngày và tháng trả đúng 3 sinh viên của lớp; bật ẩn danh giữ nguyên giới thiệu và liên kết. Đã xóa tài khoản tạm.
-* **Chưa kiểm:** chưa xem trên trình duyệt (trang Xếp hạng, ảnh đại diện, giao diện điện thoại).
+* **Trang cá nhân (cùng nhánh, anh Triều Nguyên giao em tự chốt):**
+  * `GET /api/users/{id}/profile`. Ai xem được: bạn cùng lớp học phần; giảng viên xem sinh viên của khóa mình (luôn luôn); sinh viên xem giảng viên của khóa mình học. Người khác nhận 403. Không bao giờ trả email.
+  * Sinh viên tắt "Cho bạn cùng lớp xem trang cá nhân của tôi" (mặc định bật) hoặc đang ẩn danh trên bảng xếp hạng thì bạn cùng lớp nhận 403; giảng viên vẫn xem được.
+  * Nội dung: ảnh bìa, ảnh đại diện, tên, vai trò, lớp, giới thiệu, liên kết (mở tab mới, `rel="noopener noreferrer nofollow"`). Sinh viên có chuỗi ngày học, lịch hoạt động, hạng và điểm tháng trong lớp (vốn đã công khai trên bảng xếp hạng). Giảng viên có danh sách khóa đang dạy.
+  * Ảnh bìa: `POST/DELETE /api/auth/cover`, tối đa 4 MB, cắt khung 4:1 và lưu 1200×300 WebP; tên tệp lưu trong `users.profile.cover_path`, nên không cần migration thêm.
+  * Bấm tên trên bảng xếp hạng mở trang `/profile/:id`; trang Tài khoản có nút "Xem trang cá nhân", ô ảnh bìa và tùy chọn hiển thị. Lịch hoạt động tách thành component dùng chung `ActivityHeatmap.vue`.
+  * PHPUnit thêm 1 test (ai xem được hồ sơ, ẩn hồ sơ, ảnh bìa 1200×300): **195 tests / 1237 assertions OK**.
+* **10 tài khoản sinh viên thử nghiệm** (chỉ có trên MySQL của máy này, tạo qua API đăng ký thật, không nằm trong seeder; đã vào lớp **MTH-254 CIS** của khóa Toán Rời Rạc, lớp này giờ có 11 sinh viên). Mật khẩu chung `Sinhvien@2026`. Email: `trieunguyen.sv`, `khanhlinh.sv`, `yennhi.sv`, `minhquan.sv`, `thaovy.sv`, `giahuy.sv`, `baongoc.sv`, `quockhanh.sv`, `thanhtam.sv`, `ducanh.sv` (đuôi `@flts.test`). Một số tài khoản có sẵn giới thiệu và liên kết; chưa có hoạt động học nên điểm đều 0.
+* **Chưa kiểm:** chưa xem trên trình duyệt (trang Xếp hạng, trang cá nhân, ảnh đại diện và ảnh bìa, giao diện điện thoại).
 * **Giới hạn:**
   * Điểm tính lại mỗi lần mở trang từ dữ liệu gốc; lớp vài trăm sinh viên vẫn nhanh, lớn hơn nhiều thì nên lưu sẵn điểm theo ngày.
   * Hoạt động trước ngày có sự kiện "xem hết slide/mindmap" không có điểm phần đó; điểm tháng 11 chỉ phản ánh dữ liệu đang có.
