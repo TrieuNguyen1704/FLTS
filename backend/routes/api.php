@@ -20,6 +20,7 @@ use App\Http\Controllers\StudentProgressController;
 use App\Http\Controllers\AvatarController;
 use App\Http\Controllers\LearningRankingController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ClassSessionController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', fn () => response()->json(['status' => 'ok', 'service' => 'laravel-api']));
@@ -40,6 +41,14 @@ Route::middleware('auth.token')->group(function () {
     Route::post('/auth/cover', [AvatarController::class, 'storeCover'])->middleware('throttle:avatar-upload');
     Route::delete('/auth/cover', [AvatarController::class, 'destroyCover']);
     Route::get('/users/{user}/profile', [ProfileController::class, 'show']);
+    // Teaching calendar (L1–L3): lecturers plan sessions, students see what to prepare.
+    Route::get('/calendar', [ClassSessionController::class, 'index']);
+    Route::get('/calendar/upcoming', [ClassSessionController::class, 'upcoming']);
+    Route::get('/calendar/export.ics', [ClassSessionController::class, 'export']);
+    Route::post('/courses/{course}/sessions', [ClassSessionController::class, 'store'])->middleware('role:lecturer');
+    Route::patch('/courses/{course}/sessions/{session}', [ClassSessionController::class, 'update'])->middleware('role:lecturer');
+    Route::delete('/courses/{course}/sessions/{session}', [ClassSessionController::class, 'destroy'])->middleware('role:lecturer');
+    Route::post('/courses/{course}/sessions/{session}/learning-objects/{learningObject}', [ClassSessionController::class, 'attach'])->middleware('role:lecturer');
     // Activity page and class leaderboard (R2, R3).
     Route::get('/me/activity', [LearningRankingController::class, 'activity']);
     Route::get('/ranking/courses', [LearningRankingController::class, 'scopes']);
