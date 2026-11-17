@@ -7,7 +7,7 @@ from typing import Any
 from app import config
 from app.generators import document_outline
 from app.generators.quality import generated_item_quality_issues, repair_structured_items_if_needed
-from app.schemas.common import topic_data_block, TOPIC_REFUSAL_RULE, TOPIC_REFUSAL_RULE_WHOLE_DOCUMENT, QuizCitation
+from app.schemas.common import topic_data_block, TOPIC_REFUSAL_RULE, TOPIC_REFUSAL_RULE_WHOLE_DOCUMENT, WHOLE_DOCUMENT_TEXT_RULES, QuizCitation
 from app.schemas.quiz import QuizDraft, QuizGenerationRequest, QuizOutput, QuizQuestionOutput
 from app.schemas.retrieval import SearchRequest
 from app.services import grounding, retrieval, topic_guard
@@ -107,7 +107,8 @@ def generate_whole_document_quiz(request: QuizGenerationRequest) -> dict[str, An
         '- Each question has exactly four distinct options, one correct_index, an evidence-backed explanation, and valid '
         'citation_indexes referencing [Evidence] numbers. Do not invent knowledge or citations.\n'
         '- Return exactly the requested number of questions, but prioritize meaningful curricular coverage over superficial wording variation.\n'
-        f'- {TOPIC_REFUSAL_RULE_WHOLE_DOCUMENT}\n\n'
+        + WHOLE_DOCUMENT_TEXT_RULES
+        + f'- {TOPIC_REFUSAL_RULE_WHOLE_DOCUMENT}\n\n'
         f'Complete document outline:\n{outline}'
     )
     raw, cache_hit, citation_repaired = grounding.grounded_generation_cached(
