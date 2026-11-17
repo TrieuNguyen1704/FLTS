@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import AppModal from '../components/AppModal.vue'
 import AppState from '../components/AppState.vue'
 import BaseButton from '../components/BaseButton.vue'
+import UpcomingSessions from '../components/UpcomingSessions.vue'
 import BaseInput from '../components/BaseInput.vue'
 import { courseService } from '../services/courseService'
 import { studentProgressService } from '../services/studentProgressService'
@@ -89,6 +90,8 @@ onMounted(loadProgress)
     </div>
     <BaseButton @click="openJoinModal">Tham gia bằng mã</BaseButton>
   </section>
+
+  <UpcomingSessions />
 
   <AppState v-if="loading" type="loading" title="Đang tải tiến độ" message="Hệ thống đang tổng hợp khóa học và hoạt động gần đây." />
   <AppState v-else-if="error" type="error" title="Không thể tải thông tin học tập" :message="error" action-label="Thử lại" @action="loadProgress" />

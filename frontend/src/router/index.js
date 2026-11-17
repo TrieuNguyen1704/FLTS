@@ -28,6 +28,7 @@ import StudentProgressView from '../views/StudentProgressView.vue'
 import AccountView from '../views/AccountView.vue'
 import RankingView from '../views/RankingView.vue'
 import ProfileView from '../views/ProfileView.vue'
+import CalendarView from '../views/CalendarView.vue'
 
 const routes = [
   { path: '/', redirect: () => authStore.role.value === 'student' ? '/student/dashboard' : authStore.role.value === 'admin' ? '/admin/dashboard' : '/lecturer/dashboard' },
@@ -58,6 +59,7 @@ const routes = [
   { path: '/account', name: 'account', component: AccountView, meta: { requiresAuth: true } },
   { path: '/ranking', name: 'ranking', component: RankingView, meta: { requiresAuth: true, roles: ['student', 'lecturer'] } },
   { path: '/profile/:id', name: 'profile', component: ProfileView, meta: { requiresAuth: true } },
+  { path: '/calendar', name: 'calendar', component: CalendarView, meta: { requiresAuth: true, roles: ['student', 'lecturer'] } },
   { path: '/access-unavailable', name: 'access-unavailable', component: AccessUnavailableView, meta: { requiresAuth: true } },
   { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFoundView },
 ]

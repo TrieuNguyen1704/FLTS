@@ -12,6 +12,7 @@ import { SKIPPED_PAGES_HINT, skippedPagesWarning } from '../composables/useDocum
 import { courseService } from '../services/courseService'
 import { documentService } from '../services/documentService'
 import { learningObjectService } from '../services/learningObjectService'
+import { calendarService } from '../services/calendarService'
 import { backgroundTasks } from '../stores/backgroundTasks'
 import { toast } from '../stores/toast'
 import { createRequestId } from '../utils/uuid'
@@ -251,6 +252,7 @@ async function load() {
     course.value = courseResult.course
     objects.value = objectResult.learning_objects || []
     documents.value = documentResult.documents || []
+    prefillFromSession()
   } catch (requestError) { error.value = requestError.message || 'Không thể tải thư viện học liệu.' }
   finally { loading.value = false }
 }
@@ -399,9 +401,38 @@ async function generate() {
     activeObjectId.value = result.learning_object.id
     objects.value.unshift(result.learning_object)
     toast.show(`Yêu cầu tạo ${typeLabel(activeType.value)} đã được đưa vào hàng đợi. Bạn có thể chuyển trang trong khi hệ thống xử lý.`)
+    if (sessionContext.value) {
+      try {
+        await calendarService.attach(route.params.courseId, sessionContext.value.id, result.learning_object.id)
+        toast.show(`Đã gắn học liệu vào buổi "${sessionContext.value.title}". Nhớ xuất bản để sinh viên chuẩn bị trước buổi học.`)
+      } catch (attachError) {
+        toast.show(attachError.message || 'Không gắn được học liệu vào buổi học.', 'error')
+      }
+    }
     backgroundTasks.fetchTasks()
   } catch (requestError) { error.value = requestError.message || 'Không thể gửi yêu cầu tạo học liệu.' }
   finally { submitting.value = false }
+}
+
+// Opened from the calendar: fill topic and chapters of the session; new material is attached to it.
+const sessionContext = computed(() => (route.query.session_id ? {
+  id: Number(route.query.session_id),
+  title: String(route.query.session_title || ''),
+  date: String(route.query.session_date || ''),
+} : null))
+
+function prefillFromSession() {
+  if (!sessionContext.value) return
+  const documentIds = String(route.query.chapter_documents || '').split(',').filter(Boolean).map(Number)
+  const sectionIds = String(route.query.chapter_sections || '').split(',').filter(Boolean).map(Number)
+  for (const form of [quizForm, flashcardForm, mindmapForm, slideForm]) {
+    if (!form.topic) form.topic = sessionContext.value.title
+    if (documentIds.length) {
+      form.scope_mode = 'whole_document'
+      form.document_ids = documentIds.filter((id) => processedDocuments.value.some((document) => document.id === id))
+      form.section_ids = sectionIds
+    }
+  }
 }
 
 async function retryGeneration(object) {
@@ -444,6 +475,11 @@ onBeforeUnmount(() => window.clearInterval(pollTimer))
       <div><span class="eyebrow">{{ course.code }} · BIÊN SOẠN HỌC LIỆU</span><h1>Thư viện học liệu</h1><p>Tạo, kiểm tra và xuất bản nội dung học tập từ tài liệu đã xử lý của khóa học.</p></div>
       <ClassSectionPicker v-if="classSections.length" :sections="classSections" :model-value="selectedSectionId" label="Lớp" @update:model-value="selectSection" />
     </section>
+    <p v-if="sessionContext" class="session-banner" role="status">
+      Đang chuẩn bị học liệu cho buổi <strong>{{ sessionContext.title }}</strong><template v-if="sessionContext.date"> ({{ sessionContext.date }})</template>.
+      Học liệu tạo ở đây sẽ tự gắn vào buổi học; nhớ xuất bản trước giờ học.
+      <RouterLink :to="{ name: 'calendar' }">Về lịch dạy</RouterLink>
+    </p>
 
     <div class="learning-tabs" role="tablist" aria-label="Loại học liệu">
       <button :class="{ active: activeType === 'quiz' }" role="tab" @click="switchType('quiz')">Quiz trắc nghiệm</button>
@@ -1013,6 +1049,8 @@ onBeforeUnmount(() => window.clearInterval(pollTimer))
   .source-preview__metrics div:last-child { border-bottom: 0; }
 }
 .document-picker__meta { margin-left: 6px; color: var(--color-text-3); }
+.session-banner { margin: 0 0 16px; padding: 12px 16px; border: 1px solid var(--color-accent); border-radius: var(--radius-md, 10px); background: var(--color-accent-soft); line-height: 1.5; }
+.session-banner a { margin-left: 6px; font-weight: 600; }
 .chapter-picker { display: grid; gap: 6px; margin: -2px 0 8px 28px; padding-left: 12px; border-left: 2px solid var(--color-border); }
 .chapter-picker__help { color: var(--color-text-2); font-size: 0.8rem; }
 .document-picker__warning { display: block; margin-top: 4px; color: var(--color-warning); font-size: 0.8rem; font-weight: 600; }
