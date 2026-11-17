@@ -22,6 +22,9 @@ class SourcePreviewRequest(BaseModel):
     top_k: int = Field(default=8, ge=3, le=15)
     max_pages: int | None = Field(default=None, ge=1, le=10)
     scope_mode: Literal['topic', 'whole_document'] = 'topic'
+    # Whole-document mode only: '<document_id>:<section_key>' of the chosen chapters and every section
+    # below them (resolved by Laravel). Empty means the whole documents.
+    section_keys: list[str] = Field(default_factory=list, max_length=2000)
 
 
 class EvidenceRequest(BaseModel):

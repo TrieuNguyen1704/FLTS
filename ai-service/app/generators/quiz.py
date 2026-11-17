@@ -96,7 +96,7 @@ def generate_topic_quiz(request: QuizGenerationRequest) -> dict[str, Any]:
 def generate_whole_document_quiz(request: QuizGenerationRequest) -> dict[str, Any]:
     matches, outline, retrieval_meta = document_outline.whole_document_generation_context(
         course_id=request.course_id, document_ids=request.document_ids, topic=request.topic,
-        difficulty=request.difficulty, object_type='quiz',
+        difficulty=request.difficulty, object_type='quiz', section_keys=request.section_keys,
     )
     instruction = (
         'Create a Vietnamese single-choice quiz from the complete grounded document outline below.\n'

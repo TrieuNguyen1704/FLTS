@@ -244,7 +244,7 @@ def truncate_at_word(value: str, limit: int = 700) -> str:
     return compact[:boundary if boundary > limit // 2 else limit].rstrip(' ,;:-') + '…'
 
 
-def document_collection_matches(course_id: int, document_ids: list[int]) -> list[dict[str, Any]]:
+def document_collection_matches(course_id: int, document_ids: list[int], section_keys: list[str] | None = None) -> list[dict[str, Any]]:
     if not document_ids:
         raise PipelineError(
             'DOCUMENT_SCOPE_REQUIRED',
@@ -283,6 +283,10 @@ def document_collection_matches(course_id: int, document_ids: list[int]) -> list
         match for match in matches
         if (int(match['processing_run_id']) if str(match['processing_run_id']).isdigit() else 0) == newest_run[match['document_id']]
     ]
+    if section_keys:
+        # A chapter scope keeps only chunks owned by the chosen sections (Laravel adds their subsections).
+        wanted = set(section_keys)
+        selected = [match for match in selected if f"{match['document_id']}:{match.get('section_key')}" in wanted]
     return sorted(selected, key=lambda item: (*document_order(item), item['chunk_index']))
 
 
@@ -344,7 +348,7 @@ def source_preview(request: SourcePreviewRequest) -> dict[str, Any]:
     from app.services import topic_guard
 
     if request.scope_mode == 'whole_document':
-        all_matches = document_collection_matches(request.course_id, request.document_ids)
+        all_matches = document_collection_matches(request.course_id, request.document_ids, request.section_keys)
         if not all_matches:
             raise PipelineError('NO_GROUNDED_CONTEXT', 'The selected documents do not contain processed chunks.', 'retrieval', 422)
         query_vector = gemini.embed([request.topic], 'RETRIEVAL_QUERY')[0]

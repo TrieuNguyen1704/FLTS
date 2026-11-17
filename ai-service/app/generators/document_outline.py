@@ -311,8 +311,9 @@ def build_whole_document_outline(
 
 def whole_document_generation_context(
     *, course_id: int, document_ids: list[int], topic: str, difficulty: str, object_type: str,
+    section_keys: list[str] | None = None,
 ) -> tuple[list[dict[str, Any]], str, dict[str, Any]]:
-    all_matches = retrieval.document_collection_matches(course_id, document_ids)
+    all_matches = retrieval.document_collection_matches(course_id, document_ids, section_keys)
     if not all_matches:
         raise PipelineError('NO_GROUNDED_CONTEXT', 'The selected documents do not contain processed chunks.', 'generation', 422)
     # Fail fast, before the map stage reads every chunk, when the theme is unrelated to the documents.

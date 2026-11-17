@@ -112,7 +112,7 @@ def test_mindmap_null_child_placeholders_are_removed_before_validation() -> None
 def test_whole_document_mindmap_covers_all_chunks_and_reports_resume_metadata(monkeypatch) -> None:
     monkeypatch.setenv('AI_SERVICE_TOKEN', 'test-token')
     matches = source_matches()['matches']
-    monkeypatch.setattr(retrieval, 'document_collection_matches', lambda _course, _documents: matches)
+    monkeypatch.setattr(retrieval, 'document_collection_matches', lambda _course, _documents, _sections=None: matches)
     # The whole-document topic gate embeds the theme; this test covers map-reduce, not the gate.
     monkeypatch.setattr(topic_guard, 'ensure_topic_in_documents', lambda *_args: matches)
     monkeypatch.setattr(document_outline, 'context_batches', lambda values: [values[:2], values[2:]])

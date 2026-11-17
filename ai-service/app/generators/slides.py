@@ -75,7 +75,7 @@ def generate_topic_slides(request: SlideGenerationRequest) -> dict[str, Any]:
 def generate_whole_document_slides(request: SlideGenerationRequest) -> dict[str, Any]:
     matches, outline, retrieval_meta = document_outline.whole_document_generation_context(
         course_id=request.course_id, document_ids=request.document_ids, topic=request.topic,
-        difficulty=request.difficulty, object_type='slide',
+        difficulty=request.difficulty, object_type='slide', section_keys=request.section_keys,
     )
     instruction = (
         'Create a coherent Vietnamese lecture slide deck from the complete grounded document outline below.\n'

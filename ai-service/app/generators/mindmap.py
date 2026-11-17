@@ -99,7 +99,7 @@ def repair_mindmap_if_needed(
 
 
 def generate_whole_document_mindmap(request: MindmapGenerationRequest) -> dict[str, Any]:
-    matches = retrieval.document_collection_matches(request.course_id, request.document_ids)
+    matches = retrieval.document_collection_matches(request.course_id, request.document_ids, request.section_keys)
     if not matches:
         raise PipelineError('NO_GROUNDED_CONTEXT', 'The selected documents do not contain processed chunks.', 'generation', 422)
     topic_guard.ensure_topic_in_documents(request.course_id, request.document_ids, request.topic)
