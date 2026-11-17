@@ -102,7 +102,7 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
   * Quản trị & Đo lường: Admin Control Center, Audit Log, Student Learning Workspace & Lecturer Analytics Drill-down, KaTeX math normalization.
 * **Bảo mật đầu vào (S2, PR #45):** rate limit cho đăng nhập, đăng ký, đặt lại mật khẩu, tạo học liệu và source-preview; giới hạn metadata learning event; kiểm tra `q`; mật khẩu mới cần chữ và số; topic gửi Gemini nằm trong khối dữ liệu có phân cách.
 * **Độ bao phủ kiểm thử** (chạy thật ngày 13–15/11/2026, xem Phiên 22–24):
-  * Backend API: **191 tests, 1168 assertions PHPUnit** (17/11/2026), OK (22 file feature test; Phiên 20 đã chạy cả MySQL 8.4).
+  * Backend API: **194 tests, 1221 assertions PHPUnit** (17/11/2026), OK (22 file feature test; Phiên 20 đã chạy cả MySQL 8.4).
   * AI Service: **133 test Pytest** pass (17/11/2026, Phiên 26).
   * CI GitHub (sau S5): `php -l`, PHPUnit, `npm run build` và pytest với ChromaDB service container.
   * Frontend: `npm run build` thành công.
@@ -316,3 +316,33 @@ Cách chạy PHPUnit không đụng dữ liệu thật (từ Phiên 09): contain
   * Mindmap phản ánh đúng mục lục hệ thống đọc được. Kinh tế vi mô dùng tiêu đề đoán từ chữ (không có bookmark), nên chương 2–5 chỉ có 1–2 mục mỗi chương (ví dụ chương 2 chỉ có 2.1.3 và 2.3); muốn dày hơn phải cải thiện bước nhận tiêu đề.
   * Tên mục giữ nguyên văn, kể cả lỗi tách chữ của PDF ("Khái niệm k inh tế học").
   * "Mức độ chi tiết" giờ chỉ quyết định số ý dưới mỗi mục thấp nhất; khung mục lục luôn đầy đủ, nên số nút có thể vượt con số đã đặt.
+
+### Phiên làm việc 27 — Tối 17/11/2026 (R1 hồ sơ và ảnh đại diện; R2 hoạt động học tập; R3 xếp hạng lớp)
+* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên.
+* **Nhánh:** `feat/profile-activity-ranking` (tạo từ `main` sau PR #67).
+* **Ý tưởng:** anh Triều Nguyên tham khảo trang xếp hạng của openquiz.ai; chỉ lấy ý tưởng (chuỗi ngày học, lịch hoạt động, bảng xếp hạng có ẩn danh), giao diện và luật điểm là của FLTS. Không làm "đóng băng chuỗi" và "cửa hàng".
+* **Các lựa chọn anh giao em tự chốt:** xếp hạng theo lớp học phần; mặc định hiện tên, sinh viên tự bật ẩn danh; giảng viên chủ khóa thấy tên thật và tắt được bảng xếp hạng của từng lớp; luật điểm như dưới.
+* **Migration** `2026_11_17_000034_add_profiles_and_class_ranking`: `users.avatar_path`, `users.profile` (JSON: giới thiệu, liên kết, ẩn danh), `class_sections.ranking_enabled` (mặc định bật).
+  * Đã sao lưu MySQL trước khi chạy: `backups/flts-before-profiles-2026-11-17.sql` (không đưa vào git).
+  * Chạy thử trên MySQL 8.4 tạm từ bản sao lưu: lên, lùi, lên lại đều đạt; dữ liệu giữ nguyên (10 tài khoản, 7 lớp). Sau đó container `api` chạy migration trên DB thật khi rebuild.
+* **R1, hồ sơ và ảnh đại diện:**
+  * Image `api` trước đây không có GD hay Imagick; Dockerfile cài thêm GD (JPEG, PNG, WebP).
+  * `POST /api/auth/avatar`: JPG, PNG hoặc WebP tối đa 2 MB; GD đọc lại ảnh, cắt vuông, thu về 256×256 và lưu WebP (xóa thông tin ẩn như vị trí GPS, chặn tệp không phải ảnh). Tên tệp ngẫu nhiên, lưu ở volume `avatar_storage`. Giới hạn 10 lần/phút.
+  * `GET /api/avatars/{tên}` phục vụ ảnh không cần token (thẻ `<img>` không gửi được token); chỉ nhận tên dạng 32 ký tự hex `.webp`. `DELETE /api/auth/avatar` gỡ ảnh.
+  * `PATCH /api/auth/me` nhận thêm giới thiệu (300 ký tự), tối đa 5 liên kết (chỉ `https://`), ẩn danh trên bảng xếp hạng. Trường không gửi thì giữ nguyên.
+  * Mọi đối tượng người dùng trả về có `avatar_url`. Ảnh hiện ở thanh trên cùng, trang Tài khoản và bảng xếp hạng.
+* **R2, hoạt động học tập** (`GET /api/me/activity`, chỉ sinh viên; tính từ `learning_events` và `flashcard_review_logs`, không thêm bảng):
+  * Chuỗi ngày học: số ngày liên tiếp có hoạt động học; hôm nay chưa học thì chưa mất chuỗi.
+  * Lịch hoạt động 26 tuần; điểm hôm nay, hệ số, điểm tháng; thẻ đã ôn hôm nay trên 40.
+* **R3, xếp hạng lớp** (`GET /api/ranking/courses`, `GET /api/courses/{id}/ranking?period=week|month`):
+  * Luật điểm (`App\Services\LearningPoints`): quiz và bài kiểm tra flashcard = điểm ÷ 10, chỉ 2 lần đầu mỗi bài mỗi ngày; xem hết mindmap hoặc slide = 2, một lần mỗi học liệu mỗi ngày; mỗi thẻ ôn = 1, tối đa 40/ngày; hệ số 1 + 0,1 × (chuỗi − 1), tối đa 2. Chỉ tính hoạt động trong lớp học phần đó.
+  * Sinh viên thấy top 10 và dòng của mình ("top X% của lớp", nút "Ẩn danh tôi"); bạn cùng lớp đã ẩn danh hiện "Ẩn danh", không ảnh. Giảng viên thấy cả lớp với tên thật, và có công tắc "Hiển thị bảng xếp hạng cho sinh viên lớp này".
+  * Bằng điểm thì cùng hạng.
+* **Giao diện:** mục "Xếp hạng" (sinh viên) và "Xếp hạng lớp" (giảng viên) trên thanh điều hướng, trang `/ranking`; trang Tài khoản thêm ảnh đại diện, giới thiệu, liên kết và tùy chọn ẩn danh.
+* **Kết quả test thật:**
+  * PHPUnit **194 tests / 1221 assertions OK** (thêm `ProfileActivityRankingApiTest.php`, 3 test: hồ sơ và ảnh, luật điểm và hệ số, ẩn danh và tắt bảng xếp hạng). `npm run build` thành công.
+  * Thử thật qua `http://localhost:8080/api` với tài khoản sinh viên tạm vào lớp Triết học: link `http://` bị từ chối 422; ảnh JPG thành WebP và tải về được; trang hoạt động 200; bảng 7 ngày và tháng trả đúng 3 sinh viên của lớp; bật ẩn danh giữ nguyên giới thiệu và liên kết. Đã xóa tài khoản tạm.
+* **Chưa kiểm:** chưa xem trên trình duyệt (trang Xếp hạng, ảnh đại diện, giao diện điện thoại).
+* **Giới hạn:**
+  * Điểm tính lại mỗi lần mở trang từ dữ liệu gốc; lớp vài trăm sinh viên vẫn nhanh, lớn hơn nhiều thì nên lưu sẵn điểm theo ngày.
+  * Hoạt động trước ngày có sự kiện "xem hết slide/mindmap" không có điểm phần đó; điểm tháng 11 chỉ phản ánh dữ liệu đang có.
