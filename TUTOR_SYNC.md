@@ -44,9 +44,9 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 
 | Mục | Giá trị |
 |---|---|
-| Commit đã giải thích tới | `19764e9` (Merge PR #63), ngày 15/11/2026 |
+| Commit đã giải thích tới | `1f5d326` (Merge PR #65), ngày 17/11/2026 |
 | Bản bàn giao gia sư làm nền | `sample_document/FLTS_SYSTEM_TUTOR_HANDOVER_PROMPT.md`, commit `9c903bd`, ngày 09/11/2026 |
-| PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43, #44 (chỉ thêm file này), #45, #46, #47, #48, #49, #50, #51, #52, #53, #54, #55, #56, #57, #58 (chỉ tài liệu), #59, #61 (bỏ cảnh báo OCR, đã ghi trong K-18), #62, #63 |
+| PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43, #44 (chỉ thêm file này), #45, #46, #47, #48, #49, #50, #51, #52, #53, #54, #55, #56, #57, #58 (chỉ tài liệu), #59, #61 (bỏ cảnh báo OCR, đã ghi trong K-18), #62, #63, #64 (chỉ tài liệu), #65 |
 | Cập nhật lần cuối | 13/11/2026, Claude Code |
 
 ---
@@ -61,7 +61,7 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 | Mục lục PDF (bookmark) | Lấy bookmark nếu có | Bookmark được **chấm chất lượng**. Bookmark kém thì bị bỏ toàn bộ và hệ thống tự suy luận heading | §4 K-03, K-04 |
 | Chặn chủ đề lạc đề | Không có | **TopicGuard**: ngưỡng cosine 0.48 / 0.60 cộng Gemini phán xét, kiểm ở 3 lớp. Trả 422 `TOPIC_NOT_IN_SOURCE` | §4 K-01 |
 | Gói Gemini | Gói miễn phí, hay bị 429 | **Tier 1 trả phí** từ 10/11/2026. Model **không đổi**: `gemini-embedding-2` (768 chiều), `gemini-3.5-flash-lite` | §4 K-02 |
-| Số test | 69 PHPUnit, 61 pytest | **190 PHPUnit / 1161 assertion** và **127 pytest** trên `main` sau PR #62, chạy thật ngày 15/11/2026 (PR #52 đã chạy cả MySQL) | `SESSION_HANDOVER.md` §4 |
+| Số test | 69 PHPUnit, 61 pytest | **191 PHPUnit / 1167 assertion** và **131 pytest** trên `main` sau PR #65, chạy thật ngày 17/11/2026 (PR #52 đã chạy cả MySQL) | `SESSION_HANDOVER.md` §4 |
 | Lớp học phần | Không có; sinh viên ghi danh thẳng vào khóa | Khóa học → **lớp học phần** → sinh viên. Mỗi khóa có ít nhất một lớp (mặc định "Lớp 1"); mã tham gia thuộc về lớp. Tài liệu và vector vẫn ở mức khóa | §4 K-09 |
 | CI GitHub | `php -l`, PHPUnit, `npm run build` | Thêm job pytest cho ai-service, dựng ChromaDB làm service container, không cần khóa Gemini | §4 K-08 |
 | Rate limit và bảo mật nhập liệu | Không có rate limit | Có giới hạn cho đăng nhập, đăng ký, đặt lại mật khẩu, tạo học liệu, source-preview. Vượt ngưỡng trả 429 `RATE_LIMITED`. Mật khẩu mới cần chữ và số | §4 K-07 |
@@ -76,6 +76,31 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 ## 4. Nhật ký kiến thức (mới nhất ở trên)
 
 Mỗi mục có: điều gì thay đổi (nói đơn giản), khái niệm mới cần dạy, file liên quan, điều cũ bị lỗi thời, và câu hỏi kiểm tra.
+
+### K-20 · 17/11/2026 · PR #65 · Chọn chương cho chế độ toàn tài liệu, công thức toán và số dẫn chứng trong học liệu
+
+**Chuyện gì xảy ra.** Slide "Lý Thuyết Tổ Hợp" của Toán rời rạc chỉ xoay quanh mục 2.3 dù chương 2 dài trang 17–48. PR #65 cho chọn chương ở chế độ toàn tài liệu, và sửa ba lỗi gặp khi thử: công thức hỏng trong flashcard, số "[28, 29]" lọt vào chữ, mindmap theo một chương luôn thất bại.
+
+**Khái niệm cần dạy.**
+- **Theo chủ đề khác toàn tài liệu thế nào:** theo chủ đề lấy khoảng 6–15 đoạn văn giống câu chủ đề nhất, nên không hiểu "chương"; toàn tài liệu đọc mọi đoạn của phạm vi đã chọn.
+- **Chọn chương:** danh sách tài liệu trả thêm `chapters` (mục cấp 1). Laravel đổi chương đã tick thành `section_keys` (`<document_id>:<section_key>`, gồm mọi mục con) và lưu vào tham số tạo học liệu; AI service chỉ giữ đoạn văn thuộc các mục đó. Không tick chương nào thì dùng cả tài liệu.
+- **Công thức hỏng vì JSON:** Gemini viết `\frac` với một dấu `\`; trong JSON `\f`, `\b`, `\t` là ký tự điều khiển, nên `\frac` thành "␌rac". Sửa ở nơi nhận kết quả (`restore_latex_escapes`) và ở `MathText.vue` cho học liệu đã lưu.
+- **Số dẫn chứng lọt vào chữ:** dàn ý toàn tài liệu đánh số "[Evidence n]"; AI chép số vào cuối câu. Trích dẫn thật vẫn lưu riêng; nay cụm số ở cuối câu bị bỏ (`strip_evidence_markers`, và `MathText.vue`).
+- **Lời nhắc toàn tài liệu thiếu yêu cầu LaTeX:** slide, flashcard, quiz toàn tài liệu trước đây viết "n!" như chữ thường. Nay có `WHOLE_DOCUMENT_TEXT_RULES`.
+- **Mindmap một chương:** bộ kiểm tra bắt nhánh chính giữ các mục cấp 1 ("CHƯƠNG 2") và phải có ít nhất 2 nhánh, nên luôn thất bại. Nay một chương thì các mục con "2.1.", "2.2." là nhánh chính.
+
+**Điều cũ bị lỗi thời:** "muốn học liệu theo chương thì đặt chủ đề là tên chương"; "mindmap toàn tài liệu luôn lấy chương làm nhánh chính".
+
+**Những điểm người học hay hiểu nhầm:**
+- "Số thẻ, số câu là cố định" — là giới hạn do lập trình viên đặt (Quiz 3–20, Flashcard 5–15, Slide 5–10, Mindmap 2–5 tầng), nới được nhưng không nên nới chung cho chế độ theo chủ đề.
+- "Nguồn còn hạn chế thì không tạo được" — vẫn tạo được; vượt quá nhiều thì dễ bị bộ kiểm tra chất lượng loại sau một lần sửa.
+
+**File chính:** `backend/app/Models/DocumentSection.php` (`scopeKeys`), `backend/app/Http/Controllers/LearningObjectController.php`, `backend/app/Http/Controllers/DocumentController.php`, `ai-service/app/services/retrieval.py`, `ai-service/app/services/grounding.py`, `ai-service/app/generators/document_outline.py`, `ai-service/app/schemas/common.py`, `frontend/src/views/LearningObjectsView.vue`, `frontend/src/components/MathText.vue`.
+
+**Câu hỏi kiểm tra:**
+1. Vì sao đặt chủ đề "Chương 2. Lý Thuyết Tổ Hợp" ở chế độ theo chủ đề vẫn chỉ ra mục 2.3?
+2. `\frac` bị lưu thành ký tự gì, và vì sao `\neq` chỉ được sửa khi nằm trong `$...$`?
+3. Chọn đúng một chương thì mindmap lấy gì làm nhánh chính?
 
 ### K-19 · 15/11/2026 · PR #62, #63 · Bộ slide thành một mục, chữ hoa tiếng Việt, thao tác hàng loạt trên tài liệu
 
@@ -525,7 +550,6 @@ WHERE d.id = 17 ORDER BY s.order_index;
 | Xử lý lần đầu tài liệu lớn vượt 600 giây | ⏳ Triết học (243 trang, 62 mục) bị ngắt ở lần đầu, thử lại thì xong nhờ cache. UX2 đã nâng lên 1200 giây (PR #56); chia job theo cụm trang vẫn chưa làm |
 | OCR: CER/WER chính thức và thử file scan thật | 📋 Cần khoảng 10 trang scan kèm bản gõ tay; script `evaluation/ocr_accuracy.py` đã có. Chưa thử một file scan thật qua giao diện. Mã PB Jira cho OCR chưa có |
 | Xử lý lại sau PR #62 | 📋 Người học bấm "Xử lý lại" 13 bài giảng Software Process & Quality và 3 giáo trình, rồi tạo lại mindmap tổng quan (chọn đủ 13 bài). Chưa có kết quả kiểm chứng |
-| Chọn chương cho chế độ toàn tài liệu (nhánh `feat/chapter-scope`) | ⏳ Đã push, **chưa merge**. Chi tiết ở `SESSION_HANDOVER.md` Phiên 25 |
 | UX3: viết lại 16 thông báo nặng kỹ thuật | 📋 Sau nhánh chọn chương. Danh sách ở `sample_document/SESSION_PROMPTS_S1-S8.md`, mục "Việc kế tiếp". Chờ chốt số mục sửa và lựa chọn "Xử lý nhanh cho Demo" |
 | Lỗi mục lục còn lại | ❓ Toán rời rạc: dòng liệt kê "7. Mệnh đề phức hợp" vẫn bị nhận làm tiêu đề mục; bảng chân trị bị dàn thành chuỗi số |
 
