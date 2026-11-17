@@ -48,7 +48,7 @@ const themeLabel = computed(() => (activeTheme.value === 'dark' ? 'Chuyển sang
         aria-label="Mở menu điều hướng"
         @click="$emit('toggle-nav')"
       >
-        <PhList :size="22" />
+        <PhList :size="20" />
       </button>
       <span class="brand topbar__brand"><BrandLogo :size="28" />FLTS</span>
     </div>

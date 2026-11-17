@@ -64,8 +64,6 @@ const workspaceLabel = computed(() => {
       </button>
     </div>
 
-    <p class="sidebar__caption">Menu</p>
-
     <nav class="sidebar__nav" aria-label="Menu chính">
       <RouterLink v-for="item in navigation" :key="item.label" :to="item.to" class="sidebar__link">
         <span class="sidebar__icon" aria-hidden="true">

@@ -176,7 +176,7 @@ onBeforeUnmount(() => { stopTimer(); if (draftTimer) window.clearTimeout(draftTi
     <!-- Header Heading -->
     <section class="page-heading">
       <div>
-        <span class="eyebrow">BÀI KIỂM TRA TRẮC NGHIỆM</span>
+        <span class="eyebrow eyebrow--keep">BÀI KIỂM TRA TRẮC NGHIỆM</span>
         <h1>{{ object.title }}</h1>
         <p>{{ object.description || 'Bài kiểm tra kiến thức bám sát nội dung bài học theo mô hình lớp học đảo ngược.' }}</p>
       </div>

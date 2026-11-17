@@ -440,7 +440,7 @@ onBeforeUnmount(() => window.clearInterval(pollTimer))
 
   <template v-else>
     <section class="page-heading">
-      <div><span class="eyebrow">{{ course.code }} · BIÊN SOẠN HỌC LIỆU</span><h1>Thư viện học liệu</h1><p>Tạo, kiểm tra và xuất bản nội dung học tập từ tài liệu đã xử lý của khóa học.</p></div>
+      <div><span class="eyebrow eyebrow--keep">{{ course.code }} · BIÊN SOẠN HỌC LIỆU</span><h1>Thư viện học liệu</h1><p>Tạo, kiểm tra và xuất bản nội dung học tập từ tài liệu đã xử lý của khóa học.</p></div>
       <ClassSectionPicker v-if="classSections.length" :sections="classSections" :model-value="selectedSectionId" label="Lớp" @update:model-value="selectSection" />
     </section>
 

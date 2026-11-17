@@ -101,7 +101,7 @@ onMounted(load)
   <template v-else>
     <section class="page-heading editor-heading">
       <div>
-        <span class="eyebrow">HỌC LIỆU FLASHCARD</span>
+        <span class="eyebrow eyebrow--keep">HỌC LIỆU FLASHCARD</span>
         <h1>{{ object.title }}</h1>
         <p>Kiểm tra nội dung, công thức và nguồn dẫn trước khi xuất bản.</p>
       </div>

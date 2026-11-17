@@ -85,6 +85,10 @@
   --duration-fast: 150ms;
   --duration-base: 200ms;
   --touch-target: 44px;
+  --control-height: 36px;
+
+  /* Layout */
+  --content-max-width: 1200px;
 
   /* Breakpoints (CSS variables cannot be used in @media; keep these values in sync): 640px, 900px, 1200px */
 
@@ -242,7 +246,7 @@ button:disabled {
 a {
   color: var(--color-accent);
   text-decoration: none;
-  transition: color 0.15s ease;
+  transition: color var(--duration-fast) ease;
 }
 
 a:hover {
@@ -256,17 +260,17 @@ h1, h2, h3, p {
 h1 {
   margin-bottom: var(--space-2);
   color: var(--color-text);
-  font-size: clamp(1.5rem, 2.4vw, 1.75rem);
-  font-weight: 700;
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-semibold);
   letter-spacing: -0.02em;
   line-height: 1.25;
 }
 
 h2 {
-  margin-bottom: 6px;
+  margin-bottom: var(--space-2);
   color: var(--color-text);
-  font-size: 1.1875rem;
-  font-weight: 650;
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
   letter-spacing: -0.01em;
   line-height: 1.35;
 }
@@ -274,8 +278,8 @@ h2 {
 h3 {
   margin-bottom: var(--space-2);
   color: var(--color-text);
-  font-size: 1.0313rem;
-  font-weight: 600;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
   line-height: 1.4;
 }
 
@@ -288,15 +292,20 @@ h3 {
   line-height: 1.6;
 }
 
-.eyebrow,
-.topbar__eyebrow {
+.eyebrow {
   display: inline-block;
-  margin-bottom: 6px;
+  margin-bottom: var(--space-1);
   color: var(--color-accent);
-  font-size: 0.75rem;
-  font-weight: 600;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
   letter-spacing: 0.06em;
   text-transform: uppercase;
+}
+
+/* Page-title eyebrows are hidden (design direction section 7). A view whose eyebrow carries
+   information found nowhere else adds eyebrow--keep until its Phase 4 redesign. */
+.page-heading .eyebrow:not(.eyebrow--keep) {
+  display: none;
 }
 
 .sr-only {
@@ -442,14 +451,14 @@ h3 {
 .icon-button {
   display: inline-grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: var(--control-height);
+  height: var(--control-height);
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
   padding: 0;
   background: transparent;
   color: var(--color-text-2);
-  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  transition: background-color var(--duration-fast) ease, color var(--duration-fast) ease, border-color var(--duration-fast) ease;
 }
 
 .icon-button:hover {
@@ -512,7 +521,7 @@ h3 {
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-3);
   color: var(--color-text);
   font-size: 1.0625rem;
   font-weight: 700;
@@ -522,18 +531,6 @@ h3 {
 
 .brand:hover {
   color: var(--color-text);
-}
-
-.brand__mark {
-  display: grid;
-  width: 30px;
-  height: 30px;
-  place-items: center;
-  border-radius: 8px;
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-  font-size: 0.9375rem;
-  font-weight: 800;
 }
 
 /* BrandLogo: the horizontal logo swaps to its white version in the dark theme. */
@@ -551,7 +548,7 @@ h3 {
 
 .brand__text small {
   color: var(--color-text-3);
-  font-size: 0.6875rem;
+  font-size: var(--font-size-xs);
   font-weight: 500;
   letter-spacing: 0;
 }
@@ -559,20 +556,6 @@ h3 {
 .brand--light,
 .brand--light:hover {
   color: var(--color-on-brand);
-}
-
-.brand--light .brand__mark {
-  background: var(--color-on-brand);
-  color: var(--color-brand-ink);
-}
-
-.sidebar__caption {
-  margin: var(--space-4) var(--space-3) var(--space-1);
-  color: var(--color-text-3);
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .sidebar__nav {
@@ -584,14 +567,19 @@ h3 {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  min-height: 40px;
+  min-height: var(--control-height);
   border-radius: var(--radius-sm);
-  padding: 8px var(--space-3);
+  padding: var(--space-2) var(--space-3);
   color: var(--color-text-2);
-  font-size: 0.875rem;
-  font-weight: 500;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-regular);
   text-decoration: none;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition: background-color var(--duration-fast) ease, color var(--duration-fast) ease;
+}
+
+.sidebar__link:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
 }
 
 .sidebar__link:hover {
@@ -601,8 +589,12 @@ h3 {
 
 .sidebar__link.router-link-active {
   background: var(--color-accent-soft);
+  color: var(--color-text);
+  font-weight: var(--font-weight-semibold);
+}
+
+.sidebar__link.router-link-active .sidebar__icon {
   color: var(--color-accent);
-  font-weight: 600;
 }
 
 .sidebar__icon {
@@ -619,7 +611,7 @@ h3 {
   padding: var(--space-3) var(--space-3) 0;
   border-top: 1px solid var(--color-border-subtle);
   color: var(--color-text-3);
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
 }
 
 .topbar {
@@ -632,7 +624,7 @@ h3 {
   justify-content: space-between;
   gap: var(--space-4);
   border-bottom: 1px solid var(--color-border);
-  padding: 10px clamp(16px, 3vw, 40px);
+  padding: var(--space-2) clamp(var(--space-4), 3vw, var(--space-6));
   /* Solid on purpose: backdrop-filter would make the topbar the containing block for the
      position: fixed task-center drawer inside it and clip the drawer to 60px. */
   background: var(--color-surface);
@@ -653,7 +645,7 @@ h3 {
 .topbar__account {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-3);
   margin-left: var(--space-2);
   padding-left: var(--space-3);
   border-left: 1px solid var(--color-border);
@@ -662,11 +654,16 @@ h3 {
 .topbar__profile {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-3);
   border-radius: var(--radius-sm);
-  padding: 2px 6px 2px 2px;
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-1);
   color: inherit;
   text-decoration: none;
+}
+
+.topbar__profile:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
 .topbar__profile:hover,
@@ -683,15 +680,15 @@ h3 {
   border-radius: 50%;
   background: var(--color-accent-soft);
   color: var(--color-accent);
-  font-size: 0.75rem;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
   user-select: none;
 }
 
 .topbar__identity {
   display: grid;
   gap: 0;
-  font-size: 0.8125rem;
+  font-size: var(--font-size-sm);
   line-height: 1.3;
 }
 
@@ -702,33 +699,39 @@ h3 {
 
 .topbar__identity span {
   color: var(--color-text-3);
-  font-size: 0.75rem;
-}
-
-.topbar__scope {
-  margin: 0;
-  color: var(--color-text-2);
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
 }
 
 .page-content {
-  width: min(1200px, 100%);
+  width: min(var(--content-max-width), 100%);
   margin: 0 auto;
-  padding: var(--space-6) clamp(16px, 4vw, 40px) 64px;
+  padding: var(--space-6) clamp(var(--space-4), 3vw, var(--space-6)) var(--space-7);
 }
 
 .page-heading {
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-5);
   margin-bottom: var(--space-5);
 }
 
 .page-heading p {
-  max-width: 680px;
+  max-width: 72ch;
   margin-bottom: 0;
-  font-size: 0.9375rem;
+  font-size: var(--font-size-base);
+  text-wrap: pretty;
+}
+
+.page-heading__text {
+  min-width: 0;
+}
+
+.page-heading__actions {
+  display: flex;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+  gap: var(--space-2);
 }
 
 .notice-banner {
@@ -2014,11 +2017,11 @@ input:disabled, textarea:disabled, select:disabled {
   .sidebar {
     position: fixed;
     inset: 0 auto 0 0;
-    width: min(84vw, 300px);
+    width: min(84vw, var(--sidebar-width));
     height: 100dvh;
     box-shadow: var(--shadow-overlay);
     transform: translateX(-105%);
-    transition: transform 0.22s var(--ease);
+    transition: transform var(--duration-base) var(--ease);
     z-index: 60;
   }
 
@@ -2032,6 +2035,10 @@ input:disabled, textarea:disabled, select:disabled {
     inset: 0;
     z-index: 50;
     background: var(--color-overlay);
+  }
+
+  .sidebar__link {
+    min-height: var(--touch-target);
   }
 
   .sidebar__close {
@@ -2066,11 +2073,15 @@ input:disabled, textarea:disabled, select:disabled {
 
 @media (max-width: 640px) {
   .topbar {
-    padding: 8px 12px;
+    padding: var(--space-2) var(--space-3);
   }
 
-  .topbar__identity,
-  .topbar__scope {
+  .icon-button {
+    width: var(--touch-target);
+    height: var(--touch-target);
+  }
+
+  .topbar__identity {
     display: none;
   }
 
@@ -2080,7 +2091,7 @@ input:disabled, textarea:disabled, select:disabled {
   }
 
   .page-content {
-    padding: 20px 16px 48px;
+    padding: var(--space-5) var(--space-4) var(--space-7);
   }
 
   .page-heading,
@@ -2091,6 +2102,7 @@ input:disabled, textarea:disabled, select:disabled {
   }
 
   .page-heading > .button,
+  .page-heading__actions > .button,
   .section-header > .button {
     width: 100%;
   }

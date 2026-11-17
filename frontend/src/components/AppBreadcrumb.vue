@@ -55,11 +55,12 @@ const items = computed(() => {
 </template>
 
 <style scoped>
-.breadcrumb { margin-bottom: 18px; font-size: 0.875rem; }
-.breadcrumb ol { display: flex; flex-wrap: wrap; gap: 4px 0; margin: 0; padding: 0; list-style: none; }
+.breadcrumb { margin-bottom: var(--space-4); font-size: var(--font-size-sm); }
+.breadcrumb ol { display: flex; flex-wrap: wrap; gap: var(--space-1) 0; margin: 0; padding: 0; list-style: none; }
 .breadcrumb li { display: flex; align-items: center; min-width: 0; color: var(--color-text-2); }
-.breadcrumb li + li::before { content: '›'; margin: 0 8px; color: var(--color-text-3, var(--color-text-2)); }
-.breadcrumb a { color: var(--color-accent); font-weight: 600; text-decoration: none; }
-.breadcrumb a:hover, .breadcrumb a:focus-visible { text-decoration: underline; }
-.breadcrumb [aria-current='page'] { overflow: hidden; max-width: 42ch; color: var(--color-text); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.breadcrumb li + li::before { content: '›'; margin: 0 var(--space-2); color: var(--color-text-3); }
+.breadcrumb a { border-radius: var(--radius-sm); color: var(--color-text-2); font-weight: var(--font-weight-regular); text-decoration: none; }
+.breadcrumb a:hover, .breadcrumb a:focus-visible { color: var(--color-text); text-decoration: underline; }
+.breadcrumb a:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.breadcrumb [aria-current='page'] { overflow: hidden; max-width: 42ch; color: var(--color-text); font-weight: var(--font-weight-semibold); text-overflow: ellipsis; white-space: nowrap; }
 </style>

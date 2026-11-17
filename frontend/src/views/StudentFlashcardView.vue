@@ -181,7 +181,7 @@ onBeforeUnmount(() => { stopTestTimer(); if (testDraftTimer) window.clearTimeout
   <AppState v-if="loading" type="loading" title="Đang tải Flashcard" message="Đang chuẩn bị nội dung và tiến độ ôn tập." />
   <AppState v-else-if="error && !dashboard" type="error" title="Không thể mở Flashcard" :message="error" action-label="Thử lại" @action="load" />
   <template v-else-if="dashboard">
-    <section class="page-heading"><div><span class="eyebrow">FLASHCARD · {{ dashboard.summary.total }} THẺ</span><h1>{{ dashboard.learning_object.title }}</h1><p>{{ dashboard.learning_object.description || 'Ôn tập kiến thức theo tiến độ cá nhân.' }}</p></div></section>
+    <section class="page-heading"><div><span class="eyebrow eyebrow--keep">FLASHCARD · {{ dashboard.summary.total }} THẺ</span><h1>{{ dashboard.learning_object.title }}</h1><p>{{ dashboard.learning_object.description || 'Ôn tập kiến thức theo tiến độ cá nhân.' }}</p></div></section>
     <nav class="study-tabs" aria-label="Chế độ Flashcard"><button v-for="item in [{id:'overview',label:'Tổng quan'},{id:'browse',label:'Flashcards'},{id:'review',label:'Ôn tập'},{id:'learn',label:'Học'},{id:'test',label:'Kiểm tra'},{id:'progress',label:'Tiến độ'}]" :key="item.id" :class="{ active: tab === item.id }" @click="tab = item.id">{{ item.label }}</button></nav>
     <p v-if="error" class="form-error">{{ error }}</p>
 
