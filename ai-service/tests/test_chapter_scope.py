@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 
+from app.generators.document_outline import reliable_root_branches
 from app.services import grounding, retrieval, vector_store
 
 
@@ -69,3 +70,15 @@ def test_evidence_numbers_copied_into_the_text_are_removed() -> None:
         'Ma trận $[1, 2]$',
     ]
     assert payload['citation_indexes'] == [28, 29]
+
+
+def test_one_chosen_chapter_uses_its_numbered_subsections_as_main_branches() -> None:
+    chapter = 'CHƯƠNG 2: LÝ THUYẾT TỔ HỢP'
+    sections = [{'path': path} for path in (
+        [chapter], [chapter, '2.1. TẬP HỢP'], [chapter, '2.1. TẬP HỢP', '2.1.1. Khái niệm'],
+        [chapter, '2.2. MỘT SỐ NGUYÊN LÝ CƠ BẢN'], [chapter, 'BÀI TẬP'], [chapter, '27. Cung điện'],
+    )]
+
+    assert reliable_root_branches(sections) == ['2.1. TẬP HỢP', '2.2. MỘT SỐ NGUYÊN LÝ CƠ BẢN']
+    # Several chapters keep the chapter-level rule.
+    assert reliable_root_branches(sections + [{'path': ['CHƯƠNG 3: LÝ THUYẾT ĐỒ THỊ']}]) == [chapter, 'CHƯƠNG 3: LÝ THUYẾT ĐỒ THỊ']

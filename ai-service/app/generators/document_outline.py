@@ -70,6 +70,15 @@ def reliable_root_branches(canonical_sections: list[dict[str, Any]]) -> list[str
     chapters, only those are enforced, so the quality gate never demands that noise be kept.
     """
     roots = list(dict.fromkeys(section['path'][0] for section in canonical_sections if section.get('path')))
+    if len(roots) == 1:
+        # One chapter chosen (chapter scope): its numbered subsections ("2.1. TẬP HỢP") are the main
+        # branches, not the chapter itself. Exercise and stray headings below it are not enforced.
+        subsections = list(dict.fromkeys(
+            section['path'][1] for section in canonical_sections
+            if len(section.get('path') or []) > 1 and re.match(r'^\d+\.\d+', section['path'][1])
+        ))
+        if len(subsections) >= 2:
+            return subsections
     # A root "BÀI 7" continues the chapter numbering (see rag_pipeline._heading_level).
     chapters = [root for root in roots if CHAPTER_HEADING.match(root) or re.match(r'(?i)^bài\s+\d', root)]
     if len(chapters) < 2:
