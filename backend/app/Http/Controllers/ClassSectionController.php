@@ -160,6 +160,7 @@ class ClassSectionController
             'course_id' => $section->course_id,
             'name' => $section->name,
             'code' => $section->code,
+            'ranking_enabled' => (bool) ($section->ranking_enabled ?? true),
         ];
         if ($withCode) {
             $payload['enrollment_code'] = $section->enrollment_code;
@@ -190,6 +191,7 @@ class ClassSectionController
         return [
             'name' => [...$required, 'string', 'max:120', $unique('name')],
             'code' => [...$required, 'string', 'max:30', 'regex:/^[A-Za-z0-9._-]+$/', $unique('code')],
+            'ranking_enabled' => ['sometimes', 'boolean'],
         ];
     }
 

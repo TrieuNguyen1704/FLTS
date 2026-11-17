@@ -20,6 +20,7 @@
 | – | `FLTS · Bộ slide và mục lục` (15/11) | `fix/slide-deck-outline` | Triều Nguyên | ✅ Đã merge (PR #62, #63). Kèm tải nhiều tệp, thao tác hàng loạt trên tài liệu, trạng thái xử lý tự cập nhật, bỏ cảnh báo 300 trang |
 | – | `FLTS · Chọn chương cho chế độ toàn tài liệu` (17/11) | `feat/chapter-scope` | Vương (AI), Khoa (API), Hưng (giao diện), Nguyên (tài liệu) | ✅ Đã merge (PR #65). Kèm sửa công thức hỏng, số dẫn chứng trong chữ, mindmap một chương, LaTeX cho học liệu toàn tài liệu |
 | – | `FLTS · Mindmap toàn tài liệu dựng từ mục lục` (chiều 17/11) | `feat/chapter-scope` | Vương (AI), Khoa (API), Nguyên (tài liệu) | ✅ Đã push, chờ PR. Kèm sửa chọn chương lấy thiếu mục và bookmark Triết học bị lồng sai |
+| – | `FLTS · Hồ sơ, trang cá nhân, hoạt động học tập, xếp hạng lớp (R1–R3), lịch dạy và lịch học (L1–L3)` (17/11) | `feat/profile-activity-ranking` | Khoa (API), Hưng (giao diện), Nguyên (tài liệu) | ✅ Đã push, chờ PR. Có migration (đã sao lưu và chạy thử) |
 | – | `FLTS UX3 · Viết lại 16 thông báo nặng kỹ thuật` | (chưa tạo) | chờ chốt | ▶ Tiếp theo, trước S3a. Danh sách ở mục "Việc kế tiếp" bên dưới |
 | 9 | `FLTS S3 · Bộ đánh giá RAG (PB40–42)` | chia 2 nhánh: S3a bộ đánh giá (gộp hiệu chỉnh TopicGuard, CER/WER của OCR, thử file scan thật), S3b token/chi phí (gộp số liệu rebuild thật, quyết định chia job tài liệu lớn) | Trung Vương | 📋 Sau UX3. Người chấm: Trung Vương, Minh Khoa; cả 3 giáo trình |
 | 10 | `FLTS S4 · Re-ranking (PB22)` | `feat/retrieval-reranking` | Trung Vương | |

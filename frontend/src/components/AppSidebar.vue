@@ -1,7 +1,7 @@
 <script setup>
 import BrandLogo from './BrandLogo.vue'
 import { computed } from 'vue'
-import { PhBooks, PhChartBar, PhClockCounterClockwise, PhSquaresFour, PhUsers, PhX } from '@phosphor-icons/vue'
+import { PhBooks, PhCalendarDots, PhChartBar, PhClockCounterClockwise, PhSquaresFour, PhTrophy, PhUsers, PhX } from '@phosphor-icons/vue'
 import { authStore } from '../stores/auth'
 
 defineEmits(['close'])
@@ -12,6 +12,8 @@ const icons = {
   users: PhUsers,
   progress: PhChartBar,
   history: PhClockCounterClockwise,
+  ranking: PhTrophy,
+  calendar: PhCalendarDots,
 }
 
 const navigation = computed(() => {
@@ -19,12 +21,16 @@ const navigation = computed(() => {
     return [
       { label: 'Khóa học của tôi', to: { name: 'student-dashboard' }, icon: 'book' },
       { label: 'Tiến độ học tập', to: { name: 'student-progress' }, icon: 'progress' },
+      { label: 'Lịch học', to: { name: 'calendar' }, icon: 'calendar' },
+      { label: 'Xếp hạng', to: { name: 'ranking' }, icon: 'ranking' },
     ]
   }
   if (authStore.role.value === 'lecturer') {
     return [
       { label: 'Tổng quan', to: { name: 'lecturer-dashboard' }, icon: 'dashboard' },
       { label: 'Khóa học & Học liệu', to: { name: 'course-management' }, icon: 'book' },
+      { label: 'Lịch dạy', to: { name: 'calendar' }, icon: 'calendar' },
+      { label: 'Xếp hạng lớp', to: { name: 'ranking' }, icon: 'ranking' },
     ]
   }
   if (authStore.role.value === 'admin') {

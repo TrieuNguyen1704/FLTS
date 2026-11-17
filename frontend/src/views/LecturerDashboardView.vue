@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import AppState from '../components/AppState.vue'
 import BaseButton from '../components/BaseButton.vue'
 import CourseCard from '../components/CourseCard.vue'
+import UpcomingSessions from '../components/UpcomingSessions.vue'
 import { courseService } from '../services/courseService'
 import { documentService } from '../services/documentService'
 import { learningObjectService } from '../services/learningObjectService'
@@ -55,6 +56,8 @@ onMounted(loadDashboard)
       Tạo khóa học
     </BaseButton>
   </section>
+
+  <UpcomingSessions />
 
   <section v-if="loading" class="summary-grid">
     <div v-for="index in 4" :key="index" class="summary-card skeleton" />

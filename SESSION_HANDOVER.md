@@ -102,7 +102,7 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
   * Quản trị & Đo lường: Admin Control Center, Audit Log, Student Learning Workspace & Lecturer Analytics Drill-down, KaTeX math normalization.
 * **Bảo mật đầu vào (S2, PR #45):** rate limit cho đăng nhập, đăng ký, đặt lại mật khẩu, tạo học liệu và source-preview; giới hạn metadata learning event; kiểm tra `q`; mật khẩu mới cần chữ và số; topic gửi Gemini nằm trong khối dữ liệu có phân cách.
 * **Độ bao phủ kiểm thử** (chạy thật ngày 13–15/11/2026, xem Phiên 22–24):
-  * Backend API: **191 tests, 1168 assertions PHPUnit** (17/11/2026), OK (22 file feature test; Phiên 20 đã chạy cả MySQL 8.4).
+  * Backend API: **199 tests, 1292 assertions PHPUnit** (17/11/2026), OK (22 file feature test; Phiên 20 đã chạy cả MySQL 8.4).
   * AI Service: **133 test Pytest** pass (17/11/2026, Phiên 26).
   * CI GitHub (sau S5): `php -l`, PHPUnit, `npm run build` và pytest với ChromaDB service container.
   * Frontend: `npm run build` thành công.
@@ -316,3 +316,64 @@ Cách chạy PHPUnit không đụng dữ liệu thật (từ Phiên 09): contain
   * Mindmap phản ánh đúng mục lục hệ thống đọc được. Kinh tế vi mô dùng tiêu đề đoán từ chữ (không có bookmark), nên chương 2–5 chỉ có 1–2 mục mỗi chương (ví dụ chương 2 chỉ có 2.1.3 và 2.3); muốn dày hơn phải cải thiện bước nhận tiêu đề.
   * Tên mục giữ nguyên văn, kể cả lỗi tách chữ của PDF ("Khái niệm k inh tế học").
   * "Mức độ chi tiết" giờ chỉ quyết định số ý dưới mỗi mục thấp nhất; khung mục lục luôn đầy đủ, nên số nút có thể vượt con số đã đặt.
+
+### Phiên làm việc 27 — Tối 17/11/2026 (R1 hồ sơ và ảnh đại diện; R2 hoạt động học tập; R3 xếp hạng lớp)
+* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên.
+* **Nhánh:** `feat/profile-activity-ranking` (tạo từ `main` sau PR #67).
+* **Ý tưởng:** anh Triều Nguyên tham khảo trang xếp hạng của openquiz.ai; chỉ lấy ý tưởng (chuỗi ngày học, lịch hoạt động, bảng xếp hạng có ẩn danh), giao diện và luật điểm là của FLTS. Không làm "đóng băng chuỗi" và "cửa hàng".
+* **Các lựa chọn anh giao em tự chốt:** xếp hạng theo lớp học phần; mặc định hiện tên, sinh viên tự bật ẩn danh; giảng viên chủ khóa thấy tên thật và tắt được bảng xếp hạng của từng lớp; luật điểm như dưới.
+* **Migration** `2026_11_17_000034_add_profiles_and_class_ranking`: `users.avatar_path`, `users.profile` (JSON: giới thiệu, liên kết, ẩn danh), `class_sections.ranking_enabled` (mặc định bật).
+  * Đã sao lưu MySQL trước khi chạy: `backups/flts-before-profiles-2026-11-17.sql` (không đưa vào git).
+  * Chạy thử trên MySQL 8.4 tạm từ bản sao lưu: lên, lùi, lên lại đều đạt; dữ liệu giữ nguyên (10 tài khoản, 7 lớp). Sau đó container `api` chạy migration trên DB thật khi rebuild.
+* **R1, hồ sơ và ảnh đại diện:**
+  * Image `api` trước đây không có GD hay Imagick; Dockerfile cài thêm GD (JPEG, PNG, WebP).
+  * `POST /api/auth/avatar`: JPG, PNG hoặc WebP tối đa 2 MB; GD đọc lại ảnh, cắt vuông, thu về 256×256 và lưu WebP (xóa thông tin ẩn như vị trí GPS, chặn tệp không phải ảnh). Tên tệp ngẫu nhiên, lưu ở volume `avatar_storage`. Giới hạn 10 lần/phút.
+  * `GET /api/avatars/{tên}` phục vụ ảnh không cần token (thẻ `<img>` không gửi được token); chỉ nhận tên dạng 32 ký tự hex `.webp`. `DELETE /api/auth/avatar` gỡ ảnh.
+  * `PATCH /api/auth/me` nhận thêm giới thiệu (300 ký tự), tối đa 5 liên kết (chỉ `https://`), ẩn danh trên bảng xếp hạng. Trường không gửi thì giữ nguyên.
+  * Mọi đối tượng người dùng trả về có `avatar_url`. Ảnh hiện ở thanh trên cùng, trang Tài khoản và bảng xếp hạng.
+* **R2, hoạt động học tập** (`GET /api/me/activity`, chỉ sinh viên; tính từ `learning_events` và `flashcard_review_logs`, không thêm bảng):
+  * Chuỗi ngày học: số ngày liên tiếp có hoạt động học; hôm nay chưa học thì chưa mất chuỗi.
+  * Lịch hoạt động 26 tuần; điểm hôm nay, hệ số, điểm tháng; thẻ đã ôn hôm nay trên 40.
+* **R3, xếp hạng lớp** (`GET /api/ranking/courses`, `GET /api/courses/{id}/ranking?period=week|month`):
+  * Luật điểm (`App\Services\LearningPoints`): quiz và bài kiểm tra flashcard = điểm ÷ 10, chỉ 2 lần đầu mỗi bài mỗi ngày; xem hết mindmap hoặc slide = 2, một lần mỗi học liệu mỗi ngày; mỗi thẻ ôn = 1, tối đa 40/ngày; hệ số 1 + 0,1 × (chuỗi − 1), tối đa 2. Chỉ tính hoạt động trong lớp học phần đó.
+  * Sinh viên thấy top 10 và dòng của mình ("top X% của lớp", nút "Ẩn danh tôi"); bạn cùng lớp đã ẩn danh hiện "Ẩn danh", không ảnh. Giảng viên thấy cả lớp với tên thật, và có công tắc "Hiển thị bảng xếp hạng cho sinh viên lớp này".
+  * Bằng điểm thì cùng hạng.
+* **Giao diện:** mục "Xếp hạng" (sinh viên) và "Xếp hạng lớp" (giảng viên) trên thanh điều hướng, trang `/ranking`; trang Tài khoản thêm ảnh đại diện, giới thiệu, liên kết và tùy chọn ẩn danh.
+* **Kết quả test thật:**
+  * PHPUnit **194 tests / 1221 assertions OK** (thêm `ProfileActivityRankingApiTest.php`, 3 test: hồ sơ và ảnh, luật điểm và hệ số, ẩn danh và tắt bảng xếp hạng). `npm run build` thành công.
+  * Thử thật qua `http://localhost:8080/api` với tài khoản sinh viên tạm vào lớp Triết học: link `http://` bị từ chối 422; ảnh JPG thành WebP và tải về được; trang hoạt động 200; bảng 7 ngày và tháng trả đúng 3 sinh viên của lớp; bật ẩn danh giữ nguyên giới thiệu và liên kết. Đã xóa tài khoản tạm.
+* **Trang cá nhân (cùng nhánh, anh Triều Nguyên giao em tự chốt):**
+  * `GET /api/users/{id}/profile`. Ai xem được: bạn cùng lớp học phần; giảng viên xem sinh viên của khóa mình (luôn luôn); sinh viên xem giảng viên của khóa mình học. Người khác nhận 403. Không bao giờ trả email.
+  * Sinh viên tắt "Cho bạn cùng lớp xem trang cá nhân của tôi" (mặc định bật) hoặc đang ẩn danh trên bảng xếp hạng thì bạn cùng lớp nhận 403; giảng viên vẫn xem được.
+  * Nội dung: ảnh bìa, ảnh đại diện, tên, vai trò, lớp, giới thiệu, liên kết (mở tab mới, `rel="noopener noreferrer nofollow"`). Sinh viên có chuỗi ngày học, lịch hoạt động, hạng và điểm tháng trong lớp (vốn đã công khai trên bảng xếp hạng). Giảng viên có danh sách khóa đang dạy.
+  * Ảnh bìa: `POST/DELETE /api/auth/cover`, tối đa 4 MB, cắt khung 4:1 và lưu 1200×300 WebP; tên tệp lưu trong `users.profile.cover_path`, nên không cần migration thêm.
+  * Bấm tên trên bảng xếp hạng mở trang `/profile/:id`; trang Tài khoản có nút "Xem trang cá nhân", ô ảnh bìa và tùy chọn hiển thị. Lịch hoạt động tách thành component dùng chung `ActivityHeatmap.vue`.
+  * PHPUnit thêm 1 test (ai xem được hồ sơ, ẩn hồ sơ, ảnh bìa 1200×300): **195 tests / 1237 assertions OK**.
+* **10 tài khoản sinh viên thử nghiệm** (chỉ có trên MySQL của máy này, tạo qua API đăng ký thật, không nằm trong seeder; đã vào lớp **MTH-254 CIS** của khóa Toán Rời Rạc, lớp này giờ có 11 sinh viên). Mật khẩu chung `Sinhvien@2026`. Email: `trieunguyen.sv`, `khanhlinh.sv`, `yennhi.sv`, `minhquan.sv`, `thaovy.sv`, `giahuy.sv`, `baongoc.sv`, `quockhanh.sv`, `thanhtam.sv`, `ducanh.sv` (đuôi `@flts.test`). Một số tài khoản có sẵn giới thiệu và liên kết; chưa có hoạt động học nên điểm đều 0.
+* **Chưa kiểm:** chưa xem trên trình duyệt (trang Xếp hạng, trang cá nhân, ảnh đại diện và ảnh bìa, giao diện điện thoại).
+* **Giới hạn:**
+  * Điểm tính lại mỗi lần mở trang từ dữ liệu gốc; lớp vài trăm sinh viên vẫn nhanh, lớn hơn nhiều thì nên lưu sẵn điểm theo ngày.
+  * Hoạt động trước ngày có sự kiện "xem hết slide/mindmap" không có điểm phần đó; điểm tháng 11 chỉ phản ánh dữ liệu đang có.
+
+### Phiên làm việc 28 — Tối 17/11/2026 (L1–L3: lịch dạy của giảng viên, lịch học của sinh viên, nhắc nhở)
+* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên.
+* **Nhánh:** `feat/profile-activity-ranking` (tiếp tục, chưa merge). Commit chia theo phần: Minh Khoa (API), Khánh Hưng (giao diện), Triều Nguyên (tài liệu).
+* **Các lựa chọn anh giao em tự chốt:** buổi học thuộc lớp học phần; hạn chuẩn bị = giờ bắt đầu buổi; làm sau buổi vẫn ghi nhận nhưng gắn nhãn "làm sau buổi học" và không tính là đã chuẩn bị; dùng FullCalendar 6.1.20; nhắc nhở trong ứng dụng và xuất `.ics`, không làm email (cần máy chủ gửi thư thật).
+* **Migration** `2026_11_17_000035_create_class_sessions`: bảng `class_sessions` (lớp, chuỗi lặp, tiêu đề, giờ bắt đầu/kết thúc, phòng, link học online, ghi chú, chương, trạng thái) và `class_session_learning_objects`. Đã sao lưu `backups/flts-before-calendar-2026-11-17.sql`; chạy thử lên, lùi, lên lại trên MySQL tạm đều đạt (20 tài khoản, 22 lượt ghi danh giữ nguyên) rồi mới chạy trên DB thật.
+* **L1, Lịch dạy (giảng viên):**
+  * Tạo buổi học một lần hoặc lặp hằng tuần đến một ngày (tối đa 52 buổi); sửa, dời (kéo thả trên lịch), hủy/khôi phục, xóa; buổi trong chuỗi sửa hoặc xóa được "chỉ buổi này" hoặc "buổi này và các buổi sau".
+  * Mỗi buổi gắn chương của giáo trình và học liệu cần chuẩn bị (chỉ học liệu cùng lớp học phần).
+  * Màu theo trạng thái: xanh = đã có học liệu xuất bản, cam = còn bản nháp, đỏ = chưa có học liệu. Xem buổi: số sinh viên đã làm đủ học liệu **trước giờ học**.
+  * Nút "Tạo học liệu cho buổi này" mở thư viện học liệu đúng lớp, điền sẵn chủ đề và chương (chế độ toàn tài liệu); học liệu tạo xong tự gắn vào buổi.
+* **L2, Lịch học (sinh viên):** các buổi của mọi lớp mình học (buổi hủy gạch ngang); học liệu đã xuất bản của từng buổi với trạng thái chưa làm / đã làm / làm sau buổi học, bấm vào là mở; số thẻ flashcard đến hạn ôn mỗi ngày (thẻ quá hạn tính vào hôm nay).
+* **L3, nhắc nhở:** khối "Buổi học sắp tới" (giảng viên) và "Cần chuẩn bị trước buổi học" (sinh viên) trên trang Tổng quan và trang lịch, cho 7 ngày tới; tải lịch `.ics` (30 ngày trước đến 180 ngày sau) để thêm vào Google Calendar hoặc điện thoại.
+* **API:** `GET /api/calendar?from&to` (tối đa 4 tháng), `GET /api/calendar/upcoming`, `GET /api/calendar/export.ics`, `POST/PATCH/DELETE /api/courses/{id}/sessions[/{session}]`, `POST /api/courses/{id}/sessions/{session}/learning-objects/{object}`.
+* **Kết quả test thật:** PHPUnit **197 tests / 1267 assertions OK** (thêm `ClassCalendarApiTest.php`, 2 test); `npm run build` thành công.
+* **Thử thật** qua `http://localhost:8080/api` (giảng viên `lecturer@flts.test`, sinh viên `khanhlinh.sv`): tạo chuỗi 3 buổi hằng tuần cho lớp MTH-254 CIS; giảng viên thấy 3 buổi "chưa có học liệu", 11 sinh viên; khối nhắc nhở đếm 1 buổi trong 7 ngày; sinh viên thấy đủ 3 buổi; tệp `.ics` có 3 sự kiện; xóa "buổi này và các buổi sau" xóa cả 3. Đã xóa dữ liệu thử.
+* **Chưa kiểm:** chưa xem trên trình duyệt (lịch tháng/tuần/danh sách, kéo thả, hộp thoại, bản điện thoại).
+* **Bổ sung cùng phiên (anh Triều Nguyên yêu cầu):**
+  * **Lịch tự cập nhật:** nút "Đồng bộ với Google Calendar" tạo link đăng ký riêng `GET /api/calendar/feed/{token}.ics` (không cần đăng nhập, token 48 ký tự hex, chỉ lưu SHA-256 trong `users.profile`). Ứng dụng lịch tự tải lại (gợi ý mỗi giờ); tạo link mới thì link cũ ngừng, có nút tắt link. Ứng dụng lịch trên Internet chỉ đọc được khi FLTS chạy trên máy chủ công khai.
+  * **Thông tin liên hệ trên hồ sơ:** số điện thoại, "giờ tiếp sinh viên / cách liên hệ", tùy chọn hiện email (giảng viên mặc định hiện, sinh viên mặc định ẩn). Hiện trên trang cá nhân cho người được xem hồ sơ (`User::contactDetails`).
+  * **Trước đây sinh viên chỉ thấy tên giảng viên.** Nay trang khóa học của sinh viên có thẻ giảng viên (ảnh, liên hệ, link trang cá nhân) và "Thành viên lớp" có ô tìm kiếm (`GET /api/courses/{id}/members`); bạn đã ẩn hồ sơ vẫn có tên trong danh sách nhưng không mở được. Giảng viên bấm tên sinh viên trong danh sách lớp để mở trang cá nhân.
+  * PHPUnit thêm 2 test (link đăng ký lịch; liên hệ và danh sách thành viên): **199 tests / 1292 assertions OK**. Thử thật: link đăng ký có 1 buổi, giảng viên thêm buổi thì link có 2 buổi, tắt link thì trả 404; sinh viên `khanhlinh.sv` thấy giảng viên "Cô Thảo" kèm email và 11 thành viên lớp MTH-254 CIS. Đã xóa buổi thử, giữ buổi "Chương 2. Lý Thuyết Tổ Hợp" anh Triều Nguyên tạo.
+* **Giới hạn:** không có email nhắc; học liệu chọn khi tạo chuỗi chỉ gắn vào buổi đầu tiên; chương lưu theo mã mục, xử lý lại giáo trình có thể làm chương đã chọn không còn khớp (khi đó chỉ mất phần điền sẵn).

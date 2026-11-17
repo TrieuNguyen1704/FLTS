@@ -945,7 +945,7 @@ onMounted(loadCourse)
           <tbody>
             <tr v-for="student in filteredStudents" :key="student.id">
               <td>
-                <strong>{{ student.name }}</strong>
+                <RouterLink class="student-link" :to="{ name: 'profile', params: { id: student.id } }"><strong>{{ student.name }}</strong></RouterLink>
               </td>
               <td>{{ student.email }}</td>
               <td>
@@ -1198,6 +1198,8 @@ onMounted(loadCourse)
 }
 .section-bar__hint { color: var(--color-text-2); font-size: 0.85rem; }
 .enroll-other { margin-top: 16px; }
+.student-link { color: inherit; text-decoration: none; }
+.student-link:hover, .student-link:focus-visible { color: var(--color-accent); text-decoration: underline; }
 .select-cell { width: 36px; }
 .selection-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: -8px 0 16px; padding: 10px 14px; border: 1px solid var(--color-border); border-radius: var(--radius-md, 10px); background: var(--color-surface-2, var(--color-surface)); }
 .selection-bar strong { margin-right: auto; }

@@ -92,6 +92,10 @@ return Application::configure(basePath: dirname(__DIR__))
         RateLimiter::for('auth-password-change', fn (Request $request) => Limit::perMinute(5)
             ->by('password-change:'.($request->user()?->id ?? $request->ip()))
             ->response($tooManyRequests('Bạn đã thử đổi mật khẩu quá nhiều lần.')));
+        // Each avatar upload is decoded and re-encoded with GD, so it is rate limited per account.
+        RateLimiter::for('avatar-upload', fn (Request $request) => Limit::perMinute(10)
+            ->by('avatar-upload:'.($request->user()?->id ?? $request->ip()))
+            ->response($tooManyRequests('Bạn đã đổi ảnh đại diện quá nhiều lần.')));
 
         RateLimiter::for('auth-register', fn (Request $request) => Limit::perHour(20)
             ->by('register:'.$request->ip())
