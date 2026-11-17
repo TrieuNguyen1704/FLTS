@@ -102,7 +102,7 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
   * Quản trị & Đo lường: Admin Control Center, Audit Log, Student Learning Workspace & Lecturer Analytics Drill-down, KaTeX math normalization.
 * **Bảo mật đầu vào (S2, PR #45):** rate limit cho đăng nhập, đăng ký, đặt lại mật khẩu, tạo học liệu và source-preview; giới hạn metadata learning event; kiểm tra `q`; mật khẩu mới cần chữ và số; topic gửi Gemini nằm trong khối dữ liệu có phân cách.
 * **Độ bao phủ kiểm thử** (chạy thật ngày 13–15/11/2026, xem Phiên 22–24):
-  * Backend API: **197 tests, 1267 assertions PHPUnit** (17/11/2026), OK (22 file feature test; Phiên 20 đã chạy cả MySQL 8.4).
+  * Backend API: **199 tests, 1292 assertions PHPUnit** (17/11/2026), OK (22 file feature test; Phiên 20 đã chạy cả MySQL 8.4).
   * AI Service: **133 test Pytest** pass (17/11/2026, Phiên 26).
   * CI GitHub (sau S5): `php -l`, PHPUnit, `npm run build` và pytest với ChromaDB service container.
   * Frontend: `npm run build` thành công.
@@ -371,4 +371,9 @@ Cách chạy PHPUnit không đụng dữ liệu thật (từ Phiên 09): contain
 * **Kết quả test thật:** PHPUnit **197 tests / 1267 assertions OK** (thêm `ClassCalendarApiTest.php`, 2 test); `npm run build` thành công.
 * **Thử thật** qua `http://localhost:8080/api` (giảng viên `lecturer@flts.test`, sinh viên `khanhlinh.sv`): tạo chuỗi 3 buổi hằng tuần cho lớp MTH-254 CIS; giảng viên thấy 3 buổi "chưa có học liệu", 11 sinh viên; khối nhắc nhở đếm 1 buổi trong 7 ngày; sinh viên thấy đủ 3 buổi; tệp `.ics` có 3 sự kiện; xóa "buổi này và các buổi sau" xóa cả 3. Đã xóa dữ liệu thử.
 * **Chưa kiểm:** chưa xem trên trình duyệt (lịch tháng/tuần/danh sách, kéo thả, hộp thoại, bản điện thoại).
-* **Giới hạn:** không có email nhắc; tệp `.ics` là ảnh chụp tại lúc tải (không tự cập nhật); học liệu chọn khi tạo chuỗi chỉ gắn vào buổi đầu tiên; chương lưu theo mã mục, xử lý lại giáo trình có thể làm chương đã chọn không còn khớp (khi đó chỉ mất phần điền sẵn).
+* **Bổ sung cùng phiên (anh Triều Nguyên yêu cầu):**
+  * **Lịch tự cập nhật:** nút "Đồng bộ với Google Calendar" tạo link đăng ký riêng `GET /api/calendar/feed/{token}.ics` (không cần đăng nhập, token 48 ký tự hex, chỉ lưu SHA-256 trong `users.profile`). Ứng dụng lịch tự tải lại (gợi ý mỗi giờ); tạo link mới thì link cũ ngừng, có nút tắt link. Ứng dụng lịch trên Internet chỉ đọc được khi FLTS chạy trên máy chủ công khai.
+  * **Thông tin liên hệ trên hồ sơ:** số điện thoại, "giờ tiếp sinh viên / cách liên hệ", tùy chọn hiện email (giảng viên mặc định hiện, sinh viên mặc định ẩn). Hiện trên trang cá nhân cho người được xem hồ sơ (`User::contactDetails`).
+  * **Trước đây sinh viên chỉ thấy tên giảng viên.** Nay trang khóa học của sinh viên có thẻ giảng viên (ảnh, liên hệ, link trang cá nhân) và "Thành viên lớp" có ô tìm kiếm (`GET /api/courses/{id}/members`); bạn đã ẩn hồ sơ vẫn có tên trong danh sách nhưng không mở được. Giảng viên bấm tên sinh viên trong danh sách lớp để mở trang cá nhân.
+  * PHPUnit thêm 2 test (link đăng ký lịch; liên hệ và danh sách thành viên): **199 tests / 1292 assertions OK**. Thử thật: link đăng ký có 1 buổi, giảng viên thêm buổi thì link có 2 buổi, tắt link thì trả 404; sinh viên `khanhlinh.sv` thấy giảng viên "Cô Thảo" kèm email và 11 thành viên lớp MTH-254 CIS. Đã xóa buổi thử, giữ buổi "Chương 2. Lý Thuyết Tổ Hợp" anh Triều Nguyên tạo.
+* **Giới hạn:** không có email nhắc; học liệu chọn khi tạo chuỗi chỉ gắn vào buổi đầu tiên; chương lưu theo mã mục, xử lý lại giáo trình có thể làm chương đã chọn không còn khớp (khi đó chỉ mất phần điền sẵn).
