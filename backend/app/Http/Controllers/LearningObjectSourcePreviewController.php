@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Course;
+use App\Models\DocumentSection;
 use App\Services\RagService;
 use App\Services\RagServiceException;
 use App\Services\TopicGuard;
@@ -27,6 +28,8 @@ class LearningObjectSourcePreviewController
             'top_k' => ['required', 'integer', 'min:3', 'max:15'],
             'max_pages' => ['nullable', 'integer', 'min:1', 'max:10'],
             'scope_mode' => ['nullable', 'in:topic,whole_document'],
+            'section_ids' => ['nullable', 'array', 'max:100'],
+            'section_ids.*' => ['integer'],
         ]);
 
         $bounds = [
@@ -50,8 +53,13 @@ class LearningObjectSourcePreviewController
             return response()->json(['message' => 'Mọi tài liệu được chọn phải thuộc khóa học này và đã xử lý xong.'], 422);
         }
 
+        $sectionKeys = DocumentSection::scopeKeys($course, $documentIds, ($data['scope_mode'] ?? 'topic') === 'whole_document' ? ($data['section_ids'] ?? []) : []);
+        if ($sectionKeys === null) {
+            return response()->json(['message' => 'Chương đã chọn không thuộc các tài liệu đã chọn. Hãy tải lại trang và chọn lại.'], 422);
+        }
+
         try {
-            $parameters = [...$data, 'document_ids' => $documentIds];
+            $parameters = [...collect($data)->except('section_ids')->all(), 'document_ids' => $documentIds, 'section_keys' => $sectionKeys];
             $preview = $rag->previewSources($course, $parameters);
             // Generation reuses this verdict instead of asking the AI service a second time.
             $topicGuard->remember($course, $parameters, $preview);

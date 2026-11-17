@@ -68,6 +68,7 @@ class RagService
             'top_k' => $parameters['top_k'],
             'max_pages' => $parameters['max_pages'] ?? null,
             'scope_mode' => $parameters['scope_mode'] ?? 'topic',
+            'section_keys' => array_values($parameters['section_keys'] ?? []),
         ]), 'source preview');
     }
 
@@ -91,6 +92,7 @@ class RagService
             'document_ids' => array_values($parameters['document_ids'] ?? []),
             'top_k' => $parameters['top_k'],
             'scope_mode' => $parameters['scope_mode'] ?? 'topic',
+            'section_keys' => array_values($parameters['section_keys'] ?? []),
         ]), 'quiz generation');
     }
 
@@ -106,6 +108,7 @@ class RagService
             'top_k' => $parameters['top_k'],
             'max_pages' => $parameters['max_pages'],
             'scope_mode' => $parameters['scope_mode'] ?? 'topic',
+            'section_keys' => array_values($parameters['section_keys'] ?? []),
         ]), 'flashcard generation');
     }
 
@@ -121,6 +124,7 @@ class RagService
             'top_k' => $parameters['top_k'],
             'max_pages' => $parameters['max_pages'],
             'scope_mode' => $parameters['scope_mode'] ?? 'topic',
+            'section_keys' => array_values($parameters['section_keys'] ?? []),
             'target_node_count' => $parameters['target_node_count'] ?? 30,
         ]), 'mindmap generation');
     }
@@ -137,6 +141,7 @@ class RagService
             'top_k' => $parameters['top_k'],
             'max_pages' => $parameters['max_pages'],
             'scope_mode' => $parameters['scope_mode'] ?? 'topic',
+            'section_keys' => array_values($parameters['section_keys'] ?? []),
         ]), 'slide generation');
     }
 
