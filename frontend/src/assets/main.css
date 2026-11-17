@@ -956,11 +956,11 @@ h3 {
 .tab-badge {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   border: 1px solid transparent;
   border-radius: var(--radius-pill);
-  font-size: 0.75rem;
-  font-weight: 600;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
   line-height: 1.4;
   white-space: nowrap;
 }
@@ -971,26 +971,73 @@ h3 {
   color: var(--color-text-2);
 }
 
-.role-chip,
-.status-chip {
+.role-chip {
   padding: 2px 10px;
   background: var(--color-accent-soft);
   color: var(--color-accent);
 }
 
-.status-chip--active,
-.status-chip--published {
-  border-color: var(--color-success-border);
-  background: var(--color-success-bg);
-  color: var(--color-success);
+/* Nhãn trạng thái dùng chung: .status-chip (StatusChip.vue) và .status-badge (StatusBadge.vue) */
+.status-chip,
+.status-badge {
+  padding: calc(var(--space-1) / 2) var(--space-2);
 }
 
-.status-chip--draft {
+.status-chip::before,
+.status-badge::before {
+  content: '';
+  flex-shrink: 0;
+  width: 0.5em;
+  height: 0.5em;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* info: mặc định của .status-chip */
+.status-chip {
+  border-color: var(--color-accent-border);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+/* warning: mặc định của .status-badge (chờ xử lý), viền liền */
+.status-chip--warning,
+.status-badge {
   border-color: var(--color-warning-border);
   background: var(--color-warning-bg);
   color: var(--color-warning);
 }
 
+.status-chip--info,
+.status-badge--processing {
+  border-color: var(--color-accent-border);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.status-chip--success,
+.status-chip--published,
+.status-chip--active,
+.status-badge--processed {
+  border-color: var(--color-success-border);
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+/* draft: viền nét đứt + chấm rỗng, phân biệt với "Đã xuất bản" ngoài màu */
+.status-chip--draft {
+  border-style: dashed;
+  border-color: currentColor;
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+}
+
+.status-chip--draft::before {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+
+.status-chip--neutral,
 .status-chip--archived,
 .status-chip--inactive {
   border-color: var(--color-border);
@@ -998,44 +1045,22 @@ h3 {
   color: var(--color-text-2);
 }
 
+.status-chip--danger,
+.status-chip--failed,
 .status-chip--suspended,
-.status-chip--failed {
-  border-color: var(--color-danger-border);
-  background: var(--color-danger-bg);
-  color: var(--color-danger);
-}
-
-.status-badge {
-  padding: 2px 10px;
-  border-color: var(--color-warning-border);
-  background: var(--color-warning-bg);
-  color: var(--color-warning);
-}
-
-.status-badge::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-.status-badge--processing {
-  border-color: var(--color-accent-border);
-  background: var(--color-accent-soft);
-  color: var(--color-accent);
-}
-
-.status-badge--processed {
-  border-color: var(--color-success-border);
-  background: var(--color-success-bg);
-  color: var(--color-success);
-}
-
 .status-badge--failed {
   border-color: var(--color-danger-border);
   background: var(--color-danger-bg);
   color: var(--color-danger);
+}
+
+.status-chip__tag {
+  padding: 0 var(--space-1);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.04em;
 }
 
 /* ==========================================================================
