@@ -26,6 +26,7 @@ import QuizResultsView from '../views/QuizResultsView.vue'
 import CourseAnalyticsView from '../views/CourseAnalyticsView.vue'
 import StudentProgressView from '../views/StudentProgressView.vue'
 import AccountView from '../views/AccountView.vue'
+import RankingView from '../views/RankingView.vue'
 
 const routes = [
   { path: '/', redirect: () => authStore.role.value === 'student' ? '/student/dashboard' : authStore.role.value === 'admin' ? '/admin/dashboard' : '/lecturer/dashboard' },
@@ -54,6 +55,7 @@ const routes = [
   { path: '/admin/users', name: 'admin-users', component: AdminUsersView, meta: { requiresAuth: true, roles: ['admin'] } },
   { path: '/admin/audit-logs', name: 'admin-audit-logs', component: AdminAuditLogView, meta: { requiresAuth: true, roles: ['admin'] } },
   { path: '/account', name: 'account', component: AccountView, meta: { requiresAuth: true } },
+  { path: '/ranking', name: 'ranking', component: RankingView, meta: { requiresAuth: true, roles: ['student', 'lecturer'] } },
   { path: '/access-unavailable', name: 'access-unavailable', component: AccessUnavailableView, meta: { requiresAuth: true } },
   { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFoundView },
 ]
