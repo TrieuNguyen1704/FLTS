@@ -35,7 +35,7 @@ class BackgroundTaskController
                 $stageLabels = [
                     'queued' => 'Đang chờ trong hàng đợi',
                     'pending' => 'Chờ xử lý',
-                    'extracting' => 'Đang trích xuất, phân đoạn và tạo vector',
+                    'extracting' => 'Đang đọc và phân tích tài liệu',
                     'persisting' => 'Đang lưu kết quả xử lý',
                     'completed' => 'Đã hoàn tất',
                     'failed' => 'Xử lý thất bại',

@@ -191,7 +191,7 @@ class RagService
         $error = $response->json('detail');
         $code = is_array($error) ? ($error['code'] ?? null) : null;
         if ($response->status() === 429 || $code === 'GEMINI_RATE_LIMITED') {
-            throw new RagServiceException('Dịch vụ AI đang bị giới hạn lượt gọi. Vui lòng thử lại sau ít phút.', 429, 'GEMINI_RATE_LIMITED');
+            throw new RagServiceException('Hệ thống đang bận, vui lòng thử lại sau ít phút.', 429, 'GEMINI_RATE_LIMITED');
         }
         if ($response->status() === 422 && $code === 'NO_GROUNDED_CONTEXT') {
             throw new RagServiceException('Không tìm thấy nội dung phù hợp trong tài liệu đã xử lý.', 422, 'NO_GROUNDED_CONTEXT');
