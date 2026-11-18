@@ -44,10 +44,10 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 
 | Mục | Giá trị |
 |---|---|
-| Commit đã giải thích tới | `1f5d326` (Merge PR #65), ngày 17/11/2026 |
+| Commit đã giải thích tới | `99e3078` (Merge PR #68), ngày 17/11/2026 |
 | Bản bàn giao gia sư làm nền | `sample_document/FLTS_SYSTEM_TUTOR_HANDOVER_PROMPT.md`, commit `9c903bd`, ngày 09/11/2026 |
-| PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43, #44 (chỉ thêm file này), #45, #46, #47, #48, #49, #50, #51, #52, #53, #54, #55, #56, #57, #58 (chỉ tài liệu), #59, #61 (bỏ cảnh báo OCR, đã ghi trong K-18), #62, #63, #64 (chỉ tài liệu), #65 |
-| Cập nhật lần cuối | 13/11/2026, Claude Code |
+| PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43, #44 (chỉ thêm file này), #45, #46, #47, #48, #49, #50, #51, #52, #53, #54, #55, #56, #57, #58 (chỉ tài liệu), #59, #61 (bỏ cảnh báo OCR, đã ghi trong K-18), #62, #63, #64 (chỉ tài liệu), #65, #66 (chỉ tài liệu), #67, #68 |
+| Cập nhật lần cuối | 18/11/2026, Claude Code |
 
 ---
 
@@ -61,7 +61,7 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 | Mục lục PDF (bookmark) | Lấy bookmark nếu có | Bookmark được **chấm chất lượng**. Bookmark kém thì bị bỏ toàn bộ và hệ thống tự suy luận heading | §4 K-03, K-04 |
 | Chặn chủ đề lạc đề | Không có | **TopicGuard**: ngưỡng cosine 0.48 / 0.60 cộng Gemini phán xét, kiểm ở 3 lớp. Trả 422 `TOPIC_NOT_IN_SOURCE` | §4 K-01 |
 | Gói Gemini | Gói miễn phí, hay bị 429 | **Tier 1 trả phí** từ 10/11/2026. Model **không đổi**: `gemini-embedding-2` (768 chiều), `gemini-3.5-flash-lite` | §4 K-02 |
-| Số test | 69 PHPUnit, 61 pytest | **191 PHPUnit / 1167 assertion** và **131 pytest** trên `main` sau PR #65, chạy thật ngày 17/11/2026 (PR #52 đã chạy cả MySQL) | `SESSION_HANDOVER.md` §4 |
+| Số test | 69 PHPUnit, 61 pytest | **199 PHPUnit / 1292 assertion** và **133 pytest** trên `main` sau PR #68, chạy thật ngày 17/11/2026 (PR #52 đã chạy cả MySQL) | `SESSION_HANDOVER.md` §4 |
 | Lớp học phần | Không có; sinh viên ghi danh thẳng vào khóa | Khóa học → **lớp học phần** → sinh viên. Mỗi khóa có ít nhất một lớp (mặc định "Lớp 1"); mã tham gia thuộc về lớp. Tài liệu và vector vẫn ở mức khóa | §4 K-09 |
 | CI GitHub | `php -l`, PHPUnit, `npm run build` | Thêm job pytest cho ai-service, dựng ChromaDB làm service container, không cần khóa Gemini | §4 K-08 |
 | Rate limit và bảo mật nhập liệu | Không có rate limit | Có giới hạn cho đăng nhập, đăng ký, đặt lại mật khẩu, tạo học liệu, source-preview. Vượt ngưỡng trả 429 `RATE_LIMITED`. Mật khẩu mới cần chữ và số | §4 K-07 |
@@ -76,6 +76,48 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 ## 4. Nhật ký kiến thức (mới nhất ở trên)
 
 Mỗi mục có: điều gì thay đổi (nói đơn giản), khái niệm mới cần dạy, file liên quan, điều cũ bị lỗi thời, và câu hỏi kiểm tra.
+
+### K-22 · 17/11/2026 · PR #68 · Hồ sơ cá nhân, xếp hạng lớp, trang cá nhân, lịch dạy và lịch học
+
+**Chuyện gì xảy ra.** Một nhánh lớn gồm ba nhóm tính năng cho người dùng, kèm 2 migration (đã sao lưu và chạy thử trên MySQL tạm trước khi chạy trên DB thật).
+
+**Khái niệm cần dạy.**
+- **Hồ sơ và ảnh (R1):** `users.avatar_path` và cột JSON `users.profile` (giới thiệu, tối đa 5 liên kết `https://`, số điện thoại, giờ tiếp sinh viên, tùy chọn hiện email, ẩn danh, ẩn hồ sơ, ảnh bìa). Ảnh tải lên được GD đọc lại, cắt và lưu WebP (đại diện 256×256, bìa 1200×300), nên mất hết thông tin ẩn như vị trí GPS và chặn tệp không phải ảnh. Ảnh có tên ngẫu nhiên, phục vụ ở `/api/avatars/{tên}` không cần token vì thẻ `<img>` không gửi được token. Image `api` phải cài thêm GD.
+- **Điểm và chuỗi ngày học (R2):** tính lại từ `learning_events` và `flashcard_review_logs`, không thêm bảng. Luật điểm: quiz và bài kiểm tra flashcard = điểm ÷ 10, chỉ 2 lần đầu mỗi bài mỗi ngày; xem hết mindmap/slide = 2 điểm, 1 lần mỗi học liệu mỗi ngày; mỗi thẻ ôn = 1 điểm, tối đa 40/ngày; hệ số 1 + 0,1 × (chuỗi − 1), tối đa 2. Hôm nay chưa học thì chưa mất chuỗi.
+- **Xếp hạng lớp (R3):** chỉ so sinh viên cùng **lớp học phần**, chỉ tính hoạt động trong lớp đó. Sinh viên thấy top 10 và dòng của mình ("top X%"), bật được "Ẩn danh tôi"; bằng điểm thì cùng hạng. Giảng viên thấy tên thật cả lớp và tắt được bảng xếp hạng (`class_sections.ranking_enabled`).
+- **Trang cá nhân:** xem được khi là bạn cùng lớp học phần, giảng viên của khóa (luôn được), hoặc sinh viên xem giảng viên của mình. Ẩn hồ sơ hoặc đang ẩn danh thì bạn cùng lớp bị chặn (403). Email chỉ hiện khi chủ hồ sơ cho phép (giảng viên mặc định hiện, sinh viên mặc định ẩn). Trang khóa học của sinh viên có thẻ giảng viên kèm liên hệ và danh sách "Thành viên lớp".
+- **Lịch (L1–L3):** bảng `class_sessions` (buổi học thuộc lớp học phần, có chuỗi lặp hằng tuần qua `series_id`, chương của giáo trình) và bảng nối với học liệu. **Hạn chuẩn bị = giờ bắt đầu buổi**; làm sau giờ học vẫn ghi nhận nhưng gắn "làm sau buổi học" và không tính là đã chuẩn bị. Giảng viên thấy màu sẵn sàng (đỏ: chưa có học liệu, cam: còn nháp, xanh: đã xuất bản) và nút "Tạo học liệu cho buổi này" (điền sẵn chủ đề và chương, tạo xong tự gắn). Sinh viên thấy học liệu cần làm, trạng thái và số thẻ đến hạn ôn. Trang Tổng quan có khối nhắc 7 ngày tới. Giao diện lịch dùng FullCalendar 6.1.20.
+- **Đồng bộ lịch:** link đăng ký riêng `/api/calendar/feed/{token}.ics`, ứng dụng lịch tự tải lại; chỉ lưu SHA-256 của token; tạo link mới thì link cũ ngừng. Chỉ dùng được khi FLTS chạy trên máy chủ công khai.
+
+**Điều cũ bị lỗi thời:** "sinh viên chỉ thấy tên giảng viên"; "tệp .ics là ảnh chụp, không tự cập nhật"; "chưa có bảng xếp hạng hay lịch".
+
+**Những điểm người học hay hiểu nhầm:** điểm xếp hạng không phải điểm học tập chính thức; nó được tính lại mỗi lần mở trang từ dữ liệu gốc, nên đổi luật điểm không cần sửa dữ liệu.
+
+**File chính:** `backend/app/Services/LearningPoints.php`, `backend/app/Http/Controllers/{AvatarController,LearningRankingController,ProfileController,ClassSessionController}.php`, `backend/database/migrations/2026_11_17_000034_*.php`, `..._000035_*.php`, `frontend/src/views/{AccountView,RankingView,ProfileView,CalendarView}.vue`, `frontend/src/components/{ActivityHeatmap,ClassMembers,UpcomingSessions}.vue`.
+
+**Câu hỏi kiểm tra:**
+1. Sinh viên làm cùng một quiz 3 lần trong ngày với điểm 80, 60, 100 thì được bao nhiêu điểm thô? Vì sao?
+2. Vì sao ảnh đại diện phục vụ không cần token, mà vẫn không lộ ảnh của người khác một cách dễ dàng?
+3. Sinh viên làm xong học liệu sau giờ học thì giảng viên thấy gì ở mục "đã chuẩn bị đủ trước giờ học"?
+
+### K-21 · 17/11/2026 · PR #67 · Mindmap toàn tài liệu dựng từ mục lục; bookmark Triết học lồng sai
+
+**Chuyện gì xảy ra.** Mindmap toàn tài liệu (tick đủ chương) không còn bám mục lục và không chạm tới mục con thấp nhất: Triết học Chương I chỉ còn 1 nhánh, Kinh tế vi mô chỉ 31 nút.
+
+**Khái niệm cần dạy.**
+- **Nguyên nhân 1, chọn chương lấy thiếu mục:** chương được mở rộng theo liên kết cha–con, mà 3 mục cấp 2 của Chương I Triết học không có liên kết về chương. Nay một chương là **mọi mục từ tiêu đề chương tới trước tiêu đề cùng cấp kế tiếp** theo thứ tự trong sách; không tick chương nào hoặc tick đủ mọi chương thì dùng cả tài liệu.
+- **Vì sao 3 mục mất liên kết:** trong file PDF, tác giả lồng bookmark "B. NỘI DUNG", "I. …", "II. …" dưới bookmark "Phương pháp: Thuyết trình…" (một dòng mục tiêu bài học). Bước làm sạch bookmark loại dòng câu văn đó và đưa con của nó lên cấp cao nhất. Nay mục như vậy được gắn vào tiêu đề cấp cao hơn gần nhất phía trước.
+- **Nguyên nhân 2, AI tự chọn nhánh:** số nút mục tiêu chỉ là gợi ý, bộ kiểm tra chỉ đòi khoảng 18 nút và 3 tầng, nên AI bỏ mục con và mỗi lần một khác. Nay **khung mindmap dựng từ mục lục đã lưu** (`mindmap_skeleton.py`) xuống đúng số tầng đã chọn; dưới mỗi mục thấp nhất là 2–4 ý chính. AI chỉ đặt tên mindmap và rút gọn ý thành nhãn. Bỏ mục "BÀI TẬP", "CÂU HỎI ÔN TẬP". "Mức độ chi tiết" giờ chỉ quyết định số ý dưới mỗi mục.
+
+**Điều cũ bị lỗi thời:** "mindmap toàn tài liệu do AI tự chọn nhánh chính"; "chương = chương và các mục con theo liên kết cha–con".
+
+**Những điểm người học hay hiểu nhầm:** mindmap chỉ chi tiết được tới mức mục lục hệ thống đọc ra. Kinh tế vi mô không có bookmark, tiêu đề được đoán từ chữ nên chương 2–5 chỉ có 1–2 mục; muốn dày hơn phải cải thiện bước nhận tiêu đề, không phải sửa mindmap.
+
+**File chính:** `ai-service/app/generators/mindmap_skeleton.py`, `ai-service/app/generators/mindmap.py`, `ai-service/rag_pipeline.py` (`clean_pdf_bookmarks`), `backend/app/Models/DocumentSection.php` (`scopeKeys`).
+
+**Câu hỏi kiểm tra:**
+1. Chọn độ sâu 5 thì mục con ở tầng thứ 6 của mục lục đi đâu?
+2. Vì sao mindmap Kinh tế vi mô vẫn mỏng hơn Triết học dù cùng cách dựng?
 
 ### K-20 · 17/11/2026 · PR #65 · Chọn chương cho chế độ toàn tài liệu, công thức toán và số dẫn chứng trong học liệu
 
@@ -549,11 +591,9 @@ WHERE d.id = 17 ORDER BY s.order_index;
 | Kế hoạch còn lại | 📋 UX3 → S3a (bộ đánh giá, người chấm Vương và Khoa) → S3b (token và chi phí) → S4 (xếp hạng lại) → S6 (tài liệu) |
 | Xử lý lần đầu tài liệu lớn vượt 600 giây | ⏳ Triết học (243 trang, 62 mục) bị ngắt ở lần đầu, thử lại thì xong nhờ cache. UX2 đã nâng lên 1200 giây (PR #56); chia job theo cụm trang vẫn chưa làm |
 | OCR: CER/WER chính thức và thử file scan thật | 📋 Cần khoảng 10 trang scan kèm bản gõ tay; script `evaluation/ocr_accuracy.py` đã có. Chưa thử một file scan thật qua giao diện. Mã PB Jira cho OCR chưa có |
-| Xử lý lại sau PR #62 | 📋 Người học bấm "Xử lý lại" 13 bài giảng Software Process & Quality và 3 giáo trình, rồi tạo lại mindmap tổng quan (chọn đủ 13 bài). Chưa có kết quả kiểm chứng |
-| Mindmap toàn tài liệu dựng từ mục lục (nhánh `feat/chapter-scope`, chiều 17/11) | ⏳ Đã push, **chưa merge**. Chi tiết ở `SESSION_HANDOVER.md` Phiên 26. Sau khi merge phải xử lý lại giáo trình Triết học |
-| Hồ sơ, trang cá nhân, xếp hạng lớp, lịch dạy và lịch học (nhánh `feat/profile-activity-ranking`) | ⏳ Đã push, **chưa merge**. Chi tiết ở `SESSION_HANDOVER.md` Phiên 27 và 28. Có 2 migration |
-| UX3: viết lại 16 thông báo nặng kỹ thuật | 📋 Sau nhánh chọn chương. Danh sách ở `sample_document/SESSION_PROMPTS_S1-S8.md`, mục "Việc kế tiếp". Chờ chốt số mục sửa và lựa chọn "Xử lý nhanh cho Demo" |
-| Lỗi mục lục còn lại | ❓ Toán rời rạc: dòng liệt kê "7. Mệnh đề phức hợp" vẫn bị nhận làm tiêu đề mục; bảng chân trị bị dàn thành chuỗi số |
+| UX3: viết lại 16 thông báo nặng kỹ thuật | 📋 Việc kế tiếp. Danh sách ở `sample_document/SESSION_PROMPTS_S1-S8.md`, mục "Việc kế tiếp". Chờ chốt số mục sửa và lựa chọn "Xử lý nhanh cho Demo" |
+| Lỗi mục lục còn lại | ❓ Toán rời rạc: dòng liệt kê "7. Mệnh đề phức hợp" vẫn bị nhận làm tiêu đề mục; bảng chân trị bị dàn thành chuỗi số. Kinh tế vi mô (không có bookmark) chỉ nhận ra 1–2 mục ở chương 2–5 |
+| Kiểm tra giao diện R1–R3 và lịch trên trình duyệt | 📋 Người học tự xem: trang Xếp hạng, trang cá nhân, Lịch dạy/Lịch học (kéo thả, điện thoại), trang Tài khoản. Có 10 tài khoản sinh viên thử nghiệm trong lớp MTH-254 CIS (xem `SESSION_HANDOVER.md` Phiên 27) |
 
 ---
 
