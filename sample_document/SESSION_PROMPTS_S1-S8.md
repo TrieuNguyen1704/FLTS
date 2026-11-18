@@ -21,7 +21,7 @@
 | – | `FLTS · Chọn chương cho chế độ toàn tài liệu` (17/11) | `feat/chapter-scope` | Vương (AI), Khoa (API), Hưng (giao diện), Nguyên (tài liệu) | ✅ Đã merge (PR #65). Kèm sửa công thức hỏng, số dẫn chứng trong chữ, mindmap một chương, LaTeX cho học liệu toàn tài liệu |
 | – | `FLTS · Mindmap toàn tài liệu dựng từ mục lục` (chiều 17/11) | `feat/chapter-scope` | Vương (AI), Khoa (API), Nguyên (tài liệu) | ✅ Đã push, chờ PR. Kèm sửa chọn chương lấy thiếu mục và bookmark Triết học bị lồng sai |
 | – | `FLTS · Hồ sơ, trang cá nhân, hoạt động học tập, xếp hạng lớp (R1–R3), lịch dạy và lịch học (L1–L3)` (17/11) | `feat/profile-activity-ranking` | Khoa (API), Hưng (giao diện), Nguyên (tài liệu) | ✅ Đã push, chờ PR. Có migration (đã sao lưu và chạy thử) |
-| – | `FLTS UX3 · Viết lại 16 thông báo nặng kỹ thuật` | (chưa tạo) | chờ chốt | ▶ Tiếp theo, trước S3a. Danh sách ở mục "Việc kế tiếp" bên dưới |
+| – | `FLTS UX3 · Viết lại thông báo nặng kỹ thuật` (18/11) | `fix/ux3-plain-wording` | Khánh Hưng (giao diện), Minh Khoa (thông báo server) | ✅ Đã push, chờ PR. 23 mục; bỏ lựa chọn "25 trang đầu" và "Cài đặt nguồn nâng cao" |
 | 9 | `FLTS S3 · Bộ đánh giá RAG (PB40–42)` | chia 2 nhánh: S3a bộ đánh giá (gộp hiệu chỉnh TopicGuard, CER/WER của OCR, thử file scan thật), S3b token/chi phí (gộp số liệu rebuild thật, quyết định chia job tài liệu lớn) | Trung Vương | 📋 Sau UX3. Người chấm: Trung Vương, Minh Khoa; cả 3 giáo trình |
 | 10 | `FLTS S4 · Re-ranking (PB22)` | `feat/retrieval-reranking` | Trung Vương | |
 | 11 | `FLTS S8b · OCR hybrid` | `feat/hybrid-ocr` | Triều Nguyên | ✅ Đã merge (PR #59; làm trước S3 theo yêu cầu ngày 14/11; phương án A, Gemini đọc ảnh trang) |
@@ -35,7 +35,7 @@
 Prompt H1, S1, S2, S5, K1, C1–C4, S7+8a, S8b và bản thiết kế Epic Lớp học phần đã được gỡ khỏi file này ngày 15/11/2026 để file gọn hơn. Cần xem lại: `git show 19764e9:sample_document/SESSION_PROMPTS_S1-S8.md`.
 
 ### Thứ tự còn lại (chốt 14–15/11/2026)
-1. **UX3** — viết lại 16 thông báo nặng kỹ thuật (mục "Việc kế tiếp").
+1. ~~**UX3**~~ — đã làm 18/11 (Phiên 29).
 2. **S3a** (Trung Vương; người chấm Vương và Khoa) — bộ đánh giá: 30 câu hỏi mỗi giáo trình (90 câu, em soạn một nửa, hai bạn soạn một nửa, hai bạn điền trang và câu trích nguyên văn); Recall@5/@10, MRR, Hit Rate; so chia đoạn phẳng với phân cấp trong một kho Chroma riêng; tỉ lệ chặn câu hỏi lạc đề; chấm 30 câu trắc nghiệm theo 5 tiêu chí, thang 1–5. Gộp thêm: hiệu chỉnh ngưỡng TopicGuard, đo CER/WER của OCR với khoảng 10 trang gõ tay, thử một file scan thật.
 3. **S3b** (Trung Vương) — cờ chất lượng, token và chi phí, số lần dùng lại cache. Gộp thêm: ghi số liệu thật của lần xử lý lại 3 giáo trình; quyết định có chia nhỏ job cho tài liệu rất lớn không.
 4. **S4** (Trung Vương) — xếp hạng lại kết quả tìm kiếm.
@@ -46,35 +46,9 @@ Mở một phiên Claude Code mới, gõ `/rename <tên session>`, rồi dán ng
 
 ---
 
-## Việc kế tiếp — UX3: viết lại 16 thông báo nặng kỹ thuật
+## Việc kế tiếp
 
-Rà soát ngày 15/11/2026 bằng tìm từ khóa trong giao diện và thông báo phía server. Chưa sửa mục nào. Hướng viết: nói kết quả cho người dùng, không tả cách máy làm. Màn hình sinh viên và quản trị không có mục nào.
-
-| # | Ở đâu | Câu hiện tại | Vấn đề |
-|---|---|---|---|
-| 1 | `CourseDetailView.vue`, tiêu đề hộp thoại xử lý | "Tùy chọn xử lý RAG tài liệu" | "RAG" |
-| 2 | Hộp thoại xử lý | "Chọn chế độ xử lý ngữ cảnh cho tài liệu…" | "xử lý ngữ cảnh" |
-| 3 | Lựa chọn 1 | "⚡ Xử lý nhanh cho Demo (25 trang đầu - Khuyên dùng)… không bị giới hạn Free Tier API" | Viết cho buổi demo; "Free Tier API" đã lỗi thời |
-| 4 | Lựa chọn 2 | "…môi trường có Google Gemini API trả phí (Pay-As-You-Go)" | Tên nhà cung cấp và gói cước |
-| 5 | Ghi chú khi xử lý lại | "…tạo lại toàn bộ đoạn nội dung cùng tóm tắt mục…" | "đoạn nội dung", "tóm tắt mục" |
-| 6 | Hộp thoại xóa tài liệu | "…xóa tệp tin và toàn bộ dữ liệu vector liên quan" | "dữ liệu vector" |
-| 7 | Danh sách tài liệu | "29 trang · 6 đoạn" | Số "đoạn" không có nghĩa với giảng viên |
-| 8 | `BackgroundTaskController.php`, nhãn tiến trình | "Đang trích xuất, phân đoạn và tạo vector" | Ba thuật ngữ liền nhau |
-| 9 | `LecturerDashboardView.vue` | "Tài liệu giáo trình đã xử lý RAG" | "RAG" |
-| 10 | `LearningObjectsView.vue`, chọn phạm vi | "Truy xuất các đoạn liên quan nhất…" / "Phân tích tuần tự… xây dựng đề cương có dẫn chứng rồi mới biên soạn" | Tả cách máy làm |
-| 11 | Tóm tắt phạm vi | "Toàn tài liệu · tổng hợp phân cấp" | "tổng hợp phân cấp" |
-| 12 | Mức "Mở rộng" | "Đọc nhiều ngữ cảnh hơn…" | "ngữ cảnh" |
-| 13 | Cài đặt nguồn nâng cao | "…kiểm soát kỹ ngữ cảnh RAG"; "Số đoạn nguồn (Top K)… truy xuất từ ChromaDB"; "…thời gian và hạn mức hợp lý" | "RAG", "Top K", "ChromaDB", "hạn mức" |
-| 14 | Nút kiểm tra chủ đề | "Kiểm tra nguồn RAG"; "Tổng đoạn trong phạm vi", "Đoạn đủ liên quan" | "RAG", đếm theo "đoạn" |
-| 15 | `LearningObjectVersionPanel.vue` | Nút "Tạo lại bằng RAG"; "…từ nguồn RAG hiện tại?" | "RAG" |
-| 16 | `RagService.php`, lỗi khi tạo học liệu | "Dịch vụ AI đang bị giới hạn lượt gọi…" | "giới hạn lượt gọi" |
-| ~~17~~ | `RagService.php` | "AI output failed grounded quality validation." | **Bỏ khỏi danh sách (17/11):** câu này không tới người dùng; job tạo học liệu đổi nó thành câu tiếng Việt |
-
-Gợi ý đã nêu: (1) "Xử lý tài liệu"; (6) "…xóa tệp và mọi nội dung đã đọc từ tệp"; (8) "Đang đọc và phân tích tài liệu"; (15) "Tạo lại từ tài liệu".
-
-**Chờ anh Triều Nguyên chốt trước khi làm:** sửa những mục nào (đề xuất: cả 16); lựa chọn "Xử lý nhanh cho Demo (25 trang đầu)" giữ và đổi tên thành "Chỉ xử lý 25 trang đầu", hay bỏ hẳn; commit đứng tên ai.
-
-Cùng lúc: thêm K-20 vào `TUTOR_SYNC.md` sau khi merge.
+S3a — bộ đánh giá RAG (prompt S3 bên dưới; người chấm Vương và Khoa, cả 3 giáo trình). UX3 đã làm ngày 18/11, chi tiết ở `SESSION_HANDOVER.md` Phiên 29.
 
 ---
 

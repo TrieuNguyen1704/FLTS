@@ -588,10 +588,10 @@ WHERE d.id = 17 ORDER BY s.order_index;
 |---|---|
 | Hiệu chỉnh lại TopicGuard trên dữ liệu phân cấp (bước 5 của H1) | 📋 Chờ có đủ 3 giáo trình. Ngưỡng 0.48 / 0.60 hiện vẫn là số đo trên dữ liệu cũ |
 | Ghi số liệu thật (thời gian, lượt gọi, token Gemini) của lần rebuild vào `SESSION_HANDOVER.md` | 📋 Chờ sau khi xử lý xong |
-| Kế hoạch còn lại | 📋 UX3 → S3a (bộ đánh giá, người chấm Vương và Khoa) → S3b (token và chi phí) → S4 (xếp hạng lại) → S6 (tài liệu) |
+| Kế hoạch còn lại | 📋 S3a (bộ đánh giá, người chấm Vương và Khoa) → S3b (token và chi phí) → S4 (xếp hạng lại) → S6 (tài liệu) |
 | Xử lý lần đầu tài liệu lớn vượt 600 giây | ⏳ Triết học (243 trang, 62 mục) bị ngắt ở lần đầu, thử lại thì xong nhờ cache. UX2 đã nâng lên 1200 giây (PR #56); chia job theo cụm trang vẫn chưa làm |
 | OCR: CER/WER chính thức và thử file scan thật | 📋 Cần khoảng 10 trang scan kèm bản gõ tay; script `evaluation/ocr_accuracy.py` đã có. Chưa thử một file scan thật qua giao diện. Mã PB Jira cho OCR chưa có |
-| UX3: viết lại 16 thông báo nặng kỹ thuật | 📋 Việc kế tiếp. Danh sách ở `sample_document/SESSION_PROMPTS_S1-S8.md`, mục "Việc kế tiếp". Chờ chốt số mục sửa và lựa chọn "Xử lý nhanh cho Demo" |
+| UX3: viết lại thông báo nặng kỹ thuật (nhánh `fix/ux3-plain-wording`) | ⏳ Đã push, **chưa merge**. Chi tiết ở `SESSION_HANDOVER.md` Phiên 29 |
 | Lỗi mục lục còn lại | ❓ Toán rời rạc: dòng liệt kê "7. Mệnh đề phức hợp" vẫn bị nhận làm tiêu đề mục; bảng chân trị bị dàn thành chuỗi số. Kinh tế vi mô (không có bookmark) chỉ nhận ra 1–2 mục ở chương 2–5 |
 | Kiểm tra giao diện R1–R3 và lịch trên trình duyệt | 📋 Người học tự xem: trang Xếp hạng, trang cá nhân, Lịch dạy/Lịch học (kéo thả, điện thoại), trang Tài khoản. Có 10 tài khoản sinh viên thử nghiệm trong lớp MTH-254 CIS (xem `SESSION_HANDOVER.md` Phiên 27) |
 
