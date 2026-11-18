@@ -6,14 +6,16 @@ groups the slide titles into chapters and sections by start page; everything els
 """
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from pydantic import BaseModel, Field
 
 from app import config
 from app.services import grounding
-from rag_pipeline import PipelineError, slide_sections
+from rag_pipeline import PipelineError, _title_key, slide_sections
 
+CHAPTER_LABEL = re.compile(r'^(?:chương|chapter|bài|lecture|phần|part)\s*[\dIVXLC]+\s*[:.\-–]?\s*', re.IGNORECASE)
 MAX_CHAPTERS = 30
 MAX_SECTIONS_PER_CHAPTER = 12
 
@@ -45,7 +47,8 @@ def outline_instruction(hints: list[tuple[int, str]]) -> str:
         '"Chương N" slide. A file with one lecture has exactly one chapter.\n'
         f'- Inside each chapter, group consecutive slides into 2 to {MAX_SECTIONS_PER_CHAPTER} sections by topic. '
         'A section starts at the first slide of its topic. Numbered slide titles ("1. ...", "2. ...") and '
-        'title-only divider slides usually start sections.\n'
+        'title-only divider slides usually start sections. A chapter of 8 slides or more has at least 2 sections, '
+        'and a section never repeats its chapter title.\n'
         '- Administrative slides (course information, grading, references, contents, questions, "The End") '
         'start no section; they belong to the surrounding one.\n'
         '- Titles: short (at most 10 words), in the language of the slides, using the slides\' own wording. '
@@ -72,10 +75,14 @@ def _normalized(draft: SlideOutlineDraft, pages: list[int]) -> list[dict[str, An
     chapters[0]['start_page'] = min(pages)
     for index, chapter in enumerate(chapters):
         end = chapters[index + 1]['start_page'] if index + 1 < len(chapters) else max(pages) + 1
+        chapter['pages'] = end - chapter['start_page']
         sections: list[dict[str, Any]] = []
         for section in sorted(chapter['sections'], key=lambda item: item.start_page):
             title = ' '.join(section.title.split())[:120]
             if not title or section.start_page not in valid or not chapter['start_page'] <= section.start_page < end:
+                continue
+            # "PHP cơ bản" > "Chương 02: PHP cơ bản" is the chapter again, not a section of it.
+            if _title_key(CHAPTER_LABEL.sub('', title)) == _title_key(CHAPTER_LABEL.sub('', chapter['title'])):
                 continue
             if sections and section.start_page <= sections[-1]['start_page']:
                 continue
@@ -96,20 +103,37 @@ def build_slide_outline(hints: list[tuple[int, str]], final_page: int | None) ->
         return []
     pages = [page for page, _ in hints]
 
-    def validator(model: BaseModel) -> None:
-        if sum(1 + len(chapter['sections']) for chapter in _normalized(model, pages)) < 2:
-            raise ValueError('the slide outline has fewer than two sections')
-
     try:
         payload, _ = grounding.structured_generation_cached(
-            outline_instruction(hints), SlideOutlineDraft, 'slide-outline', validator,
+            outline_instruction(hints), SlideOutlineDraft, 'slide-outline', lambda model: _check(model, pages),
         )
     except PipelineError as error:
         if error.code in {'GEMINI_RATE_LIMITED', 'GEMINI_UNAVAILABLE'}:
             raise
-        config.LOGGER.warning('Slide outline rejected, using one section: %s', error)
-        return []
-    except ValueError as error:
-        config.LOGGER.warning('Slide outline rejected, using one section: %s', error)
-        return []
+        config.LOGGER.warning('Slide outline rejected (%s), asking again', error.__cause__ or error)
+        try:
+            # A different instruction is a different cache entry, so the rejected answer is not reused.
+            payload, _ = grounding.structured_generation_cached(
+                outline_instruction(hints) + RETRY_NOTE, SlideOutlineDraft, 'slide-outline', lambda model: _check(model, pages),
+            )
+        except PipelineError as retry_error:
+            if retry_error.code in {'GEMINI_RATE_LIMITED', 'GEMINI_UNAVAILABLE'}:
+                raise
+            config.LOGGER.warning('Slide outline rejected again, using one section: %s', retry_error.__cause__ or retry_error)
+            return []
     return slide_sections(_normalized(SlideOutlineDraft.model_validate(payload), pages), final_page)
+
+
+RETRY_NOTE = (
+    '\n\nYour previous outline was rejected. Every chapter of 8 slides or more needs at least 2 sections, '
+    'and a section title must name a topic inside the chapter, not repeat the chapter title.'
+)
+
+
+def _check(model: BaseModel, pages: list[int]) -> None:
+    chapters = _normalized(model, pages)
+    if sum(1 + len(chapter['sections']) for chapter in chapters) < 2:
+        raise ValueError('the slide outline has fewer than two sections')
+    thin = [chapter['title'] for chapter in chapters if chapter.get('pages', 0) >= 8 and len(chapter['sections']) < 2]
+    if len(chapters) > 1 and thin:
+        raise ValueError(f'chapters without sections: {", ".join(thin[:5])}')
