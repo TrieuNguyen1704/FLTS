@@ -68,7 +68,7 @@ def restore_latex_escapes(value: Any) -> Any:
 
 # Evidence numbers copied into the text ("... ký hiệu bằng chữ in hoa [28, 29].") duplicate the
 # citations the server already stores per item, and mean nothing to learners.
-TRAILING_EVIDENCE_MARKERS = re.compile(r'(?<=\S)(?:\s*\[(?:Evidence\s*)?\d+(?:\s*,\s*\d+)*\])+(?=[.;:!?]?\s*$)')
+TRAILING_EVIDENCE_MARKERS = re.compile(r'(?<=\S)(?:\s*\[(?:(?:Evidence|Source)\s*)?\d+(?:\s*,\s*\d+)*\])+(?=[.;:!?]?\s*$)')
 
 
 def strip_evidence_markers(value: Any) -> Any:
