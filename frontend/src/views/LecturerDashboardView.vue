@@ -93,7 +93,7 @@ onMounted(loadDashboard)
           </div>
         </div>
         <strong>{{ documentCount }}</strong>
-        <small>Tài liệu giáo trình đã xử lý RAG</small>
+        <small>Tài liệu đã sẵn sàng tạo học liệu</small>
       </article>
 
       <article class="summary-card">

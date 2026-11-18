@@ -132,7 +132,7 @@ onMounted(load)
         <label class="field"><span class="field__label">Đáp án đúng</span><select v-model.number="question.correct_index" :disabled="object.status !== 'draft'"><option v-for="(_, optionIndex) in question.options" :key="optionIndex" :value="optionIndex">Lựa chọn {{ String.fromCharCode(65 + optionIndex) }}</option></select></label>
         <label class="field"><span class="field__label">Giải thích</span><textarea v-model="question.explanation" :disabled="object.status !== 'draft'" /></label>
         <div v-if="question.explanation" class="math-preview"><small>Hiển thị thực tế:</small><MathText :text="question.explanation" /></div>
-        <ul class="citation-list"><li v-for="citation in question.citations" :key="citation.vector_id">{{ citation.document_name || 'Tài liệu nguồn' }} · {{ citation.source_locator || citation.vector_id }}</li></ul>
+        <ul class="citation-list"><li v-for="citation in question.citations" :key="citation.vector_id">{{ citation.document_name || 'Tài liệu nguồn' }} · {{ citation.source_locator || 'Không rõ trang' }}</li></ul>
       </details>
       <p v-if="error" class="form-error">{{ error }}</p>
       <BaseButton v-if="object.status === 'draft' || object.has_unpublished_changes" type="submit" :loading="saving">Lưu thay đổi thành phiên bản mới</BaseButton>

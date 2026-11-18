@@ -311,7 +311,7 @@ onBeforeUnmount(() => document.removeEventListener('fullscreenchange', onFullscr
           <ul v-else>
             <li v-for="citation in selected.citations" :key="citation.vector_id">
               <span>{{ citation.document_name }}</span>
-              <small>{{ citation.source_locator || citation.vector_id }}</small>
+              <small>{{ citation.source_locator || 'Không rõ trang' }}</small>
             </li>
           </ul>
         </div>

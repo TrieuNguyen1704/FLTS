@@ -155,7 +155,7 @@ onMounted(load)
           <div><small>Mặt trước hiển thị</small><MathText :text="card.front" /></div>
           <div><small>Mặt sau hiển thị</small><MathText :text="card.back" /></div>
         </div>
-        <ul class="citation-list"><li v-for="citation in card.citations" :key="citation.vector_id">{{ citation.document_name || 'Tài liệu nguồn' }} · {{ citation.source_locator || citation.vector_id }}</li></ul>
+        <ul class="citation-list"><li v-for="citation in card.citations" :key="citation.vector_id">{{ citation.document_name || 'Tài liệu nguồn' }} · {{ citation.source_locator || 'Không rõ trang' }}</li></ul>
       </article>
 
       <p v-if="error" class="form-error">{{ error }}</p>

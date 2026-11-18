@@ -8,6 +8,7 @@ import { createRequestId } from '../utils/uuid'
 
 const props = defineProps({ courseId: { required: true }, learningObject: { type: Object, required: true } })
 const emit = defineEmits(['changed'])
+const ITEM_UNITS = { quiz: 'câu hỏi', flashcard: 'thẻ', mindmap: 'nút', slide: 'slide' }
 const versions = ref([]), loading = ref(true), working = ref(false), error = ref('')
 const form = reactive({ topic: '', difficulty: 'medium' })
 
@@ -24,7 +25,7 @@ async function load() {
 
 async function regenerate() {
   if (form.topic.trim().length < 3) { error.value = 'Chủ đề cần có ít nhất 3 ký tự.'; return }
-  if (!window.confirm('Tạo một phiên bản nháp mới từ nguồn RAG hiện tại? Phiên bản đang xuất bản sẽ không bị thay đổi.')) return
+  if (!window.confirm('Tạo một phiên bản nháp mới từ tài liệu hiện tại? Phiên bản đang xuất bản sẽ không bị thay đổi.')) return
   working.value = true; error.value = ''
   try {
     await learningObjectService.regenerate(props.courseId, props.learningObject.id, {
@@ -59,7 +60,7 @@ onMounted(load)
     <div class="regenerate-form">
       <label><span>Chủ đề</span><input v-model="form.topic" maxlength="500" /></label>
       <label><span>Độ khó</span><select v-model="form.difficulty"><option value="easy">Dễ</option><option value="medium">Trung bình</option><option value="hard">Khó</option></select></label>
-      <BaseButton :loading="working" @click="regenerate">Tạo lại bằng RAG</BaseButton>
+      <BaseButton :loading="working" @click="regenerate">Tạo lại từ tài liệu</BaseButton>
     </div>
     <p v-if="error" class="form-error">{{ error }}</p>
     <AppState v-if="loading" type="loading" title="Đang tải phiên bản" message="Vui lòng chờ trong giây lát." />
@@ -68,7 +69,7 @@ onMounted(load)
         <tbody><tr v-for="version in versions" :key="version.id">
           <td><strong>v{{ version.version_number }}</strong> <span v-if="version.is_published" class="published-label">Đang phát hành</span></td>
           <td>{{ ({ generated: 'AI tạo', edited: 'Giảng viên chỉnh sửa', restored: 'Khôi phục' })[version.change_type] || version.change_type }}</td>
-          <td>{{ version.item_count }} mục</td><td>{{ new Date(version.created_at).toLocaleString('vi-VN') }}</td>
+          <td>{{ version.item_count }} {{ ITEM_UNITS[learningObject.type] || 'mục' }}</td><td>{{ new Date(version.created_at).toLocaleString('vi-VN') }}</td>
           <td><BaseButton v-if="!version.is_published" variant="secondary" :disabled="working" @click="restore(version)">Khôi phục</BaseButton></td>
         </tr></tbody>
       </table>
