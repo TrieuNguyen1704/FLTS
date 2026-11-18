@@ -7,7 +7,7 @@ import threading
 from typing import Any
 
 from app import config
-from app.services import gemini, ocr, summaries, vector_store
+from app.services import gemini, ocr, slide_outline, summaries, vector_store
 from app.services.vector_store import chunk_metadata
 from rag_pipeline import (
     PipelineError, attach_document_sections, chunk_text, document_title, extract_document,
@@ -87,11 +87,17 @@ def process_document_content(
         ocr_min_chars=config.OCR_MIN_CHARS, ocr_engine=config.GENERATION_MODEL,
     )
     sections = extracted.metadata.get('outline') or []
+    slide_titles = extracted.metadata.pop('slide_titles', None) or []
     guessed_from_slides = extracted.metadata.get('slide_deck') and extracted.metadata.get('structure_source') == 'inferred_heading'
     if hierarchical and (not sections or guessed_from_slides):
-        # No headings, or headings guessed from slide text: the document is one section named after the file.
-        sections = whole_document_section(document_title(filename), extracted.page_count)
-        extracted.metadata.update(outline=sections, structure_source='document')
+        # Slides without bookmarks: chapters and sections from the slide titles (S9).
+        sections = slide_outline.build_slide_outline(slide_titles, extracted.page_count) if slide_titles else []
+        if sections:
+            extracted.metadata.update(outline=sections, structure_source='slide_outline')
+        else:
+            # No headings, or headings guessed from slide text: the document is one section named after the file.
+            sections = whole_document_section(document_title(filename), extracted.page_count)
+            extracted.metadata.update(outline=sections, structure_source='document')
     chunk_stats: dict[str, Any] = {}
     if hierarchical:
         chunks, chunk_stats = hierarchical_chunk_text(

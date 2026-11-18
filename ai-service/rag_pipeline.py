@@ -14,6 +14,8 @@ from typing import Any, Callable
 from docx import Document as DocxDocument
 from pypdf import PdfReader
 
+from slide_deck import clean_slide_page, repair_vietnamese, slide_title_hints
+
 
 class PipelineError(Exception):
     def __init__(self, code: str, message: str, stage: str, status_code: int = 422):
@@ -82,6 +84,21 @@ def whole_document_section(title: str, final_page: int | None = None) -> list[di
         'source_locator': 'page 1' if final_page else None, 'page_start': 1 if final_page else None,
         'detection_source': 'document', 'confidence': 1.0,
     }], final_page)
+
+
+def slide_sections(chapters: list[dict[str, Any]], final_page: int | None) -> list[dict[str, Any]]:
+    """Sections from a slide outline: chapters at level 1, their sections at level 2, by start page."""
+    sections: list[dict[str, Any]] = []
+    for chapter in chapters:
+        parent = _section_key(len(sections) + 1)
+        for level, item, parent_key in [(1, chapter, None), *((2, section, parent) for section in chapter['sections'])]:
+            sections.append({
+                'section_key': _section_key(len(sections) + 1), 'parent_key': parent_key, 'level': level,
+                'order_index': len(sections) + 1, 'title': item['title'],
+                'source_locator': f'page {item["start_page"]}', 'page_start': item['start_page'],
+                'detection_source': 'slide_outline', 'confidence': 0.8,
+            })
+    return _complete_section_paths(sections, final_page)
 
 
 def _title_key(value: str) -> str:
@@ -398,6 +415,10 @@ def _extract_pdf(
     # Pages still empty and not confirmed blank by OCR are counted so the lecturer learns which pages
     # the materials will not use (8a). A blank slide or separator page is not worth a warning.
     skipped_page_numbers = [number for number, value in page_texts.items() if not value and number not in blank_page_numbers]
+    slide_deck = landscape_pages * 2 > limit
+    if slide_deck:
+        # S9: shadowed titles, split or glued syllables and legacy font letters; textbooks skip this.
+        page_texts = repair_vietnamese({number: clean_slide_page(clean_text(value)) for number, value in page_texts.items()})
     # The [Page n] marker is kept for OCR pages too, so chunking, citations and outline work unchanged.
     pages = [f'[Page {number}]\n{value}' for number, value in page_texts.items() if value]
 
@@ -417,7 +438,7 @@ def _extract_pdf(
         'parser': 'pypdf', 'extracted_pages': limit, 'total_pages': total_pages,
         'structure_source': structure_source, 'outline': sections,
         # Headings guessed from slide text are noise ("MONITOR AND"); ingestion replaces them (see whole_document_section).
-        'slide_deck': landscape_pages * 2 > limit,
+        'slide_deck': slide_deck,
         # Added fields only: pages read that had a text layer, and those without (likely images).
         'text_pages': limit - len(skipped_page_numbers) - len(ocr_page_numbers) - len(blank_page_numbers),
         'skipped_pages': len(skipped_page_numbers),
@@ -431,6 +452,11 @@ def _extract_pdf(
     }
     if bookmark_quality is not None:
         metadata['bookmark_quality'] = bookmark_quality
+    if slide_deck:
+        # Input of the slide outline step in ingestion; removed there before the metadata is stored.
+        metadata['slide_titles'] = slide_title_hints(
+            {number: value for number, value in page_texts.items() if value}, _running_lines(text), _boilerplate_key,
+        )
     return ExtractedDocument(text=text, page_count=limit, metadata=metadata)
 
 
@@ -1059,7 +1085,8 @@ def hierarchical_chunk_text(
     by_key = {section['section_key']: section for section in sections}
     lines = _text_lines(text)
     running_lines = _running_lines(text)
-    use_anchors = structure_source == 'pdf_bookmark' and bool(sections)
+    # Slide outlines, like bookmarks, give each section a start page rather than a heading line.
+    use_anchors = structure_source in ('pdf_bookmark', 'slide_outline') and bool(sections)
     anchors: list[tuple[int, str]] = []
     heading_lines: set[int] = set()
     located = 0
