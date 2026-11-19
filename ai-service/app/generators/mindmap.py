@@ -134,11 +134,10 @@ def generate_whole_document_mindmap(request: MindmapGenerationRequest) -> dict[s
     branches = outline_meta['canonical_branches']
     canonical_requirement = (
         '- The following persisted hierarchy is authoritative. '
-        + (f'Use exactly these headings verbatim as the root\'s main branches, in this order: {" | ".join(branches)}. '
-           if branches else 'Use its top-level headings verbatim as root branches, in the same order. ')
-        + 'Enrich below them rather than replacing them with conceptual categories:\n'
+        f'Use exactly these headings verbatim as the root\'s main branches, in this order: {" | ".join(branches)}. '
+        'Enrich below them rather than replacing them with conceptual categories:\n'
         f'{outline_meta["canonical_outline"]}\n'
-    ) if outline_meta['canonical_outline'] else ''
+    ) if branches else ''
     reduce_instruction = (
         'Create the final Vietnamese whole-document mindmap by merging all numbered section outlines below.\n'
         + topic_data_block(request.topic)
