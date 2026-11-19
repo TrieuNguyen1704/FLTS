@@ -76,7 +76,7 @@ const sourceScopeOptions = [
   {
     value: 'broad',
     label: 'Mở rộng',
-    description: 'Đọc nhiều ngữ cảnh hơn; phù hợp chủ đề rộng nhưng xử lý lâu hơn.',
+    description: 'Dùng nhiều nội dung hơn; phù hợp chủ đề rộng nhưng tạo lâu hơn.',
     topK: 15,
     quizTopK: 15,
     maxPages: 10,
@@ -150,8 +150,8 @@ const sourceSelectionSummary = computed(() => selectedDocumentCount.value
   : `Toàn bộ ${processedDocuments.value.length} tài liệu đã xử lý`)
 const outputSummary = computed(() => `${activeForm.value[activeSettings.value.outputKey]} ${activeSettings.value.outputLabel}`)
 const scopeSummary = computed(() => isWholeDocument.value
-  ? (activeType.value === 'mindmap' ? `Toàn tài liệu · khoảng ${mindmapForm.target_node_count} nút` : 'Toàn tài liệu · tổng hợp phân cấp')
-  : `${activeScope.value.label}${isSourceScopeCustomized.value ? ' · đã tùy chỉnh' : ''}`)
+  ? `Toàn tài liệu${scopeSectionIds(activeForm.value).length ? ` · ${scopeSectionIds(activeForm.value).length} chương` : ''}${activeType.value === 'mindmap' ? ` · khoảng ${mindmapForm.target_node_count} nút` : ''}`
+  : activeScope.value.label)
 const previewFingerprint = computed(() => JSON.stringify({
   type: activeType.value,
   topic: activeForm.value.topic.trim(),
@@ -167,12 +167,6 @@ const hasCurrentSourcePreview = computed(() => Boolean(sourcePreview.value)
   && verifiedPreviewFingerprint.value === previewFingerprint.value)
 const canGenerateFromPreview = computed(() => hasCurrentSourcePreview.value
   && sourcePreview.value.assessment !== 'insufficient')
-const isSourceScopeCustomized = computed(() => {
-  const form = activeForm.value
-  const scope = activeScope.value
-  const expectedTopK = activeType.value === 'quiz' ? scope.quizTopK : scope.topK
-  return Number(form.top_k) !== expectedTopK || ('max_pages' in form && Number(form.max_pages) !== scope.maxPages)
-})
 
 function setSourceScope(scopeValue) {
   const form = activeForm.value
@@ -523,17 +517,17 @@ onBeforeUnmount(() => window.clearInterval(pollTimer))
           <legend>Phạm vi tổng hợp</legend>
           <label :class="{ active: activeForm.scope_mode === 'topic' }">
             <input v-model="activeForm.scope_mode" type="radio" value="topic" />
-            <span><strong>Theo chủ đề</strong><small>Truy xuất các đoạn liên quan nhất để tạo học liệu tập trung vào yêu cầu đã nhập.</small></span>
+            <span><strong>Theo chủ đề</strong><small>Tạo học liệu tập trung vào chủ đề bạn nhập.</small></span>
           </label>
           <label :class="{ active: activeForm.scope_mode === 'whole_document' }">
             <input v-model="activeForm.scope_mode" type="radio" value="whole_document" />
-            <span><strong>Toàn tài liệu</strong><small>Phân tích tuần tự toàn bộ tài liệu đã chọn, xây dựng đề cương có dẫn chứng rồi mới biên soạn học liệu.</small></span>
+            <span><strong>Toàn tài liệu</strong><small>Bao quát toàn bộ tài liệu hoặc các chương bạn chọn.</small></span>
           </label>
         </fieldset>
 
         <fieldset v-if="!isWholeDocument" class="source-scope-panel">
           <legend>Phạm vi tài liệu AI sử dụng</legend>
-          <p class="source-scope-panel__intro">Chọn mức độ bao quát phù hợp. Mức rộng hơn có thể tăng thời gian xử lý và lượng nội dung gửi tới mô hình.</p>
+          <p class="source-scope-panel__intro">Chọn mức độ bao quát phù hợp. Mức rộng hơn dùng nhiều nội dung hơn nhưng tạo lâu hơn.</p>
           <div class="source-scope-options">
             <button
               v-for="scope in sourceScopeOptions"
@@ -548,14 +542,6 @@ onBeforeUnmount(() => window.clearInterval(pollTimer))
               <p>{{ scope.description }}</p>
             </button>
           </div>
-          <details class="advanced-source-settings">
-            <summary>Cài đặt nguồn nâng cao</summary>
-            <p>Chỉ thay đổi khi cần kiểm soát kỹ ngữ cảnh RAG. Giá trị mặc định của phạm vi đã phù hợp cho phần lớn trường hợp.</p>
-            <div class="advanced-source-settings__grid">
-              <label class="field"><span class="field__label">Số đoạn nguồn (Top K)</span><input v-model.number="activeForm.top_k" type="number" min="3" max="15" /><small class="field__hint">Số đoạn văn liên quan nhất được truy xuất từ ChromaDB để làm căn cứ.</small></label>
-              <label v-if="activeType !== 'quiz'" class="field"><span class="field__label">Giới hạn trang được tổng hợp</span><input v-model.number="activeForm.max_pages" type="number" min="1" max="10" /><small class="field__hint">Giới hạn độ phủ trang nguồn để giữ tác vụ trong thời gian và hạn mức hợp lý.</small></label>
-            </div>
-          </details>
         </fieldset>
 
         <fieldset class="document-picker">
@@ -594,8 +580,8 @@ onBeforeUnmount(() => window.clearInterval(pollTimer))
           <div class="source-preview__header">
             <div>
               <span class="generation-summary__eyebrow">Bước kiểm tra trước khi tạo</span>
-              <h3 id="source-preview-title">Kiểm tra nguồn RAG</h3>
-              <p>Hệ thống tìm các đoạn liên quan trong tài liệu đã xử lý, rồi dùng AI đánh giá chủ đề có thực sự nằm trong tài liệu hay không. Bước này không sinh học liệu.</p>
+              <h3 id="source-preview-title">Kiểm tra tài liệu có đủ nội dung</h3>
+              <p>Hệ thống xem tài liệu có nói về chủ đề này không và có đủ nội dung cho số lượng bạn chọn không. Bước này chưa tạo học liệu.</p>
             </div>
             <BaseButton type="button" variant="secondary" :loading="sourcePreviewLoading" :disabled="!processedDocuments.length || sourcePreviewLoading" @click="checkSources">
               {{ hasCurrentSourcePreview ? 'Kiểm tra lại' : 'Kiểm tra nguồn' }}
@@ -624,17 +610,7 @@ onBeforeUnmount(() => window.clearInterval(pollTimer))
                 <dt>Chủ đề trong tài liệu</dt>
                 <dd>{{ topicSupportLabel(sourcePreview.topic_supported) }}</dd>
               </div>
-              <div>
-                <dt>{{ sourcePreview.retrieval?.scope_mode === 'whole_document' ? 'Đoạn đại diện' : 'Đoạn tìm thấy' }}</dt>
-                <dd>{{ sourcePreview.match_count }}</dd>
-              </div>
-              <div v-if="sourcePreview.retrieval?.scope_mode === 'whole_document'">
-                <dt>Tổng đoạn trong phạm vi</dt>
-                <dd>{{ sourcePreview.retrieval.total_scope_chunks }}</dd>
-              </div>
-              <div><dt>Đoạn đủ liên quan</dt><dd>{{ sourcePreview.usable_match_count }}</dd></div>
-              <div><dt>Tài liệu đóng góp</dt><dd>{{ sourcePreview.document_count }}</dd></div>
-              <div><dt>Vị trí nguồn</dt><dd>{{ sourcePreview.source_locator_count }}</dd></div>
+              <div><dt>Số trang tìm thấy nội dung</dt><dd>{{ sourcePreview.source_locator_count }}</dd></div>
             </dl>
 
             <div v-if="sourcePreview.matches.length" class="source-preview__matches">
@@ -643,12 +619,11 @@ onBeforeUnmount(() => window.clearInterval(pollTimer))
                   <span>
                     <strong>{{ match.document_name }}</strong>
                     <small v-if="sectionLabel(match)" :title="sectionLabel(match)">Mục: {{ sectionLabel(match) }}</small>
-                    <small>{{ match.source_locator || 'Không xác định vị trí' }}</small>
+                    <small>{{ match.source_locator || 'Không rõ trang' }}</small>
                   </span>
                   <span class="relevance-label" :class="`relevance-label--${match.relevance}`">{{ relevanceLabel(match.relevance) }}</span>
                 </summary>
                 <p>{{ match.excerpt }}</p>
-                <small>Độ tương đồng {{ Number(match.similarity ?? match.score).toFixed(3) }} — dùng để so sánh tương đối giữa các đoạn, không phải phần trăm chính xác.</small>
               </details>
             </div>
           </div>
@@ -787,13 +762,6 @@ onBeforeUnmount(() => window.clearInterval(pollTimer))
 }
 
 .source-scope-panel__intro,
-.advanced-source-settings > p,
-.document-picker__help {
-  margin: 0 0 14px;
-  color: var(--color-text-2);
-  font-size: .8rem;
-  line-height: 1.5;
-}
 
 .source-scope-options {
   display: grid;
@@ -843,26 +811,9 @@ onBeforeUnmount(() => window.clearInterval(pollTimer))
   line-height: 1.45;
 }
 
-.advanced-source-settings {
-  margin-top: 14px;
-  border-top: 1px solid var(--color-border);
-  padding-top: 12px;
-}
 
-.advanced-source-settings summary {
-  color: var(--color-accent);
-  font-size: .82rem;
-  font-weight: 700;
-  cursor: pointer;
-}
 
-.advanced-source-settings > p { margin-top: 10px; }
 
-.advanced-source-settings__grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 18px;
-}
 
 .source-preview {
   margin: 2px 0 18px;
@@ -1021,13 +972,7 @@ onBeforeUnmount(() => window.clearInterval(pollTimer))
 @media (max-width: 760px) {
   .mindmap-mode,
   .source-scope-options,
-  .advanced-source-settings__grid,
-  .generation-summary,
-  .generation-summary dl,
-  .source-preview__metrics {
-    grid-template-columns: 1fr;
-  }
-
+  
   .source-scope-option {
     min-height: auto;
     border-right: 0;

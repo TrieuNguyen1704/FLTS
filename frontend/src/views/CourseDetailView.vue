@@ -127,7 +127,6 @@ const processDialogOpen = computed({
 })
 const singleProcessTarget = computed(() => (processTargets.value.length === 1 ? processTargets.value[0] : null))
 const anyProcessTargetProcessed = computed(() => processTargets.value.some((doc) => doc.processing_status === 'processed'))
-const processOption = ref('demo')
 const processingDocument = ref(false)
 const quizToDelete = ref(null)
 const deletingQuiz = ref(false)
@@ -325,8 +324,6 @@ async function downloadDocument(doc) {
 
 function openProcessModal(docs) {
   processTargets.value = Array.isArray(docs) ? docs : [docs]
-  // Reprocessing an already processed document is usually meant to read the whole file.
-  processOption.value = processTargets.value.some((doc) => doc.processing_status === 'processed') ? 'full' : 'demo'
 }
 
 function processLabel(doc) {
@@ -338,7 +335,7 @@ function processLabel(doc) {
 async function confirmProcessDocument() {
   const targets = processTargets.value.filter((doc) => doc.processing_status !== 'processing')
   if (!targets.length) return
-  const payload = processOption.value === 'demo' ? { max_pages: 25 } : {}
+  const payload = {}
   const failed = []
   processingDocument.value = true
   try {
@@ -363,9 +360,7 @@ async function confirmProcessDocument() {
   const queued = targets.length - failed.length
   if (queued) {
     const what = queued === 1 ? 'Tài liệu' : `${queued} tài liệu`
-    toast.show(processOption.value === 'demo'
-      ? `${what} đã được đưa vào hàng đợi xử lý nhanh (25 trang đầu).`
-      : `${what} đã được đưa vào hàng đợi xử lý toàn bộ.`)
+    toast.show(`${what} đã được đưa vào hàng đợi xử lý.`)
     backgroundTasks.fetchTasks()
   }
   if (failed.length) toast.show(`Không bắt đầu xử lý được: ${failed.join('; ')}`, 'error')
@@ -711,7 +706,7 @@ onMounted(loadCourse)
               </td>
               <td>
                 <strong>{{ doc.original_name }}</strong>
-                <small>{{ doc.mime_type }}<template v-if="doc.extraction_summary"> · {{ doc.extraction_summary.extracted_pages }} trang · {{ doc.extraction_summary.chunk_count }} đoạn</template></small>
+                <small v-if="doc.extraction_summary">{{ doc.extraction_summary.extracted_pages }} trang</small>
                 <small v-if="skippedPagesWarning(doc.extraction_summary)" class="document-warning" role="note" :title="SKIPPED_PAGES_HINT">
                   {{ skippedPagesWarning(doc.extraction_summary) }}
                 </small>
@@ -987,7 +982,7 @@ onMounted(loadCourse)
     :loading="deleting"
     @confirm="removeSelectedDocuments"
   >
-    <p>Bạn có chắc chắn muốn xóa {{ selectedDocuments.length }} tài liệu sau? Tệp và nội dung đã đọc từ các tệp này sẽ bị xóa.</p>
+    <p>Bạn có chắc chắn muốn xóa {{ selectedDocuments.length }} tài liệu sau? Tệp và mọi nội dung hệ thống đã đọc từ các tệp này sẽ bị xóa.</p>
     <ul class="bulk-delete-list">
       <li v-for="doc in selectedDocuments" :key="doc.id">{{ doc.original_name }}</li>
     </ul>
@@ -1003,47 +998,31 @@ onMounted(loadCourse)
     @confirm="removeDocument"
   >
     <p>
-      Bạn có chắc chắn muốn xóa tài liệu <strong>{{ documentToDelete?.original_name }}</strong>? Thao tác này sẽ xóa tệp tin và toàn bộ dữ liệu vector liên quan.
+      Bạn có chắc chắn muốn xóa tài liệu <strong>{{ documentToDelete?.original_name }}</strong>? Thao tác này sẽ xóa tệp và mọi nội dung hệ thống đã đọc từ tệp.
     </p>
   </AppModal>
 
-  <!-- MODAL: TÙY CHỌN XỬ LÝ RAG TÀI LIỆU -->
+  <!-- MODAL: XỬ LÝ TÀI LIỆU -->
   <AppModal
     v-model="processDialogOpen"
     :title="singleProcessTarget
-      ? (singleProcessTarget.processing_status === 'processed' ? 'Xử lý lại tài liệu' : 'Tùy chọn xử lý RAG tài liệu')
+      ? (singleProcessTarget.processing_status === 'processed' ? 'Xử lý lại tài liệu' : 'Xử lý tài liệu')
       : `Xử lý ${processTargets.length} tài liệu`"
     :confirm-label="singleProcessTarget?.processing_status === 'processed' ? 'Xử lý lại' : 'Bắt đầu xử lý'"
     :loading="processingDocument"
     @confirm="confirmProcessDocument"
   >
     <p>
-      <template v-if="singleProcessTarget">Chọn chế độ xử lý ngữ cảnh cho tài liệu <strong>{{ singleProcessTarget.original_name }}</strong>:</template>
-      <template v-else>Chọn chế độ xử lý cho {{ processTargets.length }} tài liệu. Tài liệu đã xử lý sẽ được xử lý lại.</template>
+      <template v-if="singleProcessTarget">Hệ thống sẽ đọc toàn bộ tài liệu <strong>{{ singleProcessTarget.original_name }}</strong> để dùng tạo học liệu.</template>
+      <template v-else>Hệ thống sẽ đọc toàn bộ {{ processTargets.length }} tài liệu sau. Tài liệu đã xử lý sẽ được đọc lại.</template>
     </p>
     <ul v-if="!singleProcessTarget" class="bulk-delete-list">
       <li v-for="doc in processTargets" :key="doc.id">{{ doc.original_name }}</li>
     </ul>
     <p v-if="anyProcessTargetProcessed" class="reprocess-note">
-      {{ singleProcessTarget ? 'Tài liệu này đã được xử lý.' : 'Có tài liệu đã được xử lý.' }} Xử lý lại sẽ đọc lại tệp và tạo lại toàn bộ đoạn nội dung cùng tóm tắt mục. Học liệu đã tạo vẫn giữ nguyên
-      nội dung và trích dẫn. Trong lúc xử lý, chưa thể dùng tài liệu này để tạo học liệu mới.
+      {{ singleProcessTarget ? 'Tài liệu này đã được xử lý.' : 'Có tài liệu đã được xử lý.' }} Xử lý lại sẽ đọc lại tệp từ đầu. Học liệu đã tạo vẫn giữ nguyên.
+      Trong lúc xử lý, chưa thể dùng tài liệu này để tạo học liệu mới.
     </p>
-    <div class="process-options-list">
-      <label class="process-option" :class="{ 'process-option--selected': processOption === 'demo' }">
-        <input v-model="processOption" type="radio" value="demo" />
-        <div class="process-option__content">
-          <strong>⚡ Xử lý nhanh cho Demo (25 trang đầu - Khuyên dùng)</strong>
-          <p>Tối ưu tốc độ trình chiếu (chỉ ~10-15 giây). Đủ kiến thức 1 chương hoàn chỉnh để tạo Quiz mà không bị giới hạn Free Tier API.</p>
-        </div>
-      </label>
-      <label class="process-option" :class="{ 'process-option--selected': processOption === 'full' }">
-        <input v-model="processOption" type="radio" value="full" />
-        <div class="process-option__content">
-          <strong>📖 Xử lý toàn bộ tài liệu</strong>
-          <p>Trích xuất toàn bộ các trang. Khuyên dùng cho tài liệu ngắn hoặc môi trường có Google Gemini API trả phí (Pay-As-You-Go).</p>
-        </div>
-      </label>
-    </div>
   </AppModal>
 
   <!-- MODAL: XÓA HỌC LIỆU -->
@@ -1553,55 +1532,6 @@ onMounted(loadCourse)
   color: var(--color-text);
   font-size: 0.875rem;
   line-height: 1.5;
-}
-
-.process-options-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin: 14px 0 8px;
-}
-
-.process-option {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 14px 16px;
-  border: 1.5px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  cursor: pointer;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
-}
-
-.process-option:hover {
-  background: var(--color-surface-2);
-  border-color: var(--color-accent);
-}
-
-.process-option--selected {
-  border-color: var(--color-accent);
-  background: var(--color-accent-soft);
-}
-
-.process-option input[type="radio"] {
-  width: auto;
-  margin-top: 3px;
-  cursor: pointer;
-}
-
-.process-option__content strong {
-  display: block;
-  font-size: 0.88rem;
-  color: var(--color-text);
-  margin-bottom: 3px;
-}
-
-.process-option__content p {
-  margin: 0;
-  font-size: 0.78rem;
-  color: var(--color-text-2);
-  line-height: 1.4;
 }
 
 @media (max-width: 768px) {

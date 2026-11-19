@@ -263,7 +263,7 @@ class SprintThreeEnrollmentAndTasksTest extends TestCase
         $this->assertSame('queued', $queued['status']);
         $this->assertTrue($queued['is_active']);
         $this->assertSame('Đang chờ trong hàng đợi', $queued['stage_label']);
-        $this->assertSame('Đang trích xuất, phân đoạn và tạo vector', $tasks['doc_'.$runs['extracting']->id]['stage_label']);
+        $this->assertSame('Đang đọc và phân tích tài liệu', $tasks['doc_'.$runs['extracting']->id]['stage_label']);
         $this->assertSame('Đang lưu kết quả xử lý', $tasks['doc_'.$runs['persisting']->id]['stage_label']);
     }
 

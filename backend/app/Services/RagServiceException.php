@@ -30,8 +30,8 @@ class RagServiceException extends RuntimeException
             'GEMINI_RATE_LIMITED' => "Dịch vụ tạo {$objectName} đang bận. Vui lòng thử lại sau ít phút.",
             'GEMINI_UNAVAILABLE' => "Dịch vụ AI đang quá tải tạm thời khi tạo {$objectName}. Các phần đã hoàn tất được giữ lại; vui lòng thử lại sau ít phút.",
             'NO_GROUNDED_CONTEXT' => 'Không tìm thấy đủ nội dung phù hợp trong tài liệu đã chọn.',
-            'UNGROUNDABLE_CITATION' => "AI chưa gắn được dẫn chứng hợp lệ cho {$objectName}. Kết quả không được lưu để tránh sai nguồn; vui lòng thử lại.",
-            'LEARNING_OBJECT_QUALITY_INSUFFICIENT' => "Nội dung {$objectName} chưa đạt độ phủ yêu cầu và không được lưu. Hãy điều chỉnh phạm vi hoặc thử lại.",
+            'UNGROUNDABLE_CITATION' => "AI chưa tìm đúng nguồn cho nội dung {$objectName} nên chưa lưu. Vui lòng thử lại.",
+            'LEARNING_OBJECT_QUALITY_INSUFFICIENT' => "Tài liệu chưa đủ nội dung cho số lượng {$objectName} bạn chọn. Hãy giảm số lượng hoặc chọn thêm tài liệu.",
             default => "Chưa thể tạo {$objectName} lúc này. Vui lòng thử lại sau.",
         };
     }

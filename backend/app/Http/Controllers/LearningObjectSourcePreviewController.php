@@ -66,7 +66,7 @@ class LearningObjectSourcePreviewController
             return response()->json($preview);
         } catch (RagServiceException $exception) {
             $message = $exception->getCode() === 429
-                ? 'Dịch vụ AI đang bị giới hạn lượt gọi. Vui lòng thử lại sau ít phút.'
+                ? 'Hệ thống đang bận, vui lòng thử lại sau ít phút.'
                 : self::UNAVAILABLE_MESSAGE;
             return response()->json(['message' => $message], $exception->getCode());
         } catch (ConnectionException|\RuntimeException) {

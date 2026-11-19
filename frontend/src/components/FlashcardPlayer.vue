@@ -78,7 +78,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeyboard))
         <span class="flashcard__face flashcard__back"><small>Đáp án</small><MathText :text="backText" /><span v-if="currentCard.hint" class="flashcard__hint"><strong>Gợi ý ghi nhớ:</strong> <MathText :text="currentCard.hint" /></span></span>
       </span>
     </button>
-    <div v-if="flipped && currentCard.citations?.length" class="flashcard-sources"><strong>Nguồn tham khảo</strong><span v-for="citation in currentCard.citations" :key="citation.vector_id">{{ citation.document_name || 'Tài liệu nguồn' }} · {{ citation.source_locator || citation.vector_id }}</span></div>
+    <div v-if="flipped && currentCard.citations?.length" class="flashcard-sources"><strong>Nguồn tham khảo</strong><span v-for="citation in currentCard.citations" :key="citation.vector_id">{{ citation.document_name || 'Tài liệu nguồn' }} · {{ citation.source_locator || 'Không rõ trang' }}</span></div>
     <div class="flashcard-player__controls">
       <button type="button" class="button button--secondary" :disabled="currentIndex === 0" @click="goTo(currentIndex - 1)">← Thẻ trước</button>
       <div v-if="reviewMode" class="flashcard-ratings" :class="{ disabled: !flipped || busy }">

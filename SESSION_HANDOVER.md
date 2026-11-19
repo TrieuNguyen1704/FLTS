@@ -377,3 +377,20 @@ Cách chạy PHPUnit không đụng dữ liệu thật (từ Phiên 09): contain
   * **Trước đây sinh viên chỉ thấy tên giảng viên.** Nay trang khóa học của sinh viên có thẻ giảng viên (ảnh, liên hệ, link trang cá nhân) và "Thành viên lớp" có ô tìm kiếm (`GET /api/courses/{id}/members`); bạn đã ẩn hồ sơ vẫn có tên trong danh sách nhưng không mở được. Giảng viên bấm tên sinh viên trong danh sách lớp để mở trang cá nhân.
   * PHPUnit thêm 2 test (link đăng ký lịch; liên hệ và danh sách thành viên): **199 tests / 1292 assertions OK**. Thử thật: link đăng ký có 1 buổi, giảng viên thêm buổi thì link có 2 buổi, tắt link thì trả 404; sinh viên `khanhlinh.sv` thấy giảng viên "Cô Thảo" kèm email và 11 thành viên lớp MTH-254 CIS. Đã xóa buổi thử, giữ buổi "Chương 2. Lý Thuyết Tổ Hợp" anh Triều Nguyên tạo.
 * **Giới hạn:** không có email nhắc; học liệu chọn khi tạo chuỗi chỉ gắn vào buổi đầu tiên; chương lưu theo mã mục, xử lý lại giáo trình có thể làm chương đã chọn không còn khớp (khi đó chỉ mất phần điền sẵn).
+
+### Phiên làm việc 29 — Ngày 18/11/2026 (UX3: bỏ chữ kỹ thuật khỏi giao diện giảng viên)
+* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên.
+* **Đầu phiên:** kiểm tra hôm 17/11 — PR #65–#68 đã merge, `main` trên máy đã cập nhật; cập nhật `TUTOR_SYNC.md` (K-21, K-22) qua PR #69.
+* **Nhánh:** `fix/ux3-plain-wording` (tạo từ `main` sau PR #69). Commit: Khánh Hưng (giao diện), Minh Khoa (thông báo phía server), Triều Nguyên (tài liệu).
+* **Cách làm:** đóng vai giảng viên, rà mọi màn hình giảng viên dùng; danh sách 16 mục cũ thêm 7 mục mới = 23 mục, anh Triều Nguyên duyệt cả 23. Anh chốt **bỏ hẳn** lựa chọn "Xử lý nhanh cho Demo (25 trang đầu)" và khối "Cài đặt nguồn nâng cao"; em chốt phần còn lại.
+* **Đã sửa:**
+  * Trang Tổng quan: "Tài liệu giáo trình đã xử lý RAG" → "Tài liệu đã sẵn sàng tạo học liệu".
+  * Danh sách tài liệu: bỏ "application/pdf" và số "đoạn", chỉ còn số trang; hộp xóa tài liệu không còn "dữ liệu vector"; tiến trình xử lý "Đang đọc và phân tích tài liệu".
+  * Hộp xử lý tài liệu: bỏ hai lựa chọn, luôn xử lý toàn bộ tài liệu (giao diện không gửi `max_pages` nữa; API vẫn nhận tham số này); tiêu đề "Xử lý tài liệu"; ghi chú xử lý lại ngắn gọn.
+  * Trang tạo học liệu: mô tả "Theo chủ đề" và "Toàn tài liệu" viết theo kết quả cho giảng viên; tóm tắt "Toàn tài liệu · N chương"; bỏ khối "Cài đặt nguồn nâng cao" (Top K, ChromaDB) — số đoạn và số trang lấy theo 3 mức Tập trung/Cân bằng/Mở rộng.
+  * Kiểm tra tài liệu: tên "Kiểm tra tài liệu có đủ nội dung"; chỉ giữ kết luận, "Chủ đề trong tài liệu" và "Số trang tìm thấy nội dung" cùng các đoạn trích; bỏ các con số đếm đoạn và điểm giống nhau "0.734".
+  * Trích dẫn không có số trang hiện "Không rõ trang" thay cho mã kỹ thuật (trình soạn Quiz/Flashcard, mindmap, trang làm quiz và ôn flashcard của sinh viên).
+  * Bảng phiên bản: "Tạo lại từ tài liệu"; số mục ghi theo loại (câu hỏi, thẻ, nút, slide).
+  * Thông báo lỗi: "Hệ thống đang bận, vui lòng thử lại sau ít phút."; "AI chưa tìm đúng nguồn cho nội dung … nên chưa lưu"; "Tài liệu chưa đủ nội dung cho số lượng … bạn chọn. Hãy giảm số lượng hoặc chọn thêm tài liệu."
+* **Kết quả test thật:** PHPUnit **199 tests / 1292 assertions OK** (3 test sửa theo câu chữ mới); `npm run build` thành công. Container `api`, `queue-worker`, `generation-worker`, `web` đã rebuild.
+* **Chưa kiểm:** chưa xem trên trình duyệt.

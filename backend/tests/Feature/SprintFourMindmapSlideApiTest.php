@@ -98,7 +98,7 @@ class SprintFourMindmapSlideApiTest extends TestCase
             'error_code' => 'GROUNDING_VALIDATION_FAILED',
         ]);
         $run = LearningObject::findOrFail($response->json('learning_object.id'))->generationRuns()->findOrFail($runId);
-        $this->assertStringContainsString('dẫn chứng hợp lệ', $run->error_message);
+        $this->assertStringContainsString('chưa tìm đúng nguồn', $run->error_message);
         $this->assertStringNotContainsString('citation 84', $run->error_message);
     }
 

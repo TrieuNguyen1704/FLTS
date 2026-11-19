@@ -342,7 +342,7 @@ class SprintTwoRagApiTest extends TestCase
 
         $this->withToken($token)->postJson("/api/courses/{$course->id}/evidence-prototypes", ['prompt' => 'Find the source'])
             ->assertStatus(429)
-            ->assertJsonPath('message', 'Dịch vụ AI đang bị giới hạn lượt gọi. Vui lòng thử lại sau ít phút.')
+            ->assertJsonPath('message', 'Hệ thống đang bận, vui lòng thử lại sau ít phút.')
             ->assertJsonMissingPath('detail');
     }
 

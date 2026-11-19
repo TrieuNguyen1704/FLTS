@@ -323,7 +323,7 @@ onBeforeUnmount(() => { stopTimer(); if (draftTimer) window.clearTimeout(draftTi
                 :key="citation.vector_id"
               >
                 <strong>{{ citation.document_name || 'Tài liệu giáo trình' }}</strong>
-                <span> · {{ citation.source_locator || citation.vector_id }}</span>
+                <span> · {{ citation.source_locator || 'Không rõ trang' }}</span>
               </li>
             </ul>
           </div>
