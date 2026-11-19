@@ -79,6 +79,9 @@ def reliable_root_branches(canonical_sections: list[dict[str, Any]]) -> list[str
         ))
         if len(subsections) >= 2:
             return subsections
+        # A lone root (often the file-named section of a slide deck without headings) cannot be
+        # the main branches of a map that needs at least two, so nothing is enforced.
+        return []
     # A root "BÀI 7" continues the chapter numbering (see rag_pipeline._heading_level).
     chapters = [root for root in roots if CHAPTER_HEADING.match(root) or re.match(r'(?i)^bài\s+\d', root)]
     if len(chapters) < 2:

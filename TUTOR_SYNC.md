@@ -47,7 +47,7 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 | Commit đã giải thích tới | `99e3078` (Merge PR #68), ngày 17/11/2026 |
 | Bản bàn giao gia sư làm nền | `sample_document/FLTS_SYSTEM_TUTOR_HANDOVER_PROMPT.md`, commit `9c903bd`, ngày 09/11/2026 |
 | PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43, #44 (chỉ thêm file này), #45, #46, #47, #48, #49, #50, #51, #52, #53, #54, #55, #56, #57, #58 (chỉ tài liệu), #59, #61 (bỏ cảnh báo OCR, đã ghi trong K-18), #62, #63, #64 (chỉ tài liệu), #65, #66 (chỉ tài liệu), #67, #68 |
-| Cập nhật lần cuối | 18/11/2026, Claude Code |
+| Cập nhật lần cuối | 19/11/2026, Claude Code. K-23 viết trước khi merge, trên nhánh `feat/s9-slide-decks` (đỉnh nhánh `e9c33cc`); merge xong thì dời mốc sang commit merge |
 
 ---
 
@@ -61,7 +61,7 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 | Mục lục PDF (bookmark) | Lấy bookmark nếu có | Bookmark được **chấm chất lượng**. Bookmark kém thì bị bỏ toàn bộ và hệ thống tự suy luận heading | §4 K-03, K-04 |
 | Chặn chủ đề lạc đề | Không có | **TopicGuard**: ngưỡng cosine 0.48 / 0.60 cộng Gemini phán xét, kiểm ở 3 lớp. Trả 422 `TOPIC_NOT_IN_SOURCE` | §4 K-01 |
 | Gói Gemini | Gói miễn phí, hay bị 429 | **Tier 1 trả phí** từ 10/11/2026. Model **không đổi**: `gemini-embedding-2` (768 chiều), `gemini-3.5-flash-lite` | §4 K-02 |
-| Số test | 69 PHPUnit, 61 pytest | **199 PHPUnit / 1292 assertion** và **133 pytest** trên `main` sau PR #68, chạy thật ngày 17/11/2026 (PR #52 đã chạy cả MySQL) | `SESSION_HANDOVER.md` §4 |
+| Số test | 69 PHPUnit, 61 pytest | **199 PHPUnit / 1292 assertion** và **144 pytest** (S9, chạy thật 18/11/2026; `main` sau PR #68 là 133) (PR #52 đã chạy cả MySQL) | `SESSION_HANDOVER.md` §4 |
 | Lớp học phần | Không có; sinh viên ghi danh thẳng vào khóa | Khóa học → **lớp học phần** → sinh viên. Mỗi khóa có ít nhất một lớp (mặc định "Lớp 1"); mã tham gia thuộc về lớp. Tài liệu và vector vẫn ở mức khóa | §4 K-09 |
 | CI GitHub | `php -l`, PHPUnit, `npm run build` | Thêm job pytest cho ai-service, dựng ChromaDB làm service container, không cần khóa Gemini | §4 K-08 |
 | Rate limit và bảo mật nhập liệu | Không có rate limit | Có giới hạn cho đăng nhập, đăng ký, đặt lại mật khẩu, tạo học liệu, source-preview. Vượt ngưỡng trả 429 `RATE_LIMITED`. Mật khẩu mới cần chữ và số | §4 K-07 |
@@ -69,6 +69,7 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 | Bảng MySQL mới/đổi | n/a | `document_sections` thêm `content_word_count`, `summary`, `summary_hash`, `summary_source`, `summary_key_points`, `summary_vector_id`. `document_chunks` thêm `node_type` | §4 K-03 |
 | Tài liệu trong `docs/` | 15 file status/evidence/sprint | Đã gỡ 15 file đó. `docs/` còn `CODEBASE_GUIDE_VI.md`, `ADMIN_CONTROL_CENTER_STATUS.md` và `reference/` (tài liệu chính thức .docx/.xlsx). File cũ vẫn còn trong lịch sử Git | §4 K-05 |
 | Mục 15 bản bàn giao (bản đồ tài liệu) | Trỏ tới `docs/LEARNING_OBJECT_RAG_QUALITY_ARCHITECTURE.md`, `docs/RAG_INGESTION_RELIABILITY.md`, `docs/SPRINT_*` | Các file này **không còn**. Nội dung kiến trúc RAG hiện nằm trong `README.md`, `docs/CODEBASE_GUIDE_VI.md` và `PROJECT_CONTEXT.md` mục 54 | §4 K-05 |
+| Bộ slide (quá nửa trang nằm ngang) | Không nhắc | Được sửa chữ (VNI, chữ tách, chữ dính) rồi được Gemini chia chương và mục theo trang bắt đầu (`structure_source = slide_outline`). Không dựng được mục lục đạt yêu cầu thì là một mục theo tên file | §4 K-23 |
 | Giới hạn upload | 10 MB (`DOCUMENT_MAX_KB`) | **50 MB** từ một biến `DOCUMENT_MAX_MB`, dùng chung cho PHP, Nginx, Laravel và giao diện (`GET /api/settings/documents`) | §4 K-15 |
 
 ---
@@ -76,6 +77,57 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 ## 4. Nhật ký kiến thức (mới nhất ở trên)
 
 Mỗi mục có: điều gì thay đổi (nói đơn giản), khái niệm mới cần dạy, file liên quan, điều cũ bị lỗi thời, và câu hỏi kiểm tra.
+
+### K-23 · 18–19/11/2026 · PR S9 (nhánh `feat/s9-slide-decks`) · Bộ slide có chương và mục, sửa chữ hỏng trong slide, mindmap không lỗi với tài liệu một mục
+
+**Chuyện gì xảy ra.** Giáo trình PHP dạng slide (hơn 500 trang) và 4 file Vật lý thiên văn cho học liệu rất kém. Từ K-19, cả bộ slide chỉ là một mục, nên chế độ toàn tài liệu không có dàn ý. Chữ trong slide cũng hỏng: font VNI cũ ("CHUYEÅN ÑOÄNG"), chữ bị tách ("Gi ới thi ệu") hoặc dính liền ("Thiênvănhọclàmột…"). Mindmap toàn tài liệu của PHP còn lỗi 3 lần liền.
+
+**Khái niệm cần dạy.**
+- **Mọi thứ của S9 chỉ chạy cho bộ slide:** bộ slide là tài liệu có quá nửa số trang nằm ngang (cờ `slide_deck`). Giáo trình in dọc không đi qua code mới. Ba giáo trình (doc 17, 21, 22) đã được so lại với `main` và giống hệt về chữ, mục, chunk và metadata.
+- **Sửa chữ trong slide (`ai-service/slide_deck.py`)**, chạy trước khi cắt chunk:
+  - Gỡ chữ bị in đôi hoặc đổ bóng ("Câu lệnh if Câu lệnh if").
+  - Gỡ tên ký hiệu của font ("/checkbld") và ký tự riêng của font.
+  - Sửa chữ cái mã cũ: ñ→đ, ð→Đ.
+  - Đổi font VNI sang Unicode **theo từng trang**. Chỉ đổi khi trang có ít nhất 3 ký tự chỉ VNI mới có, nên chữ Unicode bình thường như "phòng", "xuân" không bị đụng.
+  - Nối âm tiết bị tách và tách chữ dính bằng luật ghép vần tiếng Việt cộng tần suất âm tiết trong chính tài liệu.
+  - Mỗi bước sửa chỉ bật khi tài liệu thật sự có lỗi đó (ít nhất 5 chỗ), nên slide sạch và code giữ nguyên.
+- **Mục lục cho slide (`app/services/slide_outline.py`):**
+  - Lấy dòng tiêu đề của từng slide.
+  - Một lần gọi Gemini (có cache) nhóm các slide thành chương (mỗi bài giảng) và mục (2–12 mục mỗi chương), theo trang bắt đầu (`structure_source = slide_outline`).
+  - Code kiểm tra lại: trang phải tăng dần và nằm trong chương; bỏ mục trùng tên chương.
+  - Kết quả "lười" (chương 8 slide trở lên mà có ít hơn 2 mục) bị từ chối và Gemini được hỏi lại 1 lần. Vẫn không đạt thì quay về một mục như K-19.
+  - Lỗi 429 hoặc Gemini sập thì báo lỗi, không lặng lẽ quay về.
+- **Chunk theo trang bắt đầu:** mục slide sở hữu các trang của nó, giống bookmark PDF.
+- **Mindmap lỗi 3 lần:** tài liệu chỉ có một mục (tên file) bị bắt buộc dùng đúng 1 nhánh chính, trong khi bộ kiểm tra đòi ít nhất 2 nhánh. Nay một mục đơn lẻ không còn bị bắt buộc làm nhánh chính (`reliable_root_branches`).
+- **"[Source 1]" sót cuối lời giải thích:** đã được gỡ. Bước này áp dụng cho mọi tài liệu.
+
+**Kết quả đo thật (18/11/2026):**
+- PHP (doc 49) có 16 chương, 91 mục, 168 chunk.
+- Bốn file Vật lý thiên văn (doc 50–53) đều có mục lục; doc 52 (VNI) đã ra chữ Unicode sạch.
+- Tạo đủ 4 loại học liệu × 2 chế độ (chủ đề / toàn tài liệu) cho PHP: 8/8 thành công. Quiz theo chủ đề lỗi một lần vì Gemini trích nguồn không tồn tại; bước kiểm tra đã chặn, tạo lại thì được.
+- Tìm kiếm: 12 câu hỏi có đáp án, 12/12 đúng tài liệu, 10/12 có kết quả đầu đúng mục.
+- pytest 144 passed.
+
+**Điều cũ bị lỗi thời:** "bộ slide luôn là một mục đặt theo tên file" (K-19). Nay chỉ khi Gemini không dựng được mục lục đạt yêu cầu.
+
+**Những điểm người học hay hiểu nhầm:**
+- Các sửa này là quy tắc chung, không gắn với file PHP hay Vật lý.
+- Tài liệu đã tải lên **trước** S9 chỉ được hưởng khi bấm xử lý lại. 13 file Lecture của Software Process (doc 36–48) chưa xử lý lại, vì mindmap #66 và #88 đang dùng chúng.
+- Giáo trình in dọc bị lỗi VNI hoặc chữ dính **không** được sửa, vì phần sửa chữ chỉ chạy cho slide.
+- Mục lục do Gemini dựng có thể khác nhau giữa hai lần xử lý lại.
+
+**Giới hạn còn biết:**
+- Chữ hoa trộn hai font ("BOÁN MÙA") không đổi được, vì "BOÁN" cũng là Unicode hợp lệ.
+- Chữ dính lẫn tiếng Anh hoặc số ("Là1tậptinđượcserver") chưa tách được.
+- Tiêu đề mindmap toàn tài liệu đôi khi mất dấu.
+- Slide dạng ảnh scan vẫn chưa đọc được.
+
+**File chính:** `ai-service/slide_deck.py`, `ai-service/app/services/slide_outline.py`, `ai-service/rag_pipeline.py` (`_extract_pdf`, `slide_sections`, `hierarchical_chunk_text`), `ai-service/app/services/ingestion.py`, `ai-service/app/generators/document_outline.py`, `ai-service/app/services/grounding.py`, `ai-service/tests/test_slide_deck_text.py`.
+
+**Câu hỏi kiểm tra:**
+1. Một giáo trình in dọc dùng font VNI được tải lên thì chữ có được đổi sang Unicode không? Vì sao?
+2. Gemini trả mục lục mà mỗi chương chỉ có một mục trùng tên chương thì hệ thống làm gì, theo thứ tự?
+3. Vì sao trang có cả "Nguyễn Nhật Kim Ngân" (Unicode) và "MAËT TRÔØI" (VNI) vẫn chỉ đổi phần VNI?
 
 ### K-22 · 17/11/2026 · PR #68 · Hồ sơ cá nhân, xếp hạng lớp, trang cá nhân, lịch dạy và lịch học
 
@@ -591,6 +643,8 @@ WHERE d.id = 17 ORDER BY s.order_index;
 | Kế hoạch còn lại | 📋 S3a (bộ đánh giá, người chấm Vương và Khoa) → S3b (token và chi phí) → S4 (xếp hạng lại) → S6 (tài liệu) |
 | Xử lý lần đầu tài liệu lớn vượt 600 giây | ⏳ Triết học (243 trang, 62 mục) bị ngắt ở lần đầu, thử lại thì xong nhờ cache. UX2 đã nâng lên 1200 giây (PR #56); chia job theo cụm trang vẫn chưa làm |
 | OCR: CER/WER chính thức và thử file scan thật | 📋 Cần khoảng 10 trang scan kèm bản gõ tay; script `evaluation/ocr_accuracy.py` đã có. Chưa thử một file scan thật qua giao diện. Mã PB Jira cho OCR chưa có |
+| Xử lý lại bộ slide cũ để hưởng S9 | 📋 13 file Lecture Software Process (doc 36–48) chưa xử lý lại vì mindmap #66 (đã xuất bản) và #88 dùng chúng. Người học tự quyết |
+| Giới hạn chữ trong slide | ❓ Chữ hoa trộn hai font ("BOÁN"), chữ dính lẫn tiếng Anh/số, tiêu đề mindmap mất dấu. Xem K-23 |
 | UX3: viết lại thông báo nặng kỹ thuật (nhánh `fix/ux3-plain-wording`) | ⏳ Đã push, **chưa merge**. Chi tiết ở `SESSION_HANDOVER.md` Phiên 29 |
 | Lỗi mục lục còn lại | ❓ Toán rời rạc: dòng liệt kê "7. Mệnh đề phức hợp" vẫn bị nhận làm tiêu đề mục; bảng chân trị bị dàn thành chuỗi số. Kinh tế vi mô (không có bookmark) chỉ nhận ra 1–2 mục ở chương 2–5 |
 | Kiểm tra giao diện R1–R3 và lịch trên trình duyệt | 📋 Người học tự xem: trang Xếp hạng, trang cá nhân, Lịch dạy/Lịch học (kéo thả, điện thoại), trang Tài khoản. Có 10 tài khoản sinh viên thử nghiệm trong lớp MTH-254 CIS (xem `SESSION_HANDOVER.md` Phiên 27) |

@@ -500,3 +500,5 @@ def test_reliable_root_branches_enforces_chapters_once_and_in_chapter_order() ->
     ]
     # Without explicit chapters the persisted roots are still enforced as before.
     assert reliable_root_branches([{'path': ['Giới thiệu']}, {'path': ['Ứng dụng']}]) == ['Giới thiệu', 'Ứng dụng']
+    # A slide deck without headings has one file-named section; it must not become a required branch.
+    assert reliable_root_branches([{'path': ['lap-trinh-php bai-giang']}]) == []
