@@ -1,0 +1,16 @@
+﻿id,course_id,document_id,question,answer_pages,quote,type,difficulty,expect_blocked,verified,note
+PHP-01,21,49,Muốn dùng session trong PHP thì phải khai báo gì ở đầu trang?,124;241;502,session_start(); ngay đầu trang PHP,fact,easy,no,,Slide lặp lại ở nhiều bài
+PHP-02,21,49,Lệnh setcookie phải được gọi vào lúc nào?,122,Lệnh setcookie phải được gọi trước khi gửi bất cứ nội dung gì về client,fact,medium,no,,
+PHP-03,21,49,SQL Injection là gì?,295,Là một kỹ thuật cho phép những kẻ tấn công thi hành các câu lệnh truy vấn SQL bất hợp pháp,definition,easy,no,,
+PHP-04,21,49,Làm sao để phòng tránh SQL Injection?,298;299;300;301,Cách phòng tránh SQL Injection,multi_page,medium,no,,
+PHP-05,21,49,Muốn viết một chuỗi dài nhiều dòng mà không cần ký tự thoát thì dùng cách nào?,44;45,Cho phép viết 1 chuỗi trên nhiều dòng,paraphrase,medium,no,,Heredoc
+PHP-06,21,49,Biến khai báo với từ khóa static được khởi tạo bao nhiêu lần?,76,Được khởi tạo (và gán giá trị) một lần đầu tiên duy nhất,fact,medium,no,,
+PHP-07,21,49,Muốn dùng một biến toàn cục bên trong hàm thì làm thế nào?,76,Khai báo lại biến toàn cục với từ khóa,paraphrase,medium,no,,
+PHP-08,21,49,Hàm constructor của một lớp được thực hiện khi nào?,105,constructor được tự động thực hiện khi đối tượng được tạo,fact,easy,no,,
+PHP-09,21,49,Các bước phân trang dữ liệu lấy từ MySQL là gì?,528;532,Sử dụng phát biểu LIMIT start,concept,medium,no,,
+PHP-10,21,49,Dùng hàm nào để lưu file người dùng tải lên vào thư mục trên server?,185;258;484;486;488,move_uploaded_file,paraphrase,medium,no,,
+PHP-11,21,49,Lệnh include() trong PHP hoạt động khác #include của C ở điểm nào?,88,lệnh này không chèn mã lệnh vào file mà thực thi file php,concept,hard,no,,
+PHP-12,21,49,Có những cách nào để gửi dữ liệu từ trang web này sang trang khác?,120,truyền dữ liệu trực tiếp qua url,paraphrase,medium,no,,
+PHP-13,21,49,Bước đầu tiên khi làm việc với cơ sở dữ liệu MySQL trong PHP là gì?,154,Bước 1: Mở kết nối đến CSDL,fact,easy,no,,
+PHP-14,21,49,AJAX là gì?,303;304,AJAX = Asynchronous JavaScript And XML,definition,easy,no,,
+PHP-15,21,49,Cần cấu hình gì để sử dụng được PDO?,166,Need to enable PDO in your php.ini,fact,medium,no,,
