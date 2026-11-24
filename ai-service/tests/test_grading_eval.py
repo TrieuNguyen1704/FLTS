@@ -43,6 +43,13 @@ def test_sheets_list_each_item_with_its_content_and_pages(tmp_path: Path) -> Non
     assert mindmap[1][2] == 'all' and '  - Chương 1' in mindmap[1][3]
 
 
+def test_export_saved_by_powershell_as_utf16_is_read(tmp_path: Path) -> None:
+    from evaluation.grading_eval import read_export
+    (tmp_path / 'ps.json').write_text('[{"id": 1, "topic": "Vật chất"}]', encoding='utf-16')
+    (tmp_path / 'bash.json').write_text('[{"id": 1, "topic": "Vật chất"}]', encoding='utf-8')
+    assert read_export(tmp_path / 'ps.json') == read_export(tmp_path / 'bash.json') == [{'id': 1, 'topic': 'Vật chất'}]
+
+
 def test_summary_averages_checks_input_and_measures_agreement(tmp_path: Path) -> None:
     make_sheets(EXPORT[:1], ['Vuong', 'Khoa'], tmp_path, load_rubric())
     _fill(tmp_path / 'Vuong' / 'quiz.csv', [['5', '5', '4', '5', '2'], ['4', '4', '4', '4', '4']], ['Phương án B lộ', ''])

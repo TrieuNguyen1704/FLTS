@@ -40,7 +40,8 @@ class ExportLearningObjects extends Command
                 'payload' => $version?->content_payload ?? [],
             ];
         });
-        $this->line(json_encode($export, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+        // ASCII-only JSON (\u escapes): PowerShell redirection re-encodes raw UTF-8 and breaks Vietnamese.
+        $this->line(json_encode($export, JSON_PRETTY_PRINT));
 
         return self::SUCCESS;
     }

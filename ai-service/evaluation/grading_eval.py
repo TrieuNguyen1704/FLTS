@@ -17,6 +17,7 @@ import argparse
 import csv
 import json
 import re
+import sys
 from collections import defaultdict
 from datetime import date
 from pathlib import Path
@@ -171,7 +172,16 @@ def summarize(scores: list[dict[str, Any]]) -> dict[str, Any]:
     return summary
 
 
+def read_export(path: Path) -> list[dict[str, Any]]:
+    raw = path.read_bytes()
+    # PowerShell 5.1 `>` writes UTF-16; Git Bash and Linux write UTF-8.
+    return json.loads(raw.decode('utf-16') if raw[:2] in (b'\xff\xfe', b'\xfe\xff') else raw.decode('utf-8-sig'))
+
+
 def main() -> None:
+    # A Windows console defaults to cp1252 and cannot print Vietnamese.
+    if hasattr(sys.stdout, 'reconfigure'):
+        sys.stdout.reconfigure(encoding='utf-8')
     parser = argparse.ArgumentParser()
     sub = parser.add_subparsers(dest='command', required=True)
     sheets = sub.add_parser('sheets', help='make grading sheets from an export')
@@ -183,7 +193,7 @@ def main() -> None:
     args = parser.parse_args()
 
     if args.command == 'sheets':
-        export = json.loads(args.export.read_text(encoding='utf-8-sig'))
+        export = read_export(args.export)
         for path in make_sheets(export, args.graders, args.out, load_rubric()):
             print(f'written {path}')
         return
