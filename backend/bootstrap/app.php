@@ -37,6 +37,11 @@ return Application::configure(basePath: dirname(__DIR__))
         // Laravel sorts ThrottleRequests ahead of unlisted middleware. Listing the token check before it
         // makes per-user limiters see the authenticated user instead of falling back to the shared IP.
         $middleware->prependToPriorityList(before: ThrottleRequests::class, prepend: AuthenticateToken::class);
+        // Behind Caddy and the web Nginx every request comes from a proxy, so per-IP limits would be shared
+        // by all users. Production lists the Docker networks here; unset (local) trusts no proxy.
+        if ($proxies = env('TRUSTED_PROXIES')) {
+            $middleware->trustProxies(at: $proxies);
+        }
     })
     ->withExceptions(function (Exceptions $exceptions) {
         $exceptions->shouldRenderJsonWhen(fn ($request) => $request->is('api/*'));

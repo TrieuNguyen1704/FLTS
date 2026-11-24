@@ -1,0 +1,13 @@
+# SITE_ADDRESS is the domain (Caddy then obtains and renews a Let's Encrypt certificate itself),
+# or ":80" for a plain-HTTP trial on a machine without a domain.
+{$SITE_ADDRESS} {
+	encode gzip
+	# The web Nginx serves the Vue app and forwards /api to Laravel with long timeouts.
+	reverse_proxy web:80
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+}

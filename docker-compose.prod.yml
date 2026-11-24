@@ -1,0 +1,192 @@
+# Production stack (VPS). Run it only through deploy/prod.sh, which passes --env-file .env.production.
+# The fixed project name gives it its own containers and volumes (flts-prod_*), so it never touches
+# the development stack (flts_*) on the same machine.
+name: flts-prod
+
+x-laravel-env: &laravel-env
+  APP_ENV: production
+  APP_DEBUG: "false"
+  APP_KEY: ${APP_KEY:?set APP_KEY in .env.production}
+  APP_URL: ${PUBLIC_URL:?set PUBLIC_URL in .env.production}
+  FRONTEND_URL: ${PUBLIC_URL}
+  LOG_LEVEL: warning
+  # Docker networks only: Caddy and the web Nginx forward the visitor's address.
+  TRUSTED_PROXIES: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+  DB_CONNECTION: mysql
+  DB_HOST: mysql
+  DB_PORT: 3306
+  DB_DATABASE: ${MYSQL_DATABASE:-flts}
+  DB_USERNAME: ${MYSQL_USER:-flts}
+  DB_PASSWORD: ${MYSQL_PASSWORD:?set MYSQL_PASSWORD in .env.production}
+  DOCUMENT_MAX_MB: ${DOCUMENT_MAX_MB:-50}
+  QUEUE_CONNECTION: database
+  AI_SERVICE_URL: http://ai:8001
+  AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:?set AI_SERVICE_TOKEN in .env.production}
+  GEMINI_EMBEDDING_MODEL: ${GEMINI_EMBEDDING_MODEL:-gemini-embedding-2}
+  MAIL_MAILER: ${MAIL_MAILER:-log}
+  MAIL_HOST: ${MAIL_HOST:-}
+  MAIL_PORT: ${MAIL_PORT:-587}
+  MAIL_USERNAME: ${MAIL_USERNAME:-}
+  MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+  MAIL_ENCRYPTION: ${MAIL_ENCRYPTION:-}
+  MAIL_SCHEME: ${MAIL_SCHEME:-}
+  MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-noreply@example.com}
+  MAIL_FROM_NAME: ${MAIL_FROM_NAME:-FLTS}
+
+x-restart: &restart
+  restart: unless-stopped
+
+services:
+  caddy:
+    image: caddy:2.8-alpine
+    <<: *restart
+    environment:
+      # A domain (flts.example.vn) gets a Let's Encrypt certificate; ":80" serves plain HTTP for a local trial.
+      SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS in .env.production}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+    mem_limit: 128m
+
+  mysql:
+    image: mysql:8.4
+    <<: *restart
+    # A 4 GB server: a small buffer pool and no performance schema keep MySQL near 300–400 MB.
+    command: ["--innodb-buffer-pool-size=256M", "--performance-schema=OFF"]
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-flts}
+      MYSQL_USER: ${MYSQL_USER:-flts}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD in .env.production}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -p\"$$MYSQL_ROOT_PASSWORD\""]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    mem_limit: 768m
+
+  api:
+    build: ./backend
+    <<: *restart
+    environment:
+      <<: *laravel-env
+      # Several PHP workers so one slow request (waiting on Gemini) does not block every other user.
+      PHP_CLI_SERVER_WORKERS: ${PHP_CLI_SERVER_WORKERS:-4}
+    # Same start-up as development minus the demo seed, which would create accounts with a public password.
+    command: ["sh", "-c", "MB=${DOCUMENT_MAX_MB:-50}; printf 'upload_max_filesize=%sM\\npost_max_size=%sM\\n' \"$$MB\" \"$$((MB + 1))\" > /usr/local/etc/php/conf.d/uploads.ini; until php -r \"new PDO('mysql:host='.getenv('DB_HOST').';port='.getenv('DB_PORT', 3306), getenv('DB_USERNAME'), getenv('DB_PASSWORD'));\" >/dev/null 2>&1; do echo 'Waiting for database...'; sleep 1; done && php artisan migrate --force && php artisan serve --host=0.0.0.0 --port=8000"]
+    depends_on:
+      mysql:
+        condition: service_healthy
+    volumes:
+      - document_storage:/var/www/html/storage/app/documents
+      - avatar_storage:/var/www/html/storage/app/avatars
+    healthcheck:
+      test: ["CMD-SHELL", "php -r \"exit(@file_get_contents('http://127.0.0.1:8000/api/health') ? 0 : 1);\""]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    mem_limit: 512m
+
+  queue-worker:
+    build: ./backend
+    <<: *restart
+    command: ["php", "artisan", "queue:work", "database", "--queue=documents,default", "--sleep=1", "--tries=3", "--backoff=5", "--timeout=1260"]
+    environment:
+      <<: *laravel-env
+    depends_on:
+      mysql:
+        condition: service_healthy
+      ai:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    volumes:
+      - document_storage:/var/www/html/storage/app/documents
+    mem_limit: 384m
+
+  generation-worker:
+    build: ./backend
+    <<: *restart
+    command: ["php", "artisan", "queue:work", "database", "--queue=generation", "--sleep=1", "--tries=1", "--timeout=1800"]
+    environment:
+      <<: *laravel-env
+    depends_on:
+      mysql:
+        condition: service_healthy
+      ai:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    mem_limit: 384m
+
+  ai:
+    build: ./ai-service
+    <<: *restart
+    environment:
+      AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:?set GEMINI_API_KEY in .env.production}
+      GEMINI_EMBEDDING_MODEL: ${GEMINI_EMBEDDING_MODEL:-gemini-embedding-2}
+      GEMINI_GENERATION_MODEL: ${GEMINI_GENERATION_MODEL:-gemini-3.5-flash-lite}
+      GEMINI_EMBEDDING_BATCH_SIZE: ${GEMINI_EMBEDDING_BATCH_SIZE:-40}
+      GEMINI_EMBEDDING_MAX_RETRIES: ${GEMINI_EMBEDDING_MAX_RETRIES:-4}
+      GEMINI_EMBEDDING_RETRY_BASE_SECONDS: ${GEMINI_EMBEDDING_RETRY_BASE_SECONDS:-5}
+      GEMINI_EMBEDDING_RETRY_MAX_SECONDS: ${GEMINI_EMBEDDING_RETRY_MAX_SECONDS:-60}
+      GEMINI_QUERY_MAX_RETRIES: ${GEMINI_QUERY_MAX_RETRIES:-1}
+      CHROMA_HOST: chroma
+      CHROMA_PORT: 8000
+      CHROMA_COLLECTION: ${CHROMA_COLLECTION:-flts_document_chunks}
+      CHROMA_STAGING_COLLECTION: ${CHROMA_STAGING_COLLECTION:-flts_document_chunks_staging}
+      AI_CACHE_PATH: /data/hierarchical-cache.sqlite3
+      CHUNKING_MODE: ${CHUNKING_MODE:-hierarchical}
+      SECTION_SUMMARY_CONCURRENCY: ${SECTION_SUMMARY_CONCURRENCY:-4}
+      OCR_ENABLED: ${OCR_ENABLED:-1}
+      OCR_MAX_PAGES: ${OCR_MAX_PAGES:-80}
+    depends_on:
+      chroma:
+        condition: service_healthy
+    volumes:
+      - ai_cache:/data
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health')\""]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    mem_limit: 1536m
+
+  chroma:
+    image: chromadb/chroma:0.5.23
+    <<: *restart
+    volumes:
+      - chroma_data:/chroma/chroma
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v2/heartbeat')\""]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 512m
+
+  web:
+    build: ./frontend
+    <<: *restart
+    environment:
+      DOCUMENT_MAX_MB: ${DOCUMENT_MAX_MB:-50}
+    depends_on:
+      - api
+    mem_limit: 64m
+
+volumes:
+  mysql_data:
+  document_storage:
+  avatar_storage:
+  chroma_data:
+  ai_cache:
+  caddy_data:
+  caddy_config:
