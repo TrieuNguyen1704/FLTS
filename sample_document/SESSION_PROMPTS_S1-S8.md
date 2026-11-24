@@ -1,6 +1,6 @@
 # Prompt bàn giao các session cải thiện FLTS
 
-> Cập nhật 15/11/2026. File này là bảng quản lý công việc: bảng trạng thái, thứ tự còn lại, việc kế tiếp, và prompt của các session chưa làm (S3, S4, S6).
+> Cập nhật 24/11/2026. File này là bảng quản lý công việc: bảng trạng thái, thứ tự còn lại, việc kế tiếp, và prompt của các session chưa làm (S3, S4, S6).
 
 ## Thứ tự làm
 
@@ -19,11 +19,13 @@
 | 8 | `FLTS S7+8a · Giới hạn upload & cảnh báo trang trống` | `feat/upload-limits-empty-page-warning` | Khánh Hưng | ✅ Đã merge (PR #54, gộp cả UX1) |
 | – | `FLTS · Bộ slide và mục lục` (15/11) | `fix/slide-deck-outline` | Triều Nguyên | ✅ Đã merge (PR #62, #63). Kèm tải nhiều tệp, thao tác hàng loạt trên tài liệu, trạng thái xử lý tự cập nhật, bỏ cảnh báo 300 trang |
 | – | `FLTS · Chọn chương cho chế độ toàn tài liệu` (17/11) | `feat/chapter-scope` | Vương (AI), Khoa (API), Hưng (giao diện), Nguyên (tài liệu) | ✅ Đã merge (PR #65). Kèm sửa công thức hỏng, số dẫn chứng trong chữ, mindmap một chương, LaTeX cho học liệu toàn tài liệu |
-| – | `FLTS · Mindmap toàn tài liệu dựng từ mục lục` (chiều 17/11) | `feat/chapter-scope` | Vương (AI), Khoa (API), Nguyên (tài liệu) | ✅ Đã push, chờ PR. Kèm sửa chọn chương lấy thiếu mục và bookmark Triết học bị lồng sai |
-| – | `FLTS · Hồ sơ, trang cá nhân, hoạt động học tập, xếp hạng lớp (R1–R3), lịch dạy và lịch học (L1–L3)` (17/11) | `feat/profile-activity-ranking` | Khoa (API), Hưng (giao diện), Nguyên (tài liệu) | ✅ Đã push, chờ PR. Có migration (đã sao lưu và chạy thử) |
-| – | `FLTS UX3 · Viết lại thông báo nặng kỹ thuật` (18/11) | `fix/ux3-plain-wording` | Khánh Hưng (giao diện), Minh Khoa (thông báo server) | ✅ Đã push, chờ PR. 23 mục; bỏ lựa chọn "25 trang đầu" và "Cài đặt nguồn nâng cao" |
-| 9 | `FLTS S3 · Bộ đánh giá RAG (PB40–42)` | chia 2 nhánh: S3a bộ đánh giá (gộp hiệu chỉnh TopicGuard, CER/WER của OCR, thử file scan thật), S3b token/chi phí (gộp số liệu rebuild thật, quyết định chia job tài liệu lớn) | Trung Vương | 📋 Sau UX3. Người chấm: Trung Vương, Minh Khoa; cả 3 giáo trình |
-| 10 | `FLTS S4 · Re-ranking (PB22)` | `feat/retrieval-reranking` | Trung Vương | |
+| – | `FLTS · Mindmap toàn tài liệu dựng từ mục lục` (chiều 17/11) | `feat/chapter-scope` | Vương (AI), Khoa (API), Nguyên (tài liệu) | ✅ Đã merge (PR #67). Kèm sửa chọn chương lấy thiếu mục và bookmark Triết học bị lồng sai |
+| – | `FLTS · Hồ sơ, trang cá nhân, hoạt động học tập, xếp hạng lớp (R1–R3), lịch dạy và lịch học (L1–L3)` (17/11) | `feat/profile-activity-ranking` | Khoa (API), Hưng (giao diện), Nguyên (tài liệu) | ✅ Đã merge (PR #68). Có migration (đã sao lưu và chạy thử) |
+| – | `FLTS UX3 · Viết lại thông báo nặng kỹ thuật` (18/11) | `fix/ux3-plain-wording` | Khánh Hưng (giao diện), Minh Khoa (thông báo server) | ✅ Đã merge (PR #71). 23 mục; bỏ lựa chọn "25 trang đầu" và "Cài đặt nguồn nâng cao" |
+| – | `FLTS S9 · Bộ slide có chương và mục, sửa chữ hỏng trong slide` (18–19/11) | `feat/s9-slide-decks` (gồm `fix/mindmap-single-section`) | Triều Nguyên | ✅ Đã merge (PR #70). Chi tiết ở `SESSION_HANDOVER.md` Phiên 30 |
+| – | `FLTS · Deploy: cấu hình production` (21/11) | `feat/production-deploy` | Triều Nguyên | ✅ Đã merge (PR #73). Chờ mua VPS và tên miền; làm tiếp theo `deploy/README.md` |
+| 9 | `FLTS S3 · Bộ đánh giá RAG (PB40–42)` | chia 2 nhánh: S3a bộ đánh giá (gộp hiệu chỉnh TopicGuard, CER/WER của OCR, thử file scan thật), S3b token/chi phí (gộp số liệu rebuild thật, quyết định chia job tài liệu lớn) | Trung Vương | 🔄 S3a đang làm: bộ 150 câu hỏi và phiếu chấm đã merge (PR #72, nhánh `feat/rag-evaluation-suite`); người duyệt là anh Triều Nguyên; còn script đo |
+| 10 | `FLTS S4 · Re-ranking (PB22)` | `feat/retrieval-reranking` | Trung Vương | ⏸ Dời sang Capstone 2 (chốt 19/11) |
 | 11 | `FLTS S8b · OCR hybrid` | `feat/hybrid-ocr` | Triều Nguyên | ✅ Đã merge (PR #59; làm trước S3 theo yêu cầu ngày 14/11; phương án A, Gemini đọc ảnh trang) |
 | 12 | `FLTS S6 · Tài liệu & dọn repo` | `docs/sessions-wrap-up` | Triều Nguyên | |
 | – | ~~`FLTS K1 · Kiểm tra bookmark PDF`~~ | — | — | ✅ Gộp vào H1, đã merge |
@@ -38,7 +40,7 @@ Prompt H1, S1, S2, S5, K1, C1–C4, S7+8a, S8b và bản thiết kế Epic Lớp
 1. ~~**UX3**~~ — đã làm 18/11 (Phiên 29).
 2. **S3a** (Trung Vương; người chấm Vương và Khoa) — bộ đánh giá: 30 câu hỏi mỗi giáo trình (90 câu, em soạn một nửa, hai bạn soạn một nửa, hai bạn điền trang và câu trích nguyên văn); Recall@5/@10, MRR, Hit Rate; so chia đoạn phẳng với phân cấp trong một kho Chroma riêng; tỉ lệ chặn câu hỏi lạc đề; chấm 30 câu trắc nghiệm theo 5 tiêu chí, thang 1–5. Gộp thêm: hiệu chỉnh ngưỡng TopicGuard, đo CER/WER của OCR với khoảng 10 trang gõ tay, thử một file scan thật.
 3. **S3b** (Trung Vương) — cờ chất lượng, token và chi phí, số lần dùng lại cache. Gộp thêm: ghi số liệu thật của lần xử lý lại 3 giáo trình; quyết định có chia nhỏ job cho tài liệu rất lớn không.
-4. **S4** (Trung Vương) — xếp hạng lại kết quả tìm kiếm.
+4. ~~**S4**~~ (Trung Vương) — xếp hạng lại kết quả tìm kiếm. **Dời sang Capstone 2** (chốt 19/11).
 5. **S6** (Triều Nguyên) — tài liệu và dọn repo. Gộp thêm: tạo PB Jira cho OCR và phần sửa bộ slide.
 
 ### Cách dùng
@@ -48,7 +50,13 @@ Mở một phiên Claude Code mới, gõ `/rename <tên session>`, rồi dán ng
 
 ## Việc kế tiếp
 
-S3a — bộ đánh giá RAG (prompt S3 bên dưới; người chấm Vương và Khoa, cả 3 giáo trình). UX3 đã làm ngày 18/11, chi tiết ở `SESSION_HANDOVER.md` Phiên 29.
+S3a — phần còn lại của bộ đánh giá RAG:
+1. Thêm cột `document_file` vào 5 file CSV để script tìm tài liệu theo tên file (dùng được sau deploy).
+2. Script Hit@5 / MRR trong `ai-service/evaluation/`, tách điểm theo `type`, nhóm `off_topic` tính riêng.
+3. Script tạo sẵn dòng cho `grading_sheet.csv`; chấm học liệu theo `rubric.csv`.
+4. Quyết định lọc dòng "Downloaded by…" của studocu trong Kinh tế vi mô.
+
+Song song: deploy lên VPS khi nhóm mua máy (xem `deploy/README.md`). Chi tiết ở `SESSION_HANDOVER.md` Phiên 31.
 
 ---
 
