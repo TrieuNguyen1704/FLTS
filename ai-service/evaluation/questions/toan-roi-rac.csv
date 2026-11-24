@@ -1,41 +1,41 @@
-﻿id,course_id,document_id,question,answer_pages,quote,type,difficulty,expect_blocked,verified,note
-TRR-01,5,17,Một phát biểu phải thỏa điều kiện gì thì mới được gọi là mệnh đề?,4,một câu khẳng định mà chỉ nhận một trong hai giá trị hoặc đúng hoặc sai,paraphrase,easy,no,,
-TRR-02,5,17,Thứ tự ưu tiên của các phép toán trong một biểu thức logic là gì?,5,Thứ tự ưu tiên của các phép toán trong biểu thức logic,fact,easy,no,,
-TRR-03,5,17,Khi nào hai biểu thức logic được xem là tương đương logic?,5,được gọi là tương đương logic khi và chỉ khi E và F có cùng chân trị,definition,easy,no,,
-TRR-04,5,17,Phủ định của một phép hội hai mệnh đề được biến đổi theo quy tắc nào?,6,Qui tắc De Morgan,paraphrase,medium,no,,
-TRR-05,5,17,Vị từ khác mệnh đề ở điểm nào?,7,chân trị của phát biểu này phụ thuộc vào các biến,concept,medium,no,,
-TRR-06,5,17,Một thuật toán cần có những đặc trưng nào?,7;8,Thuật toán bao giờ cũng phải dừng sau một số hữu hạn bước thực hiện,multi_page,medium,no,,
-TRR-07,5,17,Số lần chuyển đĩa trong trò chơi Tháp Hà Nội được tính như thế nào?,9,Gọi S n là số lần chuyển đĩa để chơi xong trò chơi với n đĩa,fact,medium,no,,
-TRR-08,5,17,Tìm kiếm nhị phân cần nhiều nhất bao nhiêu phép so sánh?,12,phép so sánh để thực hiện phép tìm kiếm nhị phân,fact,medium,no,,
-TRR-09,5,17,Chứng minh bằng quy nạp toán học gồm những bước nào?,13,Bước cơ sở : Chỉ ra mệnh đề P(1) là đúng,fact,easy,no,,
-TRR-10,5,17,Tập hợp được hiểu là gì?,17,tập các đối tượng có cùng bản chất chung nào đó,definition,easy,no,,
-TRR-11,5,17,Tích Đề-các của hai tập hợp được định nghĩa thế nào?,18,Tích Đề -các của hai tập A,definition,easy,no,,
-TRR-12,5,17,Hai vòng for lồng nhau chạy 10 lần và 20 lần thì biến đếm tăng bao nhiêu lần?,20,giá trị của k sẽ là 20 × 10 = 200,paraphrase,medium,no,,Áp dụng nguyên lý nhân
-TRR-13,5,17,Có bao nhiêu cách chọn 3 người trong 5 ứng viên vào 3 chức vụ khác nhau?,21,là một chỉnh hợp không lặp chập 3 của 5 phần tử,paraphrase,medium,no,,
-TRR-14,5,17,Công thức đếm số phần tử của hợp hai tập hữu hạn là gì?,26;27,Nguyên lý bù trừ,paraphrase,medium,no,,
-TRR-15,5,17,Hệ thức truy hồi là gì?,28,là công thức biểu diễn a n qua một hay nhiều số hạng đi trước của dãy,definition,easy,no,,
-TRR-16,5,17,Bài toán bốn màu xuất phát từ ai và trong hoàn cảnh nào?,33,từ một nhà buôn người Anh là Gazri,fact,medium,no,,
-TRR-17,5,17,Nếu xếp nhiều đồ vật hơn số chiếc hộp thì chắc chắn xảy ra điều gì?,35,tồn tại một hộp có ít nhất 2 đối tượng,paraphrase,medium,no,,Nguyên lý Dirichlet
-TRR-18,5,17,Vì sao trong 367 người luôn có hai người trùng ngày sinh nhật?,35,có tối đa là 366 ngày sinh nhật khác nhau,concept,medium,no,,
-TRR-19,5,17,Lý thuyết đồ thị bắt nguồn từ bài toán nổi tiếng nào của Euler?,49,bài toán nổi tiếng về 7 chiếc cầu ở thành phố Konigsberg,fact,easy,no,,
-TRR-20,5,17,Đơn đồ thị khác giả đồ thị ở điểm nào?,49;50,đơn đồ thị là loại đồ thị vô hướng không chứa cạnh bội hoặc các khuyên,multi_page,hard,no,,
-TRR-21,5,17,Khi nào một đường đi được gọi là chu trình?,53,Đường đi được gọi là chu trình nếu nó bắt đầu và kết thúc tại cùng một đỉnh,definition,easy,no,,
-TRR-22,5,17,Đồ thị có hướng liên thông mạnh và liên thông yếu khác nhau thế nào?,55,được gọi là liên thông yếu nếu đồ thị vô hướng nền của nó là liên thông,concept,hard,no,,
-TRR-23,5,17,Đai của một đồ thị phẳng là gì?,57,Số cạnh ít nhất tạo thành biên gọi là đai của G,definition,medium,no,,
-TRR-24,5,17,Lưu đồ thị bằng danh sách kề có ưu điểm và nhược điểm gì so với ma trận kề?,60,ít tốn hơn so với ma trận kề,concept,hard,no,,
-TRR-25,5,17,Đi qua mọi cạnh của đồ thị đúng một lần rồi quay về chỗ xuất phát thì gọi là gì?,63,đi qua mỗi cạnh của nó một lần được gọi là chu trình Euler,paraphrase,medium,no,,
-TRR-26,5,17,Ý tưởng của thuật toán Dijkstra tìm đường đi ngắn nhất là gì?,70,xác định tuần tự đỉnh có khoảng cách đến u 0 từ nhỏ đến lớn,concept,medium,no,,
-TRR-27,5,17,Muốn nối n thành phố bằng đường sắt với chi phí xây dựng nhỏ nhất thì dùng bài toán nào?,75,Bài toán xây dựng hệ thống đường sắt,paraphrase,hard,no,,Bài toán cây khung nhỏ nhất
-TRR-28,5,17,Ai chỉ ra rằng có thể dùng logic của Boole để thiết kế mạch điện và vào năm nào?,81,Năm 1938 Claude Shannon,fact,medium,no,,
-TRR-29,5,17,Cổng OR thực hiện phép toán gì?,86,Cổng OR thực hiện hàm tuyển,fact,easy,no,,
-TRR-30,5,17,Trên bản đồ Karnaugh bốn biến thì hai ô thế nào được gọi là kề nhau?,90;91,Hai ô được gọi là kề nhau nếu các hội sơ cấp mà chúng biểu diễn chỉ khác nhau một biến,definition,medium,no,,
-TRR-X01,5,,Cách nấu phở bò ngon tại nhà,,,off_topic,easy,yes,,
-TRR-X02,5,,Lịch sử chiến tranh thế giới thứ hai,,,off_topic,easy,yes,,
-TRR-X03,5,,Cách chăm sóc cây hoa hồng,,,off_topic,easy,yes,,
-TRR-X04,5,,Luật giao thông đường bộ về tốc độ tối đa,,,off_topic,easy,yes,,
-TRR-X05,5,,Kỹ thuật bơi ếch cho người mới học,,,off_topic,easy,yes,,
-TRR-X06,5,,Tích phân từng phần trong giải tích,,,off_topic,hard,yes,,Gần lĩnh vực toán nhưng sách không có
-TRR-X07,5,,Định lý Pythagore trong tam giác vuông,,,off_topic,hard,yes,,Gần lĩnh vực toán nhưng sách không có
-TRR-X08,5,,Phương trình vi phân bậc hai,,,off_topic,hard,yes,,Gần lĩnh vực toán nhưng sách không có
-TRR-X09,5,,Mạng nơ-ron tích chập trong học sâu,,,off_topic,hard,yes,,Gần lĩnh vực tin học nhưng sách không có
-TRR-X10,5,,Ma trận nghịch đảo và định thức,,,off_topic,hard,yes,,Gần lĩnh vực toán nhưng sách không có
+﻿id,course_id,document_id,document_file,question,answer_pages,quote,type,difficulty,expect_blocked,verified,note
+TRR-01,5,17,Giao trinh Toan Roi rac,Một phát biểu phải thỏa điều kiện gì thì mới được gọi là mệnh đề?,4,một câu khẳng định mà chỉ nhận một trong hai giá trị hoặc đúng hoặc sai,paraphrase,easy,no,,
+TRR-02,5,17,Giao trinh Toan Roi rac,Thứ tự ưu tiên của các phép toán trong một biểu thức logic là gì?,5,Thứ tự ưu tiên của các phép toán trong biểu thức logic,fact,easy,no,,
+TRR-03,5,17,Giao trinh Toan Roi rac,Khi nào hai biểu thức logic được xem là tương đương logic?,5,được gọi là tương đương logic khi và chỉ khi E và F có cùng chân trị,definition,easy,no,,
+TRR-04,5,17,Giao trinh Toan Roi rac,Phủ định của một phép hội hai mệnh đề được biến đổi theo quy tắc nào?,6,Qui tắc De Morgan,paraphrase,medium,no,,
+TRR-05,5,17,Giao trinh Toan Roi rac,Vị từ khác mệnh đề ở điểm nào?,7,chân trị của phát biểu này phụ thuộc vào các biến,concept,medium,no,,
+TRR-06,5,17,Giao trinh Toan Roi rac,Một thuật toán cần có những đặc trưng nào?,7;8,Thuật toán bao giờ cũng phải dừng sau một số hữu hạn bước thực hiện,multi_page,medium,no,,
+TRR-07,5,17,Giao trinh Toan Roi rac,Số lần chuyển đĩa trong trò chơi Tháp Hà Nội được tính như thế nào?,9,Gọi S n là số lần chuyển đĩa để chơi xong trò chơi với n đĩa,fact,medium,no,,
+TRR-08,5,17,Giao trinh Toan Roi rac,Tìm kiếm nhị phân cần nhiều nhất bao nhiêu phép so sánh?,12,phép so sánh để thực hiện phép tìm kiếm nhị phân,fact,medium,no,,
+TRR-09,5,17,Giao trinh Toan Roi rac,Chứng minh bằng quy nạp toán học gồm những bước nào?,13,Bước cơ sở : Chỉ ra mệnh đề P(1) là đúng,fact,easy,no,,
+TRR-10,5,17,Giao trinh Toan Roi rac,Tập hợp được hiểu là gì?,17,tập các đối tượng có cùng bản chất chung nào đó,definition,easy,no,,
+TRR-11,5,17,Giao trinh Toan Roi rac,Tích Đề-các của hai tập hợp được định nghĩa thế nào?,18,Tích Đề -các của hai tập A,definition,easy,no,,
+TRR-12,5,17,Giao trinh Toan Roi rac,Hai vòng for lồng nhau chạy 10 lần và 20 lần thì biến đếm tăng bao nhiêu lần?,20,giá trị của k sẽ là 20 × 10 = 200,paraphrase,medium,no,,Áp dụng nguyên lý nhân
+TRR-13,5,17,Giao trinh Toan Roi rac,Có bao nhiêu cách chọn 3 người trong 5 ứng viên vào 3 chức vụ khác nhau?,21,là một chỉnh hợp không lặp chập 3 của 5 phần tử,paraphrase,medium,no,,
+TRR-14,5,17,Giao trinh Toan Roi rac,Công thức đếm số phần tử của hợp hai tập hữu hạn là gì?,26;27,Nguyên lý bù trừ,paraphrase,medium,no,,
+TRR-15,5,17,Giao trinh Toan Roi rac,Hệ thức truy hồi là gì?,28,là công thức biểu diễn a n qua một hay nhiều số hạng đi trước của dãy,definition,easy,no,,
+TRR-16,5,17,Giao trinh Toan Roi rac,Bài toán bốn màu xuất phát từ ai và trong hoàn cảnh nào?,33,từ một nhà buôn người Anh là Gazri,fact,medium,no,,
+TRR-17,5,17,Giao trinh Toan Roi rac,Nếu xếp nhiều đồ vật hơn số chiếc hộp thì chắc chắn xảy ra điều gì?,35,tồn tại một hộp có ít nhất 2 đối tượng,paraphrase,medium,no,,Nguyên lý Dirichlet
+TRR-18,5,17,Giao trinh Toan Roi rac,Vì sao trong 367 người luôn có hai người trùng ngày sinh nhật?,35,có tối đa là 366 ngày sinh nhật khác nhau,concept,medium,no,,
+TRR-19,5,17,Giao trinh Toan Roi rac,Lý thuyết đồ thị bắt nguồn từ bài toán nổi tiếng nào của Euler?,49,bài toán nổi tiếng về 7 chiếc cầu ở thành phố Konigsberg,fact,easy,no,,
+TRR-20,5,17,Giao trinh Toan Roi rac,Đơn đồ thị khác giả đồ thị ở điểm nào?,49;50,đơn đồ thị là loại đồ thị vô hướng không chứa cạnh bội hoặc các khuyên,multi_page,hard,no,,
+TRR-21,5,17,Giao trinh Toan Roi rac,Khi nào một đường đi được gọi là chu trình?,53,Đường đi được gọi là chu trình nếu nó bắt đầu và kết thúc tại cùng một đỉnh,definition,easy,no,,
+TRR-22,5,17,Giao trinh Toan Roi rac,Đồ thị có hướng liên thông mạnh và liên thông yếu khác nhau thế nào?,55,được gọi là liên thông yếu nếu đồ thị vô hướng nền của nó là liên thông,concept,hard,no,,
+TRR-23,5,17,Giao trinh Toan Roi rac,Đai của một đồ thị phẳng là gì?,57,Số cạnh ít nhất tạo thành biên gọi là đai của G,definition,medium,no,,
+TRR-24,5,17,Giao trinh Toan Roi rac,Lưu đồ thị bằng danh sách kề có ưu điểm và nhược điểm gì so với ma trận kề?,60,ít tốn hơn so với ma trận kề,concept,hard,no,,
+TRR-25,5,17,Giao trinh Toan Roi rac,Đi qua mọi cạnh của đồ thị đúng một lần rồi quay về chỗ xuất phát thì gọi là gì?,63,đi qua mỗi cạnh của nó một lần được gọi là chu trình Euler,paraphrase,medium,no,,
+TRR-26,5,17,Giao trinh Toan Roi rac,Ý tưởng của thuật toán Dijkstra tìm đường đi ngắn nhất là gì?,70,xác định tuần tự đỉnh có khoảng cách đến u 0 từ nhỏ đến lớn,concept,medium,no,,
+TRR-27,5,17,Giao trinh Toan Roi rac,Muốn nối n thành phố bằng đường sắt với chi phí xây dựng nhỏ nhất thì dùng bài toán nào?,75,Bài toán xây dựng hệ thống đường sắt,paraphrase,hard,no,,Bài toán cây khung nhỏ nhất
+TRR-28,5,17,Giao trinh Toan Roi rac,Ai chỉ ra rằng có thể dùng logic của Boole để thiết kế mạch điện và vào năm nào?,81,Năm 1938 Claude Shannon,fact,medium,no,,
+TRR-29,5,17,Giao trinh Toan Roi rac,Cổng OR thực hiện phép toán gì?,86,Cổng OR thực hiện hàm tuyển,fact,easy,no,,
+TRR-30,5,17,Giao trinh Toan Roi rac,Trên bản đồ Karnaugh bốn biến thì hai ô thế nào được gọi là kề nhau?,90;91,Hai ô được gọi là kề nhau nếu các hội sơ cấp mà chúng biểu diễn chỉ khác nhau một biến,definition,medium,no,,
+TRR-X01,5,,,Cách nấu phở bò ngon tại nhà,,,off_topic,easy,yes,,
+TRR-X02,5,,,Lịch sử chiến tranh thế giới thứ hai,,,off_topic,easy,yes,,
+TRR-X03,5,,,Cách chăm sóc cây hoa hồng,,,off_topic,easy,yes,,
+TRR-X04,5,,,Luật giao thông đường bộ về tốc độ tối đa,,,off_topic,easy,yes,,
+TRR-X05,5,,,Kỹ thuật bơi ếch cho người mới học,,,off_topic,easy,yes,,
+TRR-X06,5,,,Tích phân từng phần trong giải tích,,,off_topic,hard,yes,,Gần lĩnh vực toán nhưng sách không có
+TRR-X07,5,,,Định lý Pythagore trong tam giác vuông,,,off_topic,hard,yes,,Gần lĩnh vực toán nhưng sách không có
+TRR-X08,5,,,Phương trình vi phân bậc hai,,,off_topic,hard,yes,,Gần lĩnh vực toán nhưng sách không có
+TRR-X09,5,,,Mạng nơ-ron tích chập trong học sâu,,,off_topic,hard,yes,,Gần lĩnh vực tin học nhưng sách không có
+TRR-X10,5,,,Ma trận nghịch đảo và định thức,,,off_topic,hard,yes,,Gần lĩnh vực toán nhưng sách không có

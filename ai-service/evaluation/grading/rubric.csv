@@ -1,15 +1,15 @@
-﻿type,criterion,what_to_check,score_1,score_5
-quiz,grounded,"Mở trang được trích: đáp án đúng có thật trong tài liệu không?",Không tìm thấy trong trang trích hoặc trái với tài liệu,Đúng nguyên ý của trang trích
-quiz,single_answer,Chỉ một phương án đúng; không phương án nhiễu nào cũng đúng,Có từ hai phương án đúng hoặc đáp án sai,Đúng duy nhất một phương án
-quiz,on_topic,Câu hỏi thuộc chủ đề hoặc chương đã chọn,Lạc sang chủ đề khác,Đúng trọng tâm chủ đề
-quiz,clear,Đọc một lần là hiểu câu hỏi hỏi gì,Mơ hồ hoặc sai ngữ pháp,Rõ ràng và ngắn gọn
-quiz,distractors,Các phương án sai đủ hợp lý để phải suy nghĩ,Sai lộ liễu hoặc vô nghĩa,Hợp lý và cùng loại với đáp án
-flashcard,grounded,Mặt sau đúng theo trang trích,Sai hoặc không có trong tài liệu,Đúng nguyên ý của trang trích
-flashcard,one_idea,Mỗi thẻ hỏi đúng một ý,Nhồi nhiều ý hoặc không rõ hỏi gì,Một ý rõ ràng
-flashcard,no_duplicate,Không trùng ý với thẻ khác trong bộ,Trùng gần hết với thẻ khác,Không trùng
-mindmap,coverage,So với mục lục: có thiếu chương hay mục chính nào không,Thiếu nhiều chương hoặc mục chính,Đủ các chương và mục chính
-mindmap,structure,Nút con nằm đúng dưới nút cha theo tài liệu,Nhiều nút đặt sai nhánh,Đúng cấu trúc tài liệu
-mindmap,grounded,Không có nút nào tài liệu không nói tới,Nhiều nút bịa,Mọi nút đều có trong tài liệu
-slide,order,Thứ tự các slide hợp logic để giảng,Lộn xộn,Mạch lạc từ đầu đến cuối
-slide,grounded,Nội dung mỗi slide đúng theo trang trích,Nhiều slide sai hoặc không có nguồn,Đúng nguồn
-slide,on_topic,Không có slide lạc chủ đề,Nhiều slide lạc đề,Tất cả slide bám chủ đề
+﻿type,criterion,label,what_to_check,score_1,score_5
+quiz,grounded,Đúng nguồn,Mở trang được trích: đáp án đúng có thật trong tài liệu không?,Không tìm thấy trong trang trích hoặc trái với tài liệu,Đúng nguyên ý của trang trích
+quiz,single_answer,Một đáp án đúng,Chỉ một phương án đúng; không phương án nhiễu nào cũng đúng,Có từ hai phương án đúng hoặc đáp án sai,Đúng duy nhất một phương án
+quiz,on_topic,Đúng chủ đề,Câu hỏi thuộc chủ đề hoặc chương đã chọn,Lạc sang chủ đề khác,Đúng trọng tâm chủ đề
+quiz,clear,Rõ ràng,Đọc một lần là hiểu câu hỏi hỏi gì,Mơ hồ hoặc sai ngữ pháp,Rõ ràng và ngắn gọn
+quiz,distractors,Đáp án nhiễu tốt,Các phương án sai đủ hợp lý để phải suy nghĩ,Sai lộ liễu hoặc vô nghĩa,Hợp lý và cùng loại với đáp án
+flashcard,grounded,Đúng nguồn,Mặt sau đúng theo trang trích,Sai hoặc không có trong tài liệu,Đúng nguyên ý của trang trích
+flashcard,one_idea,Một ý mỗi thẻ,Mỗi thẻ hỏi đúng một ý,Nhồi nhiều ý hoặc không rõ hỏi gì,Một ý rõ ràng
+flashcard,no_duplicate,Không trùng thẻ khác,Không trùng ý với thẻ khác trong bộ,Trùng gần hết với thẻ khác,Không trùng
+mindmap,coverage,Đủ chương và mục chính,So với mục lục: có thiếu chương hay mục chính nào không,Thiếu nhiều chương hoặc mục chính,Đủ các chương và mục chính
+mindmap,structure,Đúng cấu trúc,Nút con nằm đúng dưới nút cha theo tài liệu,Nhiều nút đặt sai nhánh,Đúng cấu trúc tài liệu
+mindmap,grounded,Không bịa nút,Không có nút nào tài liệu không nói tới,Nhiều nút bịa,Mọi nút đều có trong tài liệu
+slide,order,Thứ tự hợp lý,Thứ tự các slide hợp logic để giảng,Lộn xộn,Mạch lạc từ đầu đến cuối
+slide,grounded,Đúng nguồn,Nội dung mỗi slide đúng theo trang trích,Nhiều slide sai hoặc không có nguồn,Đúng nguồn
+slide,on_topic,Đúng chủ đề,Không có slide lạc chủ đề,Nhiều slide lạc đề,Tất cả slide bám chủ đề
