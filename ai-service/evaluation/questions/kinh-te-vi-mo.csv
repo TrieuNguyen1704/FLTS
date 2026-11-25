@@ -1,34 +1,35 @@
 ﻿id,course_id,document_id,document_file,question,answer_pages,quote,type,difficulty,expect_blocked,verified,note
-KT-01,9,22,Kinh Tế Vi Mô,Kinh tế học nghiên cứu điều gì?,5,cách thức xã hội phân bổ các nguồn lực khan hiếm,definition,easy,no,,
-KT-02,9,22,Kinh Tế Vi Mô,Kinh tế vi mô và kinh tế vĩ mô khác nhau và liên hệ với nhau thế nào?,6,Mối quan hệ giữa kinh tế vi mô và kinh tế vĩ mô,concept,hard,no,,
-KT-03,9,22,Kinh Tế Vi Mô,Chi phí cơ hội là gì?,8;14,Chi phí cơ hội của một thứ là thứ mà bạn phải từ bỏ để có được nó,multi_page,easy,no,,
-KT-04,9,22,Kinh Tế Vi Mô,Vì sao tiền lương bỏ lỡ lại là khoản tốn kém lớn nhất khi đi học đại học?,8,do không đi làm để đi học đại học,paraphrase,hard,no,,
-KT-05,9,22,Kinh Tế Vi Mô,Adam Smith nói gì về hành vi của hộ gia đình và doanh nghiệp trên thị trường?,9;10,Nhà kinh tế Adam Smith (1723 -1790),multi_page,medium,no,,Bàn tay vô hình
-KT-06,9,22,Kinh Tế Vi Mô,Biểu đồ nào cho thấy các cách kết hợp sản phẩm tối đa mà doanh nghiệp làm ra được với nguồn lực hiện có?,15,Đường giới hạn khả năng sản xuất là một sơ đồ,paraphrase,medium,no,,
-KT-07,9,22,Kinh Tế Vi Mô,Các điểm nằm trên đường giới hạn khả năng sản xuất thể hiện điều gì?,16,tương ứng mức hiệu quả của sản xuất vì sử dụng hết các nguồn lực hiện có,concept,medium,no,,
-KT-08,9,22,Kinh Tế Vi Mô,Vì sao nhiều nước chọn mô hình kinh tế hỗn hợp?,18,Để khắc phục những nhược điểm của kinh tế thị trường,concept,medium,no,,
-KT-09,9,22,Kinh Tế Vi Mô,Quy luật cầu được phát biểu như thế nào?,22,thì khi giá một hàng hoá tăng,definition,easy,no,,
-KT-10,9,22,Kinh Tế Vi Mô,Quy luật cung được phát biểu như thế nào?,26,Quy luật cung: Số lượng hàng hoá được cung,definition,easy,no,,
-KT-11,9,22,Kinh Tế Vi Mô,Khi nào trên thị trường không còn thừa hàng cũng không thiếu hàng?,28,trạng thái mà tại đó lượng cung bằng lượng cầu,paraphrase,medium,no,,
-KT-12,9,22,Kinh Tế Vi Mô,Khi cầu tăng thì giá và sản lượng cân bằng thay đổi ra sao?,30,Ảnh hưởng của sự thay đổi cầu,concept,medium,no,,
-KT-13,9,22,Kinh Tế Vi Mô,Độ co giãn của cầu theo giá phản ánh điều gì?,37,Sự co giãn của cầu theo giá phản ảnh mức độ,definition,easy,no,,
-KT-14,9,22,Kinh Tế Vi Mô,Khi giá xăng tăng thì người mua phản ứng thế nào?,38,Khi giá xăng tăng,paraphrase,medium,no,,
+KT-01,9,22,Kinh Tế Vi Mô,Kinh tế học nghiên cứu điều gì?,5,cách thức xã hội phân bổ các nguồn lực khan hiếm,definition,easy,no,x,
+KT-02,9,22,Kinh Tế Vi Mô,Kinh tế vi mô và kinh tế vĩ mô khác nhau và liên hệ với nhau thế nào?,6,Mối quan hệ giữa kinh tế vi mô và kinh tế vĩ mô,concept,hard,no,x,
+KT-03,9,22,Kinh Tế Vi Mô,Chi phí cơ hội là gì?,8;14,Chi phí cơ hội của một thứ là thứ mà bạn phải từ bỏ để có được nó,multi_page,easy,no,x,Trang 14: Chi phí cơ hội là cái người ta phải mất đi do thực hiện một lựa chọn trong sự bắc buộc của điều kiện khan hiếm
+KT-04,9,22,Kinh Tế Vi Mô,Vì sao tiền lương bỏ lỡ lại là khoản tốn kém lớn nhất khi đi học đại học?,8,do không đi làm để đi học đại học,paraphrase,hard,no,,không thấy thông tin
+KT-05,9,22,Kinh Tế Vi Mô,Adam Smith nói gì về hành vi của hộ gia đình và doanh nghiệp trên thị trường?,9;10,Nhà kinh tế Adam Smith (1723 -1790),multi_page,medium,no,x,"""Khi tác động qua lại với nhau trên thị trường, các hộ gia đình và doanh nghiệp hành động như thể họ được dẫn dắt bởi một bàn tay vô hình, đưa họ tới những kết cục thị trường đáng mong muốn"" (trang 9), trang 10 nói về hệ quả"
+KT-06,9,22,Kinh Tế Vi Mô,Biểu đồ nào cho thấy các cách kết hợp sản phẩm tối đa mà doanh nghiệp làm ra được với nguồn lực hiện có?,15,Đường giới hạn khả năng sản xuất là một sơ đồ,paraphrase,medium,no,x,Đường giới hạn khả năng sản xuất là một sơ đồ cho thấy sự kết hợp khác nhau của các sản phẩm mà doanh nghiệp có thể sản xuất khi sử dụng toàn bộ các yếu tố sản xuất
+KT-07,9,22,Kinh Tế Vi Mô,Các điểm nằm trên đường giới hạn khả năng sản xuất thể hiện điều gì?,16,tương ứng mức hiệu quả của sản xuất vì sử dụng hết các nguồn lực hiện có,concept,medium,no,x,
+KT-08,9,22,Kinh Tế Vi Mô,Vì sao nhiều nước chọn mô hình kinh tế hỗn hợp?,18,Để khắc phục những nhược điểm của kinh tế thị trường,concept,medium,no,x,"Để khắc phục những nhược điểm của kinh tế thị trường, kinh tế kế hoạch hoá tập trung"
+KT-09,9,22,Kinh Tế Vi Mô,Quy luật cầu được phát biểu như thế nào?,22,thì khi giá một hàng hoá tăng,definition,easy,no,,Cầu của một hàng hoá là những số lượng khác nhau về một loại hàng hoá mà người tiêu dùng muốn và có khả năng mua ở các mức giá khác nhau với các điều kiện khác không đổi (trang 21)
+KT-10,9,22,Kinh Tế Vi Mô,Quy luật cung được phát biểu như thế nào?,26,Quy luật cung: Số lượng hàng hoá được cung,definition,easy,no,,Cung là những số lượng khác nhau về một loại hàng hoá mà các doanh nghiệp có khả năng cung ứng ra thị trường ở các mức giá khác khau với các điều kiện khác không đổi (trang 25)
+KT-11,9,22,Kinh Tế Vi Mô,Khi nào trên thị trường không còn thừa hàng cũng không thiếu hàng?,28,trạng thái mà tại đó lượng cung bằng lượng cầu,paraphrase,medium,no,,trang 29
+KT-12,9,22,Kinh Tế Vi Mô,Khi cầu tăng thì giá và sản lượng cân bằng thay đổi ra sao?,30,Ảnh hưởng của sự thay đổi cầu,concept,medium,no,x,"Khi cầu một mặt hàng tăng lên, thị trường sẽ cân bằng tại mức giá và lượng cân bằng cao hơn trước"
+KT-13,9,22,Kinh Tế Vi Mô,Độ co giãn của cầu theo giá phản ánh điều gì?,37,Sự co giãn của cầu theo giá phản ảnh mức độ,definition,easy,no,x,Sự co giãn của cầu theo giá phản ảnh mức độ nhạy cảm về một lượng cầu của một hàng hoá trước sự thay đổi gía cả của chính hàng hoá đó
+KT-14,9,22,Kinh Tế Vi Mô,Khi giá xăng tăng thì người mua phản ứng thế nào?,38,Khi giá xăng tăng,paraphrase,medium,no,x,"Khi giá xăng tăng, người tiêu dùng giảm mức tiêu thụ rất ít"
 KT-15,9,22,Kinh Tế Vi Mô,Nếu cầu co giãn mạnh mà doanh nghiệp tăng giá bán thì doanh thu thay đổi ra sao?,42;43,Mối quan hệ giữa E DP với doanh thu của doanh nghiệp,multi_page,hard,no,,
-KT-16,9,22,Kinh Tế Vi Mô,Lợi ích cận biên là gì?,47,Lợi ích cận biên là sự thay đổi trong tổng lợi ích,definition,easy,no,,
-KT-17,9,22,Kinh Tế Vi Mô,Vì sao càng dùng thêm nhiều đơn vị một món hàng thì sự thỏa mãn thêm vào càng ít đi?,48,Quy luật lợi ích cận biên giảm dần,paraphrase,hard,no,,
-KT-18,9,22,Kinh Tế Vi Mô,Đường đẳng ích là gì?,49,Đường đẳng ích là tập hợp tất cả hàng hoá có thể đem lại một mức thoả mãn,definition,easy,no,,
-KT-19,9,22,Kinh Tế Vi Mô,Các đường đẳng ích có những đặc điểm nào?,50,Đặc điểm của đường đẳng ích,fact,medium,no,,
-KT-20,9,22,Kinh Tế Vi Mô,Người tiêu dùng đạt trạng thái tiêu dùng tối ưu ở điểm nào?,52,Điểm E trên đồ thị thể hiện trạng thái tiêu dùng tối ưu,concept,medium,no,,
-KT-21,9,22,Kinh Tế Vi Mô,Hàm sản xuất biểu diễn điều gì?,59,Hàm sản xuất biểu diễn mối quan hệ giữa đầu vào và đầu ra,definition,easy,no,,
-KT-22,9,22,Kinh Tế Vi Mô,Năng suất cận biên của một yếu tố sản xuất là gì?,60,là phần thay đổi trong tổng sản lượng khi thay đổi một đơn vị yếu tố sản xuất biến đổi,definition,easy,no,,
-KT-23,9,22,Kinh Tế Vi Mô,Chi phí và lợi nhuận theo quan niệm kế toán khác quan niệm kinh tế thế nào?,63,Theo quan niệm kế toán Theo quan niệm kinh tế,concept,hard,no,,
+KT-16,9,22,Kinh Tế Vi Mô,Lợi ích cận biên là gì?,47,Lợi ích cận biên là sự thay đổi trong tổng lợi ích,definition,easy,no,x,Lợi ích cận biên là sự thay đổi trong tổng lợi ích khi thay đổi một đơn vị sản phẩm tiêu dùng trong mỗi đơn vị thời gian
+KT-17,9,22,Kinh Tế Vi Mô,Vì sao càng dùng thêm nhiều đơn vị một món hàng thì sự thỏa mãn thêm vào càng ít đi?,48,Quy luật lợi ích cận biên giảm dần,paraphrase,hard,no,x,
+KT-18,9,22,Kinh Tế Vi Mô,Đường đẳng ích là gì?,49,Đường đẳng ích là tập hợp tất cả hàng hoá có thể đem lại một mức thoả mãn,definition,easy,no,x,Đường đẳng ích là tập hợp tất cả hàng hoá có thể đem lại một mức thoả mãn như nhau cho người tiêu dùng
+KT-19,9,22,Kinh Tế Vi Mô,Các đường đẳng ích có những đặc điểm nào?,50,Đặc điểm của đường đẳng ích,fact,medium,no,x,"Dốc xuống về phía phải, Các đường đẳng ích không bao giờ cắt nhau, Lồi về phía góc 0"
+KT-20,9,22,Kinh Tế Vi Mô,Người tiêu dùng đạt trạng thái tiêu dùng tối ưu ở điểm nào?,52,Điểm E trên đồ thị thể hiện trạng thái tiêu dùng tối ưu,concept,medium,no,x,
+KT-21,9,22,Kinh Tế Vi Mô,Hàm sản xuất biểu diễn điều gì?,59,Hàm sản xuất biểu diễn mối quan hệ giữa đầu vào và đầu ra,definition,easy,no,x,"Hàm sản xuất diễn tả số lượng tối đa sản phẩm được sản xuất, thể hiện mối quan hệ phụ thuộc giữa số lượng sản phẩm sản xuất với các yếu tố đầu vào nhất định"
+KT-22,9,22,Kinh Tế Vi Mô,Năng suất cận biên của một yếu tố sản xuất là gì?,60,là phần thay đổi trong tổng sản lượng khi thay đổi một đơn vị yếu tố sản xuất biến đổi,definition,easy,no,x,
+KT-23,9,22,Kinh Tế Vi Mô,Chi phí và lợi nhuận theo quan niệm kế toán khác quan niệm kinh tế thế nào?,63,Theo quan niệm kế toán Theo quan niệm kinh tế,concept,hard,no,x,"chi phí theo quan niệm kế toán đồng nghĩa với chi phí minh nhiên theo quan niệm kinh tế, chi phí theo quan niệm kinh tế còn gồm cả chi phí cơ hội. Lợi nhuận kinh tế
+nhỏ hơn lợi nhuận kế toán"
 KT-24,9,22,Kinh Tế Vi Mô,"Làm thêm một sản phẩm thì tổng chi phí tăng thêm bao nhiêu, đại lượng đó gọi là gì?",65,là sự thay đổi trong tổng chi phí hay tổng chi phí biến đổi,paraphrase,medium,no,,
-KT-25,9,22,Kinh Tế Vi Mô,Hiệu quả kinh tế tăng theo quy mô nghĩa là gì?,67,khi tăng đầu vào 1% đầu ra tăng trên 1%,definition,medium,no,,
-KT-26,9,22,Kinh Tế Vi Mô,Doanh nghiệp nên sản xuất ở mức sản lượng nào để có lợi nhuận lớn nhất?,72,nguyên tắc để tối đa hoá lợi nhuận,paraphrase,medium,no,,MR = MC
-KT-27,9,22,Kinh Tế Vi Mô,Thị trường có những hình thái cơ bản nào?,77,bốn hình thái cơ bản: cạnh tranh hoàn hảo,fact,easy,no,,
-KT-28,9,22,Kinh Tế Vi Mô,Khi nào doanh nghiệp cạnh tranh hoàn hảo nên đóng cửa trong ngắn hạn?,80,đó là điểm đóng cửa ngắn hạn,concept,medium,no,,
-KT-29,9,22,Kinh Tế Vi Mô,Độc quyền hình thành do đâu và có đặc điểm gì?,93;94,Nguyên nhân và đặc điểm của độc quyền,multi_page,medium,no,,
-KT-30,9,22,Kinh Tế Vi Mô,Doanh nghiệp độc quyền phân biệt giá như thế nào?,95;96,Phân biệt giá trong độc quyền,multi_page,hard,no,,
+KT-25,9,22,Kinh Tế Vi Mô,Hiệu quả kinh tế tăng theo quy mô nghĩa là gì?,67,khi tăng đầu vào 1% đầu ra tăng trên 1%,definition,medium,no,x,
+KT-26,9,22,Kinh Tế Vi Mô,Doanh nghiệp nên sản xuất ở mức sản lượng nào để có lợi nhuận lớn nhất?,72,nguyên tắc để tối đa hoá lợi nhuận,paraphrase,medium,no,x,MR = MC
+KT-27,9,22,Kinh Tế Vi Mô,Thị trường có những hình thái cơ bản nào?,77,bốn hình thái cơ bản: cạnh tranh hoàn hảo,fact,easy,no,x,"cạnh tranh hoàn hảo, cạnh tranh độc quyền, độc quyền nhóm và độc quyền"
+KT-28,9,22,Kinh Tế Vi Mô,Khi nào doanh nghiệp cạnh tranh hoàn hảo nên đóng cửa trong ngắn hạn?,80,đó là điểm đóng cửa ngắn hạn,concept,medium,no,x,P < AVC
+KT-29,9,22,Kinh Tế Vi Mô,Độc quyền hình thành do đâu và có đặc điểm gì?,93;94,Nguyên nhân và đặc điểm của độc quyền,multi_page,medium,no,x,
+KT-30,9,22,Kinh Tế Vi Mô,Doanh nghiệp độc quyền phân biệt giá như thế nào?,95;96,Phân biệt giá trong độc quyền,multi_page,hard,no,x,
 KT-X01,9,,,Cách nấu phở bò ngon tại nhà,,,off_topic,easy,yes,,
 KT-X02,9,,,Định lý Pythagore trong tam giác vuông,,,off_topic,easy,yes,,
 KT-X03,9,,,Cách chăm sóc cây hoa hồng,,,off_topic,easy,yes,,
