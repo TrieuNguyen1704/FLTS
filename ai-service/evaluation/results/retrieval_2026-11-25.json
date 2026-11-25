@@ -5,44 +5,44 @@
   "chunking_mode": "hierarchical",
   "top_k": 10,
   "documents": {
-    "Triết Học Mác Lênin": {
-      "course_id": 8,
-      "document_id": 21,
-      "name": "[studocu.com] - Giáo trình Bài Giảng Triết Học Mác Lênin - PHI 150.pdf"
-    },
-    "Giao trinh Toan Roi rac": {
-      "course_id": 5,
-      "document_id": 17,
-      "name": "Giao trinh Toan Roi rac.pdf"
+    "Kinh Tế Vi Mô": {
+      "course_id": 9,
+      "document_id": 22,
+      "name": "[studocu.com] - Giáo Trình Căn Bản Kinh Tế Vi Mô - Đại Học Duy Tân.pdf"
     },
     "lap-trinh-php": {
       "course_id": 21,
       "document_id": 49,
       "name": "lap-trinh-php_luong-tran-hy-hien_lap-trinh-web-php-dh-su-pham-hcm - [cuuduongthancong.com] (1).pdf"
     },
-    "Kinh Tế Vi Mô": {
-      "course_id": 9,
-      "document_id": 22,
-      "name": "[studocu.com] - Giáo Trình Căn Bản Kinh Tế Vi Mô - Đại Học Duy Tân.pdf"
+    "Giao trinh Toan Roi rac": {
+      "course_id": 5,
+      "document_id": 17,
+      "name": "Giao trinh Toan Roi rac.pdf"
+    },
+    "Triết Học Mác Lênin": {
+      "course_id": 8,
+      "document_id": 21,
+      "name": "[studocu.com] - Giáo trình Bài Giảng Triết Học Mác Lênin - PHI 150.pdf"
     }
   },
   "summary": {
     "overall": {
-      "n": 99,
-      "hit@1": 0.788,
-      "hit@3": 0.929,
-      "hit@5": 0.97,
+      "n": 104,
+      "hit@1": 0.779,
+      "hit@3": 0.933,
+      "hit@5": 0.971,
       "hit@10": 0.99,
-      "mrr@10": 0.86
+      "mrr@10": 0.856
     },
     "by_file": {
       "kinh-te-vi-mo": {
-        "n": 24,
-        "hit@1": 0.75,
-        "hit@3": 0.917,
-        "hit@5": 0.917,
+        "n": 29,
+        "hit@1": 0.724,
+        "hit@3": 0.931,
+        "hit@5": 0.931,
         "hit@10": 1.0,
-        "mrr@10": 0.823
+        "mrr@10": 0.813
       },
       "lap-trinh-php": {
         "n": 15,
@@ -79,12 +79,12 @@
         "mrr@10": 0.894
       },
       "definition": {
-        "n": 25,
-        "hit@1": 0.76,
-        "hit@3": 0.96,
-        "hit@5": 0.96,
-        "hit@10": 0.96,
-        "mrr@10": 0.84
+        "n": 27,
+        "hit@1": 0.778,
+        "hit@3": 0.963,
+        "hit@5": 0.963,
+        "hit@10": 0.963,
+        "mrr@10": 0.852
       },
       "fact": {
         "n": 20,
@@ -103,25 +103,25 @@
         "mrr@10": 0.905
       },
       "paraphrase": {
-        "n": 23,
-        "hit@1": 0.739,
-        "hit@3": 0.87,
-        "hit@5": 0.957,
+        "n": 26,
+        "hit@1": 0.692,
+        "hit@3": 0.885,
+        "hit@5": 0.962,
         "hit@10": 1.0,
-        "mrr@10": 0.829
+        "mrr@10": 0.804
       }
     },
     "by_difficulty": {
       "easy": {
-        "n": 33,
-        "hit@1": 0.758,
-        "hit@3": 0.909,
-        "hit@5": 0.939,
-        "hit@10": 0.97,
-        "mrr@10": 0.825
+        "n": 35,
+        "hit@1": 0.771,
+        "hit@3": 0.914,
+        "hit@5": 0.943,
+        "hit@10": 0.971,
+        "mrr@10": 0.835
       },
       "hard": {
-        "n": 14,
+        "n": 15,
         "hit@1": 1.0,
         "hit@3": 1.0,
         "hit@5": 1.0,
@@ -129,17 +129,17 @@
         "mrr@10": 1.0
       },
       "medium": {
-        "n": 52,
-        "hit@1": 0.75,
-        "hit@3": 0.923,
+        "n": 54,
+        "hit@1": 0.722,
+        "hit@3": 0.926,
         "hit@5": 0.981,
         "hit@10": 1.0,
-        "mrr@10": 0.845
+        "mrr@10": 0.829
       }
     },
     "guard": {
       "off_topic_blocked": "17/20",
-      "on_topic_wrongly_blocked": "0/99"
+      "on_topic_wrongly_blocked": "0/104"
     }
   },
   "rows": [
@@ -207,6 +207,28 @@
         "doc 22 p15-16"
       ],
       "rank": 7,
+      "guard": "full"
+    },
+    {
+      "id": "KT-04",
+      "file": "kinh-te-vi-mo",
+      "type": "paraphrase",
+      "difficulty": "hard",
+      "question": "Vì sao tiền lương bỏ lỡ lại là khoản tốn kém lớn nhất khi đi học đại học?",
+      "answer_pages": "8",
+      "retrieved": [
+        "doc 22 p7-8",
+        "doc 22 p7-7",
+        "doc 22 p7-8",
+        "doc 22 p8-8",
+        "doc 22 p7-7",
+        "doc 22 p62-63",
+        "doc 22 p58-58",
+        "doc 22 p58-58",
+        "doc 22 p7-7",
+        "doc 22 p62-62"
+      ],
+      "rank": 1,
       "guard": "full"
     },
     {
@@ -295,6 +317,72 @@
         "doc 22 p17-17"
       ],
       "rank": 1,
+      "guard": "full"
+    },
+    {
+      "id": "KT-09",
+      "file": "kinh-te-vi-mo",
+      "type": "definition",
+      "difficulty": "easy",
+      "question": "Quy luật cầu được phát biểu như thế nào?",
+      "answer_pages": "22",
+      "retrieved": [
+        "doc 22 p22-22",
+        "doc 22 p34-34",
+        "doc 22 p21-21",
+        "doc 22 p21-22",
+        "doc 22 p21-21",
+        "doc 22 p33-33",
+        "doc 22 p44-44",
+        "doc 22 p23-23",
+        "doc 22 p22-23",
+        "doc 22 p33-33"
+      ],
+      "rank": 1,
+      "guard": "full"
+    },
+    {
+      "id": "KT-10",
+      "file": "kinh-te-vi-mo",
+      "type": "definition",
+      "difficulty": "easy",
+      "question": "Quy luật cung được phát biểu như thế nào?",
+      "answer_pages": "26",
+      "retrieved": [
+        "doc 22 p26-26",
+        "doc 22 p25-26",
+        "doc 22 p41-42",
+        "doc 22 p22-22",
+        "doc 22 p34-34",
+        "doc 22 p27-27",
+        "doc 22 p21-21",
+        "doc 22 p33-33",
+        "doc 22 p28-28",
+        "doc 22 p21-21"
+      ],
+      "rank": 1,
+      "guard": "partial"
+    },
+    {
+      "id": "KT-11",
+      "file": "kinh-te-vi-mo",
+      "type": "paraphrase",
+      "difficulty": "medium",
+      "question": "Khi nào trên thị trường không còn thừa hàng cũng không thiếu hàng?",
+      "answer_pages": "28",
+      "retrieved": [
+        "doc 22 p29-29",
+        "doc 22 p29-29",
+        "doc 22 p28-29",
+        "doc 22 p29-30",
+        "doc 22 p77-77",
+        "doc 22 p34-34",
+        "doc 22 p33-33",
+        "doc 22 p77-77",
+        "doc 22 p30-30",
+        "doc 22 p79-79"
+      ],
+      "rank": 3,
       "guard": "full"
     },
     {
@@ -540,6 +628,28 @@
       "guard": "full"
     },
     {
+      "id": "KT-24",
+      "file": "kinh-te-vi-mo",
+      "type": "paraphrase",
+      "difficulty": "medium",
+      "question": "Làm thêm một sản phẩm thì tổng chi phí tăng thêm bao nhiêu, đại lượng đó gọi là gì?",
+      "answer_pages": "65",
+      "retrieved": [
+        "doc 22 p73-73",
+        "doc 22 p64-65",
+        "doc 22 p73-73",
+        "doc 22 p73-74",
+        "doc 22 p72-72",
+        "doc 22 p62-62",
+        "doc 22 p58-58",
+        "doc 22 p63-64",
+        "doc 22 p64-64",
+        "doc 22 p70-70"
+      ],
+      "rank": 2,
+      "guard": "full"
+    },
+    {
       "id": "KT-25",
       "file": "kinh-te-vi-mo",
       "type": "definition",
@@ -647,7 +757,7 @@
         "doc 22 p93-94"
       ],
       "rank": 1,
-      "guard": "full"
+      "guard": "partial"
     },
     {
       "id": "KT-30",
@@ -1481,7 +1591,7 @@
         "doc 17 p68-68"
       ],
       "rank": 1,
-      "guard": "partial"
+      "guard": "full"
     },
     {
       "id": "TRR-23",
