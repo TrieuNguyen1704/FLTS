@@ -44,10 +44,10 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 
 | Mục | Giá trị |
 |---|---|
-| Commit đã giải thích tới | `99e3078` (Merge PR #68), ngày 17/11/2026 |
+| Commit đã giải thích tới | `b4a821e` (Merge PR #73), ngày 21/11/2026 |
 | Bản bàn giao gia sư làm nền | `sample_document/FLTS_SYSTEM_TUTOR_HANDOVER_PROMPT.md`, commit `9c903bd`, ngày 09/11/2026 |
-| PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43, #44 (chỉ thêm file này), #45, #46, #47, #48, #49, #50, #51, #52, #53, #54, #55, #56, #57, #58 (chỉ tài liệu), #59, #61 (bỏ cảnh báo OCR, đã ghi trong K-18), #62, #63, #64 (chỉ tài liệu), #65, #66 (chỉ tài liệu), #67, #68 |
-| Cập nhật lần cuối | 19/11/2026, Claude Code. K-23 viết trước khi merge, trên nhánh `feat/s9-slide-decks` (đỉnh nhánh `e9c33cc`); merge xong thì dời mốc sang commit merge |
+| PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43, #44 (chỉ thêm file này), #45, #46, #47, #48, #49, #50, #51, #52, #53, #54, #55, #56, #57, #58 (chỉ tài liệu), #59, #61 (bỏ cảnh báo OCR, đã ghi trong K-18), #62, #63, #64 (chỉ tài liệu), #65, #66 (chỉ tài liệu), #67, #68, #69 (chỉ tài liệu), #70, #71, #72, #73 |
+| Cập nhật lần cuối | 25/11/2026, Claude Code. K-27 viết trước khi merge, trên nhánh `feat/rag-evaluation-script`; merge xong thì dời mốc sang commit merge |
 
 ---
 
@@ -61,7 +61,7 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 | Mục lục PDF (bookmark) | Lấy bookmark nếu có | Bookmark được **chấm chất lượng**. Bookmark kém thì bị bỏ toàn bộ và hệ thống tự suy luận heading | §4 K-03, K-04 |
 | Chặn chủ đề lạc đề | Không có | **TopicGuard**: ngưỡng cosine 0.48 / 0.60 cộng Gemini phán xét, kiểm ở 3 lớp. Trả 422 `TOPIC_NOT_IN_SOURCE` | §4 K-01 |
 | Gói Gemini | Gói miễn phí, hay bị 429 | **Tier 1 trả phí** từ 10/11/2026. Model **không đổi**: `gemini-embedding-2` (768 chiều), `gemini-3.5-flash-lite` | §4 K-02 |
-| Số test | 69 PHPUnit, 61 pytest | **199 PHPUnit / 1292 assertion** và **144 pytest** (S9, chạy thật 18/11/2026; `main` sau PR #68 là 133) (PR #52 đã chạy cả MySQL) | `SESSION_HANDOVER.md` §4 |
+| Số test | 69 PHPUnit, 61 pytest | **200 PHPUnit / 1297 assertion** và **149 pytest** (nhánh `feat/rag-evaluation-script`, chạy thật ngày 25/11/2026; `main` hiện là 199 / 144) (PR #52 đã chạy cả MySQL) | `SESSION_HANDOVER.md` §4 |
 | Lớp học phần | Không có; sinh viên ghi danh thẳng vào khóa | Khóa học → **lớp học phần** → sinh viên. Mỗi khóa có ít nhất một lớp (mặc định "Lớp 1"); mã tham gia thuộc về lớp. Tài liệu và vector vẫn ở mức khóa | §4 K-09 |
 | CI GitHub | `php -l`, PHPUnit, `npm run build` | Thêm job pytest cho ai-service, dựng ChromaDB làm service container, không cần khóa Gemini | §4 K-08 |
 | Rate limit và bảo mật nhập liệu | Không có rate limit | Có giới hạn cho đăng nhập, đăng ký, đặt lại mật khẩu, tạo học liệu, source-preview. Vượt ngưỡng trả 429 `RATE_LIMITED`. Mật khẩu mới cần chữ và số | §4 K-07 |
@@ -70,6 +70,8 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 | Tài liệu trong `docs/` | 15 file status/evidence/sprint | Đã gỡ 15 file đó. `docs/` còn `CODEBASE_GUIDE_VI.md`, `ADMIN_CONTROL_CENTER_STATUS.md` và `reference/` (tài liệu chính thức .docx/.xlsx). File cũ vẫn còn trong lịch sử Git | §4 K-05 |
 | Mục 15 bản bàn giao (bản đồ tài liệu) | Trỏ tới `docs/LEARNING_OBJECT_RAG_QUALITY_ARCHITECTURE.md`, `docs/RAG_INGESTION_RELIABILITY.md`, `docs/SPRINT_*` | Các file này **không còn**. Nội dung kiến trúc RAG hiện nằm trong `README.md`, `docs/CODEBASE_GUIDE_VI.md` và `PROJECT_CONTEXT.md` mục 54 | §4 K-05 |
 | Bộ slide (quá nửa trang nằm ngang) | Không nhắc | Được sửa chữ (VNI, chữ tách, chữ dính) rồi được Gemini chia chương và mục theo trang bắt đầu (`structure_source = slide_outline`). Không dựng được mục lục đạt yêu cầu thì là một mục theo tên file | §4 K-23 |
+| Deploy | Không có | **Cấu hình production** `docker-compose.prod.yml` + `deploy/` (Caddy HTTPS, sao lưu, script cài server). Chưa có server thật; dự kiến VPS Ubuntu 4 GB | §4 K-26 |
+| Bộ đánh giá RAG | Chưa có | **150 câu hỏi có trang đáp án**, script đo tìm kiếm và script chấm học liệu. Đo chính thức 25/11 trên 104 câu đã duyệt: top 5 đạt 97,1%, MRR 0,856 | §4 K-25, K-27 |
 | Giới hạn upload | 10 MB (`DOCUMENT_MAX_KB`) | **50 MB** từ một biến `DOCUMENT_MAX_MB`, dùng chung cho PHP, Nginx, Laravel và giao diện (`GET /api/settings/documents`) | §4 K-15 |
 
 ---
@@ -78,7 +80,127 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 
 Mỗi mục có: điều gì thay đổi (nói đơn giản), khái niệm mới cần dạy, file liên quan, điều cũ bị lỗi thời, và câu hỏi kiểm tra.
 
-### K-23 · 18–19/11/2026 · PR S9 (nhánh `feat/s9-slide-decks`) · Bộ slide có chương và mục, sửa chữ hỏng trong slide, mindmap không lỗi với tài liệu một mục
+### K-27 · 24–25/11/2026 · PR nhánh `feat/rag-evaluation-script` · Script đo tìm kiếm, script chấm học liệu, số đo chính thức đầu tiên
+
+**Chuyện gì xảy ra.** S3a có đủ công cụ: `retrieval_eval.py` đo tìm kiếm trên bộ câu hỏi; `grading_eval.py` cùng lệnh `evaluation:export-learning-objects` để chấm học liệu. 104 câu đã được Vương, Khoa và anh Triều Nguyên duyệt và đo chính thức.
+
+**Khái niệm cần dạy.**
+- **Hai bài kiểm tra:**
+  - **Bài 1 (tìm kiếm):** có đáp án đúng là số trang, nên máy tự so được.
+  - **Bài 2 (học liệu):** không có bản đúng duy nhất, nên người chấm cho điểm 1–5 theo barem; máy chỉ tạo phiếu và cộng điểm.
+  - **Không script nào dùng LLM để chấm.**
+- **Hit@k:** đáp án đúng nằm trong k đoạn đầu. **MRR:** trung bình của 1/hạng của đoạn đúng đầu tiên. "Trúng" nghĩa là đúng tài liệu **và** khoảng trang của đoạn chứa một trang đáp án.
+- **`document_file`:** tìm tài liệu theo tên file PDF, nên bộ câu hỏi không phụ thuộc ID database. Chạy được trên máy từng thành viên và trên server.
+- **`--verified-only`:** chỉ tính các câu đã có người duyệt. Đây là số chính thức; chạy toàn bộ chỉ để xem trước.
+- **Kết quả 25/11 (104 câu):** top 5 đạt 97,1%, vị trí 1 đạt 77,9%, MRR 0,856. Câu `paraphrase` yếu nhất ở vị trí 1 (69%). TopicGuard chặn 17/20 câu lạc đề, chặn nhầm 0/104.
+
+**Những điểm người học hay hiểu nhầm:**
+- "Chưa tick `verified` thì không chạy được": sai. Script chạy mọi câu; `verified` chỉ để lọc số chính thức.
+- "Database mỗi người khác nhau thì không duyệt chung được": sai. Duyệt chỉ cần CSV và PDF.
+- **Excel vùng Việt Nam** lưu CSV bằng dấu `;` và cắt số trang dạng `7;8`. Nên duyệt bằng Google Sheets, hoặc kiểm tra lại sau khi lưu.
+
+**File chính:** `ai-service/evaluation/retrieval_eval.py`, `grading_eval.py`, `questions/` (README + 5 CSV), `grading/` (README, `rubric.csv`), `results/retrieval_2026-11-25.json`, `backend/app/Console/Commands/ExportLearningObjects.php`.
+
+**Câu hỏi kiểm tra:**
+1. Một câu có đáp án ở trang 60, hệ thống trả 3 đoạn ở trang 58, 59–61, 102. Hạng và điểm MRR của câu là bao nhiêu?
+2. Vì sao số liệu đưa vào báo cáo phải chạy bằng `--verified-only`?
+
+### K-26 · 21/11/2026 · PR #73 · Cấu hình production để deploy lên VPS
+
+**Chuyện gì xảy ra.** Nhóm chọn deploy lên **một VPS Ubuntu 24.04 (2 vCPU / 4 GB RAM) chạy Docker Compose**, dự kiến là gói VPS LINUX NVMe U.2 Plan 4 của InterData, khoảng 319.000đ/tháng đã gồm VAT. Thời gian chạy tới hết tháng 12 để bảo vệ. PR #73 chuẩn bị toàn bộ cấu hình và script; **chưa có server thật**.
+
+**Khái niệm cần dạy.**
+- **Vì sao không dùng Vercel + Supabase hay Firebase:**
+  - FLTS có worker chạy nền tới 21–30 phút, mà hàm serverless bị giới hạn thời gian chạy.
+  - Kho vector và file tải lên cần ổ đĩa lâu dài.
+  - Database là MySQL, không phải Postgres.
+  - Chuyển sang các nền tảng đó gần như phải viết lại backend.
+- **`docker-compose.prod.yml`** chạy dưới tên project cố định **`flts-prod`**, nên có volume riêng (`flts-prod_*`) và không đụng bản đang code (`flts_*`) dù chạy trên cùng máy.
+  - So với bản đang code: không mở cổng MySQL, Chroma và AI ra ngoài; tắt debug; giới hạn RAM cho từng dịch vụ; tự khởi động lại khi lỗi.
+  - **Không chạy seeder demo**, vì seeder tạo `admin@flts.test` với mật khẩu công khai `DemoPass123!`. Tài khoản quản trị tạo bằng `deploy/create-admin.sh`, mật khẩu gõ tay.
+- **Caddy** là cổng vào duy nhất (80/443), tự xin và tự gia hạn chứng chỉ HTTPS Let's Encrypt, rồi chuyển mọi yêu cầu tới Nginx của `web`.
+- **Lỗi chỉ xuất hiện khi đã deploy (đã sửa):**
+  - Sau 2 lớp proxy, Laravel thấy mọi người dùng có cùng một IP, nên giới hạn đăng nhập theo IP bị **cả lớp dùng chung**.
+  - Nay `bootstrap/app.php` tin các proxy trong mạng Docker khi có biến `TRUSTED_PROXIES` (chỉ đặt ở production), và Nginx chuyển tiếp `X-Forwarded-For` / `X-Forwarded-Proto`.
+- **Script trong `deploy/`:**
+  - `setup-server.sh`: tường lửa 22/80/443, swap 4 GB, Docker, tài khoản `deploy`; tùy chọn `--lock-ssh` chỉ cho đăng nhập bằng khóa.
+  - `prod.sh`: mọi lệnh production chạy qua đây; script **từ chối `-v`** (lệnh xóa volume).
+  - `backup.sh` / `restore.sh`: MySQL + 4 volume, giữ 7 bản. Restore hỏi xác nhận và tự sao lưu trước khi khôi phục.
+
+**Kết quả chạy thử thật trên laptop (21/11/2026):**
+- Xử lý slide PHP 541 trang và Triết học 243 trang, rồi tạo 2 quiz. **Tổng RAM cao nhất khoảng 990 MB**; không dịch vụ nào bị dừng vì hết RAM. Gói 4 GB dư khoảng 2,5 GB.
+- Đã chạy thử đạt: không có tài khoản demo, debug tắt, Laravel nhận đúng IP người dùng, sao lưu và khôi phục chạy được.
+
+**Điều cũ bị lỗi thời:** "deploy là chạy nguyên `docker-compose.yml`" (bản đó dành cho phát triển: mở cổng database, bật debug, tạo tài khoản demo).
+
+**Những điểm người học hay hiểu nhầm:**
+- Cấu hình **không gắn với InterData**: VPS Ubuntu nào cũng chạy được (DigitalOcean qua GitHub Student Pack cũng được). Cloud lớn như AWS hay GCP phải mở thêm cổng ở tường lửa trên trang quản trị của họ.
+- Chạy bản production trên laptop **không xóa** dữ liệu đang code, vì hai bản có volume khác nhau.
+- Hôm bảo vệ vẫn có thể demo trực tiếp trên laptop; VPS chỉ cần khi hội đồng cần một link chạy liên tục.
+
+**File chính:** `docker-compose.prod.yml`, `deploy/` (`README.md`, `Caddyfile`, `production.env.example`, `prod.sh`, `setup-server.sh`, `create-admin.sh`, `backup.sh`, `restore.sh`), `backend/bootstrap/app.php`, `frontend/nginx.conf`, `.gitattributes`.
+
+**Câu hỏi kiểm tra:**
+1. Vì sao bản production không chạy `db:seed` như bản đang code?
+2. Nếu Laravel không tin proxy, điều gì xảy ra khi 6 sinh viên nhập sai mật khẩu trong cùng một phút?
+3. Lệnh nào **không được** chạy trên server, và `prod.sh` chặn nó thế nào?
+
+### K-25 · 21/11/2026 · PR #72 · Bộ câu hỏi ground truth và phiếu chấm cho S3a
+
+**Chuyện gì xảy ra.** Anh Triều Nguyên nhận phần soạn dữ liệu đánh giá thay cho Vương và Khoa. Claude Code soạn nháp **150 câu hỏi** kèm trang đáp án, cộng mẫu phiếu chấm học liệu. **Script đo (Hit@5, MRR) chưa có.**
+
+**Khái niệm cần dạy.**
+- **Hai loại đánh giá:**
+  - **Tìm kiếm** có đáp án đúng (câu hỏi nằm ở trang nào), nên máy tự so được.
+  - **Học liệu** không có bản đúng duy nhất, nên người chấm theo barem 1–5.
+- **Bộ câu hỏi** (`ai-service/evaluation/questions/*.csv`):
+  - 30 câu cho mỗi giáo trình (Toán rời rạc, Triết học, Kinh tế vi mô) cộng 10 câu lạc đề mỗi môn.
+  - 15 câu cho slide PHP và 15 câu cho 4 file Vật lý thiên văn.
+  - Mỗi câu có `answer_pages` (**số trang của file PDF**, không phải số in ở chân trang) và `quote` chép nguyên văn từ trang đó.
+  - Mọi câu trích đã được kiểm tra tự động là nằm đúng trang.
+- **Kiểu câu** (`type`):
+  - `definition`: định nghĩa.
+  - `fact`: sự kiện hoặc con số.
+  - `paraphrase`: hỏi bằng từ khác sách, khó nhất với tìm kiếm.
+  - `concept`: giải thích hoặc so sánh.
+  - `multi_page`: đáp án trải trên nhiều trang.
+  - `off_topic`: câu phải bị chặn.
+
+  Tách điểm theo kiểu để thấy hệ thống yếu ở đâu.
+- **Phiếu chấm** (`ai-service/evaluation/grading/`): `rubric.csv` có 14 tiêu chí cho 4 loại học liệu; `grading_sheet.csv` để trống cho người chấm điền.
+- Người duyệt chỉ cần đọc `question`, ghi `x` vào `verified`, ghi chú ở `note`. File lưu UTF-8 có BOM để Excel đọc đúng dấu; khi lưu từ Excel phải chọn "CSV UTF-8".
+
+**Những điểm người học hay hiểu nhầm:**
+- Bộ câu hỏi **không** phải "đáp án của học liệu"; nó là đáp án của bước tìm kiếm.
+- Câu hỏi được đặt từ chữ của PDF gốc, **không** dùng chức năng tìm kiếm của hệ thống, để tránh đo vòng tròn.
+- `course_id` và `document_id` là ID trên máy phát triển. S3a sẽ thêm cột `document_file` để script tìm tài liệu theo tên file, nên bộ câu hỏi vẫn dùng được sau khi deploy.
+- Rerank (S4) dời sang Capstone 2; S3a vẫn làm ở Capstone 1 vì là số liệu để bảo vệ.
+
+**File chính:** `ai-service/evaluation/questions/` (5 CSV + `README.md`), `ai-service/evaluation/grading/rubric.csv`, `grading_sheet.csv`.
+
+**Câu hỏi kiểm tra:**
+1. Vì sao mỗi câu cần cột `quote` khi đã có `answer_pages`?
+2. Trang 52 của file PDF Kinh tế vi mô in số trang mấy ở chân trang?
+
+### K-24 · 18/11/2026 · PR #71 · UX3: bỏ chữ kỹ thuật khỏi giao diện giảng viên
+
+**Chuyện gì xảy ra.** Rà mọi màn hình giảng viên dùng, sửa 23 chỗ còn chữ kỹ thuật (16 mục cũ cộng 7 mục mới), anh Triều Nguyên duyệt cả 23.
+
+**Khái niệm cần dạy.**
+- Câu chữ viết theo **kết quả cho giảng viên**, không theo cách hệ thống làm. Ví dụ "Tài liệu giáo trình đã xử lý RAG" đổi thành "Tài liệu đã sẵn sàng tạo học liệu".
+- **Bỏ hẳn** hai lựa chọn:
+  - "Xử lý nhanh cho Demo (25 trang đầu)": giao diện không gửi `max_pages` nữa, luôn xử lý toàn bộ tài liệu. API vẫn nhận tham số này.
+  - Khối "Cài đặt nguồn nâng cao" (Top K, ChromaDB): thay bằng 3 mức Tập trung / Cân bằng / Mở rộng.
+- Kiểm tra tài liệu chỉ giữ kết luận và các đoạn trích, bỏ số đếm đoạn và điểm giống nhau (ví dụ "0.734").
+- Trích dẫn không có trang hiện "Không rõ trang". Thông báo lỗi viết lại để nói giảng viên nên làm gì, ví dụ "Hãy giảm số lượng hoặc chọn thêm tài liệu".
+
+**Điều cũ bị lỗi thời:** các ảnh chụp hoặc tài liệu còn "Top K", "ChromaDB", "Xử lý nhanh 25 trang".
+
+**File chính:** các view giảng viên trong `frontend/src/views/`, thông báo phía server trong `backend/app/Http/Controllers/` và `backend/lang/`.
+
+**Câu hỏi kiểm tra:** giảng viên muốn học liệu bám sát một mục hẹp thì chọn mức nào, và mức đó thay cho tham số kỹ thuật nào trước đây?
+
+### K-23 · 18–19/11/2026 · PR #70 · Bộ slide có chương và mục, sửa chữ hỏng trong slide, mindmap không lỗi với tài liệu một mục
 
 **Chuyện gì xảy ra.** Giáo trình PHP dạng slide (hơn 500 trang) và 4 file Vật lý thiên văn cho học liệu rất kém. Từ K-19, cả bộ slide chỉ là một mục, nên chế độ toàn tài liệu không có dàn ý. Chữ trong slide cũng hỏng: font VNI cũ ("CHUYEÅN ÑOÄNG"), chữ bị tách ("Gi ới thi ệu") hoặc dính liền ("Thiênvănhọclàmột…"). Mindmap toàn tài liệu của PHP còn lỗi 3 lần liền.
 
@@ -640,12 +762,13 @@ WHERE d.id = 17 ORDER BY s.order_index;
 |---|---|
 | Hiệu chỉnh lại TopicGuard trên dữ liệu phân cấp (bước 5 của H1) | 📋 Chờ có đủ 3 giáo trình. Ngưỡng 0.48 / 0.60 hiện vẫn là số đo trên dữ liệu cũ |
 | Ghi số liệu thật (thời gian, lượt gọi, token Gemini) của lần rebuild vào `SESSION_HANDOVER.md` | 📋 Chờ sau khi xử lý xong |
-| Kế hoạch còn lại | 📋 S3a (bộ đánh giá, người chấm Vương và Khoa) → S3b (token và chi phí) → S4 (xếp hạng lại) → S6 (tài liệu) |
+| Kế hoạch còn lại | 📋 S3a (đang làm: đã có bộ câu hỏi, còn script đo và chấm học liệu; người duyệt là anh Triều Nguyên) → S3b (token và chi phí) → S6 (tài liệu). **S4 (xếp hạng lại) dời sang Capstone 2** |
+| S3a: phần còn lại | 📋 Duyệt `vat-ly-thien-van.csv`, KT-15 và 10 câu lạc đề Kinh tế vi mô; bài 2: tạo bộ học liệu cần chấm, xuất phiếu, Vương và Khoa chấm, tổng hợp; quyết định lọc dòng "Downloaded by…" trong Kinh tế vi mô |
+| Deploy lên VPS | ⏳ Cấu hình đã merge (PR #73). Chờ nhóm mua VPS và tên miền, rồi làm theo `deploy/README.md`; chạy tới hết tháng 12 |
 | Xử lý lần đầu tài liệu lớn vượt 600 giây | ⏳ Triết học (243 trang, 62 mục) bị ngắt ở lần đầu, thử lại thì xong nhờ cache. UX2 đã nâng lên 1200 giây (PR #56); chia job theo cụm trang vẫn chưa làm |
 | OCR: CER/WER chính thức và thử file scan thật | 📋 Cần khoảng 10 trang scan kèm bản gõ tay; script `evaluation/ocr_accuracy.py` đã có. Chưa thử một file scan thật qua giao diện. Mã PB Jira cho OCR chưa có |
 | Xử lý lại bộ slide cũ để hưởng S9 | 📋 13 file Lecture Software Process (doc 36–48) chưa xử lý lại vì mindmap #66 (đã xuất bản) và #88 dùng chúng. Người học tự quyết |
 | Giới hạn chữ trong slide | ❓ Chữ hoa trộn hai font ("BOÁN"), chữ dính lẫn tiếng Anh/số, tiêu đề mindmap mất dấu. Xem K-23 |
-| UX3: viết lại thông báo nặng kỹ thuật (nhánh `fix/ux3-plain-wording`) | ⏳ Đã push, **chưa merge**. Chi tiết ở `SESSION_HANDOVER.md` Phiên 29 |
 | Lỗi mục lục còn lại | ❓ Toán rời rạc: dòng liệt kê "7. Mệnh đề phức hợp" vẫn bị nhận làm tiêu đề mục; bảng chân trị bị dàn thành chuỗi số. Kinh tế vi mô (không có bookmark) chỉ nhận ra 1–2 mục ở chương 2–5 |
 | Kiểm tra giao diện R1–R3 và lịch trên trình duyệt | 📋 Người học tự xem: trang Xếp hạng, trang cá nhân, Lịch dạy/Lịch học (kéo thả, điện thoại), trang Tài khoản. Có 10 tài khoản sinh viên thử nghiệm trong lớp MTH-254 CIS (xem `SESSION_HANDOVER.md` Phiên 27) |
 

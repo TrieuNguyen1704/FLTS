@@ -27,6 +27,8 @@ Lưu ý: upload vẫn chỉ ghi `uploaded_pending_processing`; tài liệu chỉ
 FLTS/
 ├── .env.example                    # Mẫu port, MySQL, Gemini key, AI_SERVICE_TOKEN, giới hạn upload
 ├── docker-compose.yml              # 8 service + volumes mysql_data, document_storage, chroma_data, ai_cache
+├── docker-compose.prod.yml         # Production (project flts-prod): Caddy HTTPS, không mở cổng database, không seed demo
+├── deploy/                         # README vận hành, Caddyfile, mẫu .env.production, prod.sh, cài server, tạo admin, sao lưu/khôi phục
 ├── .github/workflows/ci.yml        # CI: php -l, PHPUnit, npm run build, pytest (có ChromaDB service)
 ├── README.md                       # Hướng dẫn chạy demo nhanh và trạng thái theo Sprint
 ├── PROJECT_CONTEXT.md              # Bối cảnh/ranh giới dự án đã được nhóm ghi nhận

@@ -88,6 +88,7 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
   6. `chroma` (ChromaDB v0.5.23, port 8002/8000)
   7. `mailpit` (Mailpit SMTP, port 8025/1025)
   8. `web` (Vue 3 + Vite, Nginx reverse proxy, port 8080)
+* **Production (PR #73):** `docker-compose.prod.yml` (project `flts-prod`) bỏ `mailpit`, thêm `caddy` làm cổng vào HTTPS, không mở cổng database ra ngoài; hướng dẫn trong `deploy/README.md`.
 * **Tính năng thực tế đã vận hành:**
   * Ingestion tin cậy: checkpoint qua Chroma staging collection, exponential backoff chống 429 rate limit.
   * **Hierarchical chunking (đoạn con – mục cha – tóm tắt mục)** từ H1 (`CHUNKING_MODE=hierarchical`, mặc định):
@@ -102,8 +103,8 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
   * Quản trị & Đo lường: Admin Control Center, Audit Log, Student Learning Workspace & Lecturer Analytics Drill-down, KaTeX math normalization.
 * **Bảo mật đầu vào (S2, PR #45):** rate limit cho đăng nhập, đăng ký, đặt lại mật khẩu, tạo học liệu và source-preview; giới hạn metadata learning event; kiểm tra `q`; mật khẩu mới cần chữ và số; topic gửi Gemini nằm trong khối dữ liệu có phân cách.
 * **Độ bao phủ kiểm thử** (chạy thật ngày 13–15/11/2026, xem Phiên 22–24):
-  * Backend API: **199 tests, 1292 assertions PHPUnit** (17/11/2026), OK (22 file feature test; Phiên 20 đã chạy cả MySQL 8.4).
-  * AI Service: **133 test Pytest** pass (17/11/2026, Phiên 26).
+  * Backend API: **200 tests, 1297 assertions PHPUnit** (25/11/2026, Phiên 32), OK (22 file feature test; Phiên 20 đã chạy cả MySQL 8.4).
+  * AI Service: **149 test Pytest** pass (25/11/2026, Phiên 32).
   * CI GitHub (sau S5): `php -l`, PHPUnit, `npm run build` và pytest với ChromaDB service container.
   * Frontend: `npm run build` thành công.
 * **Dữ liệu hiện tại:** ngày 11/11/2026 đã xóa toàn bộ học liệu và 3 giáo trình cũ để build lại theo kiến trúc phân cấp (Phiên 10). Tài khoản, khóa học, enrollment giữ nguyên. Anh Triều Nguyên upload lại giáo trình và xử lý trên giao diện.
@@ -394,3 +395,78 @@ Cách chạy PHPUnit không đụng dữ liệu thật (từ Phiên 09): contain
   * Thông báo lỗi: "Hệ thống đang bận, vui lòng thử lại sau ít phút."; "AI chưa tìm đúng nguồn cho nội dung … nên chưa lưu"; "Tài liệu chưa đủ nội dung cho số lượng … bạn chọn. Hãy giảm số lượng hoặc chọn thêm tài liệu."
 * **Kết quả test thật:** PHPUnit **199 tests / 1292 assertions OK** (3 test sửa theo câu chữ mới); `npm run build` thành công. Container `api`, `queue-worker`, `generation-worker`, `web` đã rebuild.
 * **Chưa kiểm:** chưa xem trên trình duyệt.
+
+### Phiên làm việc 30 — Ngày 18–19/11/2026 (Mindmap lỗi với tài liệu một mục; S9: bộ slide có chương và mục, sửa chữ hỏng trong slide)
+* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên.
+* **Nhánh:** `fix/mindmap-single-section` (commit `784cc7a`, đã gộp vào nhánh S9), `feat/s9-slide-decks` → **PR #70**. Commit đứng tên Triều Nguyên; mục TUTOR_SYNC K-23 đứng tên Trung Vương.
+* **Mindmap PHP lỗi 3 lần:** tài liệu chỉ có một mục (tên file) bị bắt dùng đúng 1 nhánh chính, trong khi bộ kiểm tra đòi ít nhất 2 nhánh. `reliable_root_branches` không còn ép một mục đơn lẻ làm nhánh chính.
+* **S9, chỉ chạy cho bộ slide** (quá nửa số trang nằm ngang). 3 giáo trình (doc 17, 21, 22) đã được so lại và giống hệt `main`:
+  * `ai-service/slide_deck.py`: gỡ chữ in đôi, tên ký hiệu font, chữ cái mã cũ (ñ→đ); đổi font VNI sang Unicode theo từng trang; nối âm tiết bị tách và tách chữ dính bằng luật vần tiếng Việt. Mỗi bước chỉ bật khi tài liệu thật sự có lỗi đó.
+  * `app/services/slide_outline.py`: một lần gọi Gemini (có cache) chia slide thành chương và mục theo trang bắt đầu (`structure_source = slide_outline`). Kết quả "lười" bị từ chối và hỏi lại một lần; vẫn không đạt thì quay về một mục.
+  * Gỡ "[Source n]" sót cuối lời giải thích (áp dụng cho mọi tài liệu).
+* **Kết quả thật:**
+  * PHP (doc 49): 16 chương, 91 mục, 168 đoạn. Vật lý thiên văn (doc 50–53) có mục lục; doc 52 (VNI) ra Unicode sạch.
+  * Tạo 4 loại học liệu × 2 chế độ cho PHP: 8/8 thành công (một lần quiz lỗi trích nguồn, tạo lại thì được).
+  * Tìm kiếm 12 câu: 12/12 đúng tài liệu, 10/12 kết quả đầu đúng mục.
+  * pytest **144 passed**.
+* **Chưa kiểm hoặc còn giới hạn:** chưa xem trên trình duyệt; 13 file Lecture (doc 36–48) chưa xử lý lại; chữ hoa trộn hai font ("BOÁN"), chữ dính lẫn tiếng Anh hoặc số chưa sửa được.
+
+### Phiên làm việc 31 — Ngày 19–21/11/2026 (Bộ câu hỏi ground truth cho S3a; chuẩn bị deploy)
+* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên.
+* **Đầu phiên:** UX3 (PR #71) merge sau S9 nên vướng xung đột ở TUTOR_SYNC. Đã gộp `main` vào nhánh UX3 (commit `5c14d82`, Trung Vương), giữ cả hai phía.
+* **Quyết định:**
+  * S4 (rerank) dời sang Capstone 2; S3a vẫn làm ở Capstone 1.
+  * Anh Triều Nguyên tự duyệt bộ câu hỏi thay cho Vương và Khoa.
+  * Deploy lên **VPS Ubuntu 24.04, 2 vCPU / 4 GB** (dự kiến InterData Plan 4, khoảng 319.000đ/tháng đã gồm VAT) tới hết tháng 12. Không dùng Vercel + Supabase hay Firebase.
+* **Bộ câu hỏi (PR #72, nhánh `feat/rag-evaluation-suite`, commit `b067dff`, Trung Vương):**
+  * 150 câu trong `ai-service/evaluation/questions/`: 3 giáo trình × (30 + 10 câu lạc đề), slide PHP 15, Vật lý thiên văn 15.
+  * Câu hỏi đặt từ chữ PDF gốc; câu trích nằm đúng trang đã ghi (kiểm tra tự động, 120/120).
+  * Phiếu chấm trong `ai-service/evaluation/grading/`.
+* **Deploy (PR #73, nhánh `feat/production-deploy`, commit `a548bf5`, Triều Nguyên):**
+  * `docker-compose.prod.yml` (project `flts-prod`, Caddy HTTPS, không mở cổng database, tắt debug, không chạy seeder demo).
+  * `deploy/` gồm script cài server, `prod.sh` chặn xóa volume, tạo admin, sao lưu và khôi phục.
+  * Laravel tin proxy Docker khi có `TRUSTED_PROXIES`, để giới hạn đăng nhập tính riêng cho từng người.
+* **Kết quả chạy thử thật trên laptop** (bản `flts-prod` song song với bản đang code, không đụng dữ liệu `flts_*`):
+  * Xử lý PHP 541 trang (khoảng 1,5 phút) và Triết học 243 trang (khoảng 2,5 phút), tạo 2 quiz. **Tổng RAM cao nhất khoảng 990 MB**, không dịch vụ nào bị dừng vì hết RAM.
+  * Sao lưu (23–33 MB) và khôi phục chạy đúng.
+  * Bộ chạy thử đã dừng, volume `flts-prod_*` còn trên máy anh.
+* **Ghi chép hỏi đáp** (không nằm trong git): `sample_document/Hỏi đáp 1911 - Groundtruth and Script.md`, `Hỏi đáp 2111 - Dataset Groundtruth.md`, `Hỏi đáp - Deploy.md`.
+* **Chưa làm:** chưa có VPS, tên miền, HTTPS thật; chưa có script đo Hit@5 / MRR; Kinh tế vi mô còn dòng "Downloaded by…" của studocu trong 116/265 đoạn.
+
+### Phiên làm việc 32 — Ngày 24–25/11/2026 (S3a: script đo tìm kiếm, script chấm học liệu, đo chính thức trên bộ câu hỏi đã duyệt)
+* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên. Người duyệt câu hỏi: Trung Vương, Minh Khoa, Triều Nguyên.
+* **Đầu phiên:**
+  * PR #70–#73 đã merge.
+  * Cập nhật tài liệu tiến độ trên nhánh `docs/sync-pr70-73` (commit `2eca7b7`): TUTOR_SYNC K-24/25/26, Phiên 30–31.
+  * Nhánh này đã được gộp vào `feat/rag-evaluation-script` (commit `2fa8204`), nên chỉ cần merge một nhánh.
+* **Nhánh:** `feat/rag-evaluation-script`. Commit: Triều Nguyên (script, sửa lỗi Windows, tài liệu); Trung Vương (file câu hỏi đã duyệt và kết quả đo đầu tiên).
+* **Đã làm:**
+  * Cột `document_file` trong 5 file câu hỏi: script tìm tài liệu **theo tên file PDF**, không theo ID database. Nhờ vậy dùng được trên máy từng thành viên và trên server sau khi deploy.
+  * `ai-service/evaluation/retrieval_eval.py` (bài 1): đưa từng câu vào chức năng tìm kiếm thật của khóa học (top 10), tính Hit@1/3/5/10 và MRR@10 theo file, `type`, `difficulty`; cho câu qua TopicGuard. Tùy chọn `--verified-only`, `--no-guard`.
+  * Bài 2 (chấm học liệu):
+    * Lệnh `php artisan evaluation:export-learning-objects <mã…>` (chỉ đọc) xuất JSON phiên bản mới nhất của học liệu.
+    * `ai-service/evaluation/grading_eval.py` chỉ dùng thư viện có sẵn của Python. `sheets` tạo phiếu cho từng người chấm (mỗi câu, mỗi thẻ một dòng; mỗi tiêu chí một cột có tên tiếng Việt; nội dung và trang nguồn điền sẵn). `summary` tính điểm trung bình, độ khớp giữa 2 người, liệt kê điểm dưới 3 và lỗi trong phiếu.
+    * `rubric.csv` thêm cột `label`; gỡ `grading_sheet.csv` cũ.
+    * Hướng dẫn trong `ai-service/evaluation/grading/README.md`.
+  * Sửa 2 lỗi chỉ gặp trên Windows: in tiếng Việt ra cửa sổ dòng lệnh; JSON xuất bằng PowerShell bị hỏng chữ (nay xuất dạng ASCII).
+  * **Gộp file đã duyệt** (Vương, Khoa gửi qua Zalo, anh Triều Nguyên chép vào). Excel vùng Việt Nam lưu 2 file bằng dấu `;`, làm mất tên cột của `triet-hoc.csv`, và ở 7 câu có đáp án nhiều trang (`7;8`) đã cắt số trang và xóa trắng `quote`, `type`, `difficulty`, `expect_blocked`. Các ô này được khôi phục từ bản trước khi duyệt, giữ nguyên dấu duyệt và ghi chú của người duyệt. Kiểm tra lại: 150/150 câu trích vẫn nằm đúng trang.
+* **Kết quả đo chính thức** (`--verified-only`, 104 câu đã duyệt, ngày 25/11/2026, file `ai-service/evaluation/results/retrieval_2026-11-25.json`):
+
+  | | Vị trí 1 | Top 5 | Top 10 | MRR@10 |
+  |---|---|---|---|---|
+  | **Tổng (104 câu)** | **77,9%** | **97,1%** | 99,0% | **0,856** |
+  | Toán rời rạc (30) | 96,7% | 100% | 100% | 0,975 |
+  | Kinh tế vi mô (29) | 72,4% | 93,1% | 100% | 0,813 |
+  | Triết học (30) | 70,0% | 96,7% | 96,7% | 0,812 |
+  | Slide PHP (15) | 66,7% | 100% | 100% | 0,786 |
+  | Câu `paraphrase` (26) | 69,2% | 96,2% | 100% | 0,804 |
+
+  * TopicGuard chặn **17/20** câu lạc đề, chặn nhầm **0/104** câu hợp lệ. 3 câu lọt đều của Triết học (Platon, Lão Tử, Einstein); sách có nhắc qua các chủ đề này.
+  * Câu trượt top 10 duy nhất: TH-02 "Theo triết học Mác–Lênin, triết học là gì?" (đáp án trang 8, hệ thống trả trang 44–45).
+  * **Nhận định:** hệ thống gần như luôn tìm thấy nguồn đúng (97% trong top 5), nhưng khoảng 1/5 câu có nguồn đúng không đứng đầu. Đây là căn cứ cho rerank ở Capstone 2.
+* **Kết quả test thật:** pytest **149 passed** (thêm `test_retrieval_eval.py`, `test_grading_eval.py`); PHPUnit **200 tests / 1297 assertions OK** (thêm `ExportLearningObjectsCommandTest`).
+* **Ghi chép hỏi đáp** (không nằm trong git): `sample_document/Hỏi đáp 2411 - Dataset Groundtruth.md` (12 câu, kèm cách chạy script).
+* **Chưa làm:**
+  * Duyệt `vat-ly-thien-van.csv`, và câu KT-15 cùng 10 câu lạc đề của Kinh tế vi mô.
+  * Bài 2: tạo bộ học liệu cần chấm (3 giáo trình × 4 loại), xuất phiếu, Vương và Khoa chấm, tổng hợp.
+  * Deploy lên VPS vẫn chờ nhóm mua máy.

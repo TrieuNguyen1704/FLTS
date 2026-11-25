@@ -1,16 +1,16 @@
-﻿id,course_id,document_id,question,answer_pages,quote,type,difficulty,expect_blocked,verified,note
-TV-01,22,53,Môn vật lý thiên văn có mục tiêu gì?,2,Hiểu được một số kiến thức cơ bản và các ứng dụng trong vật lý thiên văn,fact,easy,no,,
-TV-02,22,53,Môn học được đánh giá như thế nào và điểm quá trình chiếm bao nhiêu phần trăm?,3,Hình thức đánh giá,fact,easy,no,,
-TV-03,22,53,Sinh viên phải dự lớp lý thuyết tối thiểu bao nhiêu?,9,Dự lớp lý thuyết tối thiểu: 70% giờ lý thuyết,fact,easy,no,,
-TV-04,22,51,"Trong mô hình vũ trụ của Ptolemy, thiên thể nào nằm ở trung tâm?",5,Trái đất nằm yên ở trung tâm vũ trụ,fact,easy,no,,
-TV-05,22,51,Galileo dựa vào quan sát nào để bác bỏ mô hình của Ptolemy?,7;9,Galileo đã thực hiện một loạt các quan sát sao Kim,multi_page,medium,no,,
-TV-06,22,51,Vì sao các nhà thiên văn cổ xưa nhóm các ngôi sao thành chòm sao?,10,Để có thể ghi nhớ các ngôi sao trên bầu trời,concept,easy,no,,
-TV-07,22,51,Ai lập danh mục sao đầu tiên?,13,Catalogue đầu tiên về các ngôi sao được thực hiện bởi nhà thiên văn Hy Lạp Hipparchos,fact,medium,no,,
-TV-08,22,50,Tam giác cầu được tạo thành như thế nào?,3,Ba điểm trên mặt cầu được nối bởi ba cung của vòng tròn lớn,definition,easy,no,,
-TV-09,22,52,Chuyển động hằng năm của Mặt trời trên thiên cầu theo hướng nào?,2,Mặt trời còn có chuyển động hàng năm trên thiên cầu từ Tây sang Đông,fact,easy,no,,Trang dùng font VNI
-TV-10,22,52,Vào ngày 22/6 Mặt trời ở Bắc bán cầu như thế nào?,7,Mặt trời lên cao nhất ở Bắc bán cầu,paraphrase,medium,no,,Hạ chí
-TV-11,22,52,Trái Đất được chia thành những đới khí hậu nào?,12;13,Nhiệt đới:nằm giữa 2chí tuyến,multi_page,medium,no,,
-TV-12,22,52,Giờ Mặt Trời trung bình là gì?,19,Phải tưởng tượng một điểm chuyển động đều trên Hoàng đạo,definition,medium,no,,
-TV-13,22,52,Giờ địa phương và giờ múi khác nhau thế nào?,20;21,Chênh lệch về giờ giữa 2múi bằng hiệu số của số thứ tự múi,multi_page,hard,no,,
-TV-14,22,52,Lịch Gregorius ra đời năm nào và để sửa sai số gì?,24,Giáo hoàng Gregorius XIII,fact,medium,no,,
-TV-15,22,50,Công thức sin trong tam giác cầu là gì?,6;7;8,Sina/SinA= Sinb/SinB= Sinc/SinC,multi_page,medium,no,,
+﻿id,course_id,document_id,document_file,question,answer_pages,quote,type,difficulty,expect_blocked,verified,note
+TV-01,22,53,chuong-0_gioi-thieu-mon-hoc,Môn vật lý thiên văn có mục tiêu gì?,2,Hiểu được một số kiến thức cơ bản và các ứng dụng trong vật lý thiên văn,fact,easy,no,,
+TV-02,22,53,chuong-0_gioi-thieu-mon-hoc,Môn học được đánh giá như thế nào và điểm quá trình chiếm bao nhiêu phần trăm?,3,Hình thức đánh giá,fact,easy,no,,
+TV-03,22,53,chuong-0_gioi-thieu-mon-hoc,Sinh viên phải dự lớp lý thuyết tối thiểu bao nhiêu?,9,Dự lớp lý thuyết tối thiểu: 70% giờ lý thuyết,fact,easy,no,,
+TV-04,22,51,chuong1_mo-dau-ve-thien-van-hoc,"Trong mô hình vũ trụ của Ptolemy, thiên thể nào nằm ở trung tâm?",5,Trái đất nằm yên ở trung tâm vũ trụ,fact,easy,no,,
+TV-05,22,51,chuong1_mo-dau-ve-thien-van-hoc,Galileo dựa vào quan sát nào để bác bỏ mô hình của Ptolemy?,7;9,Galileo đã thực hiện một loạt các quan sát sao Kim,multi_page,medium,no,,
+TV-06,22,51,chuong1_mo-dau-ve-thien-van-hoc,Vì sao các nhà thiên văn cổ xưa nhóm các ngôi sao thành chòm sao?,10,Để có thể ghi nhớ các ngôi sao trên bầu trời,concept,easy,no,,
+TV-07,22,51,chuong1_mo-dau-ve-thien-van-hoc,Ai lập danh mục sao đầu tiên?,13,Catalogue đầu tiên về các ngôi sao được thực hiện bởi nhà thiên văn Hy Lạp Hipparchos,fact,medium,no,,
+TV-08,22,50,chuong3_luong-giac-cau,Tam giác cầu được tạo thành như thế nào?,3,Ba điểm trên mặt cầu được nối bởi ba cung của vòng tròn lớn,definition,easy,no,,
+TV-09,22,52,chuong-2_bai-2_1_chuyen-dong-mat-troi,Chuyển động hằng năm của Mặt trời trên thiên cầu theo hướng nào?,2,Mặt trời còn có chuyển động hàng năm trên thiên cầu từ Tây sang Đông,fact,easy,no,,Trang dùng font VNI
+TV-10,22,52,chuong-2_bai-2_1_chuyen-dong-mat-troi,Vào ngày 22/6 Mặt trời ở Bắc bán cầu như thế nào?,7,Mặt trời lên cao nhất ở Bắc bán cầu,paraphrase,medium,no,,Hạ chí
+TV-11,22,52,chuong-2_bai-2_1_chuyen-dong-mat-troi,Trái Đất được chia thành những đới khí hậu nào?,12;13,Nhiệt đới:nằm giữa 2chí tuyến,multi_page,medium,no,,
+TV-12,22,52,chuong-2_bai-2_1_chuyen-dong-mat-troi,Giờ Mặt Trời trung bình là gì?,19,Phải tưởng tượng một điểm chuyển động đều trên Hoàng đạo,definition,medium,no,,
+TV-13,22,52,chuong-2_bai-2_1_chuyen-dong-mat-troi,Giờ địa phương và giờ múi khác nhau thế nào?,20;21,Chênh lệch về giờ giữa 2múi bằng hiệu số của số thứ tự múi,multi_page,hard,no,,
+TV-14,22,52,chuong-2_bai-2_1_chuyen-dong-mat-troi,Lịch Gregorius ra đời năm nào và để sửa sai số gì?,24,Giáo hoàng Gregorius XIII,fact,medium,no,,
+TV-15,22,50,chuong3_luong-giac-cau,Công thức sin trong tam giác cầu là gì?,6;7;8,Sina/SinA= Sinb/SinB= Sinc/SinC,multi_page,medium,no,,
