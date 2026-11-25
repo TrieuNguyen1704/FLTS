@@ -103,8 +103,8 @@ Kịch bản phân vai chuẩn hóa thể hiện sự phối hợp nhịp nhàng
   * Quản trị & Đo lường: Admin Control Center, Audit Log, Student Learning Workspace & Lecturer Analytics Drill-down, KaTeX math normalization.
 * **Bảo mật đầu vào (S2, PR #45):** rate limit cho đăng nhập, đăng ký, đặt lại mật khẩu, tạo học liệu và source-preview; giới hạn metadata learning event; kiểm tra `q`; mật khẩu mới cần chữ và số; topic gửi Gemini nằm trong khối dữ liệu có phân cách.
 * **Độ bao phủ kiểm thử** (chạy thật ngày 13–15/11/2026, xem Phiên 22–24):
-  * Backend API: **199 tests, 1292 assertions PHPUnit** (17/11/2026), OK (22 file feature test; Phiên 20 đã chạy cả MySQL 8.4).
-  * AI Service: **144 test Pytest** pass (18/11/2026, Phiên 30).
+  * Backend API: **200 tests, 1297 assertions PHPUnit** (25/11/2026, Phiên 32), OK (22 file feature test; Phiên 20 đã chạy cả MySQL 8.4).
+  * AI Service: **149 test Pytest** pass (25/11/2026, Phiên 32).
   * CI GitHub (sau S5): `php -l`, PHPUnit, `npm run build` và pytest với ChromaDB service container.
   * Frontend: `npm run build` thành công.
 * **Dữ liệu hiện tại:** ngày 11/11/2026 đã xóa toàn bộ học liệu và 3 giáo trình cũ để build lại theo kiến trúc phân cấp (Phiên 10). Tài khoản, khóa học, enrollment giữ nguyên. Anh Triều Nguyên upload lại giáo trình và xử lý trên giao diện.
@@ -432,3 +432,41 @@ Cách chạy PHPUnit không đụng dữ liệu thật (từ Phiên 09): contain
   * Bộ chạy thử đã dừng, volume `flts-prod_*` còn trên máy anh.
 * **Ghi chép hỏi đáp** (không nằm trong git): `sample_document/Hỏi đáp 1911 - Groundtruth and Script.md`, `Hỏi đáp 2111 - Dataset Groundtruth.md`, `Hỏi đáp - Deploy.md`.
 * **Chưa làm:** chưa có VPS, tên miền, HTTPS thật; chưa có script đo Hit@5 / MRR; Kinh tế vi mô còn dòng "Downloaded by…" của studocu trong 116/265 đoạn.
+
+### Phiên làm việc 32 — Ngày 24–25/11/2026 (S3a: script đo tìm kiếm, script chấm học liệu, đo chính thức trên bộ câu hỏi đã duyệt)
+* **Người thực hiện:** Claude Code & Trương Công Triều Nguyên. Người duyệt câu hỏi: Trung Vương, Minh Khoa, Triều Nguyên.
+* **Đầu phiên:**
+  * PR #70–#73 đã merge.
+  * Cập nhật tài liệu tiến độ trên nhánh `docs/sync-pr70-73` (commit `2eca7b7`): TUTOR_SYNC K-24/25/26, Phiên 30–31.
+  * Nhánh này đã được gộp vào `feat/rag-evaluation-script` (commit `2fa8204`), nên chỉ cần merge một nhánh.
+* **Nhánh:** `feat/rag-evaluation-script`. Commit: Triều Nguyên (script, sửa lỗi Windows, tài liệu); Trung Vương (file câu hỏi đã duyệt và kết quả đo đầu tiên).
+* **Đã làm:**
+  * Cột `document_file` trong 5 file câu hỏi: script tìm tài liệu **theo tên file PDF**, không theo ID database. Nhờ vậy dùng được trên máy từng thành viên và trên server sau khi deploy.
+  * `ai-service/evaluation/retrieval_eval.py` (bài 1): đưa từng câu vào chức năng tìm kiếm thật của khóa học (top 10), tính Hit@1/3/5/10 và MRR@10 theo file, `type`, `difficulty`; cho câu qua TopicGuard. Tùy chọn `--verified-only`, `--no-guard`.
+  * Bài 2 (chấm học liệu):
+    * Lệnh `php artisan evaluation:export-learning-objects <mã…>` (chỉ đọc) xuất JSON phiên bản mới nhất của học liệu.
+    * `ai-service/evaluation/grading_eval.py` chỉ dùng thư viện có sẵn của Python. `sheets` tạo phiếu cho từng người chấm (mỗi câu, mỗi thẻ một dòng; mỗi tiêu chí một cột có tên tiếng Việt; nội dung và trang nguồn điền sẵn). `summary` tính điểm trung bình, độ khớp giữa 2 người, liệt kê điểm dưới 3 và lỗi trong phiếu.
+    * `rubric.csv` thêm cột `label`; gỡ `grading_sheet.csv` cũ.
+    * Hướng dẫn trong `ai-service/evaluation/grading/README.md`.
+  * Sửa 2 lỗi chỉ gặp trên Windows: in tiếng Việt ra cửa sổ dòng lệnh; JSON xuất bằng PowerShell bị hỏng chữ (nay xuất dạng ASCII).
+  * **Gộp file đã duyệt** (Vương, Khoa gửi qua Zalo, anh Triều Nguyên chép vào). Excel vùng Việt Nam lưu 2 file bằng dấu `;`, làm mất tên cột của `triet-hoc.csv`, và ở 7 câu có đáp án nhiều trang (`7;8`) đã cắt số trang và xóa trắng `quote`, `type`, `difficulty`, `expect_blocked`. Các ô này được khôi phục từ bản trước khi duyệt, giữ nguyên dấu duyệt và ghi chú của người duyệt. Kiểm tra lại: 150/150 câu trích vẫn nằm đúng trang.
+* **Kết quả đo chính thức** (`--verified-only`, 104 câu đã duyệt, ngày 25/11/2026, file `ai-service/evaluation/results/retrieval_2026-11-25.json`):
+
+  | | Vị trí 1 | Top 5 | Top 10 | MRR@10 |
+  |---|---|---|---|---|
+  | **Tổng (104 câu)** | **77,9%** | **97,1%** | 99,0% | **0,856** |
+  | Toán rời rạc (30) | 96,7% | 100% | 100% | 0,975 |
+  | Kinh tế vi mô (29) | 72,4% | 93,1% | 100% | 0,813 |
+  | Triết học (30) | 70,0% | 96,7% | 96,7% | 0,812 |
+  | Slide PHP (15) | 66,7% | 100% | 100% | 0,786 |
+  | Câu `paraphrase` (26) | 69,2% | 96,2% | 100% | 0,804 |
+
+  * TopicGuard chặn **17/20** câu lạc đề, chặn nhầm **0/104** câu hợp lệ. 3 câu lọt đều của Triết học (Platon, Lão Tử, Einstein); sách có nhắc qua các chủ đề này.
+  * Câu trượt top 10 duy nhất: TH-02 "Theo triết học Mác–Lênin, triết học là gì?" (đáp án trang 8, hệ thống trả trang 44–45).
+  * **Nhận định:** hệ thống gần như luôn tìm thấy nguồn đúng (97% trong top 5), nhưng khoảng 1/5 câu có nguồn đúng không đứng đầu. Đây là căn cứ cho rerank ở Capstone 2.
+* **Kết quả test thật:** pytest **149 passed** (thêm `test_retrieval_eval.py`, `test_grading_eval.py`); PHPUnit **200 tests / 1297 assertions OK** (thêm `ExportLearningObjectsCommandTest`).
+* **Ghi chép hỏi đáp** (không nằm trong git): `sample_document/Hỏi đáp 2411 - Dataset Groundtruth.md` (12 câu, kèm cách chạy script).
+* **Chưa làm:**
+  * Duyệt `vat-ly-thien-van.csv`, và câu KT-15 cùng 10 câu lạc đề của Kinh tế vi mô.
+  * Bài 2: tạo bộ học liệu cần chấm (3 giáo trình × 4 loại), xuất phiếu, Vương và Khoa chấm, tổng hợp.
+  * Deploy lên VPS vẫn chờ nhóm mua máy.

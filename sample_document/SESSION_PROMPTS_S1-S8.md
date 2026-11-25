@@ -1,6 +1,6 @@
 # Prompt bàn giao các session cải thiện FLTS
 
-> Cập nhật 24/11/2026. File này là bảng quản lý công việc: bảng trạng thái, thứ tự còn lại, việc kế tiếp, và prompt của các session chưa làm (S3, S4, S6).
+> Cập nhật 25/11/2026. File này là bảng quản lý công việc: bảng trạng thái, thứ tự còn lại, việc kế tiếp, và prompt của các session chưa làm (S3, S4, S6).
 
 ## Thứ tự làm
 
@@ -24,7 +24,7 @@
 | – | `FLTS UX3 · Viết lại thông báo nặng kỹ thuật` (18/11) | `fix/ux3-plain-wording` | Khánh Hưng (giao diện), Minh Khoa (thông báo server) | ✅ Đã merge (PR #71). 23 mục; bỏ lựa chọn "25 trang đầu" và "Cài đặt nguồn nâng cao" |
 | – | `FLTS S9 · Bộ slide có chương và mục, sửa chữ hỏng trong slide` (18–19/11) | `feat/s9-slide-decks` (gồm `fix/mindmap-single-section`) | Triều Nguyên | ✅ Đã merge (PR #70). Chi tiết ở `SESSION_HANDOVER.md` Phiên 30 |
 | – | `FLTS · Deploy: cấu hình production` (21/11) | `feat/production-deploy` | Triều Nguyên | ✅ Đã merge (PR #73). Chờ mua VPS và tên miền; làm tiếp theo `deploy/README.md` |
-| 9 | `FLTS S3 · Bộ đánh giá RAG (PB40–42)` | chia 2 nhánh: S3a bộ đánh giá (gộp hiệu chỉnh TopicGuard, CER/WER của OCR, thử file scan thật), S3b token/chi phí (gộp số liệu rebuild thật, quyết định chia job tài liệu lớn) | Trung Vương | 🔄 S3a đang làm: bộ 150 câu hỏi và phiếu chấm đã merge (PR #72, nhánh `feat/rag-evaluation-suite`); người duyệt là anh Triều Nguyên; còn script đo |
+| 9 | `FLTS S3 · Bộ đánh giá RAG (PB40–42)` | chia 2 nhánh: S3a bộ đánh giá (gộp hiệu chỉnh TopicGuard, CER/WER của OCR, thử file scan thật), S3b token/chi phí (gộp số liệu rebuild thật, quyết định chia job tài liệu lớn) | Trung Vương | 🔄 S3a đang làm: bộ câu hỏi (PR #72); script đo tìm kiếm và chấm học liệu, số đo chính thức 104 câu (nhánh `feat/rag-evaluation-script`, Phiên 32); còn duyệt Vật lý thiên văn và chấm học liệu |
 | 10 | `FLTS S4 · Re-ranking (PB22)` | `feat/retrieval-reranking` | Trung Vương | ⏸ Dời sang Capstone 2 (chốt 19/11) |
 | 11 | `FLTS S8b · OCR hybrid` | `feat/hybrid-ocr` | Triều Nguyên | ✅ Đã merge (PR #59; làm trước S3 theo yêu cầu ngày 14/11; phương án A, Gemini đọc ảnh trang) |
 | 12 | `FLTS S6 · Tài liệu & dọn repo` | `docs/sessions-wrap-up` | Triều Nguyên | |
@@ -50,11 +50,10 @@ Mở một phiên Claude Code mới, gõ `/rename <tên session>`, rồi dán ng
 
 ## Việc kế tiếp
 
-S3a — phần còn lại của bộ đánh giá RAG:
-1. Thêm cột `document_file` vào 5 file CSV để script tìm tài liệu theo tên file (dùng được sau deploy).
-2. Script Hit@5 / MRR trong `ai-service/evaluation/`, tách điểm theo `type`, nhóm `off_topic` tính riêng.
-3. Script tạo sẵn dòng cho `grading_sheet.csv`; chấm học liệu theo `rubric.csv`.
-4. Quyết định lọc dòng "Downloaded by…" của studocu trong Kinh tế vi mô.
+S3a — phần còn lại của bộ đánh giá RAG (script đã có, xem `SESSION_HANDOVER.md` Phiên 32):
+1. Duyệt `vat-ly-thien-van.csv`, KT-15 và 10 câu lạc đề Kinh tế vi mô (nên mở bằng Google Sheets), rồi chạy lại `retrieval_eval.py --verified-only`.
+2. Bài 2: tạo bộ học liệu cần chấm (3 giáo trình × quiz, flashcard, slide, mindmap), xuất bằng `evaluation:export-learning-objects`, tạo phiếu bằng `grading_eval.py sheets --graders Vuong Khoa`, hai bạn chấm, tổng hợp bằng `grading_eval.py summary`.
+3. Quyết định lọc dòng "Downloaded by…" của studocu trong Kinh tế vi mô.
 
 Song song: deploy lên VPS khi nhóm mua máy (xem `deploy/README.md`). Chi tiết ở `SESSION_HANDOVER.md` Phiên 31.
 

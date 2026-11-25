@@ -47,7 +47,7 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 | Commit đã giải thích tới | `b4a821e` (Merge PR #73), ngày 21/11/2026 |
 | Bản bàn giao gia sư làm nền | `sample_document/FLTS_SYSTEM_TUTOR_HANDOVER_PROMPT.md`, commit `9c903bd`, ngày 09/11/2026 |
 | PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43, #44 (chỉ thêm file này), #45, #46, #47, #48, #49, #50, #51, #52, #53, #54, #55, #56, #57, #58 (chỉ tài liệu), #59, #61 (bỏ cảnh báo OCR, đã ghi trong K-18), #62, #63, #64 (chỉ tài liệu), #65, #66 (chỉ tài liệu), #67, #68, #69 (chỉ tài liệu), #70, #71, #72, #73 |
-| Cập nhật lần cuối | 24/11/2026, Claude Code |
+| Cập nhật lần cuối | 25/11/2026, Claude Code. K-27 viết trước khi merge, trên nhánh `feat/rag-evaluation-script`; merge xong thì dời mốc sang commit merge |
 
 ---
 
@@ -61,7 +61,7 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 | Mục lục PDF (bookmark) | Lấy bookmark nếu có | Bookmark được **chấm chất lượng**. Bookmark kém thì bị bỏ toàn bộ và hệ thống tự suy luận heading | §4 K-03, K-04 |
 | Chặn chủ đề lạc đề | Không có | **TopicGuard**: ngưỡng cosine 0.48 / 0.60 cộng Gemini phán xét, kiểm ở 3 lớp. Trả 422 `TOPIC_NOT_IN_SOURCE` | §4 K-01 |
 | Gói Gemini | Gói miễn phí, hay bị 429 | **Tier 1 trả phí** từ 10/11/2026. Model **không đổi**: `gemini-embedding-2` (768 chiều), `gemini-3.5-flash-lite` | §4 K-02 |
-| Số test | 69 PHPUnit, 61 pytest | **199 PHPUnit / 1292 assertion** (sau PR #71) và **144 pytest** (sau PR #70), chạy thật ngày 18/11/2026 (PR #52 đã chạy cả MySQL) | `SESSION_HANDOVER.md` §4 |
+| Số test | 69 PHPUnit, 61 pytest | **200 PHPUnit / 1297 assertion** và **149 pytest** (nhánh `feat/rag-evaluation-script`, chạy thật ngày 25/11/2026; `main` hiện là 199 / 144) (PR #52 đã chạy cả MySQL) | `SESSION_HANDOVER.md` §4 |
 | Lớp học phần | Không có; sinh viên ghi danh thẳng vào khóa | Khóa học → **lớp học phần** → sinh viên. Mỗi khóa có ít nhất một lớp (mặc định "Lớp 1"); mã tham gia thuộc về lớp. Tài liệu và vector vẫn ở mức khóa | §4 K-09 |
 | CI GitHub | `php -l`, PHPUnit, `npm run build` | Thêm job pytest cho ai-service, dựng ChromaDB làm service container, không cần khóa Gemini | §4 K-08 |
 | Rate limit và bảo mật nhập liệu | Không có rate limit | Có giới hạn cho đăng nhập, đăng ký, đặt lại mật khẩu, tạo học liệu, source-preview. Vượt ngưỡng trả 429 `RATE_LIMITED`. Mật khẩu mới cần chữ và số | §4 K-07 |
@@ -71,7 +71,7 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 | Mục 15 bản bàn giao (bản đồ tài liệu) | Trỏ tới `docs/LEARNING_OBJECT_RAG_QUALITY_ARCHITECTURE.md`, `docs/RAG_INGESTION_RELIABILITY.md`, `docs/SPRINT_*` | Các file này **không còn**. Nội dung kiến trúc RAG hiện nằm trong `README.md`, `docs/CODEBASE_GUIDE_VI.md` và `PROJECT_CONTEXT.md` mục 54 | §4 K-05 |
 | Bộ slide (quá nửa trang nằm ngang) | Không nhắc | Được sửa chữ (VNI, chữ tách, chữ dính) rồi được Gemini chia chương và mục theo trang bắt đầu (`structure_source = slide_outline`). Không dựng được mục lục đạt yêu cầu thì là một mục theo tên file | §4 K-23 |
 | Deploy | Không có | **Cấu hình production** `docker-compose.prod.yml` + `deploy/` (Caddy HTTPS, sao lưu, script cài server). Chưa có server thật; dự kiến VPS Ubuntu 4 GB | §4 K-26 |
-| Bộ đánh giá RAG | Chưa có | **150 câu hỏi có trang đáp án** và phiếu chấm trong `ai-service/evaluation/`. Script đo chưa có | §4 K-25 |
+| Bộ đánh giá RAG | Chưa có | **150 câu hỏi có trang đáp án**, script đo tìm kiếm và script chấm học liệu. Đo chính thức 25/11 trên 104 câu đã duyệt: top 5 đạt 97,1%, MRR 0,856 | §4 K-25, K-27 |
 | Giới hạn upload | 10 MB (`DOCUMENT_MAX_KB`) | **50 MB** từ một biến `DOCUMENT_MAX_MB`, dùng chung cho PHP, Nginx, Laravel và giao diện (`GET /api/settings/documents`) | §4 K-15 |
 
 ---
@@ -79,6 +79,31 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 ## 4. Nhật ký kiến thức (mới nhất ở trên)
 
 Mỗi mục có: điều gì thay đổi (nói đơn giản), khái niệm mới cần dạy, file liên quan, điều cũ bị lỗi thời, và câu hỏi kiểm tra.
+
+### K-27 · 24–25/11/2026 · PR nhánh `feat/rag-evaluation-script` · Script đo tìm kiếm, script chấm học liệu, số đo chính thức đầu tiên
+
+**Chuyện gì xảy ra.** S3a có đủ công cụ: `retrieval_eval.py` đo tìm kiếm trên bộ câu hỏi; `grading_eval.py` cùng lệnh `evaluation:export-learning-objects` để chấm học liệu. 104 câu đã được Vương, Khoa và anh Triều Nguyên duyệt và đo chính thức.
+
+**Khái niệm cần dạy.**
+- **Hai bài kiểm tra:**
+  - **Bài 1 (tìm kiếm):** có đáp án đúng là số trang, nên máy tự so được.
+  - **Bài 2 (học liệu):** không có bản đúng duy nhất, nên người chấm cho điểm 1–5 theo barem; máy chỉ tạo phiếu và cộng điểm.
+  - **Không script nào dùng LLM để chấm.**
+- **Hit@k:** đáp án đúng nằm trong k đoạn đầu. **MRR:** trung bình của 1/hạng của đoạn đúng đầu tiên. "Trúng" nghĩa là đúng tài liệu **và** khoảng trang của đoạn chứa một trang đáp án.
+- **`document_file`:** tìm tài liệu theo tên file PDF, nên bộ câu hỏi không phụ thuộc ID database. Chạy được trên máy từng thành viên và trên server.
+- **`--verified-only`:** chỉ tính các câu đã có người duyệt. Đây là số chính thức; chạy toàn bộ chỉ để xem trước.
+- **Kết quả 25/11 (104 câu):** top 5 đạt 97,1%, vị trí 1 đạt 77,9%, MRR 0,856. Câu `paraphrase` yếu nhất ở vị trí 1 (69%). TopicGuard chặn 17/20 câu lạc đề, chặn nhầm 0/104.
+
+**Những điểm người học hay hiểu nhầm:**
+- "Chưa tick `verified` thì không chạy được": sai. Script chạy mọi câu; `verified` chỉ để lọc số chính thức.
+- "Database mỗi người khác nhau thì không duyệt chung được": sai. Duyệt chỉ cần CSV và PDF.
+- **Excel vùng Việt Nam** lưu CSV bằng dấu `;` và cắt số trang dạng `7;8`. Nên duyệt bằng Google Sheets, hoặc kiểm tra lại sau khi lưu.
+
+**File chính:** `ai-service/evaluation/retrieval_eval.py`, `grading_eval.py`, `questions/` (README + 5 CSV), `grading/` (README, `rubric.csv`), `results/retrieval_2026-11-25.json`, `backend/app/Console/Commands/ExportLearningObjects.php`.
+
+**Câu hỏi kiểm tra:**
+1. Một câu có đáp án ở trang 60, hệ thống trả 3 đoạn ở trang 58, 59–61, 102. Hạng và điểm MRR của câu là bao nhiêu?
+2. Vì sao số liệu đưa vào báo cáo phải chạy bằng `--verified-only`?
 
 ### K-26 · 21/11/2026 · PR #73 · Cấu hình production để deploy lên VPS
 
@@ -738,7 +763,7 @@ WHERE d.id = 17 ORDER BY s.order_index;
 | Hiệu chỉnh lại TopicGuard trên dữ liệu phân cấp (bước 5 của H1) | 📋 Chờ có đủ 3 giáo trình. Ngưỡng 0.48 / 0.60 hiện vẫn là số đo trên dữ liệu cũ |
 | Ghi số liệu thật (thời gian, lượt gọi, token Gemini) của lần rebuild vào `SESSION_HANDOVER.md` | 📋 Chờ sau khi xử lý xong |
 | Kế hoạch còn lại | 📋 S3a (đang làm: đã có bộ câu hỏi, còn script đo và chấm học liệu; người duyệt là anh Triều Nguyên) → S3b (token và chi phí) → S6 (tài liệu). **S4 (xếp hạng lại) dời sang Capstone 2** |
-| S3a: phần còn lại | 📋 Thêm cột `document_file`; script Hit@5 / MRR tìm tài liệu theo tên file; script tạo sẵn dòng phiếu chấm; quyết định lọc dòng "Downloaded by…" của studocu trong Kinh tế vi mô (116/265 đoạn) |
+| S3a: phần còn lại | 📋 Duyệt `vat-ly-thien-van.csv`, KT-15 và 10 câu lạc đề Kinh tế vi mô; bài 2: tạo bộ học liệu cần chấm, xuất phiếu, Vương và Khoa chấm, tổng hợp; quyết định lọc dòng "Downloaded by…" trong Kinh tế vi mô |
 | Deploy lên VPS | ⏳ Cấu hình đã merge (PR #73). Chờ nhóm mua VPS và tên miền, rồi làm theo `deploy/README.md`; chạy tới hết tháng 12 |
 | Xử lý lần đầu tài liệu lớn vượt 600 giây | ⏳ Triết học (243 trang, 62 mục) bị ngắt ở lần đầu, thử lại thì xong nhờ cache. UX2 đã nâng lên 1200 giây (PR #56); chia job theo cụm trang vẫn chưa làm |
 | OCR: CER/WER chính thức và thử file scan thật | 📋 Cần khoảng 10 trang scan kèm bản gõ tay; script `evaluation/ocr_accuracy.py` đã có. Chưa thử một file scan thật qua giao diện. Mã PB Jira cho OCR chưa có |
