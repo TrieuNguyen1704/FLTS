@@ -1,6 +1,6 @@
 # Prompt bàn giao các session cải thiện FLTS
 
-> Cập nhật 25/11/2026. File này là bảng quản lý công việc: bảng trạng thái, thứ tự còn lại, việc kế tiếp, và prompt của các session chưa làm (S3, S4, S6).
+> Cập nhật 26/11/2026. File này là bảng quản lý công việc: bảng trạng thái, thứ tự còn lại, việc kế tiếp, và prompt của các session chưa làm (S3, S4, S6).
 
 ## Thứ tự làm
 
@@ -54,6 +54,18 @@ S3a — phần còn lại của bộ đánh giá RAG (script đã có, xem `SESS
 1. Duyệt `vat-ly-thien-van.csv`, KT-15 và 10 câu lạc đề Kinh tế vi mô (nên mở bằng Google Sheets), rồi chạy lại `retrieval_eval.py --verified-only`.
 2. Bài 2: tạo bộ học liệu cần chấm (3 giáo trình × quiz, flashcard, slide, mindmap), xuất bằng `evaluation:export-learning-objects`, tạo phiếu bằng `grading_eval.py sheets --graders Vuong Khoa`, hai bạn chấm, tổng hợp bằng `grading_eval.py summary`.
 3. Quyết định lọc dòng "Downloaded by…" của studocu trong Kinh tế vi mô.
+
+### Hàng đợi: làm sau buổi demo 27/11/2026 (thêm ngày 26/11)
+
+**B1. Đưa mô tả mức độ theo thang Bloom vào prompt sinh học liệu.** Làm **trước khi chấm rubric** (bài 2 của S3a), để điểm chấm phản ánh đúng mức độ giảng viên đã chọn.
+- **Hiện trạng:**
+  - Prompt sinh học liệu chỉ gửi `Difficulty: easy|medium|hard` (các file trong `ai-service/app/generators/`: `quiz.py`, `flashcard.py`, `slides.py`, `mindmap.py`, `document_outline.py`).
+  - Mô tả từng mức chỉ nằm ở giao diện `frontend/src/views/LearningObjectsView.vue`: quiz là "Nhận biết / Thông hiểu & vận dụng / Phân tích"; flashcard là "Cơ bản / Tiêu chuẩn / Chuyên sâu"; slide và mindmap có bộ nhãn riêng.
+- **Việc cần làm:**
+  1. Đưa đúng mô tả của từng mức (theo từng loại học liệu) vào prompt, để AI biết "easy" của quiz là câu hỏi ghi nhớ còn "hard" là câu hỏi phân tích.
+  2. Thống nhất nhãn ở khung **Tạo lại** (`frontend/src/components/LearningObjectVersionPanel.vue`, đang ghi Dễ / Trung bình / Khó) theo nhãn của trang tạo học liệu.
+- **Ràng buộc:** giữ nguyên 3 giá trị `easy | medium | hard`, **không đổi database**, không đổi API.
+- **Kiểm tra khi làm:** test prompt có chứa mô tả mức độ; tạo thử mỗi loại ở 3 mức và so sánh câu hỏi; chạy lại PHPUnit, pytest và `npm run build`.
 
 Song song: deploy lên VPS khi nhóm mua máy (xem `deploy/README.md`). Chi tiết ở `SESSION_HANDOVER.md` Phiên 31.
 
