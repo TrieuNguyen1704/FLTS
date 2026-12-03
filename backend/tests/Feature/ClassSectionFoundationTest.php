@@ -26,6 +26,14 @@ class ClassSectionFoundationTest extends TestCase
     public function test_backfill_moves_existing_courses_into_a_default_section_without_losing_data(): void
     {
         $migration = require base_path(self::MIGRATION);
+        // Later migrations reference class_sections; MySQL refuses to drop a table another table still points to.
+        $later = array_map(fn (string $file) => require base_path('database/migrations/'.$file), [
+            '2026_11_17_000035_create_class_sessions.php',
+            '2026_11_17_000034_add_profiles_and_class_ranking.php',
+        ]);
+        foreach ($later as $step) {
+            $step->down();
+        }
         $migration->down();
         $this->assertFalse(Schema::hasTable('class_sections'));
 
@@ -40,6 +48,10 @@ class ClassSectionFoundationTest extends TestCase
         DB::table('learning_events')->insert(['user_id' => $student, 'course_id' => $open, 'learning_object_id' => $object, 'event_type' => 'learning_object_opened', 'occurred_at' => $now, 'created_at' => $now, 'updated_at' => $now]);
 
         $migration->up();
+        // MySQL does not roll schema changes back with the test transaction, so the later tests need them restored.
+        foreach (array_reverse($later) as $step) {
+            $step->up();
+        }
 
         $this->assertSame(2, DB::table('class_sections')->count());
         $openSection = DB::table('class_sections')->where('course_id', $open)->first();

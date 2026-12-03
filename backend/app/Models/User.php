@@ -13,7 +13,7 @@ class User extends Model
 
     public const ROLES = ['admin', 'lecturer', 'student'];
 
-    protected $fillable = ['name', 'email', 'password', 'role', 'account_status', 'api_token_hash', 'avatar_path', 'profile'];
+    protected $fillable = ['name', 'email', 'password', 'role', 'account_status', 'api_token_hash', 'avatar_path', 'profile', 'email_verified_at'];
 
     protected $hidden = ['password', 'api_token_hash', 'avatar_path'];
 
@@ -21,7 +21,17 @@ class User extends Model
 
     protected function casts(): array
     {
-        return ['profile' => 'array'];
+        return ['profile' => 'array', 'email_verified_at' => 'datetime'];
+    }
+
+    protected static function booted(): void
+    {
+        // Only self-registration (which passes null) must prove the mailbox; seeded, admin and test accounts start verified.
+        static::creating(function (User $user) {
+            if (! array_key_exists('email_verified_at', $user->getAttributes())) {
+                $user->email_verified_at = now();
+            }
+        });
     }
 
     /** Relative URL of the avatar (served by GET /api/avatars/{file}), or null. */

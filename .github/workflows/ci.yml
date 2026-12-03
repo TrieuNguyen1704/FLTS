@@ -66,7 +66,7 @@ jobs:
       CHROMA_PORT: '8000'
       CHROMA_COLLECTION: ci_document_chunks
       CHROMA_STAGING_COLLECTION: ci_document_chunks_staging
-      AI_CACHE_PATH: ${{ runner.temp }}/ai-cache.sqlite3
+      AI_CACHE_PATH: /tmp/ai-cache.sqlite3  # the runner context is not allowed in job-level env
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

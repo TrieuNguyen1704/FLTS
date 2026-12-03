@@ -78,8 +78,8 @@ async function reset() {
         <h1>Thiết lập mật khẩu</h1>
         <p class="muted">Liên kết này có hiệu lực trong vòng 60 phút và chỉ có thể sử dụng một lần duy nhất.</p>
         <form @submit.prevent="reset">
-          <BaseInput v-model="resetForm.password" label="Mật khẩu mới" type="password" placeholder="Tối thiểu 8 ký tự" required />
-          <BaseInput v-model="resetForm.password_confirmation" label="Xác nhận mật khẩu mới" type="password" placeholder="Nhập lại mật khẩu mới" required />
+          <BaseInput v-model="resetForm.password" label="Mật khẩu mới" type="password" autocomplete="new-password" placeholder="Tối thiểu 8 ký tự" required />
+          <BaseInput v-model="resetForm.password_confirmation" label="Xác nhận mật khẩu mới" type="password" autocomplete="new-password" placeholder="Nhập lại mật khẩu mới" required />
           <p v-if="error" class="form-alert">{{ error }}</p>
           <p v-if="message" class="form-success">{{ message }}</p>
           <BaseButton type="submit" :loading="loading" class="button--full">Xác nhận đổi mật khẩu</BaseButton>

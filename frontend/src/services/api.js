@@ -2,11 +2,12 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api'
 const TOKEN_KEY = 'flts_token'
 
 export class ApiError extends Error {
-  constructor(message, status, errors = {}) {
+  constructor(message, status, errors = {}, code = '') {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.errors = errors
+    this.code = code
   }
 }
 
@@ -44,7 +45,7 @@ export async function apiRequest(path, options = {}) {
       : response.status === 429
         ? 'Bạn thao tác quá nhanh. Vui lòng chờ một lát rồi thử lại.'
         : `Yêu cầu thất bại (${response.status})`
-    throw new ApiError(data.message || fallbackMessage, response.status, data.errors || {})
+    throw new ApiError(data.message || fallbackMessage, response.status, data.errors || {}, data.code || '')
   }
 
   return data

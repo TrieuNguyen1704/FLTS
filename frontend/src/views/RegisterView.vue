@@ -1,12 +1,10 @@
 <script setup>
 import BrandLogo from '../components/BrandLogo.vue'
 import { reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
 import BaseButton from '../components/BaseButton.vue'
 import BaseInput from '../components/BaseInput.vue'
 import { authService } from '../services/authService'
 
-const router = useRouter()
 const form = reactive({ name: '', email: '', role: 'lecturer', password: '', password_confirmation: '' })
 const errors = reactive({ name: '', email: '', password: '', password_confirmation: '', role: '' })
 const message = ref('')
@@ -26,8 +24,8 @@ async function submit() {
   loading.value = true
   try {
     await authService.register({ ...form, name: form.name.trim(), email: form.email.trim() })
-    message.value = 'Tài khoản của bạn đã được tạo thành công. Đang chuyển hướng đến trang đăng nhập…'
-    window.setTimeout(() => router.push({ name: 'login', query: { email: form.email.trim() } }), 700)
+    // No redirect: the account cannot sign in until the emailed link is opened.
+    message.value = `Đã tạo tài khoản. Vui lòng mở email ${form.email.trim()} và bấm vào liên kết kích hoạt trước khi đăng nhập.`
   } catch (requestError) {
     const apiErrors = requestError.errors || {}
     for (const key of Object.keys(errors)) errors[key] = apiErrors[key]?.[0] || ''
@@ -46,8 +44,8 @@ async function submit() {
       <h1>Đăng ký tài khoản</h1>
       <p class="muted">Hệ thống mở đăng ký cho Giảng viên và Sinh viên. Vai trò Quản trị viên được phân quyền nội bộ.</p>
       <form @submit.prevent="submit">
-        <BaseInput v-model="form.name" label="Họ và tên" placeholder="Nguyễn Văn A" :error="errors.name" required />
-        <BaseInput v-model="form.email" label="Địa chỉ Email" type="email" placeholder="ten@example.com" :error="errors.email" required />
+        <BaseInput v-model="form.name" label="Họ và tên" placeholder="Nguyễn Văn A" autocomplete="name" :error="errors.name" required />
+        <BaseInput v-model="form.email" label="Địa chỉ Email" type="email" placeholder="ten@example.com" autocomplete="email" :error="errors.email" required />
         <label class="field">
           <span class="field__label">Vai trò tài khoản <em>*</em></span>
           <select v-model="form.role">
@@ -55,8 +53,8 @@ async function submit() {
             <option value="student">Sinh viên (Student)</option>
           </select>
         </label>
-        <BaseInput v-model="form.password" label="Mật khẩu" type="password" placeholder="Tối thiểu 8 ký tự" :error="errors.password" required />
-        <BaseInput v-model="form.password_confirmation" label="Xác nhận mật khẩu" type="password" placeholder="Nhập lại mật khẩu" :error="errors.password_confirmation" required />
+        <BaseInput v-model="form.password" label="Mật khẩu" type="password" placeholder="Tối thiểu 8 ký tự" autocomplete="new-password" :error="errors.password" required />
+        <BaseInput v-model="form.password_confirmation" label="Xác nhận mật khẩu" type="password" placeholder="Nhập lại mật khẩu" autocomplete="new-password" :error="errors.password_confirmation" required />
         <p v-if="message" class="form-success">{{ message }}</p>
         <BaseButton type="submit" :loading="loading" class="button--full">Tạo tài khoản</BaseButton>
       </form>

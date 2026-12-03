@@ -14,7 +14,7 @@ Browser
                                                           v
                                                         ai (FastAPI, :8001, internal token) -> chroma (ChromaDB 0.5.23, :8002)
                                                                                              -> Google Gemini API
-  mailpit (:8025) nhận email reset mật khẩu khi chạy local
+  mailpit (:8025) có sẵn nhưng nhóm đang gửi mail thật qua Gmail SMTP (cấu hình `MAIL_*` trong `.env`)
 ```
 
 Luồng chính: Lecturer/Student đăng nhập bằng bearer token; Lecturer tạo course, upload PDF/DOC/DOCX rồi chủ động bấm xử lý. Laravel tạo processing run và đẩy job vào `queue-worker`; job gọi FastAPI để extraction → chunking → embedding (Gemini) → lưu vector (Chroma). Sau đó Lecturer sinh Quiz/Flashcard/Mindmap/Slides bất đồng bộ qua `generation-worker`, xem trước, sửa (tạo version mới) và publish; Student đã enroll học trên bản published.
@@ -256,12 +256,13 @@ Các mục dưới đây là phần source có thật được bổ sung sau b�
 | Luồng | Frontend | Laravel | Dữ liệu / hạ tầng |
 |---|---|---|---|
 | Đăng ký | `views/RegisterView.vue`, `services/authService.js#register` | `POST /api/auth/register`, `AuthController@register` | Bảng `users`; chỉ cho role Lecturer/Student. |
-| Quên/đặt lại mật khẩu | `PasswordRecoveryView.vue` | `AuthController@requestPasswordReset`, `resetPassword`, `PasswordResetMail` | `password_reset_tokens`: chỉ hash token, `expires_at`; Mailpit Docker nhận mail local. |
+| Quên/đặt lại mật khẩu | `PasswordRecoveryView.vue` | `AuthController@requestPasswordReset`, `resetPassword`, `PasswordResetMail` | `password_reset_tokens`: chỉ hash token, `expires_at`. |
+| Kích hoạt tài khoản qua email | `RegisterView.vue`, `LoginView.vue` (nút "Gửi lại thư kích hoạt") | `AuthController@register`, `verifyEmail`, `resendVerification`, `WelcomeMail` | `users.email_verified_at`: tài khoản tự đăng ký phải bấm link ký số (hạn 24 giờ) mới đăng nhập được; tài khoản tạo bằng seeder/admin/test tự được coi là đã xác minh. |
 | Quản trị tài khoản | `AdminDashboardView.vue`, `adminService.js` | `AdminUserController@index/update`, `role:admin` | `users.account_status`; suspend xóa bearer token đang dùng. |
 | Trung tâm điều hành Admin | `AdminDashboardView.vue`, `AdminUsersView.vue`, `AdminAuditLogView.vue`, `adminService.js` | `AdminDashboardController`, `AdminUserController`, `AdminAuditLogController`; `role:admin` | `admin_audit_logs` lưu người thực hiện và giá trị trước/sau; dashboard tổng hợp dữ liệu hiện hữu. |
 | Sửa/tìm/tải document | `CourseDetailView.vue`, `courseService.js`, `documentService.js` | `CourseController@update`, `DocumentController@index/download` | Không đổi schema document; query và download vẫn bắt buộc ownership. |
 
-Luồng token reset cần hiểu theo thứ tự: request hợp lệ luôn trả thông điệp chung để không lộ account; nếu user active tồn tại, server sinh raw token, chỉ lưu SHA-256 hash, gửi raw token qua Mailpit, rồi `resetPassword` kiểm tra hash + hạn dùng và xóa record trong transaction. Vì vậy token không dùng lại được.
+Luồng token reset cần hiểu theo thứ tự: request hợp lệ luôn trả thông điệp chung để không lộ account; nếu user active tồn tại, server sinh raw token, chỉ lưu SHA-256 hash, gửi raw token qua email, rồi `resetPassword` kiểm tra hash + hạn dùng và xóa record trong transaction. Vì vậy token không dùng lại được.
 
 `account_status` không chỉ là nút UI: `AuthenticateToken` từ chối và xóa token của user suspended; `AuthController@login` cũng trả 403. Admin không thể tự đổi role/status của mình và không thể bỏ/suspend Admin active cuối cùng.
 
