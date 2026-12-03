@@ -32,11 +32,18 @@ class AuthController
             'email' => strtolower($data['email']),
             'password' => Hash::make($data['password']),
             'role' => $data['role'],
+            // Anyone can pick "lecturer" here, so lecturer accounts wait for an Admin to approve them.
+            'account_status' => $data['role'] === 'lecturer' ? 'pending' : 'active',
             'email_verified_at' => null,
         ]);
         $this->sendVerificationMail($user);
 
-        return response()->json(['user' => $user, 'message' => 'Đã tạo tài khoản. Vui lòng mở email để kích hoạt trước khi đăng nhập.'], 201);
+        $message = 'Đã tạo tài khoản. Vui lòng mở email để kích hoạt trước khi đăng nhập.';
+        if ($user->account_status === 'pending') {
+            $message .= ' Tài khoản giảng viên cần quản trị viên duyệt thêm trước khi sử dụng.';
+        }
+
+        return response()->json(['user' => $user, 'message' => $message], 201);
     }
 
     /** Opened from the link in the welcome email; lands on the login page either way. */
@@ -59,7 +66,7 @@ class AuthController
         $data = $request->validate(['email' => ['required', 'email']]);
         $user = User::where('email', strtolower($data['email']))->first();
         // Neutral response, like password reset, so the endpoint cannot list registered emails.
-        if ($user && ! $user->email_verified_at && $user->account_status === 'active') {
+        if ($user && ! $user->email_verified_at && $user->account_status !== 'suspended') {
             $this->sendVerificationMail($user);
         }
 
@@ -87,13 +94,20 @@ class AuthController
         if (!$user || !Hash::check($data['password'], $user->password)) {
             return response()->json(['message' => 'Email hoặc mật khẩu không đúng.'], 422);
         }
-        if ($user->account_status !== 'active') {
+        if ($user->account_status === 'suspended') {
             return response()->json(['message' => 'Tài khoản này đang bị tạm khóa.'], 403);
         }
+        // Email first: an Admin should only spend time on lecturers whose mailbox is real.
         if (! $user->email_verified_at) {
             return response()->json([
                 'message' => 'Tài khoản chưa được kích hoạt. Vui lòng mở email đăng ký và bấm vào liên kết kích hoạt.',
                 'code' => 'email_unverified',
+            ], 403);
+        }
+        if ($user->account_status !== 'active') {
+            return response()->json([
+                'message' => 'Tài khoản giảng viên đang chờ quản trị viên duyệt. Vui lòng thử lại sau.',
+                'code' => 'account_pending',
             ], 403);
         }
 
@@ -184,7 +198,7 @@ class AuthController
         $user = User::where('email', $email)->first();
 
         // Keep this response neutral so callers cannot use the endpoint to enumerate registered accounts.
-        if ($user && $user->account_status === 'active') {
+        if ($user && $user->account_status !== 'suspended') {
             $token = Str::random(64);
             DB::table('password_reset_tokens')->updateOrInsert(
                 ['email' => $email],

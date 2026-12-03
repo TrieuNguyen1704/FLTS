@@ -23,9 +23,9 @@ async function submit() {
   if (!validate()) return
   loading.value = true
   try {
-    await authService.register({ ...form, name: form.name.trim(), email: form.email.trim() })
-    // No redirect: the account cannot sign in until the emailed link is opened.
-    message.value = `Đã tạo tài khoản. Vui lòng mở email ${form.email.trim()} và bấm vào liên kết kích hoạt trước khi đăng nhập.`
+    const data = await authService.register({ ...form, name: form.name.trim(), email: form.email.trim() })
+    // No redirect: the account cannot sign in until the emailed link is opened (and, for lecturers, an Admin approves it).
+    message.value = data.message
   } catch (requestError) {
     const apiErrors = requestError.errors || {}
     for (const key of Object.keys(errors)) errors[key] = apiErrors[key]?.[0] || ''
@@ -52,6 +52,7 @@ async function submit() {
             <option value="lecturer">Giảng viên (Lecturer)</option>
             <option value="student">Sinh viên (Student)</option>
           </select>
+          <small v-if="form.role === 'lecturer'" class="muted">Tài khoản giảng viên cần quản trị viên duyệt trước khi sử dụng.</small>
         </label>
         <BaseInput v-model="form.password" label="Mật khẩu" type="password" placeholder="Tối thiểu 8 ký tự" autocomplete="new-password" :error="errors.password" required />
         <BaseInput v-model="form.password_confirmation" label="Xác nhận mật khẩu" type="password" placeholder="Nhập lại mật khẩu" autocomplete="new-password" :error="errors.password_confirmation" required />

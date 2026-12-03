@@ -36,6 +36,7 @@ class AdminDashboardController
                 'total_users' => User::query()->count(),
                 'active_users' => User::query()->where('account_status', 'active')->count(),
                 'suspended_users' => User::query()->where('account_status', 'suspended')->count(),
+                'pending_users' => User::query()->where('account_status', 'pending')->count(),
                 'new_users_last_30_days' => User::query()->where('created_at', '>=', now()->subDays(30))->count(),
                 'courses' => Course::query()->count(),
                 'enrollments' => DB::table('course_enrollments')->count(),

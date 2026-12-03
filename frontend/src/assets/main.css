@@ -911,7 +911,8 @@ h3 {
   color: var(--color-success);
 }
 
-.status-chip--draft {
+.status-chip--draft,
+.status-chip--pending {
   border-color: var(--color-warning-border);
   background: var(--color-warning-bg);
   color: var(--color-warning);
