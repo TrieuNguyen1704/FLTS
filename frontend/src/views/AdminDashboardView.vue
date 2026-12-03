@@ -80,6 +80,7 @@ onMounted(loadDashboard)
           <div v-for="(count, role) in dashboard.users_by_role" :key="role">
             <dt>{{ roleLabel(role) }}</dt><dd>{{ count }}</dd>
           </div>
+          <div><dt><RouterLink :to="{ name: 'admin-users', query: { status: 'pending' } }">Giảng viên chờ duyệt</RouterLink></dt><dd>{{ dashboard.summary.pending_users }}</dd></div>
           <div><dt>Tài khoản tạm khóa</dt><dd>{{ dashboard.summary.suspended_users }}</dd></div>
           <div><dt>Tài khoản mới trong 30 ngày</dt><dd>{{ dashboard.summary.new_users_last_30_days }}</dd></div>
         </dl>

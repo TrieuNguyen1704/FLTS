@@ -31,7 +31,7 @@ function actionLabel(action) {
   return { account_role_changed: 'Đổi vai trò', account_status_changed: 'Đổi trạng thái', account_role_and_status_changed: 'Đổi vai trò và trạng thái' }[action] || action
 }
 function roleLabel(role) { return { admin: 'Quản trị viên', lecturer: 'Giảng viên', student: 'Sinh viên' }[role] || role }
-function statusLabel(status) { return status === 'active' ? 'Hoạt động' : status === 'suspended' ? 'Tạm khóa' : status }
+function statusLabel(status) { return { active: 'Hoạt động', suspended: 'Tạm khóa', pending: 'Chờ duyệt' }[status] || status }
 function transition(log, key, formatter) {
   const before = formatter(log.before_values?.[key])
   const after = formatter(log.after_values?.[key])
