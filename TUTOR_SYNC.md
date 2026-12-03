@@ -44,10 +44,10 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 
 | Mục | Giá trị |
 |---|---|
-| Commit đã giải thích tới | `31ea079` (Merge PR #74), ngày 25/11/2026 |
+| Commit đã giải thích tới | `292988d` (Merge PR #76), ngày 03/12/2026 |
 | Bản bàn giao gia sư làm nền | `sample_document/FLTS_SYSTEM_TUTOR_HANDOVER_PROMPT.md`, commit `9c903bd`, ngày 09/11/2026 |
-| PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43, #44 (chỉ thêm file này), #45, #46, #47, #48, #49, #50, #51, #52, #53, #54, #55, #56, #57, #58 (chỉ tài liệu), #59, #61 (bỏ cảnh báo OCR, đã ghi trong K-18), #62, #63, #64 (chỉ tài liệu), #65, #66 (chỉ tài liệu), #67, #68, #69 (chỉ tài liệu), #70, #71, #72, #73, #74 (gồm cả nhánh `docs/sync-pr70-73`) |
-| Cập nhật lần cuối | 25/11/2026, Claude Code |
+| PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43, #44 (chỉ thêm file này), #45, #46, #47, #48, #49, #50, #51, #52, #53, #54, #55, #56, #57, #58 (chỉ tài liệu), #59, #61 (bỏ cảnh báo OCR, đã ghi trong K-18), #62, #63, #64 (chỉ tài liệu), #65, #66 (chỉ tài liệu), #67, #68, #69 (chỉ tài liệu), #70, #71, #72, #73, #74 (gồm cả nhánh `docs/sync-pr70-73`), #75 (chỉ tài liệu), #76 |
+| Cập nhật lần cuối | 03/12/2026, Claude Code |
 
 ---
 
@@ -61,9 +61,9 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 | Mục lục PDF (bookmark) | Lấy bookmark nếu có | Bookmark được **chấm chất lượng**. Bookmark kém thì bị bỏ toàn bộ và hệ thống tự suy luận heading | §4 K-03, K-04 |
 | Chặn chủ đề lạc đề | Không có | **TopicGuard**: ngưỡng cosine 0.48 / 0.60 cộng Gemini phán xét, kiểm ở 3 lớp. Trả 422 `TOPIC_NOT_IN_SOURCE` | §4 K-01 |
 | Gói Gemini | Gói miễn phí, hay bị 429 | **Tier 1 trả phí** từ 10/11/2026. Model **không đổi**: `gemini-embedding-2` (768 chiều), `gemini-3.5-flash-lite` | §4 K-02 |
-| Số test | 69 PHPUnit, 61 pytest | **200 PHPUnit / 1297 assertion** và **149 pytest** (trên `main` sau PR #74, chạy thật ngày 25/11/2026) (PR #52 đã chạy cả MySQL) | `SESSION_HANDOVER.md` §4 |
+| Số test | 69 PHPUnit, 61 pytest | **202 PHPUnit / 1314 assertion**, đạt trên cả SQLite và MySQL 8.4 (chạy thật ngày 03/12/2026, PR #76). pytest: **149** (đếm ngày 25/11; CI ngày 03/12 đạt) | `SESSION_HANDOVER.md` §4 |
 | Lớp học phần | Không có; sinh viên ghi danh thẳng vào khóa | Khóa học → **lớp học phần** → sinh viên. Mỗi khóa có ít nhất một lớp (mặc định "Lớp 1"); mã tham gia thuộc về lớp. Tài liệu và vector vẫn ở mức khóa | §4 K-09 |
-| CI GitHub | `php -l`, PHPUnit, `npm run build` | Thêm job pytest cho ai-service, dựng ChromaDB làm service container, không cần khóa Gemini | §4 K-08 |
+| CI GitHub | `php -l`, PHPUnit, `npm run build` | 5 job: `backend-quality`, `backend`, `backend-mysql`, `frontend`, `ai-service` (pytest với ChromaDB thật, không cần khóa Gemini). `backend` và `frontend` là check bắt buộc để merge. **Từ 11/11 đến 03/12 CI không chạy** do lỗi file workflow; đã sửa ở PR #76 | §4 K-08, K-28 |
 | Rate limit và bảo mật nhập liệu | Không có rate limit | Có giới hạn cho đăng nhập, đăng ký, đặt lại mật khẩu, tạo học liệu, source-preview. Vượt ngưỡng trả 429 `RATE_LIMITED`. Mật khẩu mới cần chữ và số | §4 K-07 |
 | Dữ liệu trên máy | Có học liệu và giáo trình cũ | Ngày 11/11/2026 đã **xóa toàn bộ học liệu và 3 giáo trình cũ**, giữ tài khoản, khóa học, enrollment. Toán rời rạc đã upload và xử lý lại thành công (doc 17, run 41). Triết học và Kinh tế vi mô đang chờ upload | §4 K-04 |
 | Bảng MySQL mới/đổi | n/a | `document_sections` thêm `content_word_count`, `summary`, `summary_hash`, `summary_source`, `summary_key_points`, `summary_vector_id`. `document_chunks` thêm `node_type` | §4 K-03 |
@@ -72,6 +72,7 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 | Bộ slide (quá nửa trang nằm ngang) | Không nhắc | Được sửa chữ (VNI, chữ tách, chữ dính) rồi được Gemini chia chương và mục theo trang bắt đầu (`structure_source = slide_outline`). Không dựng được mục lục đạt yêu cầu thì là một mục theo tên file | §4 K-23 |
 | Deploy | Không có | **Cấu hình production** `docker-compose.prod.yml` + `deploy/` (Caddy HTTPS, sao lưu, script cài server). Chưa có server thật; dự kiến VPS Ubuntu 4 GB | §4 K-26 |
 | Bộ đánh giá RAG | Chưa có | **150 câu hỏi có trang đáp án**, script đo tìm kiếm và script chấm học liệu. Đo chính thức 25/11 trên 104 câu đã duyệt: top 5 đạt 97,1%, MRR 0,856 | §4 K-25, K-27 |
+| Đăng ký tài khoản | Đăng ký xong dùng ngay, chỉ có thư chào mừng | Tài khoản **tự đăng ký** phải bấm link kích hoạt trong email (hạn 24 giờ) mới đăng nhập được. Tài khoản cũ, demo, do admin tạo được coi là đã kích hoạt. Cột `users.email_verified_at` | §4 K-28 |
 | Giới hạn upload | 10 MB (`DOCUMENT_MAX_KB`) | **50 MB** từ một biến `DOCUMENT_MAX_MB`, dùng chung cho PHP, Nginx, Laravel và giao diện (`GET /api/settings/documents`) | §4 K-15 |
 
 ---
@@ -79,6 +80,37 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 ## 4. Nhật ký kiến thức (mới nhất ở trên)
 
 Mỗi mục có: điều gì thay đổi (nói đơn giản), khái niệm mới cần dạy, file liên quan, điều cũ bị lỗi thời, và câu hỏi kiểm tra.
+
+### K-28 · 03/12/2026 · PR #76 · Kích hoạt tài khoản qua email; CI chạy lại sau 3 tuần
+
+**Chuyện gì xảy ra.** Trước đây ai cũng đăng ký được bằng email không phải của mình, và đăng ký xong là đăng nhập ngay. Nay thư gửi lúc đăng ký chứa **link kích hoạt**; chưa bấm link thì không đăng nhập được. Khi sửa PR này, nhóm phát hiện **CI GitHub đã không chạy từ 11/11**, nên PR này cũng sửa luôn CI và một test chỉ lỗi trên MySQL.
+
+**Khái niệm cần dạy.**
+- **Link ký số (signed URL):** server gắn vào link một chữ ký tạo từ khóa bí mật `APP_KEY`, kèm thời điểm hết hạn. Sửa một ký tự là chữ ký sai. Vì vậy không cần lưu token trong database như khi đặt lại mật khẩu.
+  - Chữ ký tính trên **đường dẫn tương đối** (`URL::temporarySignedRoute(..., false)` và `hasValidSignature(false)`). Link đi qua frontend (`FRONTEND_URL/api/auth/verify-email/{id}?expires=…&signature=…`), nên tên máy khác `APP_URL` vẫn hợp lệ, cả trên máy dev lẫn sau khi deploy.
+- **Ai phải kích hoạt:** chỉ tài khoản tự đăng ký (`register` ghi `email_verified_at = null`). Hook `User::booted()` tự đánh dấu "đã kích hoạt" cho tài khoản tạo bằng seeder, admin hoặc test. Migration đánh dấu mọi tài khoản đã có là đã kích hoạt, nên không ai bị khóa.
+- **Thứ tự kiểm tra khi đăng nhập:** sai mật khẩu → 422; bị khóa → 403; chưa kích hoạt → 403 với `code: email_unverified`. Mật khẩu được kiểm trước, nên người lạ không dò được email nào chưa kích hoạt.
+- **Gửi lại thư:** `POST /api/auth/verify-email/resend` luôn trả cùng một câu, dù email có tồn tại hay không (giống đặt lại mật khẩu). Giới hạn 2 lần/phút mỗi email, 30 lần/giờ mỗi IP.
+- **`autocomplete` trên ô mật khẩu:** `new-password` ở trang đăng ký, đặt lại và đổi mật khẩu, nên trình duyệt không tự điền tài khoản đã lưu vào form đăng ký; `current-password` ở trang đăng nhập.
+- **Vì sao CI chết mà không ai biết:** khối `env` ở cấp job dùng `${{ runner.temp }}`, mà ngữ cảnh `runner` chỉ dùng được trong từng bước. GitHub từ chối cả file, không tạo job nào, và ghi lượt chạy là "failure" với tên là đường dẫn file. Check bắt buộc vì vậy treo ở "Waiting" mãi.
+- **SQLite dễ dãi hơn MySQL:** một test gỡ bảng `class_sections` trong khi bảng `class_sessions` (thêm ngày 17/11) vẫn trỏ khóa ngoại vào nó. SQLite cho gỡ, MySQL thì không. Đây đúng là lý do có job `backend-mysql`.
+
+**File chính:** `backend/app/Http/Controllers/AuthController.php` (`register`, `login`, `verifyEmail`, `resendVerification`), `backend/app/Models/User.php`, `backend/app/Mail/WelcomeMail.php`, `backend/resources/views/emails/welcome.blade.php`, `backend/database/migrations/2026_12_03_000036_add_email_verified_at_to_users.php`, `backend/tests/Feature/EmailVerificationApiTest.php`, `frontend/src/views/LoginView.vue`, `RegisterView.vue`, `components/BaseInput.vue`, `.github/workflows/ci.yml`, `backend/tests/Feature/ClassSectionFoundationTest.php`.
+
+**Điều cũ bị lỗi thời.**
+- "Đăng ký xong là đăng nhập được": nay phải kích hoạt trước. Tài khoản demo vẫn đăng nhập bình thường.
+- "Mail chạy local đi vào Mailpit": máy dev của nhóm gửi **thư thật qua Gmail SMTP** (cấu hình `MAIL_*` trong `.env`). Container Mailpit vẫn có nhưng không dùng. Đừng test đăng ký bằng địa chỉ giả.
+- "CI đã chạy cho mọi PR từ 11/11": sai, CI chỉ chạy thật trở lại từ PR #76.
+
+**Kiểm tra thật:** PHPUnit 202/202 trên SQLite và trên MySQL 8.4; `npm run build` đạt; trên stack dev: đăng ký → đăng nhập bị chặn → link bị sửa thì bị từ chối → link đúng thì kích hoạt → đăng nhập được. Người học đã tự đăng ký bằng email thật và kích hoạt thành công. CI trên commit cuối của PR: 5/5 job đạt.
+
+**Những điểm người học hay hiểu nhầm:**
+- "Form đăng ký hiện sẵn email và mật khẩu là lỗi dữ liệu": không, đó là Chrome tự điền tài khoản đã lưu. Đã sửa bằng `autocomplete`.
+
+**Câu hỏi kiểm tra.**
+1. Vì sao link kích hoạt không cần lưu token trong database mà vẫn không giả mạo được?
+2. Nếu deploy mà quên cấu hình SMTP thật, chuyện gì xảy ra với người dùng mới?
+3. Vì sao một test đạt trên SQLite lại có thể lỗi trên MySQL?
 
 ### K-27 · 24–25/11/2026 · PR #74 · Script đo tìm kiếm, script chấm học liệu, số đo chính thức đầu tiên
 
@@ -764,7 +796,8 @@ WHERE d.id = 17 ORDER BY s.order_index;
 | Ghi số liệu thật (thời gian, lượt gọi, token Gemini) của lần rebuild vào `SESSION_HANDOVER.md` | 📋 Chờ sau khi xử lý xong |
 | Kế hoạch còn lại | 📋 S3a (đang làm: đã có bộ câu hỏi, còn script đo và chấm học liệu; người duyệt là anh Triều Nguyên) → S3b (token và chi phí) → S6 (tài liệu). **S4 (xếp hạng lại) dời sang Capstone 2** |
 | S3a: phần còn lại | 📋 Duyệt `vat-ly-thien-van.csv`, KT-15 và 10 câu lạc đề Kinh tế vi mô; bài 2: tạo bộ học liệu cần chấm, xuất phiếu, Vương và Khoa chấm, tổng hợp; quyết định lọc dòng "Downloaded by…" trong Kinh tế vi mô |
-| Deploy lên VPS | ⏳ Cấu hình đã merge (PR #73). Chờ nhóm mua VPS và tên miền, rồi làm theo `deploy/README.md`; chạy tới hết tháng 12 |
+| Deploy lên VPS | ⏳ Cấu hình đã merge (PR #73). Chờ nhóm mua VPS và tên miền, rồi làm theo `deploy/README.md`; chạy tới hết tháng 12. **Bắt buộc điền SMTP thật** trong `.env.production`, nếu không người dùng mới không nhận được link kích hoạt (K-28) |
+| Sinh viên tự chọn vai trò giảng viên khi đăng ký | ❓ Chưa xử lý. Hướng có thể làm: tài khoản giảng viên cần admin duyệt |
 | Xử lý lần đầu tài liệu lớn vượt 600 giây | ⏳ Triết học (243 trang, 62 mục) bị ngắt ở lần đầu, thử lại thì xong nhờ cache. UX2 đã nâng lên 1200 giây (PR #56); chia job theo cụm trang vẫn chưa làm |
 | OCR: CER/WER chính thức và thử file scan thật | 📋 Cần khoảng 10 trang scan kèm bản gõ tay; script `evaluation/ocr_accuracy.py` đã có. Chưa thử một file scan thật qua giao diện. Mã PB Jira cho OCR chưa có |
 | Xử lý lại bộ slide cũ để hưởng S9 | 📋 13 file Lecture Software Process (doc 36–48) chưa xử lý lại vì mindmap #66 (đã xuất bản) và #88 dùng chúng. Người học tự quyết |
