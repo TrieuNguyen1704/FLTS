@@ -21,7 +21,7 @@ class AdminUserController
         $data = $request->validate([
             'q' => ['nullable', 'string', 'max:120'],
             'role' => ['nullable', 'in:'.implode(',', User::ROLES)],
-            'status' => ['nullable', 'in:active,suspended'],
+            'status' => ['nullable', 'in:active,suspended,pending'],
             'sort' => ['nullable', 'in:name,email,role,account_status,created_at'],
             'direction' => ['nullable', 'in:asc,desc'],
             'page' => ['nullable', 'integer', 'min:1'],
@@ -55,7 +55,7 @@ class AdminUserController
             ],
             'filters' => [
                 'roles' => User::ROLES,
-                'statuses' => ['active', 'suspended'],
+                'statuses' => ['active', 'suspended', 'pending'],
             ],
         ]);
     }
@@ -123,7 +123,7 @@ class AdminUserController
             $user->update($data);
 
             // A role change or suspension ends the existing session so the next login receives current permissions.
-            if ($roleChanged || $user->account_status === 'suspended') {
+            if ($roleChanged || $user->account_status !== 'active') {
                 $user->forceFill(['api_token_hash' => null])->save();
             }
 

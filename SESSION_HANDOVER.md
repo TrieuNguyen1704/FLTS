@@ -488,3 +488,11 @@ Cách chạy PHPUnit không đụng dữ liệu thật (từ Phiên 09): contain
   * Máy dev gửi thư **thật** qua Gmail SMTP (`MAIL_*` trong `.env`), không qua Mailpit. Đừng test đăng ký bằng địa chỉ giả.
   * Trên server phải điền SMTP thật trong `.env.production`, nếu không người dùng mới sẽ không bao giờ nhận được link kích hoạt.
 * **Chưa làm:** sinh viên vẫn tự chọn được vai trò giảng viên khi đăng ký (có thể thêm bước admin duyệt tài khoản giảng viên).
+* **Bổ sung cùng ngày** (nhánh `feat/lecturer-approval`): **Giảng viên tự đăng ký phải được admin duyệt.**
+  * Migration `2026_12_03_000037_add_pending_account_status`: `users.account_status` thêm giá trị `pending`. Tài khoản cũ giữ nguyên trạng thái. Rollback chuyển `pending` thành `suspended`, để không ai được mở khóa ngoài ý muốn.
+  * Đăng ký với vai trò giảng viên tạo tài khoản `pending`; sinh viên vẫn `active` ngay.
+  * Thứ tự kiểm tra khi đăng nhập: bị khóa → chưa kích hoạt email (`email_unverified`) → chờ duyệt (`account_pending`, HTTP 403).
+  * Admin: dashboard có dòng "Giảng viên chờ duyệt", bấm vào sẽ mở danh sách tài khoản lọc `?status=pending`. Duyệt bằng cách đổi trạng thái sang "Hoạt động", thao tác này được ghi vào lịch sử quản trị.
+  * Tài khoản đang chờ duyệt vẫn yêu cầu đặt lại mật khẩu và gửi lại thư kích hoạt được (chỉ tài khoản bị khóa mới bị chặn).
+  * Kiểm tra: PHPUnit **204 tests / 1329 assertions OK trên MySQL 8.4**, trên SQLite các nhóm test liên quan đạt; `npm run build` đạt. Trên stack dev, qua `:8080`: giảng viên chờ duyệt bị chặn (403 `account_pending`) → dashboard đếm 1 → danh sách lọc thấy đúng tài khoản → admin duyệt → đăng nhập được. Tài khoản thử đã được xóa. Backup trước khi migrate: `backups/flts-before-lecturer-approval-2026-12-03.sql`.
+  * Chưa làm: chưa gửi email báo cho giảng viên khi được duyệt; giảng viên phải tự thử đăng nhập lại.

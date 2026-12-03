@@ -1,5 +1,6 @@
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import AppModal from '../components/AppModal.vue'
 import AppState from '../components/AppState.vue'
 import BaseButton from '../components/BaseButton.vue'
@@ -11,7 +12,8 @@ const users = ref([])
 const pagination = ref({ current_page: 1, last_page: 1, total: 0 })
 const loading = ref(true)
 const error = ref('')
-const filters = reactive({ q: '', role: '', status: '', page: 1, per_page: 20 })
+// ?status=pending comes from the dashboard link to lecturers waiting for approval.
+const filters = reactive({ q: '', role: '', status: String(useRoute().query.status || ''), page: 1, per_page: 20 })
 const detailOpen = ref(false)
 const detailLoading = ref(false)
 const detail = ref(null)
@@ -68,7 +70,7 @@ async function saveUser() {
 }
 
 function roleLabel(role) { return { admin: 'Quản trị viên', lecturer: 'Giảng viên', student: 'Sinh viên' }[role] || role }
-function statusLabel(status) { return status === 'active' ? 'Hoạt động' : 'Tạm khóa' }
+function statusLabel(status) { return { active: 'Hoạt động', suspended: 'Tạm khóa', pending: 'Chờ duyệt' }[status] || status }
 function formatDate(value) { return value ? new Date(value).toLocaleString('vi-VN') : 'Chưa có' }
 
 onMounted(() => loadUsers())
@@ -82,7 +84,7 @@ onMounted(() => loadUsers())
   <form class="account-filters" @submit.prevent="loadUsers(1)">
     <input v-model.trim="filters.q" placeholder="Tìm theo tên hoặc email" aria-label="Tìm tài khoản" />
     <select v-model="filters.role" aria-label="Lọc vai trò"><option value="">Tất cả vai trò</option><option value="admin">Quản trị viên</option><option value="lecturer">Giảng viên</option><option value="student">Sinh viên</option></select>
-    <select v-model="filters.status" aria-label="Lọc trạng thái"><option value="">Tất cả trạng thái</option><option value="active">Hoạt động</option><option value="suspended">Tạm khóa</option></select>
+    <select v-model="filters.status" aria-label="Lọc trạng thái"><option value="">Tất cả trạng thái</option><option value="active">Hoạt động</option><option value="suspended">Tạm khóa</option><option value="pending">Chờ duyệt</option></select>
     <BaseButton type="submit">Áp dụng</BaseButton>
   </form>
 
@@ -122,7 +124,7 @@ onMounted(() => loadUsers())
       </div>
       <div v-if="detail.user.id !== authStore.user.value?.id" class="permission-form">
         <label class="field"><span class="field__label">Vai trò</span><select v-model="form.role"><option value="student">Sinh viên</option><option value="lecturer">Giảng viên</option><option value="admin">Quản trị viên</option></select></label>
-        <label class="field"><span class="field__label">Trạng thái</span><select v-model="form.account_status"><option value="active">Hoạt động</option><option value="suspended">Tạm khóa</option></select></label>
+        <label class="field"><span class="field__label">Trạng thái</span><select v-model="form.account_status"><option value="active">Hoạt động</option><option value="suspended">Tạm khóa</option><option v-if="detail.user.account_status === 'pending'" value="pending">Chờ duyệt</option></select></label>
         <p v-if="form.role !== detail.user.role || form.account_status !== detail.user.account_status" class="access-warning">Thay đổi quyền hoặc tạm khóa sẽ kết thúc phiên đăng nhập hiện tại của người dùng. Hành động này được ghi vào lịch sử quản trị.</p>
       </div>
       <p v-else class="access-warning">Không thể tự thay đổi vai trò hoặc trạng thái của tài khoản đang đăng nhập.</p>
