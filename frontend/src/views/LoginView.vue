@@ -97,6 +97,7 @@ async function submit() {
           label="Địa chỉ Email"
           type="email"
           placeholder="ten@example.com"
+          autocomplete="username"
           required
         />
         <BaseInput
@@ -104,6 +105,7 @@ async function submit() {
           label="Mật khẩu"
           type="password"
           placeholder="••••••••"
+          autocomplete="current-password"
           required
         />
 

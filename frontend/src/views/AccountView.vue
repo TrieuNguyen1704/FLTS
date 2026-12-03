@@ -214,9 +214,9 @@ async function changePassword() {
 
     <form class="account-panel" @submit.prevent="changePassword">
       <h2>Đổi mật khẩu</h2>
-      <BaseInput v-model="passwords.current_password" label="Mật khẩu hiện tại" type="password" required :error="passwordErrors.current_password?.[0]" />
-      <BaseInput v-model="passwords.password" label="Mật khẩu mới" type="password" required :error="passwordErrors.password?.[0]" />
-      <BaseInput v-model="passwords.password_confirmation" label="Nhập lại mật khẩu mới" type="password" required :error="passwordErrors.password_confirmation?.[0]" />
+      <BaseInput v-model="passwords.current_password" label="Mật khẩu hiện tại" type="password" autocomplete="current-password" required :error="passwordErrors.current_password?.[0]" />
+      <BaseInput v-model="passwords.password" label="Mật khẩu mới" type="password" autocomplete="new-password" required :error="passwordErrors.password?.[0]" />
+      <BaseInput v-model="passwords.password_confirmation" label="Nhập lại mật khẩu mới" type="password" autocomplete="new-password" required :error="passwordErrors.password_confirmation?.[0]" />
       <p class="account-note">Ít nhất 8 ký tự, có cả chữ và số. Sau khi đổi, bạn sẽ được đăng xuất khỏi mọi thiết bị và cần đăng nhập lại.</p>
       <BaseButton type="submit" :loading="savingPassword">Đổi mật khẩu</BaseButton>
     </form>

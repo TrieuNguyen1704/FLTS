@@ -44,8 +44,8 @@ async function submit() {
       <h1>Đăng ký tài khoản</h1>
       <p class="muted">Hệ thống mở đăng ký cho Giảng viên và Sinh viên. Vai trò Quản trị viên được phân quyền nội bộ.</p>
       <form @submit.prevent="submit">
-        <BaseInput v-model="form.name" label="Họ và tên" placeholder="Nguyễn Văn A" :error="errors.name" required />
-        <BaseInput v-model="form.email" label="Địa chỉ Email" type="email" placeholder="ten@example.com" :error="errors.email" required />
+        <BaseInput v-model="form.name" label="Họ và tên" placeholder="Nguyễn Văn A" autocomplete="name" :error="errors.name" required />
+        <BaseInput v-model="form.email" label="Địa chỉ Email" type="email" placeholder="ten@example.com" autocomplete="email" :error="errors.email" required />
         <label class="field">
           <span class="field__label">Vai trò tài khoản <em>*</em></span>
           <select v-model="form.role">
@@ -53,8 +53,8 @@ async function submit() {
             <option value="student">Sinh viên (Student)</option>
           </select>
         </label>
-        <BaseInput v-model="form.password" label="Mật khẩu" type="password" placeholder="Tối thiểu 8 ký tự" :error="errors.password" required />
-        <BaseInput v-model="form.password_confirmation" label="Xác nhận mật khẩu" type="password" placeholder="Nhập lại mật khẩu" :error="errors.password_confirmation" required />
+        <BaseInput v-model="form.password" label="Mật khẩu" type="password" placeholder="Tối thiểu 8 ký tự" autocomplete="new-password" :error="errors.password" required />
+        <BaseInput v-model="form.password_confirmation" label="Xác nhận mật khẩu" type="password" placeholder="Nhập lại mật khẩu" autocomplete="new-password" :error="errors.password_confirmation" required />
         <p v-if="message" class="form-success">{{ message }}</p>
         <BaseButton type="submit" :loading="loading" class="button--full">Tạo tài khoản</BaseButton>
       </form>
