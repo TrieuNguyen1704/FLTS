@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\LecturerApprovedMail;
 use App\Models\AdminAuditLog;
 use App\Models\LearningEvent;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 
 class AdminUserController
 {
@@ -143,6 +146,15 @@ class AdminUserController
                 'user_agent' => mb_substr((string) $request->userAgent(), 0, 500),
             ]);
         });
+
+        // After the commit, so a mail failure never rolls back the approval; the lecturer can still just log in.
+        if ($before['account_status'] === 'pending' && $after['account_status'] === 'active') {
+            try {
+                Mail::to($user->email)->send(new LecturerApprovedMail($user));
+            } catch (\Throwable $e) {
+                Log::warning('Failed to send lecturer approval email: '.$e->getMessage());
+            }
+        }
 
         $user->refresh()->loadCount(self::ACCOUNT_COUNTS);
 
