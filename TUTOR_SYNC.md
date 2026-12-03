@@ -44,9 +44,9 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 
 | Mục | Giá trị |
 |---|---|
-| Commit đã giải thích tới | `292988d` (Merge PR #76), ngày 03/12/2026 |
+| Commit đã giải thích tới | `f70f82c` (Merge PR #77), ngày 03/12/2026 |
 | Bản bàn giao gia sư làm nền | `sample_document/FLTS_SYSTEM_TUTOR_HANDOVER_PROMPT.md`, commit `9c903bd`, ngày 09/11/2026 |
-| PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43, #44 (chỉ thêm file này), #45, #46, #47, #48, #49, #50, #51, #52, #53, #54, #55, #56, #57, #58 (chỉ tài liệu), #59, #61 (bỏ cảnh báo OCR, đã ghi trong K-18), #62, #63, #64 (chỉ tài liệu), #65, #66 (chỉ tài liệu), #67, #68, #69 (chỉ tài liệu), #70, #71, #72, #73, #74 (gồm cả nhánh `docs/sync-pr70-73`), #75 (chỉ tài liệu), #76 |
+| PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43, #44 (chỉ thêm file này), #45, #46, #47, #48, #49, #50, #51, #52, #53, #54, #55, #56, #57, #58 (chỉ tài liệu), #59, #61 (bỏ cảnh báo OCR, đã ghi trong K-18), #62, #63, #64 (chỉ tài liệu), #65, #66 (chỉ tài liệu), #67, #68, #69 (chỉ tài liệu), #70, #71, #72, #73, #74 (gồm cả nhánh `docs/sync-pr70-73`), #75 (chỉ tài liệu), #76, #77 |
 | Cập nhật lần cuối | 03/12/2026, Claude Code |
 
 ---
@@ -61,7 +61,7 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 | Mục lục PDF (bookmark) | Lấy bookmark nếu có | Bookmark được **chấm chất lượng**. Bookmark kém thì bị bỏ toàn bộ và hệ thống tự suy luận heading | §4 K-03, K-04 |
 | Chặn chủ đề lạc đề | Không có | **TopicGuard**: ngưỡng cosine 0.48 / 0.60 cộng Gemini phán xét, kiểm ở 3 lớp. Trả 422 `TOPIC_NOT_IN_SOURCE` | §4 K-01 |
 | Gói Gemini | Gói miễn phí, hay bị 429 | **Tier 1 trả phí** từ 10/11/2026. Model **không đổi**: `gemini-embedding-2` (768 chiều), `gemini-3.5-flash-lite` | §4 K-02 |
-| Số test | 69 PHPUnit, 61 pytest | **202 PHPUnit / 1314 assertion**, đạt trên cả SQLite và MySQL 8.4 (chạy thật ngày 03/12/2026, PR #76). pytest: **149** (đếm ngày 25/11; CI ngày 03/12 đạt) | `SESSION_HANDOVER.md` §4 |
+| Số test | 69 PHPUnit, 61 pytest | **204 PHPUnit / 1329 assertion** trên MySQL 8.4 (chạy thật ngày 03/12/2026, PR #77; CI chạy cả SQLite và MySQL đều đạt). pytest: **149** (đếm ngày 25/11; CI ngày 03/12 đạt) | `SESSION_HANDOVER.md` §4 |
 | Lớp học phần | Không có; sinh viên ghi danh thẳng vào khóa | Khóa học → **lớp học phần** → sinh viên. Mỗi khóa có ít nhất một lớp (mặc định "Lớp 1"); mã tham gia thuộc về lớp. Tài liệu và vector vẫn ở mức khóa | §4 K-09 |
 | CI GitHub | `php -l`, PHPUnit, `npm run build` | 5 job: `backend-quality`, `backend`, `backend-mysql`, `frontend`, `ai-service` (pytest với ChromaDB thật, không cần khóa Gemini). `backend` và `frontend` là check bắt buộc để merge. **Từ 11/11 đến 03/12 CI không chạy** do lỗi file workflow; đã sửa ở PR #76 | §4 K-08, K-28 |
 | Rate limit và bảo mật nhập liệu | Không có rate limit | Có giới hạn cho đăng nhập, đăng ký, đặt lại mật khẩu, tạo học liệu, source-preview. Vượt ngưỡng trả 429 `RATE_LIMITED`. Mật khẩu mới cần chữ và số | §4 K-07 |
@@ -72,7 +72,7 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 | Bộ slide (quá nửa trang nằm ngang) | Không nhắc | Được sửa chữ (VNI, chữ tách, chữ dính) rồi được Gemini chia chương và mục theo trang bắt đầu (`structure_source = slide_outline`). Không dựng được mục lục đạt yêu cầu thì là một mục theo tên file | §4 K-23 |
 | Deploy | Không có | **Cấu hình production** `docker-compose.prod.yml` + `deploy/` (Caddy HTTPS, sao lưu, script cài server). Chưa có server thật; dự kiến VPS Ubuntu 4 GB | §4 K-26 |
 | Bộ đánh giá RAG | Chưa có | **150 câu hỏi có trang đáp án**, script đo tìm kiếm và script chấm học liệu. Đo chính thức 25/11 trên 104 câu đã duyệt: top 5 đạt 97,1%, MRR 0,856 | §4 K-25, K-27 |
-| Đăng ký tài khoản | Đăng ký xong dùng ngay, chỉ có thư chào mừng | Tài khoản **tự đăng ký** phải bấm link kích hoạt trong email (hạn 24 giờ) mới đăng nhập được. Tài khoản cũ, demo, do admin tạo được coi là đã kích hoạt. Cột `users.email_verified_at` | §4 K-28 |
+| Đăng ký tài khoản | Đăng ký xong dùng ngay, chỉ có thư chào mừng | Tài khoản **tự đăng ký** phải bấm link kích hoạt trong email (hạn 24 giờ) mới đăng nhập được. Tài khoản cũ, demo, do admin tạo được coi là đã kích hoạt. Cột `users.email_verified_at`. **Giảng viên tự đăng ký** còn phải được admin duyệt (`account_status = pending` → `active`); sinh viên thì không | §4 K-28, K-29 |
 | Giới hạn upload | 10 MB (`DOCUMENT_MAX_KB`) | **50 MB** từ một biến `DOCUMENT_MAX_MB`, dùng chung cho PHP, Nginx, Laravel và giao diện (`GET /api/settings/documents`) | §4 K-15 |
 
 ---
@@ -80,6 +80,46 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 ## 4. Nhật ký kiến thức (mới nhất ở trên)
 
 Mỗi mục có: điều gì thay đổi (nói đơn giản), khái niệm mới cần dạy, file liên quan, điều cũ bị lỗi thời, và câu hỏi kiểm tra.
+
+### K-29 · 03/12/2026 · PR #77 · Giảng viên tự đăng ký phải được admin duyệt
+
+**Chuyện gì xảy ra.** Trước đây ai đăng ký cũng tự chọn được vai trò giảng viên, nên một sinh viên có thể tự tạo tài khoản giảng viên rồi mở khóa học. Nay tài khoản giảng viên tự đăng ký ở trạng thái **chờ duyệt** cho tới khi admin duyệt. Sinh viên không bị ảnh hưởng.
+
+**Khái niệm cần dạy.**
+- **Thêm trạng thái thay vì thêm cột:** `users.account_status` có thêm giá trị `pending`, cạnh `active` và `suspended`. Nhờ vậy dùng lại được những gì đã có:
+  - middleware `AuthenticateToken` vốn chặn mọi tài khoản không phải `active`;
+  - màn hình đổi trạng thái của admin;
+  - nhật ký `admin_audit_logs`.
+
+  "Duyệt" chỉ là đổi `pending` → `active`.
+- **Thứ tự kiểm tra khi đăng nhập** (đều là HTTP 403):
+  1. bị khóa;
+  2. chưa kích hoạt email (`email_unverified`);
+  3. chờ duyệt (`account_pending`).
+
+  Email được kiểm trước để admin chỉ phải duyệt những người có hộp thư thật.
+- **Đổi enum bằng `->change()`:** MySQL chạy `ALTER TABLE … MODIFY`, còn SQLite dựng lại bảng. Rollback chuyển `pending` thành `suspended` chứ không thành `active`, để tài khoản chưa duyệt không được mở khóa ngoài ý muốn.
+- **Giao diện admin:** dashboard có dòng "Giảng viên chờ duyệt". Bấm vào mở danh sách tài khoản lọc `?status=pending`. Ô chọn trạng thái chỉ hiện "Chờ duyệt" khi tài khoản đang ở trạng thái đó.
+- **Tài khoản đang chờ duyệt** vẫn yêu cầu đặt lại mật khẩu và gửi lại thư kích hoạt được; chỉ tài khoản bị khóa mới bị chặn.
+
+**File chính:** `backend/app/Http/Controllers/AuthController.php` (`register`, `login`), `AdminUserController.php`, `AdminDashboardController.php`, `backend/database/migrations/2026_12_03_000037_add_pending_account_status.php`, `backend/tests/Feature/LecturerApprovalApiTest.php`, `frontend/src/views/RegisterView.vue`, `AdminDashboardView.vue`, `AdminUsersView.vue`, `AdminAuditLogView.vue`.
+
+**Điều cũ bị lỗi thời.**
+- "Trạng thái tài khoản chỉ có Hoạt động / Tạm khóa": nay có thêm Chờ duyệt.
+- "Đăng ký giảng viên xong là tạo khóa học được": nay phải kích hoạt email **và** được admin duyệt.
+
+**Kiểm tra thật:**
+- PHPUnit 204/204 trên MySQL 8.4. CI trên commit của PR: 5/5 job đạt.
+- Trên stack dev:
+  - giảng viên chờ duyệt bị chặn (`account_pending`);
+  - dashboard đếm 1, danh sách lọc thấy đúng tài khoản;
+  - admin duyệt xong thì giảng viên đăng nhập được;
+  - tài khoản thử đã được xóa.
+
+**Câu hỏi kiểm tra.**
+1. Vì sao thêm giá trị `pending` vào `account_status` lại ít việc hơn thêm một cột `approved_at`?
+2. Một giảng viên vừa đăng ký, chưa bấm link email, đăng nhập thì nhận thông báo nào? Vì sao không phải "chờ duyệt"?
+3. Khi rollback migration, vì sao tài khoản `pending` thành `suspended` chứ không thành `active`?
 
 ### K-28 · 03/12/2026 · PR #76 · Kích hoạt tài khoản qua email; CI chạy lại sau 3 tuần
 
@@ -797,7 +837,7 @@ WHERE d.id = 17 ORDER BY s.order_index;
 | Kế hoạch còn lại | 📋 S3a (đang làm: đã có bộ câu hỏi, còn script đo và chấm học liệu; người duyệt là anh Triều Nguyên) → S3b (token và chi phí) → S6 (tài liệu). **S4 (xếp hạng lại) dời sang Capstone 2** |
 | S3a: phần còn lại | 📋 Duyệt `vat-ly-thien-van.csv`, KT-15 và 10 câu lạc đề Kinh tế vi mô; bài 2: tạo bộ học liệu cần chấm, xuất phiếu, Vương và Khoa chấm, tổng hợp; quyết định lọc dòng "Downloaded by…" trong Kinh tế vi mô |
 | Deploy lên VPS | ⏳ Cấu hình đã merge (PR #73). Chờ nhóm mua VPS và tên miền, rồi làm theo `deploy/README.md`; chạy tới hết tháng 12. **Bắt buộc điền SMTP thật** trong `.env.production`, nếu không người dùng mới không nhận được link kích hoạt (K-28) |
-| Sinh viên tự chọn vai trò giảng viên khi đăng ký | ❓ Chưa xử lý. Hướng có thể làm: tài khoản giảng viên cần admin duyệt |
+| Báo email cho giảng viên khi được duyệt | 📋 Chưa làm; giảng viên phải tự thử đăng nhập lại (K-29) |
 | Xử lý lần đầu tài liệu lớn vượt 600 giây | ⏳ Triết học (243 trang, 62 mục) bị ngắt ở lần đầu, thử lại thì xong nhờ cache. UX2 đã nâng lên 1200 giây (PR #56); chia job theo cụm trang vẫn chưa làm |
 | OCR: CER/WER chính thức và thử file scan thật | 📋 Cần khoảng 10 trang scan kèm bản gõ tay; script `evaluation/ocr_accuracy.py` đã có. Chưa thử một file scan thật qua giao diện. Mã PB Jira cho OCR chưa có |
 | Xử lý lại bộ slide cũ để hưởng S9 | 📋 13 file Lecture Software Process (doc 36–48) chưa xử lý lại vì mindmap #66 (đã xuất bản) và #88 dùng chúng. Người học tự quyết |
