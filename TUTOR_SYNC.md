@@ -44,9 +44,9 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 
 | Mục | Giá trị |
 |---|---|
-| Commit đã giải thích tới | `4d8d0df` (Merge PR #78), ngày 03/12/2026; cộng nhánh `feat/lecturer-approved-mail` (K-30, mục này nằm sẵn trong PR đó) |
+| Commit đã giải thích tới | `3c3205a` (Merge PR #79), ngày 03/12/2026 |
 | Bản bàn giao gia sư làm nền | `sample_document/FLTS_SYSTEM_TUTOR_HANDOVER_PROMPT.md`, commit `9c903bd`, ngày 09/11/2026 |
-| PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43, #44 (chỉ thêm file này), #45, #46, #47, #48, #49, #50, #51, #52, #53, #54, #55, #56, #57, #58 (chỉ tài liệu), #59, #61 (bỏ cảnh báo OCR, đã ghi trong K-18), #62, #63, #64 (chỉ tài liệu), #65, #66 (chỉ tài liệu), #67, #68, #69 (chỉ tài liệu), #70, #71, #72, #73, #74 (gồm cả nhánh `docs/sync-pr70-73`), #75 (chỉ tài liệu), #76, #77, #78 (chỉ tài liệu), PR của nhánh `feat/lecturer-approved-mail` |
+| PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43, #44 (chỉ thêm file này), #45, #46, #47, #48, #49, #50, #51, #52, #53, #54, #55, #56, #57, #58 (chỉ tài liệu), #59, #61 (bỏ cảnh báo OCR, đã ghi trong K-18), #62, #63, #64 (chỉ tài liệu), #65, #66 (chỉ tài liệu), #67, #68, #69 (chỉ tài liệu), #70, #71, #72, #73, #74 (gồm cả nhánh `docs/sync-pr70-73`), #75 (chỉ tài liệu), #76, #77, #78 (chỉ tài liệu), #79 |
 | Cập nhật lần cuối | 03/12/2026, Claude Code |
 
 ---
@@ -61,7 +61,7 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 | Mục lục PDF (bookmark) | Lấy bookmark nếu có | Bookmark được **chấm chất lượng**. Bookmark kém thì bị bỏ toàn bộ và hệ thống tự suy luận heading | §4 K-03, K-04 |
 | Chặn chủ đề lạc đề | Không có | **TopicGuard**: ngưỡng cosine 0.48 / 0.60 cộng Gemini phán xét, kiểm ở 3 lớp. Trả 422 `TOPIC_NOT_IN_SOURCE` | §4 K-01 |
 | Gói Gemini | Gói miễn phí, hay bị 429 | **Tier 1 trả phí** từ 10/11/2026. Model **không đổi**: `gemini-embedding-2` (768 chiều), `gemini-3.5-flash-lite` | §4 K-02 |
-| Số test | 69 PHPUnit, 61 pytest | **204 PHPUnit / 1334 assertion** (chạy thật ngày 03/12/2026 trên SQLite, nhánh `feat/lecturer-approved-mail`; PR #77 đã đạt trên cả SQLite và MySQL trong CI). pytest: **149** (đếm ngày 25/11; CI ngày 03/12 đạt) | `SESSION_HANDOVER.md` §4 |
+| Số test | 69 PHPUnit, 61 pytest | **204 PHPUnit / 1334 assertion** (chạy thật ngày 03/12/2026 trên SQLite, PR #79; CI của PR #79 đạt cả SQLite và MySQL). pytest: **149** (đếm ngày 25/11; CI ngày 03/12 đạt) | `SESSION_HANDOVER.md` §4 |
 | Lớp học phần | Không có; sinh viên ghi danh thẳng vào khóa | Khóa học → **lớp học phần** → sinh viên. Mỗi khóa có ít nhất một lớp (mặc định "Lớp 1"); mã tham gia thuộc về lớp. Tài liệu và vector vẫn ở mức khóa | §4 K-09 |
 | CI GitHub | `php -l`, PHPUnit, `npm run build` | 5 job: `backend-quality`, `backend`, `backend-mysql`, `frontend`, `ai-service` (pytest với ChromaDB thật, không cần khóa Gemini). `backend` và `frontend` là check bắt buộc để merge. **Từ 11/11 đến 03/12 CI không chạy** do lỗi file workflow; đã sửa ở PR #76 | §4 K-08, K-28 |
 | Rate limit và bảo mật nhập liệu | Không có rate limit | Có giới hạn cho đăng nhập, đăng ký, đặt lại mật khẩu, tạo học liệu, source-preview. Vượt ngưỡng trả 429 `RATE_LIMITED`. Mật khẩu mới cần chữ và số | §4 K-07 |
@@ -81,7 +81,7 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 
 Mỗi mục có: điều gì thay đổi (nói đơn giản), khái niệm mới cần dạy, file liên quan, điều cũ bị lỗi thời, và câu hỏi kiểm tra.
 
-### K-30 · 03/12/2026 · PR nhánh `feat/lecturer-approved-mail` · Email báo giảng viên đã được duyệt
+### K-30 · 03/12/2026 · PR #79 · Email báo giảng viên đã được duyệt
 
 **Chuyện gì xảy ra.** Sau K-29, giảng viên chờ duyệt không biết lúc nào được duyệt, phải tự thử đăng nhập lại. Nay khi admin chuyển tài khoản từ **Chờ duyệt** sang **Hoạt động**, hệ thống gửi thư "Tài khoản giảng viên FLTS đã được duyệt" kèm link trang đăng nhập.
 
