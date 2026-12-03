@@ -44,9 +44,9 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 
 | Mục | Giá trị |
 |---|---|
-| Commit đã giải thích tới | `f70f82c` (Merge PR #77), ngày 03/12/2026 |
+| Commit đã giải thích tới | `4d8d0df` (Merge PR #78), ngày 03/12/2026; cộng nhánh `feat/lecturer-approved-mail` (K-30, mục này nằm sẵn trong PR đó) |
 | Bản bàn giao gia sư làm nền | `sample_document/FLTS_SYSTEM_TUTOR_HANDOVER_PROMPT.md`, commit `9c903bd`, ngày 09/11/2026 |
-| PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43, #44 (chỉ thêm file này), #45, #46, #47, #48, #49, #50, #51, #52, #53, #54, #55, #56, #57, #58 (chỉ tài liệu), #59, #61 (bỏ cảnh báo OCR, đã ghi trong K-18), #62, #63, #64 (chỉ tài liệu), #65, #66 (chỉ tài liệu), #67, #68, #69 (chỉ tài liệu), #70, #71, #72, #73, #74 (gồm cả nhánh `docs/sync-pr70-73`), #75 (chỉ tài liệu), #76, #77 |
+| PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43, #44 (chỉ thêm file này), #45, #46, #47, #48, #49, #50, #51, #52, #53, #54, #55, #56, #57, #58 (chỉ tài liệu), #59, #61 (bỏ cảnh báo OCR, đã ghi trong K-18), #62, #63, #64 (chỉ tài liệu), #65, #66 (chỉ tài liệu), #67, #68, #69 (chỉ tài liệu), #70, #71, #72, #73, #74 (gồm cả nhánh `docs/sync-pr70-73`), #75 (chỉ tài liệu), #76, #77, #78 (chỉ tài liệu), PR của nhánh `feat/lecturer-approved-mail` |
 | Cập nhật lần cuối | 03/12/2026, Claude Code |
 
 ---
@@ -61,7 +61,7 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 | Mục lục PDF (bookmark) | Lấy bookmark nếu có | Bookmark được **chấm chất lượng**. Bookmark kém thì bị bỏ toàn bộ và hệ thống tự suy luận heading | §4 K-03, K-04 |
 | Chặn chủ đề lạc đề | Không có | **TopicGuard**: ngưỡng cosine 0.48 / 0.60 cộng Gemini phán xét, kiểm ở 3 lớp. Trả 422 `TOPIC_NOT_IN_SOURCE` | §4 K-01 |
 | Gói Gemini | Gói miễn phí, hay bị 429 | **Tier 1 trả phí** từ 10/11/2026. Model **không đổi**: `gemini-embedding-2` (768 chiều), `gemini-3.5-flash-lite` | §4 K-02 |
-| Số test | 69 PHPUnit, 61 pytest | **204 PHPUnit / 1329 assertion** trên MySQL 8.4 (chạy thật ngày 03/12/2026, PR #77; CI chạy cả SQLite và MySQL đều đạt). pytest: **149** (đếm ngày 25/11; CI ngày 03/12 đạt) | `SESSION_HANDOVER.md` §4 |
+| Số test | 69 PHPUnit, 61 pytest | **204 PHPUnit / 1334 assertion** (chạy thật ngày 03/12/2026 trên SQLite, nhánh `feat/lecturer-approved-mail`; PR #77 đã đạt trên cả SQLite và MySQL trong CI). pytest: **149** (đếm ngày 25/11; CI ngày 03/12 đạt) | `SESSION_HANDOVER.md` §4 |
 | Lớp học phần | Không có; sinh viên ghi danh thẳng vào khóa | Khóa học → **lớp học phần** → sinh viên. Mỗi khóa có ít nhất một lớp (mặc định "Lớp 1"); mã tham gia thuộc về lớp. Tài liệu và vector vẫn ở mức khóa | §4 K-09 |
 | CI GitHub | `php -l`, PHPUnit, `npm run build` | 5 job: `backend-quality`, `backend`, `backend-mysql`, `frontend`, `ai-service` (pytest với ChromaDB thật, không cần khóa Gemini). `backend` và `frontend` là check bắt buộc để merge. **Từ 11/11 đến 03/12 CI không chạy** do lỗi file workflow; đã sửa ở PR #76 | §4 K-08, K-28 |
 | Rate limit và bảo mật nhập liệu | Không có rate limit | Có giới hạn cho đăng nhập, đăng ký, đặt lại mật khẩu, tạo học liệu, source-preview. Vượt ngưỡng trả 429 `RATE_LIMITED`. Mật khẩu mới cần chữ và số | §4 K-07 |
@@ -80,6 +80,35 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 ## 4. Nhật ký kiến thức (mới nhất ở trên)
 
 Mỗi mục có: điều gì thay đổi (nói đơn giản), khái niệm mới cần dạy, file liên quan, điều cũ bị lỗi thời, và câu hỏi kiểm tra.
+
+### K-30 · 03/12/2026 · PR nhánh `feat/lecturer-approved-mail` · Email báo giảng viên đã được duyệt
+
+**Chuyện gì xảy ra.** Sau K-29, giảng viên chờ duyệt không biết lúc nào được duyệt, phải tự thử đăng nhập lại. Nay khi admin chuyển tài khoản từ **Chờ duyệt** sang **Hoạt động**, hệ thống gửi thư "Tài khoản giảng viên FLTS đã được duyệt" kèm link trang đăng nhập.
+
+**Khái niệm cần dạy.**
+- **Gửi đúng một lần, đúng lúc:**
+  - Thư chỉ gửi khi trạng thái đổi **từ `pending` sang `active`**.
+  - Mở khóa một tài khoản từng bị tạm khóa (`suspended` → `active`) không phải là "duyệt", nên không gửi thư.
+- **Gửi sau khi lưu xong:**
+  - Thư được gửi **sau** transaction ghi trạng thái và nhật ký quản trị, và nằm trong `try/catch`.
+  - Nếu Gmail lỗi, việc duyệt vẫn được lưu, chỉ ghi cảnh báo vào log. Giảng viên vẫn đăng nhập được bình thường.
+  - Cách làm này giống thư kích hoạt ở K-28.
+- **Mailable:** mỗi loại thư là một class trong `app/Mail/` cộng một view Blade trong `resources/views/emails/`. Hiện có 3 loại:
+  - `WelcomeMail`: thư kích hoạt;
+  - `PasswordResetMail`: thư đặt lại mật khẩu;
+  - `LecturerApprovedMail`: thư báo đã được duyệt.
+
+**File chính:** `backend/app/Mail/LecturerApprovedMail.php`, `backend/resources/views/emails/lecturer-approved.blade.php`, `backend/app/Http/Controllers/AdminUserController.php` (`update`), `backend/tests/Feature/LecturerApprovalApiTest.php`.
+
+**Điều cũ bị lỗi thời.** "Giảng viên phải tự thử đăng nhập lại để biết đã được duyệt chưa" (K-29): nay có thư báo.
+
+**Kiểm tra thật:**
+- PHPUnit 204/204 (1334 assertion) trên SQLite. Test kiểm tra 3 điều: duyệt thì gửi đúng 1 thư; chưa duyệt thì không gửi; khóa rồi mở lại thì không gửi thêm.
+- Thư được render thử trong container dev: tiêu đề và nội dung đúng. Không gửi thư thật trong lúc test.
+
+**Câu hỏi kiểm tra.**
+1. Vì sao gửi thư sau transaction chứ không gửi bên trong?
+2. Admin khóa rồi mở lại một giảng viên đã được duyệt từ trước: giảng viên có nhận thư không? Vì sao?
 
 ### K-29 · 03/12/2026 · PR #77 · Giảng viên tự đăng ký phải được admin duyệt
 
@@ -837,7 +866,6 @@ WHERE d.id = 17 ORDER BY s.order_index;
 | Kế hoạch còn lại | 📋 S3a (đang làm: đã có bộ câu hỏi, còn script đo và chấm học liệu; người duyệt là anh Triều Nguyên) → S3b (token và chi phí) → S6 (tài liệu). **S4 (xếp hạng lại) dời sang Capstone 2** |
 | S3a: phần còn lại | 📋 Duyệt `vat-ly-thien-van.csv`, KT-15 và 10 câu lạc đề Kinh tế vi mô; bài 2: tạo bộ học liệu cần chấm, xuất phiếu, Vương và Khoa chấm, tổng hợp; quyết định lọc dòng "Downloaded by…" trong Kinh tế vi mô |
 | Deploy lên VPS | ⏳ Cấu hình đã merge (PR #73). Chờ nhóm mua VPS và tên miền, rồi làm theo `deploy/README.md`; chạy tới hết tháng 12. **Bắt buộc điền SMTP thật** trong `.env.production`, nếu không người dùng mới không nhận được link kích hoạt (K-28) |
-| Báo email cho giảng viên khi được duyệt | 📋 Chưa làm; giảng viên phải tự thử đăng nhập lại (K-29) |
 | Xử lý lần đầu tài liệu lớn vượt 600 giây | ⏳ Triết học (243 trang, 62 mục) bị ngắt ở lần đầu, thử lại thì xong nhờ cache. UX2 đã nâng lên 1200 giây (PR #56); chia job theo cụm trang vẫn chưa làm |
 | OCR: CER/WER chính thức và thử file scan thật | 📋 Cần khoảng 10 trang scan kèm bản gõ tay; script `evaluation/ocr_accuracy.py` đã có. Chưa thử một file scan thật qua giao diện. Mã PB Jira cho OCR chưa có |
 | Xử lý lại bộ slide cũ để hưởng S9 | 📋 13 file Lecture Software Process (doc 36–48) chưa xử lý lại vì mindmap #66 (đã xuất bản) và #88 dùng chúng. Người học tự quyết |

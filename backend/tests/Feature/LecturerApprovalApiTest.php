@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Mail\LecturerApprovedMail;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
@@ -29,7 +30,13 @@ class LecturerApprovalApiTest extends TestCase
         $admin->forceFill(['api_token_hash' => hash('sha256', 'approve-admin')])->save();
         $this->withToken('approve-admin')->getJson('/api/admin/dashboard')->assertOk()->assertJsonPath('summary.pending_users', 1);
         $this->withToken('approve-admin')->getJson('/api/admin/users?status=pending')->assertOk()->assertJsonPath('users.0.email', 'new@lecturer.test');
+        Mail::assertNotSent(LecturerApprovedMail::class);
         $this->withToken('approve-admin')->patchJson('/api/admin/users/'.$lecturer->id, ['account_status' => 'active'])->assertOk();
+        Mail::assertSent(LecturerApprovedMail::class, fn (LecturerApprovedMail $mail) => $mail->hasTo('new@lecturer.test'));
+        // Re-activating after a suspension is not an approval and sends nothing new.
+        $this->withToken('approve-admin')->patchJson('/api/admin/users/'.$lecturer->id, ['account_status' => 'suspended'])->assertOk();
+        $this->withToken('approve-admin')->patchJson('/api/admin/users/'.$lecturer->id, ['account_status' => 'active'])->assertOk();
+        Mail::assertSent(LecturerApprovedMail::class, 1);
 
         $this->flushHeaders()->postJson('/api/auth/login', $credentials)->assertOk()->assertJsonStructure(['token']);
     }
