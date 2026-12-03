@@ -19,7 +19,7 @@ Các file trạng thái/bằng chứng theo Sprint cũ trong `docs/` (Sprint 1�
 
 ## Tính năng đã có
 
-- **Tài khoản và phân quyền:** đăng ký Lecturer/Student, đăng nhập bằng bearer token tự quản lý (DB chỉ lưu SHA-256), khôi phục mật khẩu qua email (Mailpit khi chạy local), trang "Tài khoản" để tự đổi họ tên, ảnh đại diện, giới thiệu, liên kết mạng xã hội và mật khẩu (đổi mật khẩu thì đăng xuất mọi nơi), trang "Xếp hạng" (chuỗi ngày học, lịch hoạt động, bảng xếp hạng theo lớp học phần), trang cá nhân, "Lịch dạy" / "Lịch học" (buổi học theo lớp học phần, học liệu cần chuẩn bị trước buổi, xuất `.ics`), RBAC Lecturer/Student/Admin.
+- **Tài khoản và phân quyền:** đăng ký Lecturer/Student có kích hoạt tài khoản qua email, đăng nhập bằng bearer token tự quản lý (DB chỉ lưu SHA-256), khôi phục mật khẩu qua email, trang "Tài khoản" để tự đổi họ tên, ảnh đại diện, giới thiệu, liên kết mạng xã hội và mật khẩu (đổi mật khẩu thì đăng xuất mọi nơi), trang "Xếp hạng" (chuỗi ngày học, lịch hoạt động, bảng xếp hạng theo lớp học phần), trang cá nhân, "Lịch dạy" / "Lịch học" (buổi học theo lớp học phần, học liệu cần chuẩn bị trước buổi, xuất `.ics`), RBAC Lecturer/Student/Admin.
 - **Khóa học và tài liệu:** tạo/sửa/xóa khóa học, sinh viên tham gia bằng mã tham gia, upload PDF/DOC/DOCX (tối đa 50 MB, cấu hình bằng `DOCUMENT_MAX_MB`), xử lý tài liệu chạy nền qua `queue-worker`.
 - **Pipeline RAG — hierarchical chunking (đoạn con – mục cha – tóm tắt mục):**
   - Dựng cây chương/mục từ bookmark PDF (có kiểm tra chất lượng, bookmark kém thì chuyển sang suy luận heading), Heading style của DOCX hoặc heading suy luận.

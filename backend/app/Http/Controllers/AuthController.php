@@ -8,6 +8,7 @@ use App\Mail\WelcomeMail;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
@@ -31,15 +32,48 @@ class AuthController
             'email' => strtolower($data['email']),
             'password' => Hash::make($data['password']),
             'role' => $data['role'],
+            'email_verified_at' => null,
         ]);
+        $this->sendVerificationMail($user);
 
+        return response()->json(['user' => $user, 'message' => 'Đã tạo tài khoản. Vui lòng mở email để kích hoạt trước khi đăng nhập.'], 201);
+    }
+
+    /** Opened from the link in the welcome email; lands on the login page either way. */
+    public function verifyEmail(Request $request, User $user): RedirectResponse
+    {
+        $login = rtrim((string) env('FRONTEND_URL', 'http://localhost:8080'), '/').'/login?';
+        // Relative signature: the link goes through the frontend proxy, so the host differs from APP_URL.
+        if (! $request->hasValidSignature(false)) {
+            return redirect($login.http_build_query(['verified' => 'invalid']));
+        }
+        if (! $user->email_verified_at) {
+            $user->forceFill(['email_verified_at' => now()])->save();
+        }
+
+        return redirect($login.http_build_query(['verified' => '1', 'email' => $user->email]));
+    }
+
+    public function resendVerification(Request $request): JsonResponse
+    {
+        $data = $request->validate(['email' => ['required', 'email']]);
+        $user = User::where('email', strtolower($data['email']))->first();
+        // Neutral response, like password reset, so the endpoint cannot list registered emails.
+        if ($user && ! $user->email_verified_at && $user->account_status === 'active') {
+            $this->sendVerificationMail($user);
+        }
+
+        return response()->json(['message' => 'Nếu email thuộc một tài khoản chưa kích hoạt, thư kích hoạt mới đã được gửi.']);
+    }
+
+    private function sendVerificationMail(User $user): void
+    {
         try {
             Mail::to($user->email)->send(new WelcomeMail($user));
         } catch (\Throwable $e) {
-            Log::warning('Failed to send welcome email: ' . $e->getMessage());
+            // The account stays usable later: the user can ask for the email again from the login page.
+            Log::warning('Failed to send verification email: ' . $e->getMessage());
         }
-
-        return response()->json(['user' => $user], 201);
     }
 
     public function login(Request $request): JsonResponse
@@ -55,6 +89,12 @@ class AuthController
         }
         if ($user->account_status !== 'active') {
             return response()->json(['message' => 'Tài khoản này đang bị tạm khóa.'], 403);
+        }
+        if (! $user->email_verified_at) {
+            return response()->json([
+                'message' => 'Tài khoản chưa được kích hoạt. Vui lòng mở email đăng ký và bấm vào liên kết kích hoạt.',
+                'code' => 'email_unverified',
+            ], 403);
         }
 
         $token = Str::random(64);

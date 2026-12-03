@@ -28,6 +28,8 @@ Route::post('/auth/register', [AuthController::class, 'register'])->middleware('
 Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:auth-login');
 Route::post('/auth/password-reset/request', [AuthController::class, 'requestPasswordReset'])->middleware('throttle:auth-password-reset-request');
 Route::post('/auth/password-reset', [AuthController::class, 'resetPassword'])->middleware('throttle:auth-password-reset');
+Route::get('/auth/verify-email/{user}', [AuthController::class, 'verifyEmail'])->name('verification.verify');
+Route::post('/auth/verify-email/resend', [AuthController::class, 'resendVerification'])->middleware('throttle:auth-verify-resend');
 
 // Calendar subscription feed: calendar apps poll it without a bearer token; the long random token is the key.
 Route::get('/calendar/feed/{token}.ics', [ClassSessionController::class, 'feed'])->middleware('throttle:60,1');

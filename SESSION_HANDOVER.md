@@ -470,3 +470,21 @@ Cách chạy PHPUnit không đụng dữ liệu thật (từ Phiên 09): contain
   * Duyệt `vat-ly-thien-van.csv`, và câu KT-15 cùng 10 câu lạc đề của Kinh tế vi mô.
   * Bài 2: tạo bộ học liệu cần chấm (3 giáo trình × 4 loại), xuất phiếu, Vương và Khoa chấm, tổng hợp.
   * Deploy lên VPS vẫn chờ nhóm mua máy.
+
+### Phiên làm việc 33 — Ngày 03/12/2026 (Kích hoạt tài khoản qua email)
+* **Lý do:** trước đây đăng ký xong là đăng nhập được ngay, thư gửi đi chỉ là thư chào mừng. Ai cũng tạo được tài khoản bằng email không phải của mình.
+* **Đã làm** (nhánh `feat/email-verification`):
+  * Migration `2026_12_03_000036_add_email_verified_at_to_users`: thêm cột `users.email_verified_at`, **đánh dấu mọi tài khoản đang có là đã xác minh** để không ai bị khóa.
+  * `User::booted()`: tài khoản tạo bằng seeder, admin hoặc test tự được coi là đã xác minh. Chỉ `register` truyền `null`, nên chỉ tài khoản tự đăng ký phải kích hoạt.
+  * `WelcomeMail` nay là thư kích hoạt. Link ký số tương đối (`URL::temporarySignedRoute(..., false)`), hạn 24 giờ, đi qua frontend (`FRONTEND_URL/api/auth/verify-email/{id}?...`), nên dùng được cả trên máy dev và sau khi deploy.
+  * `GET /api/auth/verify-email/{user}`: kiểm tra chữ ký, đánh dấu đã xác minh, chuyển về `/login?verified=1` (link sai hoặc hết hạn thì về `?verified=invalid`).
+  * `POST /api/auth/verify-email/resend`: gửi lại thư, trả lời giống nhau dù email có tồn tại hay không. Giới hạn 2 lần/phút mỗi email, 30 lần/giờ mỗi IP (`auth-verify-resend`).
+  * Đăng nhập khi chưa kích hoạt: HTTP 403, `code: email_unverified`. Trang đăng nhập hiện nút "Gửi lại thư kích hoạt" và thông báo sau khi bấm link. Trang đăng ký không tự chuyển trang nữa mà nhắc mở email.
+* **Kiểm tra:**
+  * PHPUnit **202 tests / 1314 assertions OK** (thêm `EmailVerificationApiTest`). `npm run build` đạt.
+  * Trên stack dev, đi qua nginx `:8080`: đăng ký → đăng nhập bị chặn (403) → link bị sửa thì bị từ chối → link đúng thì kích hoạt → đăng nhập được. Tài khoản demo cũ vẫn đăng nhập bình thường.
+  * Đã backup DB trước khi migrate: `backups/flts-before-email-verification-2026-12-03.sql`.
+* **Lưu ý:**
+  * Máy dev gửi thư **thật** qua Gmail SMTP (`MAIL_*` trong `.env`), không qua Mailpit. Đừng test đăng ký bằng địa chỉ giả.
+  * Trên server phải điền SMTP thật trong `.env.production`, nếu không người dùng mới sẽ không bao giờ nhận được link kích hoạt.
+* **Chưa làm:** sinh viên vẫn tự chọn được vai trò giảng viên khi đăng ký (có thể thêm bước admin duyệt tài khoản giảng viên).

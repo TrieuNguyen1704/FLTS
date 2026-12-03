@@ -114,6 +114,13 @@ return Application::configure(basePath: dirname(__DIR__))
                 ->response($tooManyRequests('Có quá nhiều yêu cầu đặt lại mật khẩu từ địa chỉ này.')),
         ]);
 
+        RateLimiter::for('auth-verify-resend', fn (Request $request) => [
+            Limit::perMinute(2)->by('verify-resend:'.strtolower((string) $request->input('email')))
+                ->response($tooManyRequests('Bạn đã yêu cầu gửi lại thư kích hoạt quá nhiều lần.')),
+            Limit::perHour(30)->by('verify-resend-ip:'.$request->ip())
+                ->response($tooManyRequests('Có quá nhiều yêu cầu gửi thư kích hoạt từ địa chỉ này.')),
+        ]);
+
         // Submitting the new password: the 64-character token is the real guard, this only stops brute force.
         RateLimiter::for('auth-password-reset', fn (Request $request) => Limit::perMinute(10)
             ->by('reset-submit:'.$request->ip())

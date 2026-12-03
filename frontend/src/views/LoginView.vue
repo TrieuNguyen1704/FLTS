@@ -5,6 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 import BaseButton from '../components/BaseButton.vue'
 import BaseInput from '../components/BaseInput.vue'
 import { authStore } from '../stores/auth'
+import { authService } from '../services/authService'
 import { toast } from '../stores/toast'
 
 const router = useRouter()
@@ -12,6 +13,20 @@ const route = useRoute()
 const form = reactive({ email: String(route.query.email || ''), password: '' })
 const error = ref('')
 const loading = ref(false)
+const unverified = ref(false)
+const resending = ref(false)
+
+async function resendVerification() {
+  resending.value = true
+  try {
+    const data = await authService.resendVerification(form.email)
+    toast.show(data.message)
+  } catch (requestError) {
+    error.value = requestError.message
+  } finally {
+    resending.value = false
+  }
+}
 
 function fillDemo(email, pass = 'DemoPass123!') {
   form.email = email
@@ -21,6 +36,7 @@ function fillDemo(email, pass = 'DemoPass123!') {
 
 async function submit() {
   error.value = ''
+  unverified.value = false
   if (!form.email || !form.password) {
     error.value = 'Vui lòng nhập đầy đủ email và mật khẩu để tiếp tục.'
     return
@@ -36,6 +52,7 @@ async function submit() {
         : { name: 'lecturer-dashboard' }
     router.push(route.query.redirect || fallback)
   } catch (requestError) {
+    unverified.value = requestError.code === 'email_unverified'
     error.value = requestError.message || 'Đăng nhập không thành công. Vui lòng kiểm tra lại thông tin.'
   } finally {
     loading.value = false
@@ -68,6 +85,12 @@ async function submit() {
       <p v-if="route.query.reason === 'session-expired'" class="session-notice" role="status">
         Phiên đăng nhập đã hết hoặc tài khoản vừa đăng nhập ở nơi khác. Vui lòng đăng nhập lại để tiếp tục.
       </p>
+      <p v-if="route.query.verified === '1'" class="session-notice session-notice--ok" role="status">
+        Tài khoản đã được kích hoạt. Bạn có thể đăng nhập ngay.
+      </p>
+      <p v-else-if="route.query.verified === 'invalid'" class="session-notice" role="status">
+        Liên kết kích hoạt không hợp lệ hoặc đã hết hạn. Hãy đăng nhập rồi chọn "Gửi lại thư kích hoạt".
+      </p>
       <form @submit.prevent="submit">
         <BaseInput
           v-model="form.email"
@@ -85,6 +108,9 @@ async function submit() {
         />
 
         <p v-if="error" class="form-alert" role="alert">{{ error }}</p>
+        <BaseButton v-if="unverified" type="button" variant="secondary" :loading="resending" class="button--full" @click="resendVerification">
+          Gửi lại thư kích hoạt
+        </BaseButton>
 
         <BaseButton type="submit" :loading="loading" class="button--full">
           Đăng nhập vào FLTS
@@ -116,6 +142,12 @@ async function submit() {
   background: var(--color-warning-bg);
   color: var(--color-warning);
   font-size: 0.875rem;
+}
+
+.session-notice--ok {
+  border-color: var(--color-success-border);
+  background: var(--color-success-bg);
+  color: var(--color-success);
 }
 
 .login-card__header h1 {

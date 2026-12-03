@@ -1,12 +1,10 @@
 <script setup>
 import BrandLogo from '../components/BrandLogo.vue'
 import { reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
 import BaseButton from '../components/BaseButton.vue'
 import BaseInput from '../components/BaseInput.vue'
 import { authService } from '../services/authService'
 
-const router = useRouter()
 const form = reactive({ name: '', email: '', role: 'lecturer', password: '', password_confirmation: '' })
 const errors = reactive({ name: '', email: '', password: '', password_confirmation: '', role: '' })
 const message = ref('')
@@ -26,8 +24,8 @@ async function submit() {
   loading.value = true
   try {
     await authService.register({ ...form, name: form.name.trim(), email: form.email.trim() })
-    message.value = 'Tài khoản của bạn đã được tạo thành công. Đang chuyển hướng đến trang đăng nhập…'
-    window.setTimeout(() => router.push({ name: 'login', query: { email: form.email.trim() } }), 700)
+    // No redirect: the account cannot sign in until the emailed link is opened.
+    message.value = `Đã tạo tài khoản. Vui lòng mở email ${form.email.trim()} và bấm vào liên kết kích hoạt trước khi đăng nhập.`
   } catch (requestError) {
     const apiErrors = requestError.errors || {}
     for (const key of Object.keys(errors)) errors[key] = apiErrors[key]?.[0] || ''
