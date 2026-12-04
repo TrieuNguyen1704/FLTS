@@ -44,10 +44,10 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 
 | Mục | Giá trị |
 |---|---|
-| Commit đã giải thích tới | `3c3205a` (Merge PR #79), ngày 03/12/2026 |
+| Commit đã giải thích tới | `90c5b97` (Merge PR #81), ngày 04/12/2026 |
 | Bản bàn giao gia sư làm nền | `sample_document/FLTS_SYSTEM_TUTOR_HANDOVER_PROMPT.md`, commit `9c903bd`, ngày 09/11/2026 |
-| PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43, #44 (chỉ thêm file này), #45, #46, #47, #48, #49, #50, #51, #52, #53, #54, #55, #56, #57, #58 (chỉ tài liệu), #59, #61 (bỏ cảnh báo OCR, đã ghi trong K-18), #62, #63, #64 (chỉ tài liệu), #65, #66 (chỉ tài liệu), #67, #68, #69 (chỉ tài liệu), #70, #71, #72, #73, #74 (gồm cả nhánh `docs/sync-pr70-73`), #75 (chỉ tài liệu), #76, #77, #78 (chỉ tài liệu), #79 |
-| Cập nhật lần cuối | 03/12/2026, Claude Code |
+| PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43, #44 (chỉ thêm file này), #45, #46, #47, #48, #49, #50, #51, #52, #53, #54, #55, #56, #57, #58 (chỉ tài liệu), #59, #61 (bỏ cảnh báo OCR, đã ghi trong K-18), #62, #63, #64 (chỉ tài liệu), #65, #66 (chỉ tài liệu), #67, #68, #69 (chỉ tài liệu), #70, #71, #72, #73, #74 (gồm cả nhánh `docs/sync-pr70-73`), #75 (chỉ tài liệu), #76, #77, #78 (chỉ tài liệu), #79, #80 (chỉ tài liệu), #81 |
+| Cập nhật lần cuối | 04/12/2026, Claude Code |
 
 ---
 
@@ -71,7 +71,7 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 | Mục 15 bản bàn giao (bản đồ tài liệu) | Trỏ tới `docs/LEARNING_OBJECT_RAG_QUALITY_ARCHITECTURE.md`, `docs/RAG_INGESTION_RELIABILITY.md`, `docs/SPRINT_*` | Các file này **không còn**. Nội dung kiến trúc RAG hiện nằm trong `README.md`, `docs/CODEBASE_GUIDE_VI.md` và `PROJECT_CONTEXT.md` mục 54 | §4 K-05 |
 | Bộ slide (quá nửa trang nằm ngang) | Không nhắc | Được sửa chữ (VNI, chữ tách, chữ dính) rồi được Gemini chia chương và mục theo trang bắt đầu (`structure_source = slide_outline`). Không dựng được mục lục đạt yêu cầu thì là một mục theo tên file | §4 K-23 |
 | Deploy | Không có | **Cấu hình production** `docker-compose.prod.yml` + `deploy/` (Caddy HTTPS, sao lưu, script cài server). Chưa có server thật; dự kiến VPS Ubuntu 4 GB | §4 K-26 |
-| Bộ đánh giá RAG | Chưa có | **150 câu hỏi có trang đáp án**, script đo tìm kiếm và script chấm học liệu. Đo chính thức 25/11 trên 104 câu đã duyệt: top 5 đạt 97,1%, MRR 0,856 | §4 K-25, K-27 |
+| Bộ đánh giá RAG | Chưa có | **150 câu hỏi có trang đáp án**, script đo tìm kiếm và script chấm học liệu. Số chính thức hiện hành: **chạy lại 04/12** trên 104 câu đã duyệt (sau khi sửa KT-04, KT-11): top 5 đạt 97,1%, vị trí 1 đạt 78,8%, MRR 0,862. Số 25/11 (77,9%, MRR 0,856) là lần đo trước | §4 K-25, K-27, K-31 |
 | Đăng ký tài khoản | Đăng ký xong dùng ngay, chỉ có thư chào mừng | Tài khoản **tự đăng ký** phải bấm link kích hoạt trong email (hạn 24 giờ) mới đăng nhập được. Tài khoản cũ, demo, do admin tạo được coi là đã kích hoạt. Cột `users.email_verified_at`. **Giảng viên tự đăng ký** còn phải được admin duyệt (`account_status = pending` → `active`); sinh viên thì không | §4 K-28, K-29 |
 | Giới hạn upload | 10 MB (`DOCUMENT_MAX_KB`) | **50 MB** từ một biến `DOCUMENT_MAX_MB`, dùng chung cho PHP, Nginx, Laravel và giao diện (`GET /api/settings/documents`) | §4 K-15 |
 
@@ -80,6 +80,46 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 ## 4. Nhật ký kiến thức (mới nhất ở trên)
 
 Mỗi mục có: điều gì thay đổi (nói đơn giản), khái niệm mới cần dạy, file liên quan, điều cũ bị lỗi thời, và câu hỏi kiểm tra.
+
+### K-31 · 04/12/2026 · PR #81 · Sửa 2 câu Kinh tế vi mô, chạy lại bộ đo tìm kiếm
+
+**Chuyện gì xảy ra.** Người học rà lại 4 file câu hỏi cùng Claude Code. Claude Code đọc chữ từng trang của 4 file PDF đang lưu trong hệ thống và so với cột `quote`: **105/105 câu có đáp án** có câu trích nằm đúng trang ghi trong `answer_pages`. So bản nháp 21/11 với bản đã duyệt: người duyệt **không sửa** câu hỏi, số trang hay câu trích, chỉ điền `verified` và `note`. Dựa vào ghi chú của người duyệt, PR #81 sửa 2 câu rồi chạy lại cả bộ `--verified-only`.
+- **KT-04:** câu hỏi cũ "Vì sao tiền lương bỏ lỡ lại là khoản tốn kém lớn nhất…" đổi thành "Theo sách, nhiều người coi khoản nào là chi phí lớn nhất khi đi học đại học?". Trang 8 chỉ nêu đó là cách nhiều người hiểu, không giải thích vì sao.
+- **KT-11:** `answer_pages` từ `28` thành `28;29`. Trang 29 cũng nói về điểm cân bằng.
+
+**Kết quả chạy lại** (`results/retrieval_2026-12-04.json`, 104 câu):
+
+| | Hit@1 | Hit@3 | Hit@5 | Hit@10 | MRR@10 |
+|---|---|---|---|---|---|
+| 25/11 | 77,9% | 93,3% | 97,1% | 99,0% | 0,856 |
+| **04/12** | **78,8%** | 93,3% | **97,1%** | 99,0% | **0,862** |
+
+- Chỉ KT-11 đổi hạng (3 → 1). 103 câu còn lại giữ nguyên hạng: phần tìm kiếm ổn định giữa 2 lần chạy.
+- TopicGuard vẫn chặn **17/20** câu lạc đề (lọt TH-X06 Platon, X08 Lão Tử, X09 Einstein), chặn nhầm **0/104**. TH-16 và TH-19 được Gemini chấm "partial" thay vì "full" nhưng vẫn cho qua: phần phán xét có dao động nhẹ.
+- Câu trượt duy nhất vẫn là TH-02.
+
+**Khái niệm cần dạy.**
+- **Các chỉ số khác chưa có trong script.** Script chỉ tính Hit@k và MRR@10. Claude Code tính thêm từ danh sách đoạn đã lưu của lần chạy 25/11 (chưa nằm trong script, chưa tính cho lần 04/12): Recall@5 96,2%, Recall@10 98,6%, Precision@5 45,2%, Precision@10 28,9%. Hit@k và Recall@k chỉ khác nhau ở 17 câu có nhiều trang đáp án. Precision bị đánh giá thấp vì chỉ trang đáp án được tính là đúng. nDCG, MAP, kappa, RAGAS, latency, chi phí, baseline và ablation đều **chưa có**.
+- **Cột `verified`:** script coi **ô có ký tự bất kỳ** là đã duyệt, kể cả `o`.
+- **Dùng lại bộ câu hỏi trên server:** script tìm tài liệu theo `document_file` (đoạn tên file PDF), không dùng `course_id`, `document_id`. Điều kiện:
+  - tải đúng file PDF cũ, giữ tên;
+  - **mỗi môn một khóa riêng, trong khóa chỉ có giáo trình đó**, như máy phát triển (khóa 5, 8, 9, 21), vì script tìm trong cả khóa;
+  - mỗi file chỉ tải một lần trên toàn server, nếu không script dừng vì tên khớp 2 tài liệu.
+- **Chạy trên server:** image `ai` có sẵn thư mục `evaluation` (`COPY . .`), nên chạy được `deploy/prod.sh exec ai python -m evaluation.retrieval_eval --verified-only`. Phải chép file kết quả ra bằng `deploy/prod.sh cp`, vì build lại container là mất file.
+- **`topic_guard_set.json` đã cũ:** file tìm 5 môn theo `mth254`, `POS 151`, `HIS 361`, `PHI 150`, `Vi Mô`. Máy phát triển hiện chỉ còn `PHI 150` và `Vi Mô`. Chạy lại hiệu chỉnh bây giờ chỉ được 2/5 môn.
+
+**File chính:** `ai-service/evaluation/questions/kinh-te-vi-mo.csv`, `ai-service/evaluation/results/retrieval_2026-12-04.json`.
+
+**Điều cũ bị lỗi thời.** "Số chính thức: vị trí 1 đạt 77,9%, MRR 0,856" (K-27, §3): nay là 78,8% và 0,862. Hit@5 vẫn 97,1%.
+
+**Những điểm người học hay hiểu nhầm:**
+- "Nói RAG đúng 97%": sai. 97,1% là tỉ lệ có đoạn đúng trang trong top 5. Chất lượng học liệu chưa có số vì bài chấm học liệu chưa làm.
+- "Trên server nên dồn các giáo trình vào một khóa demo": sai. Gộp khóa thì câu hỏi tìm lẫn sang sách khác, số không so được với máy phát triển.
+
+**Câu hỏi kiểm tra.**
+1. Vì sao sửa `answer_pages` của KT-11 làm MRR toàn bộ tăng từ 0,856 lên 0,862?
+2. Trên server, Triết học có mã tài liệu 3 thay vì 21. Có phải sửa CSV không?
+3. Nếu `o` nghĩa là "chưa chắc", tỉ lệ chặn câu lạc đề trong số câu đánh `x` là bao nhiêu?
 
 ### K-30 · 03/12/2026 · PR #79 · Email báo giảng viên đã được duyệt
 
@@ -864,7 +904,7 @@ WHERE d.id = 17 ORDER BY s.order_index;
 | Hiệu chỉnh lại TopicGuard trên dữ liệu phân cấp (bước 5 của H1) | 📋 Chờ có đủ 3 giáo trình. Ngưỡng 0.48 / 0.60 hiện vẫn là số đo trên dữ liệu cũ |
 | Ghi số liệu thật (thời gian, lượt gọi, token Gemini) của lần rebuild vào `SESSION_HANDOVER.md` | 📋 Chờ sau khi xử lý xong |
 | Kế hoạch còn lại | 📋 S3a (đang làm: đã có bộ câu hỏi, còn script đo và chấm học liệu; người duyệt là anh Triều Nguyên) → S3b (token và chi phí) → S6 (tài liệu). **S4 (xếp hạng lại) dời sang Capstone 2** |
-| S3a: phần còn lại | 📋 Duyệt `vat-ly-thien-van.csv`, KT-15 và 10 câu lạc đề Kinh tế vi mô; bài 2: tạo bộ học liệu cần chấm, xuất phiếu, Vương và Khoa chấm, tổng hợp; quyết định lọc dòng "Downloaded by…" trong Kinh tế vi mô |
+| S3a: phần còn lại | 📋 Hỏi người duyệt dấu `o` ở 9 câu lạc đề (TRR-X06–X10, TH-X06–X09) nghĩa là gì: script đang tính `o` như đã duyệt, và 3 câu lạc đề lọt cổng chặn đều là câu `o` (K-31). Duyệt `vat-ly-thien-van.csv`, KT-15 và 10 câu lạc đề Kinh tế vi mô; bài 2: tạo bộ học liệu cần chấm, xuất phiếu, Vương và Khoa chấm, tổng hợp; quyết định lọc dòng "Downloaded by…" trong Kinh tế vi mô |
 | Deploy lên VPS | ⏳ Cấu hình đã merge (PR #73). Chờ nhóm mua VPS và tên miền, rồi làm theo `deploy/README.md`; chạy tới hết tháng 12. **Bắt buộc điền SMTP thật** trong `.env.production`, nếu không người dùng mới không nhận được link kích hoạt (K-28) |
 | Xử lý lần đầu tài liệu lớn vượt 600 giây | ⏳ Triết học (243 trang, 62 mục) bị ngắt ở lần đầu, thử lại thì xong nhờ cache. UX2 đã nâng lên 1200 giây (PR #56); chia job theo cụm trang vẫn chưa làm |
 | OCR: CER/WER chính thức và thử file scan thật | 📋 Cần khoảng 10 trang scan kèm bản gõ tay; script `evaluation/ocr_accuracy.py` đã có. Chưa thử một file scan thật qua giao diện. Mã PB Jira cho OCR chưa có |
