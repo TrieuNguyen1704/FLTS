@@ -1273,6 +1273,7 @@ This records implementation and local runtime evidence on branch `feature/sprint
 - Giảng viên chọn một trong ba phạm vi: **Tập trung**, **Cân bằng** (đề xuất) hoặc **Mở rộng**. Mỗi mức ánh xạ rõ sang số đoạn nguồn, giới hạn trang và giới hạn khối lượng đầu ra; mức rộng hơn có cảnh báo về thời gian xử lý.
 - Trường `difficulty` giữ nguyên giá trị API `easy|medium|hard`, nhưng nhãn nghiệp vụ được phân biệt: mức độ tư duy của Quiz, mức độ ghi nhớ của Flashcard, mức độ chi tiết của Mindmap và mức độ bài giảng của Slide.
 - Biểu mẫu tự giới hạn số câu/thẻ/tầng/slide theo phạm vi nguồn đã chọn và hiển thị tóm tắt chủ đề, mức độ, phạm vi, tài liệu trước nút tạo.
+- **Cập nhật 05/12/2026 (PR #85):** với Quiz, Flashcard, Slide, mức số lượng theo phạm vi nguồn chỉ còn là **khuyến nghị**. Ô nhập chỉ bị chặn ở trần backend (Quiz 20, Flashcard 15, Slide 10). Nhập vượt mức khuyến nghị thì hiện cảnh báo, không chặn và không tự giảm số. Đổi phạm vi cũng không tự giảm số. Riêng độ sâu Mindmap vẫn bị chặn theo phạm vi.
 - Nếu không đánh dấu riêng tài liệu, giao diện nói rõ hệ thống dùng toàn bộ tài liệu đã xử lý trong khóa học. Không có thay đổi nào giả định toàn bộ giáo trình được gửi trực tiếp cho LLM; pipeline vẫn retrieval theo ChromaDB.
 - Bằng chứng đã chạy: Docker production build của `web` thành công với 101 modules; PHPUnit **51 tests / 359 assertions** và Pytest **36 passed**; 8 Compose services vẫn Up; browser Lecturer Course 5 xác minh Quiz/Flashcard, preset, giới hạn động, thông số nâng cao và tóm tắt cấu hình.
 
