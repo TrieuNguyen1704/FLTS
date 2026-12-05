@@ -111,7 +111,7 @@ Mỗi mục có: điều gì thay đổi (nói đơn giản), khái niệm mới
 - Mindmap mức Cân bằng, độ sâu 5: bị đưa về 3.
 - Chưa bấm thử Flashcard, Slide (dùng chung code với Quiz) và chế độ Toàn tài liệu.
 
-**Điều cũ bị lỗi thời.** "Mỗi mức ánh xạ sang … giới hạn khối lượng đầu ra" (`PROJECT_CONTEXT.md` mục phạm vi nguồn): với Quiz, Flashcard, Slide nay chỉ là khuyến nghị.
+**Điều cũ bị lỗi thời.** "Mỗi mức ánh xạ sang … giới hạn khối lượng đầu ra" (`PROJECT_CONTEXT.md` mục 40): với Quiz, Flashcard, Slide nay chỉ là khuyến nghị; mục 40 đã có dòng "Cập nhật 05/12/2026 (PR #85)".
 
 **Câu hỏi kiểm tra.**
 1. Vì sao Mindmap vẫn chặn độ sâu theo phạm vi, còn Quiz thì không?
