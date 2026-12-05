@@ -37,17 +37,20 @@ def _key(value: str) -> str:
     return unicodedata.normalize('NFC', value).casefold()
 
 
-def locate(fragments: set[str], metadatas: list[dict[str, Any]]) -> dict[str, tuple[int, int, str]]:
-    """fragment -> (course_id, document_id, file name). A fragment matching two documents is an error."""
+def locate(fragments: set[str], metadatas: list[dict[str, Any]], chosen: set[int] = frozenset()) -> dict[str, tuple[int, int, str]]:
+    """fragment -> (course_id, document_id, file name). A fragment matching two documents is an error unless
+    exactly one of them is in `chosen` (document ids given with --document)."""
     found: dict[str, tuple[int, int, str]] = {}
     for fragment in fragments:
         matches = {
             (int(m['course_id']), int(m['document_id']), str(m.get('document_name', '')))
             for m in metadatas if _key(fragment) in _key(str(m.get('document_name', '')))
         }
+        if len(matches) > 1 and len(picked := {m for m in matches if m[1] in chosen}) == 1:
+            matches = picked
         if len(matches) > 1:
             names = '; '.join(f'doc {d} "{n}"' for _, d, n in sorted(matches))
-            raise SystemExit(f'"{fragment}" matches several documents ({names}). Make document_file more specific.')
+            raise SystemExit(f'"{fragment}" matches several documents ({names}). Pick one with --document <id>.')
         if matches:
             found[fragment] = matches.pop()
     return found
@@ -119,6 +122,8 @@ def main() -> None:
     parser.add_argument('files', nargs='*', help='Question CSVs (default: every file in evaluation/questions).')
     parser.add_argument('--top-k', type=int, default=10)
     parser.add_argument('--no-guard', action='store_true', help='Skip the topic guard (no Gemini judge calls).')
+    parser.add_argument('--document', type=int, action='append', default=[], metavar='ID',
+                        help='Document id to use when a document_file matches several uploads of the same file (repeatable).')
     parser.add_argument('--verified-only', action='store_true', help='Only rows a reviewer marked in `verified`.')
     args = parser.parse_args()
 
@@ -127,7 +132,7 @@ def main() -> None:
     if args.verified_only:
         questions = [row for row in questions if row['verified'].strip()]
     metadatas = vector_store.chroma_collection().get(include=['metadatas'])['metadatas']
-    located = locate({row['document_file'] for row in questions if row['document_file']}, metadatas)
+    located = locate({row['document_file'] for row in questions if row['document_file']}, metadatas, set(args.document))
     missing = sorted({row['document_file'] for row in questions if row['document_file'] and row['document_file'] not in located})
     for fragment in missing:
         print(f'! no processed document matches "{fragment}"; its questions are skipped', flush=True)
