@@ -44,9 +44,9 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 
 | Mục | Giá trị |
 |---|---|
-| Commit đã giải thích tới | `a64dea7` (Merge PR #83), ngày 05/12/2026 |
+| Commit đã giải thích tới | `47e0499` (Merge PR #85), ngày 05/12/2026 |
 | Bản bàn giao gia sư làm nền | `sample_document/FLTS_SYSTEM_TUTOR_HANDOVER_PROMPT.md`, commit `9c903bd`, ngày 09/11/2026 |
-| PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43, #44 (chỉ thêm file này), #45, #46, #47, #48, #49, #50, #51, #52, #53, #54, #55, #56, #57, #58 (chỉ tài liệu), #59, #61 (bỏ cảnh báo OCR, đã ghi trong K-18), #62, #63, #64 (chỉ tài liệu), #65, #66 (chỉ tài liệu), #67, #68, #69 (chỉ tài liệu), #70, #71, #72, #73, #74 (gồm cả nhánh `docs/sync-pr70-73`), #75 (chỉ tài liệu), #76, #77, #78 (chỉ tài liệu), #79, #80 (chỉ tài liệu), #81, #82 (chỉ tài liệu), #83 |
+| PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43, #44 (chỉ thêm file này), #45, #46, #47, #48, #49, #50, #51, #52, #53, #54, #55, #56, #57, #58 (chỉ tài liệu), #59, #61 (bỏ cảnh báo OCR, đã ghi trong K-18), #62, #63, #64 (chỉ tài liệu), #65, #66 (chỉ tài liệu), #67, #68, #69 (chỉ tài liệu), #70, #71, #72, #73, #74 (gồm cả nhánh `docs/sync-pr70-73`), #75 (chỉ tài liệu), #76, #77, #78 (chỉ tài liệu), #79, #80 (chỉ tài liệu), #81, #82 (chỉ tài liệu), #83, #84 (chỉ tài liệu), #85 |
 | Cập nhật lần cuối | 05/12/2026, Claude Code |
 
 ---
@@ -80,6 +80,42 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 ## 4. Nhật ký kiến thức (mới nhất ở trên)
 
 Mỗi mục có: điều gì thay đổi (nói đơn giản), khái niệm mới cần dạy, file liên quan, điều cũ bị lỗi thời, và câu hỏi kiểm tra.
+
+### K-33 · 05/12/2026 · PR #85 · Số câu, thẻ, slide theo phạm vi nguồn chỉ còn là khuyến nghị
+
+**Chuyện gì xảy ra.** Trên trang tạo học liệu (chế độ **Theo chủ đề**), mỗi phạm vi nguồn (Tập trung, Cân bằng, Mở rộng) có một mức số lượng `scopeCaps`. Trước đây mức này là **trần cứng**:
+- nó là `max` của ô nhập;
+- nhập vượt hoặc đổi sang phạm vi hẹp hơn thì số bị tự giảm;
+- bấm Tạo thì báo lỗi "Phạm vi … hỗ trợ tối đa …".
+
+Điều này mâu thuẫn với bước Kiểm tra nguồn, vốn có thể đề xuất nhiều hơn. Ví dụ khi thử ở mức Cân bằng, mức cứng là 12 nhưng Kiểm tra nguồn đề xuất 16. Nay với Quiz, Flashcard, Slide:
+- trần ô nhập là **trần backend** (Quiz 20, Flashcard 15, Slide 10, theo `LearningObjectController`);
+- `scopeCaps` chỉ còn là mức khuyến nghị. Dòng gợi ý đổi thành "Khuyến nghị khoảng N … với phạm vi nguồn đang chọn.";
+- nhập vượt mức khuyến nghị thì hiện cảnh báo màu vàng "Vượt mức khuyến nghị; nguồn có thể không đủ, nội dung dễ bị lặp. Nên chọn phạm vi rộng hơn.", không chặn, không tự giảm số. Đổi phạm vi cũng không tự giảm.
+
+**Không đổi:**
+- **Mindmap:** độ sâu vẫn bị chặn theo phạm vi (2/3/4 tầng), vì độ sâu là cấu trúc sơ đồ, không phải số lượng.
+- **Chế độ Toàn tài liệu:** trần như cũ. Trần đó vốn đã bằng trần backend.
+- **Backend, AI service,** `top_k`, `max_pages`, `recommended_output_limit`: không đổi. Phạm vi nguồn vẫn quyết định AI lấy bao nhiêu đoạn và bao nhiêu trang.
+
+**Khái niệm cần dạy.**
+- **Gợi ý mềm và trần cứng:** trần cứng đặt ở nơi có lý do bắt buộc (backend validate, cấu trúc sơ đồ). Còn mức phụ thuộc lượng nguồn chỉ là ước lượng, nên để người dùng quyết định và cảnh báo khi rủi ro.
+- **Kiểm tra nguồn vẫn là chốt an toàn:** số yêu cầu lớn hơn mức gợi ý của AI service thì kết quả là `limited` (nguồn hạn chế), không phải `insufficient` (không đủ nguồn), nên vẫn tạo được. Nút "Dùng mức đề xuất N" vẫn còn.
+- **Rủi ro còn lại:** ở chế độ Theo chủ đề, AI service bắt buộc Gemini trả đúng số mục và không trùng câu hỏi, sai thì báo lỗi `QUIZ_SCHEMA_INVALID` (Flashcard và Slide tương tự). Xin nhiều mục trên nguồn hẹp thì dễ gặp lỗi này hơn.
+
+**File chính:** `frontend/src/views/LearningObjectsView.vue` (`generationSettings.backendMax`, `activeOutputMax`, `activeRecommendedMax`, `exceedsRecommendation`, `outputHint`, `setSourceScope`, `generate`).
+
+**Kiểm tra thật (05/12):** `npm run build` đạt. Frontend chưa có test tự động, nên thử bằng Playwright trên bản build mới, tài khoản `lecturer@flts.test`, khóa Toán rời rạc:
+- Quiz mức Cân bằng, nhập 18: giữ 18, có cảnh báo. Đổi sang Tập trung: vẫn 18. Nhập 25: bị đưa về 20.
+- Kiểm tra nguồn báo "Nguồn còn hạn chế; nên tạo tối đa khoảng 16 mục", nút Tạo vẫn bấm được. Tạo xong **quiz 18 câu** (học liệu 118).
+- Mindmap mức Cân bằng, độ sâu 5: bị đưa về 3.
+- Chưa bấm thử Flashcard, Slide (dùng chung code với Quiz) và chế độ Toàn tài liệu.
+
+**Điều cũ bị lỗi thời.** "Mỗi mức ánh xạ sang … giới hạn khối lượng đầu ra" (`PROJECT_CONTEXT.md` mục phạm vi nguồn): với Quiz, Flashcard, Slide nay chỉ là khuyến nghị.
+
+**Câu hỏi kiểm tra.**
+1. Vì sao Mindmap vẫn chặn độ sâu theo phạm vi, còn Quiz thì không?
+2. Giảng viên nhập 18 câu ở mức Tập trung: những gì xảy ra từ lúc nhập tới lúc tạo xong, và điểm nào có thể làm lần tạo thất bại?
 
 ### K-32 · 05/12/2026 · PR #83 · Chọn tài liệu bằng `--document` khi trùng tên file
 
