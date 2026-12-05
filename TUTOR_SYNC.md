@@ -44,10 +44,10 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 
 | Mục | Giá trị |
 |---|---|
-| Commit đã giải thích tới | `90c5b97` (Merge PR #81), ngày 04/12/2026 |
+| Commit đã giải thích tới | `a64dea7` (Merge PR #83), ngày 05/12/2026 |
 | Bản bàn giao gia sư làm nền | `sample_document/FLTS_SYSTEM_TUTOR_HANDOVER_PROMPT.md`, commit `9c903bd`, ngày 09/11/2026 |
-| PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43, #44 (chỉ thêm file này), #45, #46, #47, #48, #49, #50, #51, #52, #53, #54, #55, #56, #57, #58 (chỉ tài liệu), #59, #61 (bỏ cảnh báo OCR, đã ghi trong K-18), #62, #63, #64 (chỉ tài liệu), #65, #66 (chỉ tài liệu), #67, #68, #69 (chỉ tài liệu), #70, #71, #72, #73, #74 (gồm cả nhánh `docs/sync-pr70-73`), #75 (chỉ tài liệu), #76, #77, #78 (chỉ tài liệu), #79, #80 (chỉ tài liệu), #81 |
-| Cập nhật lần cuối | 04/12/2026, Claude Code |
+| PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43, #44 (chỉ thêm file này), #45, #46, #47, #48, #49, #50, #51, #52, #53, #54, #55, #56, #57, #58 (chỉ tài liệu), #59, #61 (bỏ cảnh báo OCR, đã ghi trong K-18), #62, #63, #64 (chỉ tài liệu), #65, #66 (chỉ tài liệu), #67, #68, #69 (chỉ tài liệu), #70, #71, #72, #73, #74 (gồm cả nhánh `docs/sync-pr70-73`), #75 (chỉ tài liệu), #76, #77, #78 (chỉ tài liệu), #79, #80 (chỉ tài liệu), #81, #82 (chỉ tài liệu), #83 |
+| Cập nhật lần cuối | 05/12/2026, Claude Code |
 
 ---
 
@@ -80,6 +80,29 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 ## 4. Nhật ký kiến thức (mới nhất ở trên)
 
 Mỗi mục có: điều gì thay đổi (nói đơn giản), khái niệm mới cần dạy, file liên quan, điều cũ bị lỗi thời, và câu hỏi kiểm tra.
+
+### K-32 · 05/12/2026 · PR #83 · Chọn tài liệu bằng `--document` khi trùng tên file
+
+**Chuyện gì xảy ra.** Người học tạo thêm một tài khoản giảng viên thử (`lan.nguyen@flts.test`, khóa 24) và tải lại đúng file `Giao trinh Toan Roi rac.pdf` (doc 55). Khi chạy `retrieval_eval.py` cho Toán rời rạc, script dừng với thông báo "matches several documents": tên trong cột `document_file` khớp cả doc 17 (khóa 5, bản đo chính thức) lẫn doc 55. Người học muốn giữ tài khoản thử, nên PR #83 sửa script thay vì xóa dữ liệu.
+
+**Khái niệm cần dạy.**
+- **Tùy chọn `--document <id>`:**
+  - Khi một `document_file` khớp nhiều tài liệu, script chọn tài liệu có id được truyền vào. Có thể lặp lại, ví dụ `--document 17 --document 22`.
+  - Không truyền thì script vẫn dừng như cũ, và thông báo chỉ cách dùng `--document`. Script cố ý không tự đoán tài liệu, để không âm thầm đo sai giáo trình.
+  - Id tài liệu đã chọn được ghi vào mục `documents` trong file kết quả, nên vẫn biết lần đo dùng tài liệu nào.
+- **Dòng `Failed to send telemetry event ...`:** đây là cảnh báo của thư viện Chroma khi gửi thống kê sử dụng. Dòng này vô hại, không liên quan đến kết quả đo.
+
+**Kiểm tra thật (05/12):**
+- Không có `--document`: script dừng và hiện thông báo mới.
+- Có `--document 17`, 30 câu Toán rời rạc đã duyệt, `--no-guard`: Hit@1 96,7%, Hit@5 100%, MRR 0,975. Kết quả **khớp đúng** với phần Toán rời rạc của lần đo 25/11. File kết quả của lần chạy thử đã được xóa, không lưu vào repo.
+
+**File chính:** `ai-service/evaluation/retrieval_eval.py` (`locate`, `main`).
+
+**Điều cũ bị lỗi thời.** "Mỗi file chỉ tải một lần trên toàn server, nếu không script dừng" (K-31): nay tải trùng vẫn đo được bằng `--document <id>`. Điều kiện "mỗi môn một khóa riêng, trong khóa chỉ có giáo trình đó" **vẫn giữ nguyên**.
+
+**Câu hỏi kiểm tra.**
+1. Vì sao script dừng khi tên file khớp 2 tài liệu, thay vì tự chọn tài liệu có id nhỏ hơn?
+2. Đo cả 4 bộ câu hỏi một lần mà chỉ Toán rời rạc bị trùng: lệnh cần thêm gì?
 
 ### K-31 · 04/12/2026 · PR #81 · Sửa 2 câu Kinh tế vi mô, chạy lại bộ đo tìm kiếm
 
