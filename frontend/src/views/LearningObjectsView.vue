@@ -94,6 +94,7 @@ const generationSettings = {
     outputKey: 'question_count',
     outputLabel: 'câu hỏi',
     scopeCaps: { focused: 6, balanced: 12, broad: 20 },
+    backendMax: 20,
   },
   flashcard: {
     difficultyLabel: 'Mức độ ghi nhớ',
@@ -105,6 +106,7 @@ const generationSettings = {
     outputKey: 'card_count',
     outputLabel: 'thẻ',
     scopeCaps: { focused: 8, balanced: 12, broad: 15 },
+    backendMax: 15,
   },
   mindmap: {
     difficultyLabel: 'Mức độ chi tiết',
@@ -127,15 +129,24 @@ const generationSettings = {
     outputKey: 'slide_count',
     outputLabel: 'slide',
     scopeCaps: { focused: 6, balanced: 8, broad: 10 },
+    backendMax: 10,
   },
 }
 
 const activeSettings = computed(() => generationSettings[activeType.value])
 const isWholeDocument = computed(() => activeForm.value.scope_mode === 'whole_document')
 const activeScope = computed(() => sourceScopeOptions.find((scope) => scope.value === activeForm.value.source_scope) || sourceScopeOptions[1])
-const activeOutputMax = computed(() => isWholeDocument.value
-  ? (activeType.value === 'mindmap' ? 5 : activeSettings.value.scopeCaps.broad)
-  : activeSettings.value.scopeCaps[activeForm.value.source_scope])
+// Quiz, flashcard and slide counts are only recommended per source scope; the hard cap is the backend's.
+// Mindmap depth is diagram structure, so the scope still caps it.
+const activeOutputMax = computed(() => activeType.value !== 'mindmap'
+  ? activeSettings.value.backendMax
+  : (isWholeDocument.value ? 5 : activeSettings.value.scopeCaps[activeForm.value.source_scope]))
+const activeRecommendedMax = computed(() => activeSettings.value.scopeCaps[activeForm.value.source_scope])
+const exceedsRecommendation = computed(() => activeType.value !== 'mindmap' && !isWholeDocument.value
+  && Number(activeForm.value[activeSettings.value.outputKey]) > activeRecommendedMax.value)
+const outputHint = computed(() => isWholeDocument.value
+  ? `Tối đa ${activeOutputMax.value} ${activeSettings.value.outputLabel}.`
+  : `Khuyến nghị khoảng ${activeRecommendedMax.value} ${activeSettings.value.outputLabel} với phạm vi nguồn đang chọn.`)
 const activeDifficulty = computed(() => activeSettings.value.difficultyOptions.find((option) => option.value === activeForm.value.difficulty))
 const selectedDocumentCount = computed(() => activeForm.value.document_ids.length)
 // Whole-document mode can be limited to chapters of the selected documents; none ticked = whole documents.
@@ -176,10 +187,7 @@ function setSourceScope(scopeValue) {
   form.source_scope = scopeValue
   form.top_k = activeType.value === 'quiz' ? scope.quizTopK : scope.topK
   if ('max_pages' in form) form.max_pages = scope.maxPages
-
-  const outputKey = activeSettings.value.outputKey
-  const maximum = activeSettings.value.scopeCaps[scopeValue]
-  if (Number(form[outputKey]) > maximum) form[outputKey] = maximum
+  clampActiveOutput()
 }
 
 function clampActiveOutput() {
@@ -369,7 +377,9 @@ async function generate() {
   if (form.topic.trim().length < 3) { error.value = 'Chủ đề cần có ít nhất 3 ký tự.'; return }
   const outputKey = activeSettings.value.outputKey
   if (Number(form[outputKey]) > activeOutputMax.value) {
-    error.value = `Phạm vi ${activeScope.value.label.toLowerCase()} hỗ trợ tối đa ${activeOutputMax.value} ${activeSettings.value.outputLabel}. Hãy giảm số lượng hoặc chọn phạm vi rộng hơn.`
+    error.value = activeType.value === 'mindmap'
+      ? `Phạm vi ${activeScope.value.label.toLowerCase()} hỗ trợ tối đa ${activeOutputMax.value} ${activeSettings.value.outputLabel}. Hãy giảm số lượng hoặc chọn phạm vi rộng hơn.`
+      : `Tối đa ${activeOutputMax.value} ${activeSettings.value.outputLabel}.`
     return
   }
   if (!hasCurrentSourcePreview.value) {
@@ -489,7 +499,7 @@ onBeforeUnmount(() => window.clearInterval(pollTimer))
           <BaseInput v-model="quizForm.title" label="Tiêu đề (không bắt buộc)" placeholder="Ví dụ: Kiểm tra tuần 1" />
           <BaseInput v-model="quizForm.topic" label="Chủ đề" placeholder="Ví dụ: Ma trận nghịch đảo" required />
           <label class="field"><span class="field__label">{{ activeSettings.difficultyLabel }}</span><select v-model="quizForm.difficulty"><option v-for="option in activeSettings.difficultyOptions" :key="option.value" :value="option.value">{{ option.label }}</option></select><small class="field__hint">{{ activeDifficulty.description }}</small></label>
-          <label class="field"><span class="field__label">Số câu hỏi</span><input v-model.number="quizForm.question_count" type="number" min="3" :max="activeOutputMax" @change="clampActiveOutput" /><small class="field__hint">Tối đa {{ activeOutputMax }} câu với phạm vi nguồn đang chọn.</small></label>
+          <label class="field"><span class="field__label">Số câu hỏi</span><input v-model.number="quizForm.question_count" type="number" min="3" :max="activeOutputMax" @change="clampActiveOutput" /><small class="field__hint">{{ outputHint }}</small><small v-if="exceedsRecommendation" class="field__hint field__hint--warning">Vượt mức khuyến nghị; nguồn có thể không đủ, nội dung dễ bị lặp. Nên chọn phạm vi rộng hơn.</small></label>
           <label class="field"><span class="field__label">Điểm đạt (%)</span><input v-model.number="quizForm.passing_score" type="number" min="0" max="100" /></label>
           <label class="field"><span class="field__label">Thời gian (phút)</span><input v-model.number="quizForm.time_limit_minutes" type="number" min="1" max="480" placeholder="Không giới hạn" /></label>
         </template>
@@ -497,7 +507,7 @@ onBeforeUnmount(() => window.clearInterval(pollTimer))
           <BaseInput v-model="flashcardForm.title" label="Tiêu đề (không bắt buộc)" placeholder="Ví dụ: Khái niệm Đại số tuyến tính" />
           <BaseInput v-model="flashcardForm.topic" label="Chủ đề" placeholder="Ví dụ: Không gian vector và cơ sở" required />
           <label class="field"><span class="field__label">{{ activeSettings.difficultyLabel }}</span><select v-model="flashcardForm.difficulty"><option v-for="option in activeSettings.difficultyOptions" :key="option.value" :value="option.value">{{ option.label }}</option></select><small class="field__hint">{{ activeDifficulty.description }}</small></label>
-          <label class="field"><span class="field__label">Số thẻ</span><input v-model.number="flashcardForm.card_count" type="number" min="5" :max="activeOutputMax" @change="clampActiveOutput" /><small class="field__hint">Tối đa {{ activeOutputMax }} thẻ với phạm vi nguồn đang chọn.</small></label>
+          <label class="field"><span class="field__label">Số thẻ</span><input v-model.number="flashcardForm.card_count" type="number" min="5" :max="activeOutputMax" @change="clampActiveOutput" /><small class="field__hint">{{ outputHint }}</small><small v-if="exceedsRecommendation" class="field__hint field__hint--warning">Vượt mức khuyến nghị; nguồn có thể không đủ, nội dung dễ bị lặp. Nên chọn phạm vi rộng hơn.</small></label>
         </template>
         <template v-else-if="activeType === 'mindmap'">
           <BaseInput v-model="mindmapForm.title" label="Tiêu đề (không bắt buộc)" placeholder="Ví dụ: Sơ đồ Không gian vector" />
@@ -510,7 +520,7 @@ onBeforeUnmount(() => window.clearInterval(pollTimer))
           <BaseInput v-model="slideForm.title" label="Tiêu đề (không bắt buộc)" placeholder="Ví dụ: Bài giảng Không gian vector" />
           <BaseInput v-model="slideForm.topic" label="Chủ đề" placeholder="Ví dụ: Không gian vector và cơ sở" required />
           <label class="field"><span class="field__label">{{ activeSettings.difficultyLabel }}</span><select v-model="slideForm.difficulty"><option v-for="option in activeSettings.difficultyOptions" :key="option.value" :value="option.value">{{ option.label }}</option></select><small class="field__hint">{{ activeDifficulty.description }}</small></label>
-          <label class="field"><span class="field__label">Số slide</span><input v-model.number="slideForm.slide_count" type="number" min="5" :max="activeOutputMax" @change="clampActiveOutput" /><small class="field__hint">Tối đa {{ activeOutputMax }} slide với phạm vi nguồn đang chọn.</small></label>
+          <label class="field"><span class="field__label">Số slide</span><input v-model.number="slideForm.slide_count" type="number" min="5" :max="activeOutputMax" @change="clampActiveOutput" /><small class="field__hint">{{ outputHint }}</small><small v-if="exceedsRecommendation" class="field__hint field__hint--warning">Vượt mức khuyến nghị; nguồn có thể không đủ, nội dung dễ bị lặp. Nên chọn phạm vi rộng hơn.</small></label>
         </template>
 
         <fieldset class="mindmap-mode">
@@ -867,6 +877,7 @@ onBeforeUnmount(() => window.clearInterval(pollTimer))
 .source-preview__result--sufficient { border-left-color: var(--color-success); }
 .source-preview__result--limited { border-left-color: var(--color-warning); }
 .source-preview__result--insufficient { border-left-color: var(--color-danger); }
+.field__hint--warning { color: var(--color-warning); }
 
 .source-preview__assessment strong { font-size: .9rem; }
 .source-preview__assessment p { margin-top: 4px; }
