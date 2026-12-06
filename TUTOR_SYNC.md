@@ -44,10 +44,10 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 
 | Mục | Giá trị |
 |---|---|
-| Commit đã giải thích tới | `47e0499` (Merge PR #85), ngày 05/12/2026 |
+| Commit đã giải thích tới | `6586d04` (Merge PR #87), ngày 07/12/2026 |
 | Bản bàn giao gia sư làm nền | `sample_document/FLTS_SYSTEM_TUTOR_HANDOVER_PROMPT.md`, commit `9c903bd`, ngày 09/11/2026 |
-| PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43, #44 (chỉ thêm file này), #45, #46, #47, #48, #49, #50, #51, #52, #53, #54, #55, #56, #57, #58 (chỉ tài liệu), #59, #61 (bỏ cảnh báo OCR, đã ghi trong K-18), #62, #63, #64 (chỉ tài liệu), #65, #66 (chỉ tài liệu), #67, #68, #69 (chỉ tài liệu), #70, #71, #72, #73, #74 (gồm cả nhánh `docs/sync-pr70-73`), #75 (chỉ tài liệu), #76, #77, #78 (chỉ tài liệu), #79, #80 (chỉ tài liệu), #81, #82 (chỉ tài liệu), #83, #84 (chỉ tài liệu), #85 |
-| Cập nhật lần cuối | 05/12/2026, Claude Code |
+| PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43, #44 (chỉ thêm file này), #45, #46, #47, #48, #49, #50, #51, #52, #53, #54, #55, #56, #57, #58 (chỉ tài liệu), #59, #61 (bỏ cảnh báo OCR, đã ghi trong K-18), #62, #63, #64 (chỉ tài liệu), #65, #66 (chỉ tài liệu), #67, #68, #69 (chỉ tài liệu), #70, #71, #72, #73, #74 (gồm cả nhánh `docs/sync-pr70-73`), #75 (chỉ tài liệu), #76, #77, #78 (chỉ tài liệu), #79, #80 (chỉ tài liệu), #81, #82 (chỉ tài liệu), #83, #84 (chỉ tài liệu), #85, #86 (chỉ tài liệu), #87 |
+| Cập nhật lần cuối | 07/12/2026, Claude Code |
 
 ---
 
@@ -80,6 +80,27 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 ## 4. Nhật ký kiến thức (mới nhất ở trên)
 
 Mỗi mục có: điều gì thay đổi (nói đơn giản), khái niệm mới cần dạy, file liên quan, điều cũ bị lỗi thời, và câu hỏi kiểm tra.
+
+### K-34 · 07/12/2026 · PR #87 · Đổi dấu `o` thành `x` ở 20 câu lạc đề
+
+**Chuyện gì xảy ra.** Ở cột `verified`, 20 câu lạc đề đang đánh `o` thay vì `x`: TRR-X01 đến X10 (Toán rời rạc) và TH-X01 đến X10 (Triết học). Người duyệt xác nhận các câu này đã duyệt xong, nên PR #87 đổi `o` thành `x`. Ngoài ô này, không có gì khác thay đổi.
+
+**Khái niệm cần dạy.**
+- **Số đo không đổi:** script coi ô có ký tự bất kỳ là đã duyệt, nên trước và sau PR #87, `--verified-only` chọn đúng cùng một bộ câu. Kết quả chính thức 04/12 (K-31) giữ nguyên:
+  - TopicGuard chặn **17/20** câu lạc đề;
+  - TopicGuard chặn nhầm **0/104** câu hợp lệ.
+- **Ý nghĩa của việc đổi:** trước đây không rõ `o` có nghĩa là "chưa chắc" hay không. Nay đã rõ, nên 3 câu lọt TopicGuard (TH-X06 Platon, TH-X08 Lão Tử, TH-X09 Einstein) là **kết quả thật**, phải báo cáo, không được loại ra.
+- **Hiện trạng các bộ câu hỏi:**
+  - Toán rời rạc 40/40, Triết học 40/40, Lập trình PHP 15/15 đã duyệt.
+  - Kinh tế vi mô 29/40 đã duyệt. Còn KT-15 và 10 câu lạc đề.
+
+**File chính:** `ai-service/evaluation/questions/toan-roi-rac.csv`, `ai-service/evaluation/questions/triet-hoc.csv`.
+
+**Điều cũ bị lỗi thời.** Câu hỏi kiểm tra số 3 của K-31 ("Nếu `o` nghĩa là chưa chắc…") và việc "hỏi người duyệt dấu `o`" ở §5: không còn cần nữa.
+
+**Câu hỏi kiểm tra.**
+1. Vì sao đổi `o` thành `x` mà Hit@k, MRR và tỉ lệ chặn đều không đổi?
+2. Ba câu lạc đề lọt TopicGuard đều nói về triết gia hoặc nhà khoa học. Vì sao loại câu này khó chặn hơn câu "Cách nấu phở bò"?
 
 ### K-33 · 05/12/2026 · PR #85 · Số câu, thẻ, slide theo phạm vi nguồn chỉ còn là khuyến nghị
 
@@ -963,7 +984,7 @@ WHERE d.id = 17 ORDER BY s.order_index;
 | Hiệu chỉnh lại TopicGuard trên dữ liệu phân cấp (bước 5 của H1) | 📋 Chờ có đủ 3 giáo trình. Ngưỡng 0.48 / 0.60 hiện vẫn là số đo trên dữ liệu cũ |
 | Ghi số liệu thật (thời gian, lượt gọi, token Gemini) của lần rebuild vào `SESSION_HANDOVER.md` | 📋 Chờ sau khi xử lý xong |
 | Kế hoạch còn lại | 📋 S3a (đang làm: đã có bộ câu hỏi, còn script đo và chấm học liệu; người duyệt là anh Triều Nguyên) → S3b (token và chi phí) → S6 (tài liệu). **S4 (xếp hạng lại) dời sang Capstone 2** |
-| S3a: phần còn lại | 📋 Hỏi người duyệt dấu `o` ở 9 câu lạc đề (TRR-X06–X10, TH-X06–X09) nghĩa là gì: script đang tính `o` như đã duyệt, và 3 câu lạc đề lọt cổng chặn đều là câu `o` (K-31). Duyệt `vat-ly-thien-van.csv`, KT-15 và 10 câu lạc đề Kinh tế vi mô; bài 2: tạo bộ học liệu cần chấm, xuất phiếu, Vương và Khoa chấm, tổng hợp; quyết định lọc dòng "Downloaded by…" trong Kinh tế vi mô |
+| S3a: phần còn lại | 📋 Duyệt `vat-ly-thien-van.csv`, KT-15 và 10 câu lạc đề Kinh tế vi mô; bài 2: tạo bộ học liệu cần chấm, xuất phiếu, Vương và Khoa chấm, tổng hợp; quyết định lọc dòng "Downloaded by…" trong Kinh tế vi mô |
 | Deploy lên VPS | ⏳ Cấu hình đã merge (PR #73). Chờ nhóm mua VPS và tên miền, rồi làm theo `deploy/README.md`; chạy tới hết tháng 12. **Bắt buộc điền SMTP thật** trong `.env.production`, nếu không người dùng mới không nhận được link kích hoạt (K-28) |
 | Xử lý lần đầu tài liệu lớn vượt 600 giây | ⏳ Triết học (243 trang, 62 mục) bị ngắt ở lần đầu, thử lại thì xong nhờ cache. UX2 đã nâng lên 1200 giây (PR #56); chia job theo cụm trang vẫn chưa làm |
 | OCR: CER/WER chính thức và thử file scan thật | 📋 Cần khoảng 10 trang scan kèm bản gõ tay; script `evaluation/ocr_accuracy.py` đã có. Chưa thử một file scan thật qua giao diện. Mã PB Jira cho OCR chưa có |
