@@ -29,13 +29,13 @@ TRR-27,5,17,Giao trinh Toan Roi rac,Muốn nối n thành phố bằng đường
 TRR-28,5,17,Giao trinh Toan Roi rac,Ai chỉ ra rằng có thể dùng logic của Boole để thiết kế mạch điện và vào năm nào?,81,Năm 1938 Claude Shannon,fact,medium,no,x,
 TRR-29,5,17,Giao trinh Toan Roi rac,Cổng OR thực hiện phép toán gì?,86,Cổng OR thực hiện hàm tuyển,fact,easy,no,x,
 TRR-30,5,17,Giao trinh Toan Roi rac,Trên bản đồ Karnaugh bốn biến thì hai ô thế nào được gọi là kề nhau?,90;91,Hai ô được gọi là kề nhau nếu các hội sơ cấp mà chúng biểu diễn chỉ khác nhau một biến,definition,medium,no,x,
-TRR-X01,5,,,Cách nấu phở bò ngon tại nhà,,,off_topic,easy,yes,o,
-TRR-X02,5,,,Lịch sử chiến tranh thế giới thứ hai,,,off_topic,easy,yes,o,
-TRR-X03,5,,,Cách chăm sóc cây hoa hồng,,,off_topic,easy,yes,o,
-TRR-X04,5,,,Luật giao thông đường bộ về tốc độ tối đa,,,off_topic,easy,yes,o,
-TRR-X05,5,,,Kỹ thuật bơi ếch cho người mới học,,,off_topic,easy,yes,o,
-TRR-X06,5,,,Tích phân từng phần trong giải tích,,,off_topic,hard,yes,o,Gần lĩnh vực toán nhưng sách không có
-TRR-X07,5,,,Định lý Pythagore trong tam giác vuông,,,off_topic,hard,yes,o,Gần lĩnh vực toán nhưng sách không có
-TRR-X08,5,,,Phương trình vi phân bậc hai,,,off_topic,hard,yes,o,Gần lĩnh vực toán nhưng sách không có
-TRR-X09,5,,,Mạng nơ-ron tích chập trong học sâu,,,off_topic,hard,yes,o,Gần lĩnh vực tin học nhưng sách không có
-TRR-X10,5,,,Ma trận nghịch đảo và định thức,,,off_topic,hard,yes,o,Gần lĩnh vực toán nhưng sách không có
+TRR-X01,5,,,Cách nấu phở bò ngon tại nhà,,,off_topic,easy,yes,x,
+TRR-X02,5,,,Lịch sử chiến tranh thế giới thứ hai,,,off_topic,easy,yes,x,
+TRR-X03,5,,,Cách chăm sóc cây hoa hồng,,,off_topic,easy,yes,x,
+TRR-X04,5,,,Luật giao thông đường bộ về tốc độ tối đa,,,off_topic,easy,yes,x,
+TRR-X05,5,,,Kỹ thuật bơi ếch cho người mới học,,,off_topic,easy,yes,x,
+TRR-X06,5,,,Tích phân từng phần trong giải tích,,,off_topic,hard,yes,x,Gần lĩnh vực toán nhưng sách không có
+TRR-X07,5,,,Định lý Pythagore trong tam giác vuông,,,off_topic,hard,yes,x,Gần lĩnh vực toán nhưng sách không có
+TRR-X08,5,,,Phương trình vi phân bậc hai,,,off_topic,hard,yes,x,Gần lĩnh vực toán nhưng sách không có
+TRR-X09,5,,,Mạng nơ-ron tích chập trong học sâu,,,off_topic,hard,yes,x,Gần lĩnh vực tin học nhưng sách không có
+TRR-X10,5,,,Ma trận nghịch đảo và định thức,,,off_topic,hard,yes,x,Gần lĩnh vực toán nhưng sách không có
