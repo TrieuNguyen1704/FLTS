@@ -29,13 +29,13 @@ TH-27,8,21,Triết Học Mác Lênin,Ăngghen giải thích nguồn gốc của 
 TH-28,8,21,Triết Học Mác Lênin,Nguồn gốc sâu xa của cách mạng xã hội là gì?,195,nguồn gốc sâu xa là mâu thuẫn giữa lực lượng sản xuất,concept,medium,no,x,
 TH-29,8,21,Triết Học Mác Lênin,Toàn bộ đời sống vật chất và điều kiện vật chất của xã hội được gọi là gì?,203,Tồn tại xã hội là toàn bộ sinh hoạt vật chất và những điều kiện sinh hoạt vật chất của xã hội,paraphrase,medium,no,x,
 TH-30,8,21,Triết Học Mác Lênin,Điều gì làm nên bản chất của con người theo quan điểm Mác?,222,Bản chất con người là tổng hòa các quan hệ xã hội,paraphrase,medium,no,x,
-TH-X01,8,,,Cách nấu phở bò ngon tại nhà,,,off_topic,easy,yes,o,
-TH-X02,8,,,Công thức tính diện tích hình tròn,,,off_topic,easy,yes,o,
-TH-X03,8,,,Cách cài đặt hệ điều hành Windows,,,off_topic,easy,yes,o,
-TH-X04,8,,,Kỹ thuật chơi đàn guitar cơ bản,,,off_topic,easy,yes,o,
-TH-X05,8,,,Cách chăm sóc cây hoa hồng,,,off_topic,easy,yes,o,
-TH-X06,8,,,Học thuyết ý niệm của Platon,,,off_topic,hard,yes,o,Gần lĩnh vực triết học nhưng sách không trình bày
-TH-X07,8,,,Chủ nghĩa hiện sinh của Sartre,,,off_topic,hard,yes,o,Gần lĩnh vực triết học nhưng sách không trình bày
-TH-X08,8,,,Tư tưởng Lão Tử về Đạo,,,off_topic,hard,yes,o,Gần lĩnh vực triết học nhưng sách không trình bày
-TH-X09,8,,,Thuyết tương đối hẹp của Einstein,,,off_topic,hard,yes,o,Khoa học tự nhiên
-TH-X10,8,,,Lý thuyết trò chơi trong kinh tế học,,,off_topic,hard,yes,o,
+TH-X01,8,,,Cách nấu phở bò ngon tại nhà,,,off_topic,easy,yes,x,
+TH-X02,8,,,Công thức tính diện tích hình tròn,,,off_topic,easy,yes,x,
+TH-X03,8,,,Cách cài đặt hệ điều hành Windows,,,off_topic,easy,yes,x,
+TH-X04,8,,,Kỹ thuật chơi đàn guitar cơ bản,,,off_topic,easy,yes,x,
+TH-X05,8,,,Cách chăm sóc cây hoa hồng,,,off_topic,easy,yes,x,
+TH-X06,8,,,Học thuyết ý niệm của Platon,,,off_topic,hard,yes,x,Gần lĩnh vực triết học nhưng sách không trình bày
+TH-X07,8,,,Chủ nghĩa hiện sinh của Sartre,,,off_topic,hard,yes,x,Gần lĩnh vực triết học nhưng sách không trình bày
+TH-X08,8,,,Tư tưởng Lão Tử về Đạo,,,off_topic,hard,yes,x,Gần lĩnh vực triết học nhưng sách không trình bày
+TH-X09,8,,,Thuyết tương đối hẹp của Einstein,,,off_topic,hard,yes,x,Khoa học tự nhiên
+TH-X10,8,,,Lý thuyết trò chơi trong kinh tế học,,,off_topic,hard,yes,x,
