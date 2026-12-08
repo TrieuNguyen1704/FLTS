@@ -1,7 +1,7 @@
 # FLTS: Đồng bộ kiến thức cho agent gia sư
 
 > **File này dành cho ai:** agent gia sư (Antigravity hoặc agent khác) đang dạy một thành viên nhóm hiểu dự án FLTS.
-> **Ai cập nhật:** Claude Code, agent đang sửa code trên repo. Sau mỗi PR được merge, Claude Code thêm một mục vào [§4 Nhật ký kiến thức](#4-nhật-ký-kiến-thức-mới-nhất-ở-trên) và dời [§2 Mốc đồng bộ](#2-mốc-đồng-bộ).
+> **Ai cập nhật:** chỉ Claude Code. Sau mỗi PR được merge, Claude Code thêm một mục vào [§4 Nhật ký kiến thức](#4-nhật-ký-kiến-thức-mới-nhất-ở-trên) và dời [§2 Mốc đồng bộ](#2-mốc-đồng-bộ). Antigravity chỉ đọc file này (quy tắc làm việc song song, xem K-40).
 > **Vấn đề file này giải quyết:** gia sư học dự án từ một bản bàn giao chụp tại một thời điểm, trong khi code vẫn thay đổi. File này ghi lại phần đã đổi so với bản bàn giao, viết sẵn để dạy, và kèm cách tự kiểm tra xem gia sư có đang tụt hậu không.
 
 ---
@@ -44,9 +44,9 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 
 | Mục | Giá trị |
 |---|---|
-| Commit đã giải thích tới | `2e5a29a` (Merge PR #92), ngày 08/12/2026; cộng nhánh `feat/remove-demo-login-buttons` (K-37, mục này nằm sẵn trong PR đó) |
+| Commit đã giải thích tới | `994f87f` (Merge PR #96), ngày 08/12/2026 |
 | Bản bàn giao gia sư làm nền | `sample_document/FLTS_SYSTEM_TUTOR_HANDOVER_PROMPT.md`, commit `9c903bd`, ngày 09/11/2026 |
-| PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43, #44 (chỉ thêm file này), #45, #46, #47, #48, #49, #50, #51, #52, #53, #54, #55, #56, #57, #58 (chỉ tài liệu), #59, #61 (bỏ cảnh báo OCR, đã ghi trong K-18), #62, #63, #64 (chỉ tài liệu), #65, #66 (chỉ tài liệu), #67, #68, #69 (chỉ tài liệu), #70, #71, #72, #73, #74 (gồm cả nhánh `docs/sync-pr70-73`), #75 (chỉ tài liệu), #76, #77, #78 (chỉ tài liệu), #79, #80 (chỉ tài liệu), #81, #82 (chỉ tài liệu), #83, #84 (chỉ tài liệu), #85, #86 (chỉ tài liệu), #87, #88 (chỉ tài liệu), #89 (viết lại README, chỉ tài liệu), #90, #91, #92, PR của nhánh `feat/remove-demo-login-buttons` |
+| PR đã giải thích kể từ bản nền | Toàn bộ **#36 đến #96**. Các PR chỉ sửa tài liệu (như #44, #60, #64, #88, #89) không có mục K riêng |
 | Cập nhật lần cuối | 08/12/2026, Claude Code |
 
 ---
@@ -61,17 +61,18 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 | Mục lục PDF (bookmark) | Lấy bookmark nếu có | Bookmark được **chấm chất lượng**. Bookmark kém thì bị bỏ toàn bộ và hệ thống tự suy luận heading | §4 K-03, K-04 |
 | Chặn chủ đề lạc đề | Không có | **TopicGuard**: ngưỡng cosine 0.48 / 0.60 cộng Gemini phán xét, kiểm ở 3 lớp. Trả 422 `TOPIC_NOT_IN_SOURCE` | §4 K-01 |
 | Gói Gemini | Gói miễn phí, hay bị 429 | **Tier 1 trả phí** từ 10/11/2026. Model **không đổi**: `gemini-embedding-2` (768 chiều), `gemini-3.5-flash-lite` | §4 K-02 |
-| Số test | 69 PHPUnit, 61 pytest | **213 PHPUnit / 1432 assertion** (chạy thật ngày 08/12/2026 trên SQLite, `main` sau PR #92). pytest: **149** (đếm ngày 25/11, chưa đếm lại sau PR #91 có thêm `test_study_qa.py`) | `SESSION_HANDOVER.md` §4 |
+| Số test | 69 PHPUnit, 61 pytest | **213 PHPUnit / 1446 assertion** (chạy thật ngày 08/12/2026 trên SQLite, `main` sau PR #96). pytest: **149** (đếm ngày 25/11, chưa đếm lại sau PR #91 có thêm `test_study_qa.py`) | `SESSION_HANDOVER.md` §4 |
 | Lớp học phần | Không có; sinh viên ghi danh thẳng vào khóa | Khóa học → **lớp học phần** → sinh viên. Mỗi khóa có ít nhất một lớp (mặc định "Lớp 1"); mã tham gia thuộc về lớp. Tài liệu và vector vẫn ở mức khóa | §4 K-09 |
 | CI GitHub | `php -l`, PHPUnit, `npm run build` | 5 job: `backend-quality`, `backend`, `backend-mysql`, `frontend`, `ai-service` (pytest với ChromaDB thật, không cần khóa Gemini). `backend` và `frontend` là check bắt buộc để merge. **Từ 11/11 đến 03/12 CI không chạy** do lỗi file workflow; đã sửa ở PR #76 | §4 K-08, K-28 |
 | Rate limit và bảo mật nhập liệu | Không có rate limit | Có giới hạn cho đăng nhập, đăng ký, đặt lại mật khẩu, tạo học liệu, source-preview. Vượt ngưỡng trả 429 `RATE_LIMITED`. Mật khẩu mới cần chữ và số | §4 K-07 |
-| Dữ liệu trên máy | Có học liệu và giáo trình cũ | Ngày 11/11/2026 đã **xóa toàn bộ học liệu và 3 giáo trình cũ**, giữ tài khoản, khóa học, enrollment. Toán rời rạc đã upload và xử lý lại thành công (doc 17, run 41). Triết học và Kinh tế vi mô đang chờ upload | §4 K-04 |
+| Dữ liệu trên máy | Có học liệu và giáo trình cũ | 11/11 đã xóa học liệu và giáo trình cũ. Hiện có đủ 3 giáo trình (doc 17, 21, 22 dùng cho bộ đo tìm kiếm). Tài khoản demo là cô Lan và Khánh Linh, thêm 2 giảng viên Triết học và Kinh tế vi mô | §4 K-04, K-37 |
 | Bảng MySQL mới/đổi | n/a | `document_sections` thêm `content_word_count`, `summary`, `summary_hash`, `summary_source`, `summary_key_points`, `summary_vector_id`. `document_chunks` thêm `node_type`. **Bảng mới `system_settings`** (08/12, cài đặt hệ thống do admin chỉnh) | §4 K-03, K-35 |
-| Tài liệu trong `docs/` | 15 file status/evidence/sprint | Đã gỡ 15 file đó. `docs/` còn `CODEBASE_GUIDE_VI.md`, `ADMIN_CONTROL_CENTER_STATUS.md` và `reference/` (tài liệu chính thức .docx/.xlsx). File cũ vẫn còn trong lịch sử Git | §4 K-05 |
+| Tài liệu trong `docs/` | 15 file status/evidence/sprint | Đã gỡ 15 file đó. `docs/` còn `CODEBASE_GUIDE_VI.md`, `ADMIN_CONTROL_CENTER_STATUS.md` và `reference/`. Từ 08/12, `reference/` chứa **bộ tài liệu chính thức bản tiếng Anh** (22 file `C1SE.32_<Loại>_FLTS_ver<x.y>`); bản v1.0/v1.1 cũ (Proposal, Project Plan, User Story, Sprint1–4.xlsx) đã gỡ, còn trong lịch sử Git | §4 K-05, K-40 |
 | Mục 15 bản bàn giao (bản đồ tài liệu) | Trỏ tới `docs/LEARNING_OBJECT_RAG_QUALITY_ARCHITECTURE.md`, `docs/RAG_INGESTION_RELIABILITY.md`, `docs/SPRINT_*` | Các file này **không còn**. Nội dung kiến trúc RAG hiện nằm trong `README.md`, `docs/CODEBASE_GUIDE_VI.md` và `PROJECT_CONTEXT.md` mục 54 | §4 K-05 |
 | Bộ slide (quá nửa trang nằm ngang) | Không nhắc | Được sửa chữ (VNI, chữ tách, chữ dính) rồi được Gemini chia chương và mục theo trang bắt đầu (`structure_source = slide_outline`). Không dựng được mục lục đạt yêu cầu thì là một mục theo tên file | §4 K-23 |
 | Deploy | Không có | **Cấu hình production** `docker-compose.prod.yml` + `deploy/` (Caddy HTTPS, sao lưu, script cài server). Chưa có server thật; dự kiến VPS Ubuntu 4 GB | §4 K-26 |
-| Bộ đánh giá RAG | Chưa có | **150 câu hỏi có trang đáp án**, script đo tìm kiếm và script chấm học liệu. Số chính thức hiện hành: **chạy lại 04/12** trên 104 câu đã duyệt (sau khi sửa KT-04, KT-11): top 5 đạt 97,1%, vị trí 1 đạt 78,8%, MRR 0,862. Số 25/11 (77,9%, MRR 0,856) là lần đo trước | §4 K-25, K-27, K-31 |
+| Bộ đánh giá RAG | Chưa có | **150 câu hỏi có trang đáp án**, script đo tìm kiếm và script chấm học liệu. Số chính thức hiện hành: **chạy lại 04/12** trên 104 câu đã duyệt (sau khi sửa KT-04, KT-11): top 5 đạt 97,1%, vị trí 1 đạt 78,8%, MRR 0,862. Số 25/11 (77,9%, MRR 0,856) là lần đo trước. **Chấm học liệu (bài 2) đã xong 08/12**: 12 học liệu, Vương và Khoa chấm độc lập, khớp 85,7% tuyệt đối; Quiz/Flashcard/Slide đạt 4,4–5,0, Mindmap độ phủ chỉ 1,5/5 | §4 K-25, K-27, K-31, K-39 |
+| Hạn mức AI theo ngày | Không có | Admin đặt trong Cài đặt hệ thống: lượt sinh học liệu và lượt xử lý tài liệu mỗi giảng viên, **lượt hỏi trợ lý mỗi sinh viên**, **trần lượt sinh toàn hệ thống**. 0 = không giới hạn. Lượt **lỗi không bị tính**; đặt lại lúc 0 giờ giờ Việt Nam. Vượt hạn trả 429 | §4 K-35, K-38 |
 | Đăng ký tài khoản | Đăng ký xong dùng ngay, chỉ có thư chào mừng | Tài khoản **tự đăng ký** phải bấm link kích hoạt trong email (hạn 24 giờ) mới đăng nhập được. Tài khoản cũ, demo, do admin tạo được coi là đã kích hoạt. Cột `users.email_verified_at`. **Giảng viên tự đăng ký** còn phải được admin duyệt (`account_status = pending` → `active`); sinh viên thì không | §4 K-28, K-29 |
 | Giới hạn upload | 10 MB (`DOCUMENT_MAX_KB`) | **50 MB** từ một biến `DOCUMENT_MAX_MB`, dùng chung cho PHP, Nginx, Laravel và giao diện (`GET /api/settings/documents`) | §4 K-15 |
 
@@ -81,7 +82,87 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 
 Mỗi mục có: điều gì thay đổi (nói đơn giản), khái niệm mới cần dạy, file liên quan, điều cũ bị lỗi thời, và câu hỏi kiểm tra.
 
-### K-37 · 08/12/2026 · PR #92 và nhánh `feat/remove-demo-login-buttons` · Tài khoản demo là cô Lan và Khánh Linh; bỏ nút đăng nhập nhanh
+### K-40 · 08/12/2026 · PR #96 · Dọn `sample_document`, `docs/reference` là bộ tài liệu tiếng Anh; quy tắc làm việc song song
+
+**Chuyện gì xảy ra.**
+- **`.gitignore`:** git bỏ qua file Word, Excel, PowerPoint, PDF, drawio nằm ngay trong `sample_document/`, thư mục `sample_document/Hỏi đáp/` và file tạm Office. Bộ tài liệu tiếng Việt `C1SE.32_*` chỉ nằm trên máy người làm. Các file `.md` bàn giao và `sample_document/jira/` vẫn trong repo. Thêm `sample_document/DINH_DANG_TAI_LIEU_CHUAN.md` (chuẩn định dạng tài liệu, rút từ Proposal).
+- **`docs/reference/`:** gỡ 10 file cũ (Proposal v1.1, Project Plan v1.1, User Story v1.1, DatabaseDesign v1.0, ArchitectureDesign REVIEW v1.1, Sprint1–4.xlsx) và thay bằng **22 tài liệu bản tiếng Anh** (khoảng 93 MB, lớn nhất là Project Document PDF 42 MB). `CODEBASE_GUIDE_VI.md` và bản bàn giao gia sư đã trỏ sang bộ mới.
+- **Quy tắc làm việc song song** (không nằm trong code; anh Triều Nguyên chốt 08/12):
+  - Antigravity làm trong thư mục chính `D:\CMU\Capstone1\FLTS`; Claude Code làm trong worktree `D:\CMU\Capstone1\FLTS-work`. Không bên nào đụng thư mục của bên kia.
+  - Mỗi task một nhánh, giao cho đúng một bên; hai bên không sửa cùng một file một lúc.
+  - Antigravity giữ quyền chạy docker (up, restart, rebuild, migrate). Thay đổi dữ liệu thì backup DB trước.
+  - `TUTOR_SYNC.md`, `PROJECT_CONTEXT.md`, `README.md` chỉ Claude Code sửa.
+
+**Khái niệm cần dạy.**
+- **`.gitignore` chỉ chặn file chưa được theo dõi.** File đã nằm trong repo (như `TemplateDocument.docx`, file xlsx trong `jira/`) vẫn được theo dõi dù khớp mẫu ignore.
+- **Git worktree:** một repo có thể checkout ra nhiều thư mục, mỗi thư mục ở một nhánh. Một nhánh không thể được checkout ở hai thư mục cùng lúc.
+
+**File chính:** `.gitignore`, `docs/reference/`, `docs/CODEBASE_GUIDE_VI.md`, `sample_document/FLTS_SYSTEM_TUTOR_HANDOVER_PROMPT.md`.
+
+**Điều cũ bị lỗi thời.**
+- "Số giờ chính thức nằm trong `docs/reference/C1SE32_FLTS_Sprint{1..4}.xlsx`": nay là `docs/reference/C1SE.32_SprintBacklog_FLTS_ver1.4.xlsx` và `C1SE.32_ProjectPlan_FLTS_ver1.2.docx`. Các script cũ trong `sample_document/jira/` vẫn đọc file Sprint1–4 đã gỡ; phần import Jira đã xong nên không sửa.
+
+**Câu hỏi kiểm tra.**
+1. Clone repo mới về, có thấy `C1SE.32_TestCase_FLTS_ver1.3.docx` (bản tiếng Việt) không?
+   - **Đáp án:** Không. Bản tiếng Việt bị ignore trong `sample_document/`. Chỉ có bản tiếng Anh `ver1.4` trong `docs/reference/`.
+
+### K-39 · 08/12/2026 · PR #95 · Kết quả chấm học liệu S3a (bài 2)
+
+**Chuyện gì xảy ra.** Vương và Khoa chấm độc lập 12 học liệu theo rubric 14 tiêu chí, thang 1–5. Bộ học liệu gồm Quiz, Flashcard, Slide và Mindmap của chương 2 trong 3 giáo trình: Toán rời rạc 102–105, Triết học 120–123, Kinh tế vi mô 124–127. Tổng 516 ô điểm, không ô lỗi.
+
+| Loại | Điểm trung bình theo tiêu chí |
+|---|---|
+| Quiz | Đúng nguồn 5,0 · Một đáp án đúng 5,0 · Đúng chủ đề 5,0 · Rõ ràng 4,85 · Đáp án nhiễu tốt 4,4 |
+| Flashcard | Đúng nguồn 4,93 · Một ý 5,0 · Không trùng 4,87 |
+| Slide | 5,0 cả 3 tiêu chí |
+| Mindmap | **Đủ chương và mục chính 1,5** · Đúng cấu trúc 3,0 · Không bịa nút 3,0 |
+
+- Độ khớp giữa 2 người (258 cặp ô): 85,7% giống hệt, 94,2% lệch không quá 1 điểm. Trung bình: Vương 4,82, Khoa 4,78.
+- 18 điểm dưới 3: 11 ở Mindmap, 5 ở Quiz 102 và 120, 2 ở Flashcard.
+
+**Khái niệm cần dạy.**
+- **Chấm hai người độc lập** để đo độ tin cậy của điểm. Độ khớp cao nghĩa là rubric đủ rõ, điểm ít phụ thuộc người chấm.
+- **Điểm yếu chính là Mindmap toàn chương**, và nó xuất phát từ việc nhận diện mục lục: hệ thống chỉ nhận ra một phần mục lục (nhất là Kinh tế vi mô), mà Mindmap dựng theo mục lục đó, nên thiếu mục chính.
+
+**File chính:** `ai-service/evaluation/grading/BO_HOC_LIEU_CHAM.md` (cách chọn học liệu, kết quả, ghi chú), `ai-service/evaluation/grading/export/`, `ai-service/evaluation/results/grading_2026-12-08.json`. Phiếu CSV gốc nằm ở `grading/sheets/` (bị ignore, chỉ có trên máy anh Triều Nguyên).
+
+**Những điểm người học hay hiểu nhầm.**
+- **"Một đáp án đúng 5,0" không có nghĩa là quiz không lỗi.** Quiz 102 câu Q10 có 2 đáp án đúng (phương án C cũng đúng khi A, B rời nhau). Vương ghi lỗi này vào tiêu chí "Đáp án nhiễu" (1 điểm) và nhóm quyết định giữ nguyên điểm. Khi báo cáo phải nêu riêng.
+- Khoa gõ nhầm "15" ở một ô, đã sửa thành 5 sau khi Khoa xác nhận.
+
+**Câu hỏi kiểm tra.**
+1. Muốn nâng điểm Mindmap, nên sửa phần sinh Mindmap hay phần nhận diện mục lục?
+   - **Đáp án:** Phần nhận diện mục lục trước. Mindmap toàn chương dựng từ cây mục lục; mục lục thiếu thì Mindmap thiếu dù Gemini làm đúng.
+
+### K-38 · 08/12/2026 · PR #94 · Hạn mức AI cho sinh viên và toàn hệ thống; gọn lại trang admin
+
+**Chuyện gì xảy ra.**
+- **Hạn mức mới trong Cài đặt hệ thống** (`SystemSettingService`):
+  - `ai_daily_qa_limit_per_student`: số câu một sinh viên được hỏi trợ lý giáo trình mỗi ngày;
+  - `ai_daily_global_generation_limit`: trần tổng lượt sinh học liệu của cả hệ thống mỗi ngày.
+
+  Cả hai mặc định 0 (không giới hạn). Vượt hạn trả 429 kèm câu báo tiếng Việt.
+- **Cách đếm hạn mức đổi:** lượt có trạng thái `failed` **không bị tính**. "Một ngày" tính từ 0 giờ đến 23:59 **giờ Việt Nam**, kể cả khi app chạy múi giờ khác.
+- **API mới** `GET /api/me/ai-quota`: trả số đã dùng, giới hạn và số còn lại của người đang đăng nhập. Sinh viên thấy hạn mức hỏi đáp; giảng viên thấy hạn mức sinh học liệu, xử lý tài liệu và trần chung.
+- **Trợ lý giáo trình** hiện "Hôm nay: x/y câu" ở đầu khung chat khi có đặt giới hạn.
+- **Trang admin gọn lại:** bỏ thanh sức khỏe hạ tầng (database, AI service, Chroma, hàng đợi), bỏ danh sách job lỗi trong `failed_jobs`, bỏ khung cấu hình webhook cảnh báo.
+
+**Khái niệm cần dạy.**
+- **Lượt hỏi được đếm từ bảng `learning_events`** (sự kiện `study_qa_asked`). Sự kiện được ghi sau mỗi câu trả lời, kể cả câu trợ lý từ chối vì ngoài giáo trình, nên câu bị từ chối vẫn tốn một lượt.
+- Giảng viên hỏi trợ lý không bị giới hạn lượt; chỉ bị chặn khi admin tắt hẳn AI.
+
+**File chính:** `backend/app/Services/SystemSettingService.php`, `backend/app/Http/Controllers/StudentStudyQaController.php`, `AdminSettingsController.php`, `backend/routes/api.php`, `frontend/src/components/StudyQaAssistant.vue`, `frontend/src/views/AdminSettingsView.vue`, `AdminOperationsView.vue`, `AdminDashboardView.vue`.
+
+**Điều cũ bị lỗi thời.**
+- "Admin cấu hình webhook Slack/Discord trên giao diện" (K-35): giao diện đã bỏ. Backend vẫn giữ cài đặt `alert_webhook_url` và vẫn gửi cảnh báo giảng viên chờ duyệt nếu cài đặt này có giá trị, nhưng không còn chỗ nhập trên giao diện.
+
+**Câu hỏi kiểm tra.**
+1. Admin đặt 5 câu/ngày. Sinh viên hỏi 5 câu lúc 23:50 tối, 23:59 hỏi tiếp, 0:01 hỏi lại. Kết quả?
+   - **Đáp án:** 23:59 bị chặn (429). 0:01 hỏi được, vì hạn mức đặt lại lúc 0 giờ giờ Việt Nam.
+2. Giảng viên tạo 3 học liệu, 1 cái lỗi. Với hạn 3 lượt/ngày, còn tạo được không?
+   - **Đáp án:** Còn 1 lượt. Lượt lỗi không bị tính.
+
+### K-37 · 08/12/2026 · PR #92, #93 · Tài khoản demo là cô Lan và Khánh Linh; bỏ nút đăng nhập nhanh
 
 **Chuyện gì xảy ra.**
 - **PR #92:** seeder không còn tạo "Demo Lecturer" (`lecturer@flts.test`), "Demo Student" (`student@flts.test`) và khóa mẫu `FLIP-101`. Seeder giờ tạo:
@@ -1098,17 +1179,18 @@ WHERE d.id = 17 ORDER BY s.order_index;
 
 | Việc | Trạng thái |
 |---|---|
-| Hiệu chỉnh lại TopicGuard trên dữ liệu phân cấp (bước 5 của H1) | 📋 Chờ có đủ 3 giáo trình. Ngưỡng 0.48 / 0.60 hiện vẫn là số đo trên dữ liệu cũ |
-| Ghi số liệu thật (thời gian, lượt gọi, token Gemini) của lần rebuild vào `SESSION_HANDOVER.md` | 📋 Chờ sau khi xử lý xong |
-| Kế hoạch còn lại | 📋 S3a (đang làm: đã có bộ câu hỏi, còn script đo và chấm học liệu; người duyệt là anh Triều Nguyên) → S3b (token và chi phí) → S6 (tài liệu). **S4 (xếp hạng lại) dời sang Capstone 2** |
-| S3a: phần còn lại | 📋 Duyệt `vat-ly-thien-van.csv`, KT-15 và 10 câu lạc đề Kinh tế vi mô; bài 2: tạo bộ học liệu cần chấm, xuất phiếu, Vương và Khoa chấm, tổng hợp; quyết định lọc dòng "Downloaded by…" trong Kinh tế vi mô |
+| Kế hoạch còn lại | 📋 S3a (phần còn lại ở dòng dưới) → ablation → S3b (token và chi phí) → S6 (tài liệu). **S4 (xếp hạng lại) dời sang Capstone 2** |
+| S3a: phần còn lại | 📋 Bài 2 (chấm học liệu) **đã xong** (K-39). Còn: duyệt `vat-ly-thien-van.csv`, KT-15 và 10 câu lạc đề Kinh tế vi mô; quyết định lọc dòng "Downloaded by…" trong Kinh tế vi mô |
+| Ablation (so sánh bật/tắt từng thành phần) | 📋 Proposal hứa ít nhất 2 baseline và một ablation. Mới có 1 baseline (chunking phẳng, 04/12). Chưa làm ablation |
+| B1: mô tả mức Bloom trong prompt sinh học liệu | 📋 Chưa làm |
+| Lỗi Quiz 102 câu Q10 (2 đáp án đúng) | ❓ Phát hiện khi chấm S3a (K-39). Chưa sửa học liệu, chưa thêm kiểm tra tự động cho lỗi kiểu này |
+| Tài khoản cũ `lecturer@flts.test`, `student@flts.test` trên máy dev | ❓ Chưa quyết giữ, khóa hay xóa. Khóa 5, 8, 9 của `lecturer@flts.test` chứa 3 giáo trình mà bộ đo tìm kiếm dùng (K-37) |
+| Hiệu chỉnh lại TopicGuard trên dữ liệu phân cấp (bước 5 của H1) | 📋 Đã đủ 3 giáo trình nhưng chưa làm. Ngưỡng 0.48 / 0.60 vẫn là số đo trên dữ liệu cũ |
 | Deploy lên VPS | ⏳ Cấu hình đã merge (PR #73). Chờ nhóm mua VPS và tên miền, rồi làm theo `deploy/README.md`; chạy tới hết tháng 12. **Bắt buộc điền SMTP thật** trong `.env.production`, nếu không người dùng mới không nhận được link kích hoạt (K-28) |
+| Lỗi mục lục còn lại | ❓ Là nguyên nhân chính khiến Mindmap chỉ đạt 1,5/5 độ phủ (K-39). Toán rời rạc: dòng liệt kê "7. Mệnh đề phức hợp" vẫn bị nhận làm tiêu đề mục; bảng chân trị bị dàn thành chuỗi số. Kinh tế vi mô (không có bookmark) chỉ nhận ra 1–2 mục ở chương 2–5 |
 | Xử lý lần đầu tài liệu lớn vượt 600 giây | ⏳ Triết học (243 trang, 62 mục) bị ngắt ở lần đầu, thử lại thì xong nhờ cache. UX2 đã nâng lên 1200 giây (PR #56); chia job theo cụm trang vẫn chưa làm |
-| OCR: CER/WER chính thức và thử file scan thật | 📋 Cần khoảng 10 trang scan kèm bản gõ tay; script `evaluation/ocr_accuracy.py` đã có. Chưa thử một file scan thật qua giao diện. Mã PB Jira cho OCR chưa có |
-| Xử lý lại bộ slide cũ để hưởng S9 | 📋 13 file Lecture Software Process (doc 36–48) chưa xử lý lại vì mindmap #66 (đã xuất bản) và #88 dùng chúng. Người học tự quyết |
+| OCR: CER/WER chính thức và thử file scan thật | 📋 Cần khoảng 10 trang scan kèm bản gõ tay; script `evaluation/ocr_accuracy.py` đã có. Chưa thử một file scan thật qua giao diện |
 | Giới hạn chữ trong slide | ❓ Chữ hoa trộn hai font ("BOÁN"), chữ dính lẫn tiếng Anh/số, tiêu đề mindmap mất dấu. Xem K-23 |
-| Lỗi mục lục còn lại | ❓ Toán rời rạc: dòng liệt kê "7. Mệnh đề phức hợp" vẫn bị nhận làm tiêu đề mục; bảng chân trị bị dàn thành chuỗi số. Kinh tế vi mô (không có bookmark) chỉ nhận ra 1–2 mục ở chương 2–5 |
-| Kiểm tra giao diện R1–R3 và lịch trên trình duyệt | 📋 Người học tự xem: trang Xếp hạng, trang cá nhân, Lịch dạy/Lịch học (kéo thả, điện thoại), trang Tài khoản. Có 10 tài khoản sinh viên thử nghiệm trong lớp MTH-254 CIS (xem `SESSION_HANDOVER.md` Phiên 27) |
 
 ---
 
