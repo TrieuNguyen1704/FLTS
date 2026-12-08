@@ -202,14 +202,14 @@ Từ Session H1 (11/2026), pipeline RAG mặc định là **hierarchical chunkin
 | `docker compose logs api` | Xem startup/migration/error Laravel. | Không. |
 | `docker compose exec api php vendor/bin/phpunit` | Chạy feature test Laravel. `CreatesApplication.php` ép SQLite in-memory cho test. | Chỉ tạo dữ liệu test tạm trong memory; không xóa user/course MySQL demo. |
 | `docker compose exec api php artisan migrate --force` | Chạy migration đang thiếu trong MySQL container. Bình thường API startup đã làm việc này. | Có thể tạo/đổi schema. |
-| `docker compose exec api php artisan db:seed --force` | Chạy `DatabaseSeeder`. | Bảo đảm ba account và FLIP-101 enrollment; `firstOrCreate`/`syncWithoutDetaching` không nhân bản seed. |
+| `docker compose exec api php artisan db:seed --force` | Chạy `DatabaseSeeder`. | Bảo đảm ba account, khóa MTH 254 của cô Lan và ghi danh của Khánh Linh; `firstOrCreate`/`syncWithoutDetaching` không nhân bản seed. |
 | `docker compose build --no-cache` | Build lại image không dùng cache. | Không sửa DB/volume, nhưng tốn thời gian. |
 | `docker compose up -d --build ai` | Build lại và khởi động riêng FastAPI sau khi đổi code `ai-service`. | Không sửa DB/volume. |
 | `docker compose down` | Dừng/xóa container và network. | Giữ `mysql_data`, `document_storage`, `chroma_data`, `ai_cache`. |
 | `docker compose down -v` | Dừng và xóa cả volumes. | **Xóa không khôi phục** database, file upload, vector Chroma và cache sinh học liệu. Chạy `up` sau đó chỉ seed lại dữ liệu cơ bản; tài liệu phải xử lý (embed) lại. |
 | `Set-Location frontend; npm run build` | Kiểm tra Vite compile production tại local. | Tạo/ghi đè `frontend/dist/` (build artifact). |
 
-Tài khoản được source seeder đảm bảo: `lecturer@flts.test`, `student@flts.test`, `admin@flts.test`, đều có password `DemoPass123!`. Seeder cũng gán Student vào course `FLIP-101`. Course/tệp do người demo tạo có thể còn trong Docker volume từ lần chạy trước.
+Tài khoản được source seeder đảm bảo: `lan.nguyen@flts.test` (giảng viên Nguyễn Thị Lan), `khanhlinh.mth@flts.test` (sinh viên Nguyễn Khánh Linh), `admin@flts.test`, đều có password `DemoPass123!`. Seeder cũng tạo khóa `MTH 254` (Toán Rời Rạc) của cô Lan và ghi danh Khánh Linh vào lớp mặc định. Course/tệp do người demo tạo có thể còn trong Docker volume từ lần chạy trước.
 
 ## 9. Chưa có trong repository hiện tại
 

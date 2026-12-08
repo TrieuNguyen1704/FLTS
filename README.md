@@ -142,12 +142,12 @@ Sau khi `mysql`, `api`, `ai`, `chroma`, `mailpit` đạt trạng thái `healthy`
 - **AI Service:** `http://localhost:8001`
 - **Mailpit UI (xem email xác thực/khôi phục mật khẩu):** `http://localhost:8025`
 
-Container `api` tự động chạy `php artisan migrate --force` và `DatabaseSeeder` khi khởi động ở môi trường dev, tạo sẵn khóa học mẫu `FLIP-101` cùng các tài khoản seed:
+Container `api` tự động chạy `php artisan migrate --force` và `DatabaseSeeder` khi khởi động ở môi trường dev, tạo sẵn khóa học mẫu `MTH 254` (Toán Rời Rạc) của cô Lan cùng các tài khoản seed:
 
 | Vai trò | Email | Mật khẩu |
 |---|---|---|
-| **Lecturer** | `lecturer@flts.test` | `DemoPass123!` |
-| **Student** | `student@flts.test` | `DemoPass123!` |
+| **Lecturer** (ThS. Nguyễn Thị Lan) | `lan.nguyen@flts.test` | `DemoPass123!` |
+| **Student** (Nguyễn Khánh Linh) | `khanhlinh.mth@flts.test` | `DemoPass123!` |
 | **Administrator** | `admin@flts.test` | `DemoPass123!` |
 
 **Dừng hoặc reset dữ liệu:**
