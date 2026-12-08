@@ -48,3 +48,32 @@ class EvidenceDraft(BaseModel):
     answer: str
     citation_indexes: list[int] = Field(min_length=1)
     limitations: str
+
+
+class StudyQaHistoryTurn(BaseModel):
+    role: Literal['user', 'assistant']
+    content: str = Field(min_length=1, max_length=1200)
+
+
+class StudyQaRequest(BaseModel):
+    course_id: int
+    question: str = Field(min_length=3, max_length=1500)
+    top_k: int = Field(default=6, ge=1, le=12)
+    context_hint: str | None = Field(default=None, max_length=1000)
+    history: list[StudyQaHistoryTurn] = Field(default_factory=list, max_length=6)
+
+
+class StudyQaCitation(BaseModel):
+    vector_id: str
+    document_id: int | None = None
+    document_name: str | None = None
+    source_locator: str | None = None
+    heading_path: list[str] = Field(default_factory=list)
+    excerpt: str
+
+
+class StudyQaDraft(BaseModel):
+    supported: bool
+    answer: str = ''
+    citation_indexes: list[int] = Field(default_factory=list)
+    refusal_reason: str | None = None
