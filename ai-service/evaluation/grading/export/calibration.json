@@ -1,0 +1,530 @@
+[
+    {
+        "id": 100,
+        "type": "quiz",
+        "title": "Quiz: Logic m\u1ec7nh \u0111\u1ec1",
+        "version_number": 1,
+        "topic": "Logic m\u1ec7nh \u0111\u1ec1: c\u00e1c ph\u00e9p to\u00e1n, b\u1ea3ng ch\u00e2n tr\u1ecb, m\u1ec7nh \u0111\u1ec1 t\u01b0\u01a1ng \u0111\u01b0\u01a1ng",
+        "scope_mode": "topic",
+        "payload": {
+            "questions": [
+                {
+                    "options": [
+                        {
+                            "is_correct": true,
+                            "option_text": "M\u1ed9t ph\u00e1t bi\u1ec3u ch\u1ec9 nh\u1eadn m\u1ed9t trong hai gi\u00e1 tr\u1ecb ho\u1eb7c \u0111\u00fang ho\u1eb7c sai."
+                        },
+                        {
+                            "is_correct": false,
+                            "option_text": "M\u1ed9t c\u00e2u h\u1ecfi lu\u00f4n c\u00f3 c\u00e2u tr\u1ea3 l\u1eddi x\u00e1c \u0111\u1ecbnh."
+                        },
+                        {
+                            "is_correct": false,
+                            "option_text": "M\u1ed9t t\u1eadp h\u1ee3p ch\u1ee9a c\u00e1c bi\u1ebfn s\u1ed1 t\u00f9y \u00fd."
+                        },
+                        {
+                            "is_correct": false,
+                            "option_text": "M\u1ed9t bi\u1ec3u th\u1ee9c to\u00e1n h\u1ecdc lu\u00f4n c\u00f3 gi\u00e1 tr\u1ecb b\u1eb1ng 1."
+                        }
+                    ],
+                    "citations": [
+                        {
+                            "vector_id": "55:106:1",
+                            "document_id": 55,
+                            "document_name": "Giao trinh Toan Roi rac.pdf",
+                            "source_locator": "page 4"
+                        }
+                    ],
+                    "explanation": "Theo ngu\u1ed3n t\u00e0i li\u1ec7u, m\u1ec7nh \u0111\u1ec1 \u0111\u01b0\u1ee3c hi\u1ec3u l\u00e0 m\u1ed9t ph\u00e1t bi\u1ec3u, m\u1ed9t c\u00e2u kh\u1eb3ng \u0111\u1ecbnh m\u00e0 ch\u1ec9 nh\u1eadn m\u1ed9t trong hai gi\u00e1 tr\u1ecb ho\u1eb7c \u0111\u00fang ho\u1eb7c sai.",
+                    "question_text": "M\u1ec7nh \u0111\u1ec1 \u0111\u01b0\u1ee3c \u0111\u1ecbnh ngh\u0129a l\u00e0 g\u00ec trong logic h\u1ecdc c\u01a1 s\u1edf?",
+                    "question_type": "single_choice"
+                },
+                {
+                    "options": [
+                        {
+                            "is_correct": false,
+                            "option_text": "1"
+                        },
+                        {
+                            "is_correct": true,
+                            "option_text": "0"
+                        },
+                        {
+                            "is_correct": false,
+                            "option_text": "Kh\u00f4ng x\u00e1c \u0111\u1ecbnh"
+                        },
+                        {
+                            "is_correct": false,
+                            "option_text": "Ph\u1ee5 thu\u1ed9c v\u00e0o gi\u00e1 tr\u1ecb c\u1ee7a bi\u1ebfn kh\u00e1c"
+                        }
+                    ],
+                    "citations": [
+                        {
+                            "vector_id": "55:106:2",
+                            "document_id": 55,
+                            "document_name": "Giao trinh Toan Roi rac.pdf",
+                            "source_locator": "page 4-5"
+                        }
+                    ],
+                    "explanation": "D\u1ef1a v\u00e0o b\u1ea3ng ch\u00e2n tr\u1ecb c\u1ee7a ph\u00e9p k\u00e9o theo, khi $p = 1$ v\u00e0 $q = 0$ th\u00ec $p \\to q = 0$.",
+                    "question_text": "Trong b\u1ea3ng ch\u00e2n tr\u1ecb c\u1ee7a ph\u00e9p k\u00e9o theo $p \\to q$, gi\u00e1 tr\u1ecb c\u1ee7a bi\u1ec3u th\u1ee9c l\u00e0 g\u00ec khi $p = 1$ v\u00e0 $q = 0$?",
+                    "question_type": "single_choice"
+                },
+                {
+                    "options": [
+                        {
+                            "is_correct": true,
+                            "option_text": "$p \\to q \\iff \\neg p \\lor q$"
+                        },
+                        {
+                            "is_correct": false,
+                            "option_text": "$p \\to q \\iff \\neg p \\land q$"
+                        },
+                        {
+                            "is_correct": false,
+                            "option_text": "$p \\to q \\iff p \\lor \\neg q$"
+                        },
+                        {
+                            "is_correct": false,
+                            "option_text": "$p \\to q \\iff \\neg (p \\lor q)$"
+                        }
+                    ],
+                    "citations": [
+                        {
+                            "vector_id": "55:106:6",
+                            "document_id": 55,
+                            "document_name": "Giao trinh Toan Roi rac.pdf",
+                            "source_locator": "page 6"
+                        }
+                    ],
+                    "explanation": "Theo lu\u1eadt h\u00e0m \u00fd trong c\u00e1c lu\u1eadt t\u01b0\u01a1ng \u0111\u01b0\u01a1ng logic, ta c\u00f3 $p \\to q \\iff \\neg p \\lor q$.",
+                    "question_text": "Bi\u1ec3u th\u1ee9c n\u00e0o sau \u0111\u00e2y th\u1ec3 hi\u1ec7n lu\u1eadt h\u00e0m \u00fd (bi\u1ec3u di\u1ec5n ph\u00e9p k\u00e9o theo qua ph\u00e9p tuy\u1ec3n v\u00e0 ph\u1ee7 \u0111\u1ecbnh)?",
+                    "question_type": "single_choice"
+                },
+                {
+                    "options": [
+                        {
+                            "is_correct": false,
+                            "option_text": "$\\neg p \\lor \\neg q$"
+                        },
+                        {
+                            "is_correct": true,
+                            "option_text": "$\\neg p \\land \\neg q$"
+                        },
+                        {
+                            "is_correct": false,
+                            "option_text": "$p \\land q$"
+                        },
+                        {
+                            "is_correct": false,
+                            "option_text": "$p \\lor q$"
+                        }
+                    ],
+                    "citations": [
+                        {
+                            "vector_id": "55:106:5",
+                            "document_id": 55,
+                            "document_name": "Giao trinh Toan Roi rac.pdf",
+                            "source_locator": "page 6"
+                        }
+                    ],
+                    "explanation": "Theo quy t\u1eafc De Morgan, ph\u1ee7 \u0111\u1ecbnh c\u1ee7a m\u1ed9t ph\u00e9p tuy\u1ec3n l\u00e0 h\u1ed9i c\u1ee7a c\u00e1c ph\u1ee7 \u0111\u1ecbnh: $\\neg(p \\lor q) \\iff \\neg p \\land \\neg q$.",
+                    "question_text": "Theo quy t\u1eafc De Morgan, bi\u1ec3u th\u1ee9c $\\neg(p \\lor q)$ t\u01b0\u01a1ng \u0111\u01b0\u01a1ng logic v\u1edbi bi\u1ec3u th\u1ee9c n\u00e0o?",
+                    "question_type": "single_choice"
+                },
+                {
+                    "options": [
+                        {
+                            "is_correct": true,
+                            "option_text": "$\\neg$, sau \u0111\u00f3 \u0111\u1ebfn $\\land, \\lor$, v\u00e0 cu\u1ed1i c\u00f9ng l\u00e0 $\\to, \\leftrightarrow$"
+                        },
+                        {
+                            "is_correct": false,
+                            "option_text": "$\\to, \\leftrightarrow$, sau \u0111\u00f3 \u0111\u1ebfn $\\land, \\lor$, v\u00e0 cu\u1ed1i c\u00f9ng l\u00e0 $\\neg$"
+                        },
+                        {
+                            "is_correct": false,
+                            "option_text": "$\\land, \\lor$, sau \u0111\u00f3 \u0111\u1ebfn $\\neg$, v\u00e0 cu\u1ed1i c\u00f9ng l\u00e0 $\\to, \\leftrightarrow$"
+                        },
+                        {
+                            "is_correct": false,
+                            "option_text": "T\u1ea5t c\u1ea3 c\u00e1c ph\u00e9p to\u00e1n \u0111\u1ec1u c\u00f3 c\u00f9ng m\u1ee9c \u0111\u1ed9 \u01b0u ti\u00ean"
+                        }
+                    ],
+                    "citations": [
+                        {
+                            "vector_id": "55:106:3",
+                            "document_id": 55,
+                            "document_name": "Giao trinh Toan Roi rac.pdf",
+                            "source_locator": "page 5"
+                        }
+                    ],
+                    "explanation": "Theo t\u00e0i li\u1ec7u, th\u1ee9 t\u1ef1 \u01b0u ti\u00ean c\u1ee7a c\u00e1c ph\u00e9p to\u00e1n trong bi\u1ec3u th\u1ee9c logic l\u00e0: ph\u00e9p ph\u1ee7 \u0111\u1ecbnh ($\\neg$) c\u00f3 \u0111\u1ed9 \u01b0u ti\u00ean cao nh\u1ea5t, ti\u1ebfp \u0111\u1ebfn l\u00e0 ph\u00e9p h\u1ed9i v\u00e0 tuy\u1ec3n ($\\land, \\lor$), v\u00e0 cu\u1ed1i c\u00f9ng l\u00e0 ph\u00e9p k\u00e9o theo, t\u01b0\u01a1ng \u0111\u01b0\u01a1ng ($\\to, \\leftrightarrow$).",
+                    "question_text": "Th\u1ee9 t\u1ef1 \u01b0u ti\u00ean c\u1ee7a c\u00e1c ph\u00e9p to\u00e1n trong bi\u1ec3u th\u1ee9c logic t\u1eeb cao \u0111\u1ebfn th\u1ea5p l\u00e0 g\u00ec?",
+                    "question_type": "single_choice"
+                },
+                {
+                    "options": [
+                        {
+                            "is_correct": false,
+                            "option_text": "$0$"
+                        },
+                        {
+                            "is_correct": false,
+                            "option_text": "$1$"
+                        },
+                        {
+                            "is_correct": false,
+                            "option_text": "$\\neg p$"
+                        },
+                        {
+                            "is_correct": true,
+                            "option_text": "$p$"
+                        }
+                    ],
+                    "citations": [
+                        {
+                            "vector_id": "55:106:5",
+                            "document_id": 55,
+                            "document_name": "Giao trinh Toan Roi rac.pdf",
+                            "source_locator": "page 6"
+                        }
+                    ],
+                    "explanation": "Theo lu\u1eadt ph\u1ee7 \u0111\u1ecbnh c\u1ee7a ph\u1ee7 \u0111\u1ecbnh, ta c\u00f3 $\\neg\\neg p \\iff p$.",
+                    "question_text": "K\u1ebft qu\u1ea3 c\u1ee7a ph\u00e9p to\u00e1n ph\u1ee7 \u0111\u1ecbnh c\u1ee7a ph\u1ee7 \u0111\u1ecbnh $\\neg\\neg p$ t\u01b0\u01a1ng \u0111\u01b0\u01a1ng v\u1edbi m\u1ec7nh \u0111\u1ec1 n\u00e0o?",
+                    "question_type": "single_choice"
+                },
+                {
+                    "options": [
+                        {
+                            "is_correct": true,
+                            "option_text": "1"
+                        },
+                        {
+                            "is_correct": false,
+                            "option_text": "0"
+                        },
+                        {
+                            "is_correct": false,
+                            "option_text": "Ph\u1ee5 thu\u1ed9c v\u00e0o p"
+                        },
+                        {
+                            "is_correct": false,
+                            "option_text": "Kh\u00f4ng x\u00e1c \u0111\u1ecbnh"
+                        }
+                    ],
+                    "citations": [
+                        {
+                            "vector_id": "55:106:5",
+                            "document_id": 55,
+                            "document_name": "Giao trinh Toan Roi rac.pdf",
+                            "source_locator": "page 6"
+                        },
+                        {
+                            "vector_id": "55:106:6",
+                            "document_id": 55,
+                            "document_name": "Giao trinh Toan Roi rac.pdf",
+                            "source_locator": "page 6"
+                        }
+                    ],
+                    "explanation": "Theo lu\u1eadt v\u1ec1 ph\u1ea7n t\u1eed b\u00f9, $p \\land \\neg p \\iff 0$ v\u00e0 $p \\lor \\neg p \\iff 1$.",
+                    "question_text": "Theo lu\u1eadt v\u1ec1 ph\u1ea7n t\u1eed b\u00f9, m\u1ec7nh \u0111\u1ec1 $p \\lor \\neg p$ lu\u00f4n nh\u1eadn gi\u00e1 tr\u1ecb ch\u00e2n l\u00fd l\u00e0 g\u00ec?",
+                    "question_type": "single_choice"
+                },
+                {
+                    "options": [
+                        {
+                            "is_correct": false,
+                            "option_text": "$(p \\to q) \\lor (q \\to p)$"
+                        },
+                        {
+                            "is_correct": true,
+                            "option_text": "$(p \\to q) \\land (q \\to p)$"
+                        },
+                        {
+                            "is_correct": false,
+                            "option_text": "$(\\neg p \\lor q) \\land (p \\lor \\neg q)$"
+                        },
+                        {
+                            "is_correct": false,
+                            "option_text": "$(p \\land q) \\lor (\\neg p \\land \\neg q)$"
+                        }
+                    ],
+                    "citations": [
+                        {
+                            "vector_id": "55:106:6",
+                            "document_id": 55,
+                            "document_name": "Giao trinh Toan Roi rac.pdf",
+                            "source_locator": "page 6"
+                        }
+                    ],
+                    "explanation": "Theo lu\u1eadt t\u01b0\u01a1ng \u0111\u01b0\u01a1ng trong t\u00e0i li\u1ec7u, $p \\leftrightarrow q \\iff (p \\to q) \\land (q \\to p)$.",
+                    "question_text": "Bi\u1ec3u th\u1ee9c t\u01b0\u01a1ng \u0111\u01b0\u01a1ng c\u1ee7a lu\u1eadt t\u01b0\u01a1ng \u0111\u01b0\u01a1ng cho $p \\leftrightarrow q$ l\u00e0 g\u00ec?",
+                    "question_type": "single_choice"
+                },
+                {
+                    "options": [
+                        {
+                            "is_correct": false,
+                            "option_text": "Khi ch\u00fang c\u00f3 c\u00f9ng s\u1ed1 l\u01b0\u1ee3ng bi\u1ebfn m\u1ec7nh \u0111\u1ec1."
+                        },
+                        {
+                            "is_correct": true,
+                            "option_text": "Khi ch\u00fang c\u00f3 c\u00f9ng ch\u00e2n tr\u1ecb trong m\u1ecdi tr\u01b0\u1eddng h\u1ee3p ch\u00e2n tr\u1ecb c\u1ee7a b\u1ed9 bi\u1ebfn m\u1ec7nh \u0111\u1ec1."
+                        },
+                        {
+                            "is_correct": false,
+                            "option_text": "Khi t\u1ed5ng gi\u00e1 tr\u1ecb ch\u00e2n tr\u1ecb b\u1eb1ng nhau."
+                        },
+                        {
+                            "is_correct": false,
+                            "option_text": "Khi $E$ lu\u00f4n \u0111\u00fang v\u00e0 $F$ lu\u00f4n sai."
+                        }
+                    ],
+                    "citations": [
+                        {
+                            "vector_id": "55:106:4",
+                            "document_id": 55,
+                            "document_name": "Giao trinh Toan Roi rac.pdf",
+                            "source_locator": "page 5"
+                        }
+                    ],
+                    "explanation": "Theo \u0111\u1ecbnh ngh\u0129a s\u1ef1 t\u01b0\u01a1ng \u0111\u01b0\u01a1ng gi\u1eefa c\u00e1c m\u1ec7nh \u0111\u1ec1, hai bi\u1ec3u th\u1ee9c logic $E$ v\u00e0 $F$ t\u01b0\u01a1ng \u0111\u01b0\u01a1ng khi v\u00e0 ch\u1ec9 khi ch\u00fang c\u00f3 c\u00f9ng ch\u00e2n tr\u1ecb trong m\u1ecdi tr\u01b0\u1eddng h\u1ee3p ch\u00e2n tr\u1ecb c\u1ee7a b\u1ed9 bi\u1ebfn m\u1ec7nh \u0111\u1ec1.",
+                    "question_text": "Hai bi\u1ec3u th\u1ee9c logic $E$ v\u00e0 $F$ \u0111\u01b0\u1ee3c g\u1ecdi l\u00e0 t\u01b0\u01a1ng \u0111\u01b0\u01a1ng logic khi n\u00e0o?",
+                    "question_type": "single_choice"
+                },
+                {
+                    "options": [
+                        {
+                            "is_correct": true,
+                            "option_text": "$p$"
+                        },
+                        {
+                            "is_correct": false,
+                            "option_text": "$q$"
+                        },
+                        {
+                            "is_correct": false,
+                            "option_text": "$p \\land q$"
+                        },
+                        {
+                            "is_correct": false,
+                            "option_text": "$p \\lor q$"
+                        }
+                    ],
+                    "citations": [
+                        {
+                            "vector_id": "55:106:5",
+                            "document_id": 55,
+                            "document_name": "Giao trinh Toan Roi rac.pdf",
+                            "source_locator": "page 6"
+                        },
+                        {
+                            "vector_id": "55:106:6",
+                            "document_id": 55,
+                            "document_name": "Giao trinh Toan Roi rac.pdf",
+                            "source_locator": "page 6"
+                        }
+                    ],
+                    "explanation": "Theo lu\u1eadt h\u1ea5p th\u1ee5, ta c\u00f3 $p \\land (p \\lor q) \\iff p$ v\u00e0 $p \\lor (p \\land q) \\iff p$.",
+                    "question_text": "Theo lu\u1eadt h\u1ea5p th\u1ee5, bi\u1ec3u th\u1ee9c $p \\lor (p \\land q)$ t\u01b0\u01a1ng \u0111\u01b0\u01a1ng v\u1edbi bi\u1ec3u th\u1ee9c n\u00e0o?",
+                    "question_type": "single_choice"
+                }
+            ],
+            "passing_score": 60,
+            "time_limit_minutes": 15
+        }
+    },
+    {
+        "id": 104,
+        "type": "flashcard",
+        "title": "Flashcard: Thu\u1eadt ng\u1eef logic m\u1ec7nh \u0111\u1ec1 v\u00e0 logic v\u1ecb t\u1eeb",
+        "version_number": 1,
+        "topic": "Thu\u1eadt ng\u1eef logic m\u1ec7nh \u0111\u1ec1 v\u00e0 logic v\u1ecb t\u1eeb",
+        "scope_mode": "topic",
+        "payload": {
+            "cards": [
+                {
+                    "id": 1,
+                    "back": "Logic l\u00e0 m\u1ed9t nh\u00e1nh c\u1ee7a tri\u1ebft h\u1ecdc v\u00e0 to\u00e1n h\u1ecdc nghi\u00ean c\u1ee9u v\u1ec1 c\u00e1c nguy\u00ean t\u1eafc suy lu\u1eadn m\u00e0 k\u1ebft qu\u1ea3 tr\u1ea3 v\u1ec1 ch\u1ec9 c\u00f3 hai gi\u00e1 tr\u1ecb l\u00e0 \u0111\u00fang ho\u1eb7c sai.",
+                    "hint": "N\u00f3 nghi\u00ean c\u1ee9u nguy\u00ean t\u1eafc suy lu\u1eadn v\u1edbi hai gi\u00e1 tr\u1ecb.",
+                    "front": "Logic l\u00e0 g\u00ec theo n\u1ed9i dung c\u01a1 s\u1edf?",
+                    "card_uuid": "d169c35e-2f4d-4952-9450-24c693f12560",
+                    "citations": [
+                        {
+                            "vector_id": "55:106:0",
+                            "document_id": 55,
+                            "document_name": "Giao trinh Toan Roi rac.pdf",
+                            "source_locator": "page 4"
+                        }
+                    ]
+                },
+                {
+                    "id": 2,
+                    "back": "M\u1ec7nh \u0111\u1ec1 \u0111\u01b0\u1ee3c hi\u1ec3u l\u00e0 m\u1ed9t ph\u00e1t bi\u1ec3u, m\u1ed9t c\u00e2u kh\u1eb3ng \u0111\u1ecbnh m\u00e0 ch\u1ec9 nh\u1eadn m\u1ed9t trong hai gi\u00e1 tr\u1ecb ho\u1eb7c \u0111\u00fang ho\u1eb7c sai.",
+                    "hint": "M\u1ed9t c\u00e2u kh\u1eb3ng \u0111\u1ecbnh ch\u1ec9 nh\u1eadn m\u1ed9t trong hai gi\u00e1 tr\u1ecb.",
+                    "front": "M\u1ec7nh \u0111\u1ec1 \u0111\u01b0\u1ee3c \u0111\u1ecbnh ngh\u0129a nh\u01b0 th\u1ebf n\u00e0o?",
+                    "card_uuid": "2a5333d2-5a12-4c0c-96f0-bb4f29b2f70f",
+                    "citations": [
+                        {
+                            "vector_id": "55:106:1",
+                            "document_id": 55,
+                            "document_name": "Giao trinh Toan Roi rac.pdf",
+                            "source_locator": "page 4"
+                        }
+                    ]
+                },
+                {
+                    "id": 3,
+                    "back": "Ch\u00fang d\u00f9ng \u0111\u1ec3 k\u00fd hi\u1ec7u m\u1ed9t m\u1ec7nh \u0111\u1ec1.",
+                    "hint": "C\u00e1c ch\u1eef c\u00e1i th\u01b0\u1eddng \u0111\u01b0\u1ee3c d\u00f9ng \u0111\u1ec3 ch\u1ec9...",
+                    "front": "C\u00e1c k\u00fd hi\u1ec7u $p, q, r, ...$ th\u01b0\u1eddng d\u00f9ng \u0111\u1ec3 l\u00e0m g\u00ec trong logic?",
+                    "card_uuid": "7b3db3b1-e698-4d71-b0bb-141ffd05ceae",
+                    "citations": [
+                        {
+                            "vector_id": "55:106:1",
+                            "document_id": 55,
+                            "document_name": "Giao trinh Toan Roi rac.pdf",
+                            "source_locator": "page 4"
+                        }
+                    ]
+                },
+                {
+                    "id": 4,
+                    "back": "\u0110\u00fang \u0111\u01b0\u1ee3c k\u00fd hi\u1ec7u l\u00e0 $1$ (True), sai \u0111\u01b0\u1ee3c k\u00fd hi\u1ec7u l\u00e0 $0$ (False).",
+                    "hint": "S\u1eed d\u1ee5ng c\u00e1c ch\u1eef s\u1ed1 $1$ v\u00e0 $0$.",
+                    "front": "Trong h\u1ec7 th\u1ed1ng gi\u00e1 tr\u1ecb ch\u00e2n l\u00fd, gi\u00e1 tr\u1ecb \u0111\u00fang v\u00e0 sai \u0111\u01b0\u1ee3c quy \u01b0\u1edbc nh\u01b0 th\u1ebf n\u00e0o?",
+                    "card_uuid": "a0d3637b-5cf6-4957-b914-4ec6116ce614",
+                    "citations": [
+                        {
+                            "vector_id": "55:106:1",
+                            "document_id": 55,
+                            "document_name": "Giao trinh Toan Roi rac.pdf",
+                            "source_locator": "page 4"
+                        }
+                    ]
+                },
+                {
+                    "id": 5,
+                    "back": "Ph\u00e9p ph\u1ee7 \u0111\u1ecbnh ($\\neg$).",
+                    "hint": "Ph\u00e9p to\u00e1n \u0111\u1ea3o ng\u01b0\u1ee3c ch\u00e2n tr\u1ecb.",
+                    "front": "Ph\u00e9p to\u00e1n logic n\u00e0o c\u00f3 \u0111\u1ed9 \u01b0u ti\u00ean cao nh\u1ea5t trong bi\u1ec3u th\u1ee9c logic?",
+                    "card_uuid": "aaa517c5-c326-43f4-a9b7-4b84b2458241",
+                    "citations": [
+                        {
+                            "vector_id": "55:106:3",
+                            "document_id": 55,
+                            "document_name": "Giao trinh Toan Roi rac.pdf",
+                            "source_locator": "page 5"
+                        }
+                    ]
+                },
+                {
+                    "id": 6,
+                    "back": "Th\u1ee9 t\u1ef1 \u01b0u ti\u00ean g\u1ed3m: ph\u00e9p ph\u1ee7 \u0111\u1ecbnh ($\\neg$), ti\u1ebfp \u0111\u1ebfn l\u00e0 ph\u00e9p h\u1ed9i ($\\land$) v\u00e0 ph\u00e9p tuy\u1ec3n ($\\lor$), v\u00e0 cu\u1ed1i c\u00f9ng l\u00e0 ph\u00e9p k\u00e9o theo ($\\to$) v\u00e0 t\u01b0\u01a1ng \u0111\u01b0\u01a1ng ($\\leftrightarrow$).",
+                    "hint": "Ph\u1ee7 \u0111\u1ecbnh \u0111\u1ebfn h\u1ed9i\/tuy\u1ec3n \u0111\u1ebfn k\u00e9o theo\/t\u01b0\u01a1ng \u0111\u01b0\u01a1ng.",
+                    "front": "Th\u1ee9 t\u1ef1 \u01b0u ti\u00ean c\u1ee7a c\u00e1c ph\u00e9p to\u00e1n logic t\u1eeb cao xu\u1ed1ng th\u1ea5p l\u00e0 g\u00ec?",
+                    "card_uuid": "adb53c04-ec83-44b2-a5e6-8af01254bc9a",
+                    "citations": [
+                        {
+                            "vector_id": "55:106:3",
+                            "document_id": 55,
+                            "document_name": "Giao trinh Toan Roi rac.pdf",
+                            "source_locator": "page 5"
+                        }
+                    ]
+                },
+                {
+                    "id": 7,
+                    "back": "Khi $E$ v\u00e0 $F$ c\u00f3 c\u00f9ng ch\u00e2n tr\u1ecb trong m\u1ecdi tr\u01b0\u1eddng h\u1ee3p ch\u00e2n tr\u1ecb c\u1ee7a b\u1ed9 bi\u1ebfn m\u1ec7nh \u0111\u1ec1.",
+                    "hint": "Ch\u00fang ph\u1ea3i c\u00f3 c\u00f9ng ch\u00e2n tr\u1ecb trong m\u1ecdi tr\u01b0\u1eddng h\u1ee3p.",
+                    "front": "Hai bi\u1ec3u th\u1ee9c logic $E$ v\u00e0 $F$ \u0111\u01b0\u1ee3c g\u1ecdi l\u00e0 t\u01b0\u01a1ng \u0111\u01b0\u01a1ng logic khi n\u00e0o?",
+                    "card_uuid": "2e10ae37-dc49-43a1-b791-551bb136c1a5",
+                    "citations": [
+                        {
+                            "vector_id": "55:106:4",
+                            "document_id": 55,
+                            "document_name": "Giao trinh Toan Roi rac.pdf",
+                            "source_locator": "page 5"
+                        }
+                    ]
+                },
+                {
+                    "id": 8,
+                    "back": "L\u00e0 m\u1ed9t ph\u00e1t bi\u1ec3u ch\u1ee9a c\u00e1c bi\u1ebfn m\u00e0 ch\u00e2n tr\u1ecb c\u1ee7a ph\u00e1t bi\u1ec3u n\u00e0y ph\u1ee5 thu\u1ed9c v\u00e0o c\u00e1c bi\u1ebfn \u0111\u00f3, v\u00e0 tr\u1edf th\u00e0nh m\u1ec7nh \u0111\u1ec1 khi thay gi\u00e1 tr\u1ecb c\u1ee5 th\u1ec3 v\u00e0o c\u00e1c bi\u1ebfn.",
+                    "hint": "Ph\u00e1t bi\u1ec3u ch\u1ee9a bi\u1ebfn, ph\u1ee5 thu\u1ed9c v\u00e0o bi\u1ebfn.",
+                    "front": "V\u1ecb t\u1eeb l\u00e0 g\u00ec?",
+                    "card_uuid": "649eba2d-8a92-4016-aa63-f0f20196276f",
+                    "citations": [
+                        {
+                            "vector_id": "55:106:8",
+                            "document_id": 55,
+                            "document_name": "Giao trinh Toan Roi rac.pdf",
+                            "source_locator": "page 7"
+                        }
+                    ]
+                },
+                {
+                    "id": 9,
+                    "back": "K\u00fd hi\u1ec7u l\u00e0 $\\forall x P(x)$, l\u00e0 m\u1ec7nh \u0111\u1ec1 \u0111\u00fang khi v\u00e0 ch\u1ec9 khi $P(x)$ \u0111\u00fang v\u1edbi m\u1ecdi gi\u00e1 tr\u1ecb c\u1ee7a $x$ thu\u1ed9c mi\u1ec1n \u0111ang x\u00e9t.",
+                    "hint": "S\u1eed d\u1ee5ng k\u00fd hi\u1ec7u $\\forall$.",
+                    "front": "L\u01b0\u1ee3ng t\u1eeb v\u1edbi m\u1ecdi k\u00fd hi\u1ec7u l\u00e0 g\u00ec v\u00e0 mang \u00fd ngh\u0129a th\u1ebf n\u00e0o?",
+                    "card_uuid": "ef8f7caf-adbf-48bc-b59b-6e85187d67a5",
+                    "citations": [
+                        {
+                            "vector_id": "55:106:9",
+                            "document_id": 55,
+                            "document_name": "Giao trinh Toan Roi rac.pdf",
+                            "source_locator": "page 7"
+                        }
+                    ]
+                },
+                {
+                    "id": 10,
+                    "back": "K\u00fd hi\u1ec7u l\u00e0 $\\exists x P(x)$, l\u00e0 m\u1ec7nh \u0111\u1ec1 \u0111\u00fang khi v\u00e0 ch\u1ec9 khi t\u1ed3n t\u1ea1i m\u1ed9t gi\u00e1 tr\u1ecb c\u1ee7a $x$ trong mi\u1ec1n \u0111ang x\u00e9t sao cho $P(x)$ \u0111\u00fang.",
+                    "hint": "S\u1eed d\u1ee5ng k\u00fd hi\u1ec7u $\\exists$.",
+                    "front": "L\u01b0\u1ee3ng t\u1eeb t\u1ed3n t\u1ea1i k\u00fd hi\u1ec7u l\u00e0 g\u00ec v\u00e0 mang \u00fd ngh\u0129a th\u1ebf n\u00e0o?",
+                    "card_uuid": "7710ae06-fd38-47f4-bea8-61c9a181443c",
+                    "citations": [
+                        {
+                            "vector_id": "55:106:9",
+                            "document_id": 55,
+                            "document_name": "Giao trinh Toan Roi rac.pdf",
+                            "source_locator": "page 7"
+                        }
+                    ]
+                },
+                {
+                    "id": 11,
+                    "back": "M\u1ec7nh \u0111\u1ec1 sai n\u1ebfu c\u00f3 \u00edt nh\u1ea5t m\u1ed9t gi\u00e1 tr\u1ecb c\u1ee7a $x$ l\u00e0m cho $P(x)$ sai.",
+                    "hint": "Ch\u1ec9 c\u1ea7n m\u1ed9t gi\u00e1 tr\u1ecb l\u00e0m n\u00f3 sai.",
+                    "front": "Khi n\u00e0o m\u1ec7nh \u0111\u1ec1 $\\forall x P(x)$ nh\u1eadn gi\u00e1 tr\u1ecb sai?",
+                    "card_uuid": "2929debf-99af-4119-a8ca-6edcc346f730",
+                    "citations": [
+                        {
+                            "vector_id": "55:106:9",
+                            "document_id": 55,
+                            "document_name": "Giao trinh Toan Roi rac.pdf",
+                            "source_locator": "page 7"
+                        }
+                    ]
+                },
+                {
+                    "id": 12,
+                    "back": "M\u1ec7nh \u0111\u1ec1 sai khi v\u00e0 ch\u1ec9 khi $P(x)$ sai v\u1edbi m\u1ecdi $x$.",
+                    "hint": "Khi m\u1ecdi gi\u00e1 tr\u1ecb \u0111\u1ec1u l\u00e0m $P(x)$ sai.",
+                    "front": "Khi n\u00e0o m\u1ec7nh \u0111\u1ec1 $\\exists x P(x)$ nh\u1eadn gi\u00e1 tr\u1ecb sai?",
+                    "card_uuid": "ee2e9e82-fe5b-45d3-8180-16dbcb70e79b",
+                    "citations": [
+                        {
+                            "vector_id": "55:106:9",
+                            "document_id": 55,
+                            "document_name": "Giao trinh Toan Roi rac.pdf",
+                            "source_locator": "page 7"
+                        }
+                    ]
+                }
+            ]
+        }
+    }
+]
