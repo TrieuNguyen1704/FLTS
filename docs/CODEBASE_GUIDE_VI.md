@@ -79,10 +79,10 @@ FLTS/
 └── docs/
     ├── CODEBASE_GUIDE_VI.md          # File hiện tại
     ├── ADMIN_CONTROL_CENTER_STATUS.md # Phạm vi và giới hạn Admin Control Center
-    └── reference/                    # Word/Excel nguồn tham chiếu: US v1.1, Sprint backlog, plan/proposal
+    └── reference/                    # Bộ tài liệu chính thức bản tiếng Anh (Word/Excel/PDF)
 ```
 
-`docs/reference/` là tài liệu nguồn, không phải source chạy. Khi chi tiết xung đột, ưu tiên User Story v1.1 và Sprint 1 mới nhất, nhưng không biến một mục TBD thành quyết định kỹ thuật đã chốt.
+`docs/reference/` là tài liệu nguồn, không phải source chạy. Khi chi tiết xung đột, ưu tiên User Story và Sprint Backlog bản mới nhất, nhưng không biến một mục TBD thành quyết định kỹ thuật đã chốt.
 
 ## 3. Phân loại: cái gì tự sinh, cái gì nhóm cần hiểu
 

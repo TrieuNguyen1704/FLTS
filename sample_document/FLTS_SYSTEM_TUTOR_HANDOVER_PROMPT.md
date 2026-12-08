@@ -97,7 +97,7 @@ Product Owner: tài liệu không nêu tên người cụ thể (do giảng viê
   - EP09 QA/Docs/Release
 
   Product Backlog gồm **PB01–PB42** (baseline, map sang US-01..US-42 theo User Story v1.1) và **PB43–PB61** (phạm vi phát sinh thêm, đã làm, SP ước lượng hồi tố, label `added-scope`). File import Jira có 329 issue và vẫn là **bản nháp chờ duyệt** trong `sample_document/jira/`.
-- **Số liệu phân công giờ chính thức** nằm trong `docs/reference/C1SE32_FLTS_Sprint{1..4}.xlsx` và `docs/reference/C1SE32-Project Plan_FLTS_ver1.1.docx`, không lấy từ Jira. Tổng 860 giờ: Nguyên 228, Khoa 211, Hưng 209, Vương 212.
+- **Số liệu phân công giờ chính thức** nằm trong `docs/reference/C1SE.32_SprintBacklog_FLTS_ver1.4.xlsx` và `docs/reference/C1SE.32_ProjectPlan_FLTS_ver1.2.docx`, không lấy từ Jira. Tổng 860 giờ: Nguyên 228, Khoa 211, Hưng 209, Vương 212.
 
 ## 6. Bảng đối chiếu Product Backlog (PB ↔ US, theo User Story v1.1)
 
@@ -378,7 +378,7 @@ Tài liệu chỉ được chuyển vào `docs/` sau khi anh Triều Nguyên duy
 | `docs/LEARNING_OBJECT_RAG_QUALITY_ARCHITECTURE.md` | Map-Reduce, quality gate, grounding |
 | `docs/RAG_INGESTION_RELIABILITY.md` | Checkpoint ingestion |
 | `docs/SPRINT_*_STATUS/EVIDENCE.md`, `docs/LEARNING_EXPERIENCE_STATUS_2026-10-17.md`, `docs/STUDENT_PROGRESS_EXPERIENCE_STATUS.md`, `docs/ADMIN_CONTROL_CENTER_STATUS.md`, `docs/PRIORITY_3_4_EXECUTION_STATUS.md` | Bằng chứng theo từng đợt |
-| `docs/reference/` | Proposal v1.1, Project Plan v1.1, User Story v1.1, Sprint 1–4 xlsx (tài liệu chính thức) |
+| `docs/reference/` | Bộ tài liệu chính thức bản tiếng Anh (`C1SE.32_<Loại>_FLTS_ver<x.y>`): Proposal, Project Plan, User Story, Product/Sprint Backlog, thiết kế, kiểm thử, Technical Report, Project Document |
 | `PROJECT_CONTEXT.md` | Bối cảnh gốc, acceptance criteria US-01..42, rủi ro |
 | `SESSION_HANDOVER.md` | Phân vai và nhật ký phiên làm việc |
 
