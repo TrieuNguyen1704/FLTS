@@ -125,11 +125,25 @@ class StudentStudyQaApiTest extends TestCase
         ])->assertStatus(429);
 
         SystemSetting::where('key', 'ai_generation_enabled')->update(['value' => '1']);
+        SystemSetting::updateOrCreate(['key' => 'ai_daily_qa_limit_per_student'], ['value' => '1']);
+
         $this->withToken($studentToken)->postJson("/api/courses/{$course->id}/study-qa", [
             'question' => 'Cách nấu bún bò?',
         ])->assertOk()
             ->assertJsonPath('supported', false)
-            ->assertJsonPath('refusal_reason', 'Câu hỏi nằm ngoài phạm vi giáo trình.');
+            ->assertJsonPath('refusal_reason', 'Câu hỏi nằm ngoài phạm vi giáo trình.')
+            ->assertJsonPath('quota.used', 1)
+            ->assertJsonPath('quota.limit', 1)
+            ->assertJsonPath('quota.remaining', 0);
+
+        $this->withToken($studentToken)->getJson('/api/me/ai-quota')
+            ->assertOk()
+            ->assertJsonPath('study_qa.used', 1)
+            ->assertJsonPath('study_qa.remaining', 0);
+
+        $this->withToken($studentToken)->postJson("/api/courses/{$course->id}/study-qa", [
+            'question' => 'Câu hỏi thứ hai trong ngày?',
+        ])->assertStatus(429);
     }
 
     private function userWithToken(string $role, string $prefix): array
