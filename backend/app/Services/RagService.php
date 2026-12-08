@@ -173,6 +173,45 @@ class RagService
         $this->unwrap($this->client(30)->delete('/internal/v1/courses/'.$course->id.'/vectors'), 'course vector cleanup');
     }
 
+    public function health(): array
+    {
+        try {
+            $response = Http::baseUrl(rtrim((string) config('rag.url'), '/'))
+                ->acceptJson()
+                ->connectTimeout(2)
+                ->timeout(3)
+                ->get('/health');
+
+            if (! $response->successful()) {
+                return [
+                    'ok' => false,
+                    'status' => 'degraded',
+                    'embedding_model' => null,
+                    'generation_model' => null,
+                    'gemini_configured' => false,
+                ];
+            }
+
+            $data = $response->json();
+
+            return [
+                'ok' => ($data['status'] ?? null) === 'ok',
+                'status' => $data['status'] ?? 'ok',
+                'embedding_model' => $data['embedding_model'] ?? null,
+                'generation_model' => $data['generation_model'] ?? null,
+                'gemini_configured' => (bool) ($data['gemini_configured'] ?? false),
+            ];
+        } catch (\Throwable) {
+            return [
+                'ok' => false,
+                'status' => 'unreachable',
+                'embedding_model' => null,
+                'generation_model' => null,
+                'gemini_configured' => false,
+            ];
+        }
+    }
+
     private function client(int $timeout = 600)
     {
         return Http::baseUrl(rtrim((string) config('rag.url'), '/'))

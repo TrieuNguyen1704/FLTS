@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use App\Mail\PasswordResetMail;
 use App\Mail\WelcomeMail;
+use App\Services\AdminAlertService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\JsonResponse;
@@ -41,6 +42,11 @@ class AuthController
         $message = 'Đã tạo tài khoản. Vui lòng mở email để kích hoạt trước khi đăng nhập.';
         if ($user->account_status === 'pending') {
             $message .= ' Tài khoản giảng viên cần quản trị viên duyệt thêm trước khi sử dụng.';
+            try {
+                app(AdminAlertService::class)->notifyPendingLecturer($user);
+            } catch (\Throwable $e) {
+                Log::warning('Failed to send pending lecturer alert: '.$e->getMessage());
+            }
         }
 
         return response()->json(['user' => $user, 'message' => $message], 201);

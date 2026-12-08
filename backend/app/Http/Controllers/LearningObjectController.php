@@ -13,6 +13,7 @@ use App\Models\LearningObjectGenerationRun;
 use App\Models\LearningObjectVersion;
 use App\Models\Quiz;
 use App\Services\ClassSectionScope;
+use App\Services\SystemSettingService;
 use App\Services\TopicGuard;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -40,6 +41,9 @@ class LearningObjectController
     public function storeQuiz(Request $request, Course $course): JsonResponse
     {
         $this->ensureOwner($request, $course);
+        if ($blocked = app(SystemSettingService::class)->ensureGenerationAllowed($request->user())) {
+            return response()->json(['message' => $blocked], 429);
+        }
         $data = $request->validate([
             'title' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:2000'],
@@ -118,6 +122,9 @@ class LearningObjectController
     public function storeFlashcards(Request $request, Course $course): JsonResponse
     {
         $this->ensureOwner($request, $course);
+        if ($blocked = app(SystemSettingService::class)->ensureGenerationAllowed($request->user())) {
+            return response()->json(['message' => $blocked], 429);
+        }
         $data = $request->validate([
             'title' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:2000'],
@@ -205,6 +212,9 @@ class LearningObjectController
     {
         $this->ensureObjectCourse($course, $learningObject);
         $this->ensureOwner($request, $course);
+        if ($blocked = app(SystemSettingService::class)->ensureGenerationAllowed($request->user())) {
+            return response()->json(['message' => $blocked], 429);
+        }
         $latest = $learningObject->generationRuns()->latest('attempt_number')->firstOrFail();
         $hasPersistedContent = $learningObject->type === 'quiz'
             ? $learningObject->quiz()->exists()
@@ -229,6 +239,9 @@ class LearningObjectController
     {
         $this->ensureObjectCourse($course, $learningObject);
         $this->ensureOwner($request, $course);
+        if ($blocked = app(SystemSettingService::class)->ensureGenerationAllowed($request->user())) {
+            return response()->json(['message' => $blocked], 429);
+        }
         abort_if($learningObject->status === 'archived', 422, 'Không thể tạo lại học liệu đã lưu trữ.');
         abort_if($learningObject->generationRuns()->whereIn('status', ['queued', 'generating'])->exists(), 409, 'Học liệu này đang được tạo. Vui lòng chờ hoàn tất.');
 
@@ -663,6 +676,9 @@ class LearningObjectController
     private function storeVersionedLearningObject(Request $request, Course $course, string $type): JsonResponse
     {
         $this->ensureOwner($request, $course);
+        if ($blocked = app(SystemSettingService::class)->ensureGenerationAllowed($request->user())) {
+            return response()->json(['message' => $blocked], 429);
+        }
         $typeRules = $type === 'mindmap'
             ? [
                 'depth' => ['required', 'integer', 'min:2', 'max:5'],
