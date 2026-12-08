@@ -4,8 +4,11 @@ import LoginView from '../views/LoginView.vue'
 import RegisterView from '../views/RegisterView.vue'
 import PasswordRecoveryView from '../views/PasswordRecoveryView.vue'
 import AdminDashboardView from '../views/AdminDashboardView.vue'
+import AdminOperationsView from '../views/AdminOperationsView.vue'
 import AdminUsersView from '../views/AdminUsersView.vue'
 import AdminAuditLogView from '../views/AdminAuditLogView.vue'
+import AdminCoursesView from '../views/AdminCoursesView.vue'
+import AdminSettingsView from '../views/AdminSettingsView.vue'
 import LecturerDashboardView from '../views/LecturerDashboardView.vue'
 import CourseManagementView from '../views/CourseManagementView.vue'
 import CourseDetailView from '../views/CourseDetailView.vue'
@@ -55,6 +58,9 @@ const routes = [
   { path: '/student/courses/:courseId/slides/:objectId', name: 'student-slides', component: StudentSlideView, meta: { requiresAuth: true, roles: ['student'] } },
   { path: '/admin/dashboard', name: 'admin-dashboard', component: AdminDashboardView, meta: { requiresAuth: true, roles: ['admin'] } },
   { path: '/admin/users', name: 'admin-users', component: AdminUsersView, meta: { requiresAuth: true, roles: ['admin'] } },
+  { path: '/admin/operations', name: 'admin-operations', component: AdminOperationsView, meta: { requiresAuth: true, roles: ['admin'] } },
+  { path: '/admin/courses', name: 'admin-courses', component: AdminCoursesView, meta: { requiresAuth: true, roles: ['admin'] } },
+  { path: '/admin/settings', name: 'admin-settings', component: AdminSettingsView, meta: { requiresAuth: true, roles: ['admin'] } },
   { path: '/admin/audit-logs', name: 'admin-audit-logs', component: AdminAuditLogView, meta: { requiresAuth: true, roles: ['admin'] } },
   { path: '/account', name: 'account', component: AccountView, meta: { requiresAuth: true } },
   { path: '/ranking', name: 'ranking', component: RankingView, meta: { requiresAuth: true, roles: ['student', 'lecturer'] } },
