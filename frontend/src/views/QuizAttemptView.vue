@@ -6,6 +6,7 @@ import AppState from '../components/AppState.vue'
 import BaseButton from '../components/BaseButton.vue'
 import MathText from '../components/MathText.vue'
 import { learningObjectService } from '../services/learningObjectService'
+import { studyQaService } from '../services/studyQaService'
 
 const route = useRoute()
 const object = ref(null)
@@ -20,6 +21,8 @@ const error = ref('')
 const remainingSeconds = ref(null)
 const timedOut = ref(false)
 const autosaving = ref(false)
+const tutorExplanations = reactive({})
+const tutorLoading = reactive({})
 let timer = null
 let draftTimer = null
 let serverOffsetMs = 0
@@ -95,6 +98,35 @@ function answerPayload() {
     question_id: question.id,
     selected_option_id: answers[question.id] ? Number(answers[question.id]) : null,
   }))
+}
+
+async function explainWithTutor(question) {
+  if (tutorLoading[question.id]) return
+  tutorLoading[question.id] = true
+  try {
+    const correctId = feedbackFor(question.id)?.correct_option_id
+    const correctOpt = (question.options || []).find((opt) => opt.id === correctId)
+    const contextHint = correctOpt
+      ? `Đáp án đúng: ${correctOpt.option_text}`
+      : ''
+    const res = await studyQaService.ask(route.params.courseId, {
+      question: `Giải thích chi tiết vì sao câu hỏi sau có đáp án như vậy dựa trên giáo trình: ${question.question_text}`,
+      context_hint: contextHint,
+    })
+    tutorExplanations[question.id] = {
+      supported: Boolean(res.supported),
+      text: res.supported ? res.answer : (res.refusal_reason || 'Không tìm thấy nội dung giải thích trong giáo trình.'),
+      citations: res.citations || [],
+    }
+  } catch (requestError) {
+    tutorExplanations[question.id] = {
+      supported: false,
+      text: requestError.message || 'Không thể tải giải thích từ trợ lý giáo trình.',
+      citations: [],
+    }
+  } finally {
+    tutorLoading[question.id] = false
+  }
 }
 
 async function saveDraft() {
@@ -327,6 +359,33 @@ onBeforeUnmount(() => { stopTimer(); if (draftTimer) window.clearTimeout(draftTi
               </li>
             </ul>
           </div>
+
+          <div class="quiz-tutor-action">
+            <BaseButton
+              type="button"
+              variant="secondary"
+              size="sm"
+              :loading="Boolean(tutorLoading[question.id])"
+              @click="explainWithTutor(question)"
+            >
+              Giải thích từ giáo trình
+            </BaseButton>
+          </div>
+
+          <div
+            v-if="tutorExplanations[question.id]"
+            class="quiz-tutor-answer"
+            :class="{ 'quiz-tutor-answer--refusal': !tutorExplanations[question.id].supported }"
+          >
+            <strong>{{ tutorExplanations[question.id].supported ? 'Trợ lý giáo trình:' : 'Lưu ý:' }}</strong>
+            <p><MathText :text="tutorExplanations[question.id].text" /></p>
+            <ul v-if="tutorExplanations[question.id].citations?.length" class="citation-list">
+              <li v-for="(cite, idx) in tutorExplanations[question.id].citations" :key="`${cite.vector_id}-${idx}`">
+                <strong>{{ cite.document_name || 'Giáo trình' }}</strong>
+                <span v-if="cite.source_locator"> · {{ cite.source_locator }}</span>
+              </li>
+            </ul>
+          </div>
         </div>
       </article>
 
@@ -508,5 +567,27 @@ onBeforeUnmount(() => { stopTimer(); if (draftTimer) window.clearTimeout(draftTi
 
 .result-banner__content p strong {
   color: var(--color-text);
+}
+
+.quiz-tutor-action {
+  margin-top: 10px;
+}
+
+.quiz-tutor-answer {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border: 1px solid #bfdbfe;
+  background: #eff6ff;
+  border-radius: 6px;
+}
+
+.quiz-tutor-answer--refusal {
+  border-color: #fde68a;
+  background: #fffbeb;
+}
+
+.quiz-tutor-answer p {
+  margin: 6px 0 8px;
+  line-height: 1.55;
 }
 </style>

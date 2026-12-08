@@ -20,6 +20,7 @@ use App\Http\Controllers\FlashcardStudyController;
 use App\Http\Controllers\LearningAnalyticsController;
 use App\Http\Controllers\LearningEventController;
 use App\Http\Controllers\StudentProgressController;
+use App\Http\Controllers\StudentStudyQaController;
 use App\Http\Controllers\AvatarController;
 use App\Http\Controllers\LearningRankingController;
 use App\Http\Controllers\ProfileController;
@@ -109,6 +110,7 @@ Route::middleware('auth.token')->group(function () {
     });
     Route::get('/student/progress', [StudentProgressController::class, 'dashboard'])->middleware('role:student');
     Route::get('/student/courses/{course}/progress', [StudentProgressController::class, 'course'])->middleware('role:student');
+    Route::post('/courses/{course}/study-qa', [StudentStudyQaController::class, 'ask'])->middleware(['role:student,lecturer', 'throttle:study-qa']);
     Route::post('/courses/{course}/enrollment-code/regenerate', [CourseController::class, 'regenerateEnrollmentCode'])->middleware('role:lecturer');
     Route::patch('/courses/{course}/enrollment-code/toggle', [CourseController::class, 'toggleEnrollment'])->middleware('role:lecturer');
     Route::get('/background-tasks', [BackgroundTaskController::class, 'index'])->middleware('role:lecturer');

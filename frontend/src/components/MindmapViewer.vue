@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import MathText from './MathText.vue'
 
 const props = defineProps({ root: { type: Object, required: true } })
+const emit = defineEmits(['select-node'])
 
 const NODE_WIDTH = 250
 const NODE_HEIGHT = 76
@@ -41,6 +42,7 @@ function findNode(id) {
 
 const displayRoot = computed(() => findNode(focusedRootId.value) || props.root)
 const selected = computed(() => findNode(selectedId.value))
+watch(selected, (node) => emit('select-node', node || null), { immediate: true })
 
 const searchResults = computed(() => {
   const query = search.value.trim().toLocaleLowerCase('vi')

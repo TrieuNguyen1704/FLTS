@@ -1,8 +1,9 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import MathText from './MathText.vue'
 
 const props = defineProps({ slides: { type: Array, required: true }, showSpeakerNotes: { type: Boolean, default: true } })
+const emit = defineEmits(['slide-change'])
 const index = ref(0)
 const notesOpen = ref(false)
 const player = ref(null)
@@ -10,7 +11,13 @@ const current = computed(() => props.slides[index.value] || null)
 const progress = computed(() => props.slides.length ? ((index.value + 1) / props.slides.length) * 100 : 0)
 function previous() { if (index.value > 0) index.value -= 1 }
 function next() { if (index.value < props.slides.length - 1) index.value += 1 }
-function onKey(event) { if (event.key === 'ArrowLeft') previous(); if (event.key === 'ArrowRight') next() }
+function onKey(event) {
+  const tag = event.target?.tagName
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || event.target?.isContentEditable) return
+  if (event.key === 'ArrowLeft') previous()
+  if (event.key === 'ArrowRight') next()
+}
+watch(current, (slide) => emit('slide-change', slide), { immediate: true })
 async function fullscreen() { if (player.value?.requestFullscreen) await player.value.requestFullscreen() }
 onMounted(() => window.addEventListener('keydown', onKey))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))

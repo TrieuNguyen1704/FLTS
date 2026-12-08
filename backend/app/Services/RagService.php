@@ -81,6 +81,22 @@ class RagService
         ]), 'evidence generation');
     }
 
+    public function askStudyQuestion(
+        Course $course,
+        string $question,
+        ?string $contextHint = null,
+        array $history = [],
+        int $topK = 6
+    ): array {
+        return $this->unwrap($this->client(45)->asJson()->post('/internal/v1/tutor/ask', [
+            'course_id' => $course->id,
+            'question' => $question,
+            'context_hint' => $contextHint,
+            'history' => array_values($history),
+            'top_k' => $topK,
+        ]), 'study Q&A');
+    }
+
     public function generateQuiz(Course $course, array $parameters): array
     {
         $wholeDocument = ($parameters['scope_mode'] ?? 'topic') === 'whole_document';

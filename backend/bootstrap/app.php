@@ -138,5 +138,9 @@ return Application::configure(basePath: dirname(__DIR__))
         RateLimiter::for('ai-source-preview', fn (Request $request) => Limit::perMinute(20)
             ->by('source-preview:'.($request->user()?->id ?? $request->ip()))
             ->response($tooManyRequests('Bạn đang kiểm tra nguồn quá nhanh.')));
+
+        RateLimiter::for('study-qa', fn (Request $request) => Limit::perMinute(20)
+            ->by('study-qa:'.($request->user()?->id ?? $request->ip()))
+            ->response($tooManyRequests('Bạn đang hỏi trợ lý giáo trình quá nhanh.')));
     })
     ->create();
