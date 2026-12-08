@@ -225,7 +225,7 @@ class AdminControlCenterApiTest extends TestCase
         $document = TeachingDocument::create([
             'course_id' => $course->id, 'uploaded_by' => $lecturer->id, 'original_name' => 'notes.pdf',
             'stored_path' => 'documents/notes.pdf', 'mime_type' => 'application/pdf', 'extension' => 'pdf',
-            'size_bytes' => 4096, 'processing_status' => 'uploaded',
+            'size_bytes' => 4096, 'processing_status' => 'uploaded_pending_processing',
         ]);
         $object = LearningObject::create([
             'course_id' => $course->id, 'type' => 'quiz', 'title' => 'Intro Quiz',
@@ -278,14 +278,14 @@ class AdminControlCenterApiTest extends TestCase
             'learning_object_id' => $object->id,
             'request_id' => 'gen-today-1',
             'attempt_number' => 1,
-            'status' => 'completed',
+            'status' => 'processed',
             'generation_params' => ['topic' => 'AI Systems'],
         ]);
         DocumentProcessingRun::create([
             'teaching_document_id' => $document->id,
             'requested_by' => $lecturer->id,
             'attempt_number' => 1,
-            'status' => 'completed',
+            'status' => 'processed',
         ]);
 
         $this->withToken($lecturerToken)->postJson("/api/courses/{$course->id}/learning-objects/quizzes", [
@@ -343,14 +343,14 @@ class AdminControlCenterApiTest extends TestCase
             'status' => 'published', 'created_by' => $lecturer->id, 'published_at' => now(),
         ]);
         LearningObject::create([
-            'course_id' => $course->id, 'type' => 'flashcards', 'title' => 'Memory Cards',
+            'course_id' => $course->id, 'type' => 'flashcard', 'title' => 'Memory Cards',
             'status' => 'draft', 'created_by' => $lecturer->id,
         ]);
         LearningObjectGenerationRun::create([
             'learning_object_id' => $published->id,
             'request_id' => 'gen-os-1',
             'attempt_number' => 1,
-            'status' => 'completed',
+            'status' => 'processed',
             'generation_params' => ['topic' => 'Threads'],
         ]);
 
