@@ -118,7 +118,7 @@ class SystemSettingService
             return 'Tính năng tạo học liệu AI hiện đang được quản trị viên tạm tắt.';
         }
 
-        [$start, $end] = $this->vietnamDayRangeUtc();
+        [$start, $end] = $this->vietnamDayRange();
 
         $globalLimit = $this->getInt('ai_daily_global_generation_limit');
         if ($globalLimit > 0) {
@@ -160,7 +160,7 @@ class SystemSettingService
             return null;
         }
 
-        [$start, $end] = $this->vietnamDayRangeUtc();
+        [$start, $end] = $this->vietnamDayRange();
 
         $todayCount = DocumentProcessingRun::query()
             ->whereBetween('created_at', [$start, $end])
@@ -190,7 +190,7 @@ class SystemSettingService
             return null;
         }
 
-        [$start, $end] = $this->vietnamDayRangeUtc();
+        [$start, $end] = $this->vietnamDayRange();
         $todayCount = LearningEvent::query()
             ->where('user_id', $user->id)
             ->where('event_type', 'study_qa_asked')
@@ -206,7 +206,7 @@ class SystemSettingService
 
     public function quotaSnapshot(User $user): array
     {
-        [$start, $end] = $this->vietnamDayRangeUtc();
+        [$start, $end] = $this->vietnamDayRange();
         $snapshot = [
             'ai_enabled' => $this->getBool('ai_generation_enabled'),
             'reset_timezone' => 'Asia/Ho_Chi_Minh',
@@ -254,11 +254,15 @@ class SystemSettingService
     }
 
     /** @return array{0: \Illuminate\Support\Carbon, 1: \Illuminate\Support\Carbon} */
-    private function vietnamDayRangeUtc(): array
+    private function vietnamDayRange(): array
     {
+        $appTz = (string) config('app.timezone', 'Asia/Ho_Chi_Minh');
         $vnNow = now('Asia/Ho_Chi_Minh');
 
-        return [$vnNow->copy()->startOfDay()->utc(), $vnNow->copy()->endOfDay()->utc()];
+        return [
+            $vnNow->copy()->startOfDay()->setTimezone($appTz),
+            $vnNow->copy()->endOfDay()->setTimezone($appTz),
+        ];
     }
 
     /** @return array<string, ?string> */
