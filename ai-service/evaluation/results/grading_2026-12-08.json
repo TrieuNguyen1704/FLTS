@@ -1,0 +1,4896 @@
+{
+  "summary": {
+    "by_type": {
+      "quiz": {
+        "clear": {
+          "mean": 4.85,
+          "n": 60
+        },
+        "distractors": {
+          "mean": 4.4,
+          "n": 60
+        },
+        "grounded": {
+          "mean": 5,
+          "n": 60
+        },
+        "on_topic": {
+          "mean": 5,
+          "n": 60
+        },
+        "single_answer": {
+          "mean": 5,
+          "n": 60
+        }
+      },
+      "flashcard": {
+        "grounded": {
+          "mean": 4.93,
+          "n": 60
+        },
+        "no_duplicate": {
+          "mean": 4.87,
+          "n": 60
+        },
+        "one_idea": {
+          "mean": 5,
+          "n": 60
+        }
+      },
+      "slide": {
+        "grounded": {
+          "mean": 5,
+          "n": 6
+        },
+        "on_topic": {
+          "mean": 5,
+          "n": 6
+        },
+        "order": {
+          "mean": 5,
+          "n": 6
+        }
+      },
+      "mindmap": {
+        "coverage": {
+          "mean": 1.5,
+          "n": 6
+        },
+        "grounded": {
+          "mean": 3,
+          "n": 6
+        },
+        "structure": {
+          "mean": 3,
+          "n": 6
+        }
+      }
+    },
+    "by_grader": {
+      "Khoa": {
+        "mean": 4.78,
+        "n": 258
+      },
+      "Vuong": {
+        "mean": 4.82,
+        "n": 258
+      }
+    },
+    "agreement": {
+      "pairs": 258,
+      "exact": 0.857,
+      "within_1": 0.942
+    },
+    "low_scores": [
+      {
+        "grader": "Khoa",
+        "type": "flashcard",
+        "learning_object_id": "105",
+        "item": "C5",
+        "criterion": "grounded",
+        "score": 1,
+        "comment": "Định nghĩa chỉnh hợp nằm ở trang 20, trang 21 chỉ có chỉnh hợp không lặp và hoán vị"
+      },
+      {
+        "grader": "Khoa",
+        "type": "flashcard",
+        "learning_object_id": "125",
+        "item": "C9",
+        "criterion": "no_duplicate",
+        "score": 1,
+        "comment": "trùng ý với 125-C6"
+      },
+      {
+        "grader": "Khoa",
+        "type": "mindmap",
+        "learning_object_id": "114",
+        "item": "all",
+        "criterion": "coverage",
+        "score": 1,
+        "comment": "Coverage: thiếu 2.3.4. Tổ hợp, 2.5.1.4. Bài toán chọn 2n điểm trên lưới n×n điểm\n\nGrounded: ở 2.6.1. Giới thiệu, tên nút đúng là  bài toán liệt kê tổ hợp/cấu hình tổ hợp. Ở 2.6.3. Giải thuật quay lui, nút con phải là Phương pháp giải thuật quay lui thay vì Đặc trưng giải thuật quay lui"
+      },
+      {
+        "grader": "Khoa",
+        "type": "mindmap",
+        "learning_object_id": "114",
+        "item": "all",
+        "criterion": "grounded",
+        "score": 1,
+        "comment": "Coverage: thiếu 2.3.4. Tổ hợp, 2.5.1.4. Bài toán chọn 2n điểm trên lưới n×n điểm\n\nGrounded: ở 2.6.1. Giới thiệu, tên nút đúng là  bài toán liệt kê tổ hợp/cấu hình tổ hợp. Ở 2.6.3. Giải thuật quay lui, nút con phải là Phương pháp giải thuật quay lui thay vì Đặc trưng giải thuật quay lui"
+      },
+      {
+        "grader": "Khoa",
+        "type": "mindmap",
+        "learning_object_id": "123",
+        "item": "all",
+        "criterion": "coverage",
+        "score": 1,
+        "comment": "Coverage: Mục 1. Vật chất và các hình thức tồn tại của vật chất thiếu nhiều mục: Cuộc cách mạng trong khoa học tự nhiên cuối thế kỷ XIX, đầu\nthế kỷ XX và sự phá sản của các quan điểm duy vật siêu hình về vật chất, Quan niệm của triết học Mác - Lênin về vật chất, Các hình thức tồn tại của vật chất. Mục I.2 Nguồn gốc, bản chất và kết cấu của ý thức, thiếu b. Bản chất của ý thức và c. Kết cấu của ý thức và d) Vấn đề \"trí tuệ nhân tạo\". Mục I.3 thiếu b. Quan điểm của chủ nghĩa duy vật biện chứng và mục Ý nghĩa phương pháp luận. Mục II.1 thiếu b. Khái niệm phép biện chứng duy vật. Mục II.2 thiếu Nguyên lý về sự phát triển. Mục III thiếu Thực tiễn và vai trò của thực tiễn đối với nhận thức và Các giai đoạn cơ bản của quá trình nhận thức và Tính chất của chân lý\n\nStructure: Mục e) Tính thống nhất vật chất của thế giới là mục con của mục 1, không phải ngang hàng với mục 1. \n\nGrounded: Không có nút Nguyên tắc toàn diện trong xem xét trong tài liệu. Mục II.2 cấu trúc bên trong đúng phải là a. Hai nguyên lý của phép biện chứng duy vật và b. Các cặp phạm trù cơ bản của phép biện chứng duy vật và c. Các quy luật cơ bản của phép biện chứng duy vật"
+      },
+      {
+        "grader": "Khoa",
+        "type": "mindmap",
+        "learning_object_id": "123",
+        "item": "all",
+        "criterion": "structure",
+        "score": 1,
+        "comment": "Coverage: Mục 1. Vật chất và các hình thức tồn tại của vật chất thiếu nhiều mục: Cuộc cách mạng trong khoa học tự nhiên cuối thế kỷ XIX, đầu\nthế kỷ XX và sự phá sản của các quan điểm duy vật siêu hình về vật chất, Quan niệm của triết học Mác - Lênin về vật chất, Các hình thức tồn tại của vật chất. Mục I.2 Nguồn gốc, bản chất và kết cấu của ý thức, thiếu b. Bản chất của ý thức và c. Kết cấu của ý thức và d) Vấn đề \"trí tuệ nhân tạo\". Mục I.3 thiếu b. Quan điểm của chủ nghĩa duy vật biện chứng và mục Ý nghĩa phương pháp luận. Mục II.1 thiếu b. Khái niệm phép biện chứng duy vật. Mục II.2 thiếu Nguyên lý về sự phát triển. Mục III thiếu Thực tiễn và vai trò của thực tiễn đối với nhận thức và Các giai đoạn cơ bản của quá trình nhận thức và Tính chất của chân lý\n\nStructure: Mục e) Tính thống nhất vật chất của thế giới là mục con của mục 1, không phải ngang hàng với mục 1. \n\nGrounded: Không có nút Nguyên tắc toàn diện trong xem xét trong tài liệu. Mục II.2 cấu trúc bên trong đúng phải là a. Hai nguyên lý của phép biện chứng duy vật và b. Các cặp phạm trù cơ bản của phép biện chứng duy vật và c. Các quy luật cơ bản của phép biện chứng duy vật"
+      },
+      {
+        "grader": "Khoa",
+        "type": "mindmap",
+        "learning_object_id": "123",
+        "item": "all",
+        "criterion": "grounded",
+        "score": 1,
+        "comment": "Coverage: Mục 1. Vật chất và các hình thức tồn tại của vật chất thiếu nhiều mục: Cuộc cách mạng trong khoa học tự nhiên cuối thế kỷ XIX, đầu\nthế kỷ XX và sự phá sản của các quan điểm duy vật siêu hình về vật chất, Quan niệm của triết học Mác - Lênin về vật chất, Các hình thức tồn tại của vật chất. Mục I.2 Nguồn gốc, bản chất và kết cấu của ý thức, thiếu b. Bản chất của ý thức và c. Kết cấu của ý thức và d) Vấn đề \"trí tuệ nhân tạo\". Mục I.3 thiếu b. Quan điểm của chủ nghĩa duy vật biện chứng và mục Ý nghĩa phương pháp luận. Mục II.1 thiếu b. Khái niệm phép biện chứng duy vật. Mục II.2 thiếu Nguyên lý về sự phát triển. Mục III thiếu Thực tiễn và vai trò của thực tiễn đối với nhận thức và Các giai đoạn cơ bản của quá trình nhận thức và Tính chất của chân lý\n\nStructure: Mục e) Tính thống nhất vật chất của thế giới là mục con của mục 1, không phải ngang hàng với mục 1. \n\nGrounded: Không có nút Nguyên tắc toàn diện trong xem xét trong tài liệu. Mục II.2 cấu trúc bên trong đúng phải là a. Hai nguyên lý của phép biện chứng duy vật và b. Các cặp phạm trù cơ bản của phép biện chứng duy vật và c. Các quy luật cơ bản của phép biện chứng duy vật"
+      },
+      {
+        "grader": "Khoa",
+        "type": "mindmap",
+        "learning_object_id": "127",
+        "item": "all",
+        "criterion": "coverage",
+        "score": 1,
+        "comment": "Coverage: thiếu 2.1, 2.1.1, 2.1.2 (mục con từ 2.1.2.1 đến 2.1.2.5), 2.1.4 (mục con 2.1.4.1 và 2.1.4.2), thiếu 2.2 và mục bên trong, thiếu 2.3.3 Ảnh hưởng của sự thay đổi cung - cầu đến cân bằng thị trường (mục con 2.3.3.1 và 2.3.3.2), thiếu 2.4 và mục con (2.4.1 đến 2.4.3) \n\nStructure: mục Sự dư thừa thị trường và cách giải quyết và Sự thiếu hụt thị trường là nút con của 2.3.2.Trạng thái dư thừa, thiếu hụt; không ngang hàng với 2.3.1. Trạng thái cân bằng cung cầu và giá cân bằng\n\nGrounded: không có mục Cơ chế thị trường tự do điều chỉnh cân bằng. Đây chỉ là 1 nội dung trong 2.3.1.Trạng thái cân bằng cung, cầu"
+      },
+      {
+        "grader": "Khoa",
+        "type": "mindmap",
+        "learning_object_id": "127",
+        "item": "all",
+        "criterion": "structure",
+        "score": 1,
+        "comment": "Coverage: thiếu 2.1, 2.1.1, 2.1.2 (mục con từ 2.1.2.1 đến 2.1.2.5), 2.1.4 (mục con 2.1.4.1 và 2.1.4.2), thiếu 2.2 và mục bên trong, thiếu 2.3.3 Ảnh hưởng của sự thay đổi cung - cầu đến cân bằng thị trường (mục con 2.3.3.1 và 2.3.3.2), thiếu 2.4 và mục con (2.4.1 đến 2.4.3) \n\nStructure: mục Sự dư thừa thị trường và cách giải quyết và Sự thiếu hụt thị trường là nút con của 2.3.2.Trạng thái dư thừa, thiếu hụt; không ngang hàng với 2.3.1. Trạng thái cân bằng cung cầu và giá cân bằng\n\nGrounded: không có mục Cơ chế thị trường tự do điều chỉnh cân bằng. Đây chỉ là 1 nội dung trong 2.3.1.Trạng thái cân bằng cung, cầu"
+      },
+      {
+        "grader": "Khoa",
+        "type": "mindmap",
+        "learning_object_id": "127",
+        "item": "all",
+        "criterion": "grounded",
+        "score": 1,
+        "comment": "Coverage: thiếu 2.1, 2.1.1, 2.1.2 (mục con từ 2.1.2.1 đến 2.1.2.5), 2.1.4 (mục con 2.1.4.1 và 2.1.4.2), thiếu 2.2 và mục bên trong, thiếu 2.3.3 Ảnh hưởng của sự thay đổi cung - cầu đến cân bằng thị trường (mục con 2.3.3.1 và 2.3.3.2), thiếu 2.4 và mục con (2.4.1 đến 2.4.3) \n\nStructure: mục Sự dư thừa thị trường và cách giải quyết và Sự thiếu hụt thị trường là nút con của 2.3.2.Trạng thái dư thừa, thiếu hụt; không ngang hàng với 2.3.1. Trạng thái cân bằng cung cầu và giá cân bằng\n\nGrounded: không có mục Cơ chế thị trường tự do điều chỉnh cân bằng. Đây chỉ là 1 nội dung trong 2.3.1.Trạng thái cân bằng cung, cầu"
+      },
+      {
+        "grader": "Khoa",
+        "type": "quiz",
+        "learning_object_id": "102",
+        "item": "Q1",
+        "criterion": "clear",
+        "score": 1,
+        "comment": "clear: kí hiệu N phải là \\overline{N}, |U| phải đổi thành N (N là số phần tử của U)"
+      },
+      {
+        "grader": "Khoa",
+        "type": "quiz",
+        "learning_object_id": "102",
+        "item": "Q5",
+        "criterion": "distractors",
+        "score": 1,
+        "comment": "distractors: đáp án đúng có cấu trúc khác (ghi hẳn số 2.095.681.645.538), không có tính gây nhiễu"
+      },
+      {
+        "grader": "Khoa",
+        "type": "quiz",
+        "learning_object_id": "102",
+        "item": "Q10",
+        "criterion": "clear",
+        "score": 1,
+        "comment": "clear: cụm từ \"lực lượng của tập hợp hợp\" tối nghĩa"
+      },
+      {
+        "grader": "Khoa",
+        "type": "quiz",
+        "learning_object_id": "120",
+        "item": "Q1",
+        "criterion": "distractors",
+        "score": 1,
+        "comment": "distractors: 3 đáp án còn lại ngắn hơn hẳn và sai lộ liễu"
+      },
+      {
+        "grader": "Vuong",
+        "type": "mindmap",
+        "learning_object_id": "123",
+        "item": "all",
+        "criterion": "coverage",
+        "score": 2,
+        "comment": "lược hơi nhiều mục chính; e. Tính thống nhất vật chất bị đặt ngang hàng các mục 1, 2, 3 r"
+      },
+      {
+        "grader": "Vuong",
+        "type": "mindmap",
+        "learning_object_id": "123",
+        "item": "all",
+        "criterion": "structure",
+        "score": 2,
+        "comment": "lược hơi nhiều mục chính; e. Tính thống nhất vật chất bị đặt ngang hàng các mục 1, 2, 3 r"
+      },
+      {
+        "grader": "Vuong",
+        "type": "mindmap",
+        "learning_object_id": "127",
+        "item": "all",
+        "criterion": "coverage",
+        "score": 1,
+        "comment": "Chỉ có 2.1.3 và 2.3 mà thiếu cả mục 2.1 với  toàn bộ 2.2 và các mấy mục sau của chương"
+      },
+      {
+        "grader": "Vuong",
+        "type": "quiz",
+        "learning_object_id": "102",
+        "item": "Q10",
+        "criterion": "distractors",
+        "score": 1,
+        "comment": "C cũng đúng vì A và B rời nhau nên |A giao B|=0"
+      }
+    ]
+  },
+  "problems": [],
+  "scores": [
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C1",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C1",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C1",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C2",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C2",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C2",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C3",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C3",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C3",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C4",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C4",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C4",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C5",
+      "criterion": "grounded",
+      "score": 1,
+      "comment": "Định nghĩa chỉnh hợp nằm ở trang 20, trang 21 chỉ có chỉnh hợp không lặp và hoán vị"
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C5",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": "Định nghĩa chỉnh hợp nằm ở trang 20, trang 21 chỉ có chỉnh hợp không lặp và hoán vị"
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C5",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": "Định nghĩa chỉnh hợp nằm ở trang 20, trang 21 chỉ có chỉnh hợp không lặp và hoán vị"
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C6",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C6",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C6",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C7",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C7",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C7",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C8",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C8",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C8",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C9",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C9",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C9",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C10",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C10",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C10",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C1",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C1",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C1",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C2",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C2",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C2",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C3",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C3",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C3",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C4",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C4",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C4",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C5",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C5",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C5",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C6",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C6",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C6",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C7",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C7",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C7",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C8",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C8",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C8",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C9",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C9",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C9",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C10",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C10",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C10",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C1",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C1",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C1",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C2",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C2",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C2",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C3",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C3",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C3",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C4",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C4",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C4",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C5",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C5",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C5",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C6",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C6",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C6",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C7",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C7",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C7",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C8",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C8",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C8",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C9",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": "trùng ý với 125-C6"
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C9",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": "trùng ý với 125-C6"
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C9",
+      "criterion": "no_duplicate",
+      "score": 1,
+      "comment": "trùng ý với 125-C6"
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C10",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C10",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C10",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "mindmap",
+      "learning_object_id": "114",
+      "item": "all",
+      "criterion": "coverage",
+      "score": 1,
+      "comment": "Coverage: thiếu 2.3.4. Tổ hợp, 2.5.1.4. Bài toán chọn 2n điểm trên lưới n×n điểm\n\nGrounded: ở 2.6.1. Giới thiệu, tên nút đúng là  bài toán liệt kê tổ hợp/cấu hình tổ hợp. Ở 2.6.3. Giải thuật quay lui, nút con phải là Phương pháp giải thuật quay lui thay vì Đặc trưng giải thuật quay lui"
+    },
+    {
+      "grader": "Khoa",
+      "type": "mindmap",
+      "learning_object_id": "114",
+      "item": "all",
+      "criterion": "structure",
+      "score": 5,
+      "comment": "Coverage: thiếu 2.3.4. Tổ hợp, 2.5.1.4. Bài toán chọn 2n điểm trên lưới n×n điểm\n\nGrounded: ở 2.6.1. Giới thiệu, tên nút đúng là  bài toán liệt kê tổ hợp/cấu hình tổ hợp. Ở 2.6.3. Giải thuật quay lui, nút con phải là Phương pháp giải thuật quay lui thay vì Đặc trưng giải thuật quay lui"
+    },
+    {
+      "grader": "Khoa",
+      "type": "mindmap",
+      "learning_object_id": "114",
+      "item": "all",
+      "criterion": "grounded",
+      "score": 1,
+      "comment": "Coverage: thiếu 2.3.4. Tổ hợp, 2.5.1.4. Bài toán chọn 2n điểm trên lưới n×n điểm\n\nGrounded: ở 2.6.1. Giới thiệu, tên nút đúng là  bài toán liệt kê tổ hợp/cấu hình tổ hợp. Ở 2.6.3. Giải thuật quay lui, nút con phải là Phương pháp giải thuật quay lui thay vì Đặc trưng giải thuật quay lui"
+    },
+    {
+      "grader": "Khoa",
+      "type": "mindmap",
+      "learning_object_id": "123",
+      "item": "all",
+      "criterion": "coverage",
+      "score": 1,
+      "comment": "Coverage: Mục 1. Vật chất và các hình thức tồn tại của vật chất thiếu nhiều mục: Cuộc cách mạng trong khoa học tự nhiên cuối thế kỷ XIX, đầu\nthế kỷ XX và sự phá sản của các quan điểm duy vật siêu hình về vật chất, Quan niệm của triết học Mác - Lênin về vật chất, Các hình thức tồn tại của vật chất. Mục I.2 Nguồn gốc, bản chất và kết cấu của ý thức, thiếu b. Bản chất của ý thức và c. Kết cấu của ý thức và d) Vấn đề \"trí tuệ nhân tạo\". Mục I.3 thiếu b. Quan điểm của chủ nghĩa duy vật biện chứng và mục Ý nghĩa phương pháp luận. Mục II.1 thiếu b. Khái niệm phép biện chứng duy vật. Mục II.2 thiếu Nguyên lý về sự phát triển. Mục III thiếu Thực tiễn và vai trò của thực tiễn đối với nhận thức và Các giai đoạn cơ bản của quá trình nhận thức và Tính chất của chân lý\n\nStructure: Mục e) Tính thống nhất vật chất của thế giới là mục con của mục 1, không phải ngang hàng với mục 1. \n\nGrounded: Không có nút Nguyên tắc toàn diện trong xem xét trong tài liệu. Mục II.2 cấu trúc bên trong đúng phải là a. Hai nguyên lý của phép biện chứng duy vật và b. Các cặp phạm trù cơ bản của phép biện chứng duy vật và c. Các quy luật cơ bản của phép biện chứng duy vật"
+    },
+    {
+      "grader": "Khoa",
+      "type": "mindmap",
+      "learning_object_id": "123",
+      "item": "all",
+      "criterion": "structure",
+      "score": 1,
+      "comment": "Coverage: Mục 1. Vật chất và các hình thức tồn tại của vật chất thiếu nhiều mục: Cuộc cách mạng trong khoa học tự nhiên cuối thế kỷ XIX, đầu\nthế kỷ XX và sự phá sản của các quan điểm duy vật siêu hình về vật chất, Quan niệm của triết học Mác - Lênin về vật chất, Các hình thức tồn tại của vật chất. Mục I.2 Nguồn gốc, bản chất và kết cấu của ý thức, thiếu b. Bản chất của ý thức và c. Kết cấu của ý thức và d) Vấn đề \"trí tuệ nhân tạo\". Mục I.3 thiếu b. Quan điểm của chủ nghĩa duy vật biện chứng và mục Ý nghĩa phương pháp luận. Mục II.1 thiếu b. Khái niệm phép biện chứng duy vật. Mục II.2 thiếu Nguyên lý về sự phát triển. Mục III thiếu Thực tiễn và vai trò của thực tiễn đối với nhận thức và Các giai đoạn cơ bản của quá trình nhận thức và Tính chất của chân lý\n\nStructure: Mục e) Tính thống nhất vật chất của thế giới là mục con của mục 1, không phải ngang hàng với mục 1. \n\nGrounded: Không có nút Nguyên tắc toàn diện trong xem xét trong tài liệu. Mục II.2 cấu trúc bên trong đúng phải là a. Hai nguyên lý của phép biện chứng duy vật và b. Các cặp phạm trù cơ bản của phép biện chứng duy vật và c. Các quy luật cơ bản của phép biện chứng duy vật"
+    },
+    {
+      "grader": "Khoa",
+      "type": "mindmap",
+      "learning_object_id": "123",
+      "item": "all",
+      "criterion": "grounded",
+      "score": 1,
+      "comment": "Coverage: Mục 1. Vật chất và các hình thức tồn tại của vật chất thiếu nhiều mục: Cuộc cách mạng trong khoa học tự nhiên cuối thế kỷ XIX, đầu\nthế kỷ XX và sự phá sản của các quan điểm duy vật siêu hình về vật chất, Quan niệm của triết học Mác - Lênin về vật chất, Các hình thức tồn tại của vật chất. Mục I.2 Nguồn gốc, bản chất và kết cấu của ý thức, thiếu b. Bản chất của ý thức và c. Kết cấu của ý thức và d) Vấn đề \"trí tuệ nhân tạo\". Mục I.3 thiếu b. Quan điểm của chủ nghĩa duy vật biện chứng và mục Ý nghĩa phương pháp luận. Mục II.1 thiếu b. Khái niệm phép biện chứng duy vật. Mục II.2 thiếu Nguyên lý về sự phát triển. Mục III thiếu Thực tiễn và vai trò của thực tiễn đối với nhận thức và Các giai đoạn cơ bản của quá trình nhận thức và Tính chất của chân lý\n\nStructure: Mục e) Tính thống nhất vật chất của thế giới là mục con của mục 1, không phải ngang hàng với mục 1. \n\nGrounded: Không có nút Nguyên tắc toàn diện trong xem xét trong tài liệu. Mục II.2 cấu trúc bên trong đúng phải là a. Hai nguyên lý của phép biện chứng duy vật và b. Các cặp phạm trù cơ bản của phép biện chứng duy vật và c. Các quy luật cơ bản của phép biện chứng duy vật"
+    },
+    {
+      "grader": "Khoa",
+      "type": "mindmap",
+      "learning_object_id": "127",
+      "item": "all",
+      "criterion": "coverage",
+      "score": 1,
+      "comment": "Coverage: thiếu 2.1, 2.1.1, 2.1.2 (mục con từ 2.1.2.1 đến 2.1.2.5), 2.1.4 (mục con 2.1.4.1 và 2.1.4.2), thiếu 2.2 và mục bên trong, thiếu 2.3.3 Ảnh hưởng của sự thay đổi cung - cầu đến cân bằng thị trường (mục con 2.3.3.1 và 2.3.3.2), thiếu 2.4 và mục con (2.4.1 đến 2.4.3) \n\nStructure: mục Sự dư thừa thị trường và cách giải quyết và Sự thiếu hụt thị trường là nút con của 2.3.2.Trạng thái dư thừa, thiếu hụt; không ngang hàng với 2.3.1. Trạng thái cân bằng cung cầu và giá cân bằng\n\nGrounded: không có mục Cơ chế thị trường tự do điều chỉnh cân bằng. Đây chỉ là 1 nội dung trong 2.3.1.Trạng thái cân bằng cung, cầu"
+    },
+    {
+      "grader": "Khoa",
+      "type": "mindmap",
+      "learning_object_id": "127",
+      "item": "all",
+      "criterion": "structure",
+      "score": 1,
+      "comment": "Coverage: thiếu 2.1, 2.1.1, 2.1.2 (mục con từ 2.1.2.1 đến 2.1.2.5), 2.1.4 (mục con 2.1.4.1 và 2.1.4.2), thiếu 2.2 và mục bên trong, thiếu 2.3.3 Ảnh hưởng của sự thay đổi cung - cầu đến cân bằng thị trường (mục con 2.3.3.1 và 2.3.3.2), thiếu 2.4 và mục con (2.4.1 đến 2.4.3) \n\nStructure: mục Sự dư thừa thị trường và cách giải quyết và Sự thiếu hụt thị trường là nút con của 2.3.2.Trạng thái dư thừa, thiếu hụt; không ngang hàng với 2.3.1. Trạng thái cân bằng cung cầu và giá cân bằng\n\nGrounded: không có mục Cơ chế thị trường tự do điều chỉnh cân bằng. Đây chỉ là 1 nội dung trong 2.3.1.Trạng thái cân bằng cung, cầu"
+    },
+    {
+      "grader": "Khoa",
+      "type": "mindmap",
+      "learning_object_id": "127",
+      "item": "all",
+      "criterion": "grounded",
+      "score": 1,
+      "comment": "Coverage: thiếu 2.1, 2.1.1, 2.1.2 (mục con từ 2.1.2.1 đến 2.1.2.5), 2.1.4 (mục con 2.1.4.1 và 2.1.4.2), thiếu 2.2 và mục bên trong, thiếu 2.3.3 Ảnh hưởng của sự thay đổi cung - cầu đến cân bằng thị trường (mục con 2.3.3.1 và 2.3.3.2), thiếu 2.4 và mục con (2.4.1 đến 2.4.3) \n\nStructure: mục Sự dư thừa thị trường và cách giải quyết và Sự thiếu hụt thị trường là nút con của 2.3.2.Trạng thái dư thừa, thiếu hụt; không ngang hàng với 2.3.1. Trạng thái cân bằng cung cầu và giá cân bằng\n\nGrounded: không có mục Cơ chế thị trường tự do điều chỉnh cân bằng. Đây chỉ là 1 nội dung trong 2.3.1.Trạng thái cân bằng cung, cầu"
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q1",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": "clear: kí hiệu N phải là \\overline{N}, |U| phải đổi thành N (N là số phần tử của U)"
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q1",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": "clear: kí hiệu N phải là \\overline{N}, |U| phải đổi thành N (N là số phần tử của U)"
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q1",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": "clear: kí hiệu N phải là \\overline{N}, |U| phải đổi thành N (N là số phần tử của U)"
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q1",
+      "criterion": "clear",
+      "score": 1,
+      "comment": "clear: kí hiệu N phải là \\overline{N}, |U| phải đổi thành N (N là số phần tử của U)"
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q1",
+      "criterion": "distractors",
+      "score": 5,
+      "comment": "clear: kí hiệu N phải là \\overline{N}, |U| phải đổi thành N (N là số phần tử của U)"
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q2",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q2",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q2",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q2",
+      "criterion": "clear",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q2",
+      "criterion": "distractors",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q3",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q3",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q3",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q3",
+      "criterion": "clear",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q3",
+      "criterion": "distractors",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q4",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q4",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q4",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q4",
+      "criterion": "clear",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q4",
+      "criterion": "distractors",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q5",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": "distractors: đáp án đúng có cấu trúc khác (ghi hẳn số 2.095.681.645.538), không có tính gây nhiễu"
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q5",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": "distractors: đáp án đúng có cấu trúc khác (ghi hẳn số 2.095.681.645.538), không có tính gây nhiễu"
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q5",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": "distractors: đáp án đúng có cấu trúc khác (ghi hẳn số 2.095.681.645.538), không có tính gây nhiễu"
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q5",
+      "criterion": "clear",
+      "score": 5,
+      "comment": "distractors: đáp án đúng có cấu trúc khác (ghi hẳn số 2.095.681.645.538), không có tính gây nhiễu"
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q5",
+      "criterion": "distractors",
+      "score": 1,
+      "comment": "distractors: đáp án đúng có cấu trúc khác (ghi hẳn số 2.095.681.645.538), không có tính gây nhiễu"
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q6",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q6",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q6",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q6",
+      "criterion": "clear",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q6",
+      "criterion": "distractors",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q7",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q7",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q7",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q7",
+      "criterion": "clear",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q7",
+      "criterion": "distractors",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q8",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q8",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q8",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q8",
+      "criterion": "clear",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q8",
+      "criterion": "distractors",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q9",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q9",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q9",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q9",
+      "criterion": "clear",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q9",
+      "criterion": "distractors",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q10",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": "clear: cụm từ \"lực lượng của tập hợp hợp\" tối nghĩa"
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q10",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": "clear: cụm từ \"lực lượng của tập hợp hợp\" tối nghĩa"
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q10",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": "clear: cụm từ \"lực lượng của tập hợp hợp\" tối nghĩa"
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q10",
+      "criterion": "clear",
+      "score": 1,
+      "comment": "clear: cụm từ \"lực lượng của tập hợp hợp\" tối nghĩa"
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q10",
+      "criterion": "distractors",
+      "score": 5,
+      "comment": "clear: cụm từ \"lực lượng của tập hợp hợp\" tối nghĩa"
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q1",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": "distractors: 3 đáp án còn lại ngắn hơn hẳn và sai lộ liễu"
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q1",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": "distractors: 3 đáp án còn lại ngắn hơn hẳn và sai lộ liễu"
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q1",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": "distractors: 3 đáp án còn lại ngắn hơn hẳn và sai lộ liễu"
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q1",
+      "criterion": "clear",
+      "score": 5,
+      "comment": "distractors: 3 đáp án còn lại ngắn hơn hẳn và sai lộ liễu"
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q1",
+      "criterion": "distractors",
+      "score": 1,
+      "comment": "distractors: 3 đáp án còn lại ngắn hơn hẳn và sai lộ liễu"
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q2",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q2",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q2",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q2",
+      "criterion": "clear",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q2",
+      "criterion": "distractors",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q3",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q3",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q3",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q3",
+      "criterion": "clear",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q3",
+      "criterion": "distractors",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q4",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q4",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q4",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q4",
+      "criterion": "clear",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q4",
+      "criterion": "distractors",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q5",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q5",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q5",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q5",
+      "criterion": "clear",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q5",
+      "criterion": "distractors",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q6",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q6",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q6",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q6",
+      "criterion": "clear",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q6",
+      "criterion": "distractors",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q7",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q7",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q7",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q7",
+      "criterion": "clear",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q7",
+      "criterion": "distractors",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q8",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q8",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q8",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q8",
+      "criterion": "clear",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q8",
+      "criterion": "distractors",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q9",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q9",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q9",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q9",
+      "criterion": "clear",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q9",
+      "criterion": "distractors",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q10",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q10",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q10",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q10",
+      "criterion": "clear",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q10",
+      "criterion": "distractors",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q1",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q1",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q1",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q1",
+      "criterion": "clear",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q1",
+      "criterion": "distractors",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q2",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q2",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q2",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q2",
+      "criterion": "clear",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q2",
+      "criterion": "distractors",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q3",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q3",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q3",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q3",
+      "criterion": "clear",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q3",
+      "criterion": "distractors",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q4",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q4",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q4",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q4",
+      "criterion": "clear",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q4",
+      "criterion": "distractors",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q5",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q5",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q5",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q5",
+      "criterion": "clear",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q5",
+      "criterion": "distractors",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q6",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q6",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q6",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q6",
+      "criterion": "clear",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q6",
+      "criterion": "distractors",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q7",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q7",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q7",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q7",
+      "criterion": "clear",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q7",
+      "criterion": "distractors",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q8",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q8",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q8",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q8",
+      "criterion": "clear",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q8",
+      "criterion": "distractors",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q9",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q9",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q9",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q9",
+      "criterion": "clear",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q9",
+      "criterion": "distractors",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q10",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q10",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q10",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q10",
+      "criterion": "clear",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q10",
+      "criterion": "distractors",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "slide",
+      "learning_object_id": "108",
+      "item": "all",
+      "criterion": "order",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "slide",
+      "learning_object_id": "108",
+      "item": "all",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "slide",
+      "learning_object_id": "108",
+      "item": "all",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "slide",
+      "learning_object_id": "122",
+      "item": "all",
+      "criterion": "order",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "slide",
+      "learning_object_id": "122",
+      "item": "all",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "slide",
+      "learning_object_id": "122",
+      "item": "all",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "slide",
+      "learning_object_id": "126",
+      "item": "all",
+      "criterion": "order",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "slide",
+      "learning_object_id": "126",
+      "item": "all",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Khoa",
+      "type": "slide",
+      "learning_object_id": "126",
+      "item": "all",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C1",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C1",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C1",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C2",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C2",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C2",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C3",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C3",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C3",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C4",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C4",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C4",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C5",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C5",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C5",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C6",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C6",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C6",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C7",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C7",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C7",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C8",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C8",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C8",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C9",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C9",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C9",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C10",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C10",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "105",
+      "item": "C10",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C1",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C1",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C1",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C2",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C2",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C2",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C3",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C3",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C3",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C4",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C4",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C4",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C5",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C5",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C5",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C6",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C6",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C6",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C7",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C7",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C7",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C8",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C8",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C8",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C9",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C9",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C9",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C10",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C10",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "121",
+      "item": "C10",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C1",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C1",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C1",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C2",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C2",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C2",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C3",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C3",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C3",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C4",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C4",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C4",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C5",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C5",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C5",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C6",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": "Hơi trùng ý chi phí đầu vào tăng thì cung giảm với C9"
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C6",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": "Hơi trùng ý chi phí đầu vào tăng thì cung giảm với C9"
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C6",
+      "criterion": "no_duplicate",
+      "score": 3,
+      "comment": "Hơi trùng ý chi phí đầu vào tăng thì cung giảm với C9"
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C7",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C7",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C7",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C8",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C8",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C8",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C9",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": "Hơi trùng ý chi phí tăng và cung dịch trái đã có trong C6"
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C9",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": "Hơi trùng ý chi phí tăng và cung dịch trái đã có trong C6"
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C9",
+      "criterion": "no_duplicate",
+      "score": 3,
+      "comment": "Hơi trùng ý chi phí tăng và cung dịch trái đã có trong C6"
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C10",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C10",
+      "criterion": "one_idea",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "flashcard",
+      "learning_object_id": "125",
+      "item": "C10",
+      "criterion": "no_duplicate",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "mindmap",
+      "learning_object_id": "114",
+      "item": "all",
+      "criterion": "coverage",
+      "score": 3,
+      "comment": "Thiếu mất 2.3.4 Tổ hợp và 2.5.1.4 của chương 2"
+    },
+    {
+      "grader": "Vuong",
+      "type": "mindmap",
+      "learning_object_id": "114",
+      "item": "all",
+      "criterion": "structure",
+      "score": 5,
+      "comment": "Thiếu mất 2.3.4 Tổ hợp và 2.5.1.4 của chương 2"
+    },
+    {
+      "grader": "Vuong",
+      "type": "mindmap",
+      "learning_object_id": "114",
+      "item": "all",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": "Thiếu mất 2.3.4 Tổ hợp và 2.5.1.4 của chương 2"
+    },
+    {
+      "grader": "Vuong",
+      "type": "mindmap",
+      "learning_object_id": "123",
+      "item": "all",
+      "criterion": "coverage",
+      "score": 2,
+      "comment": "lược hơi nhiều mục chính; e. Tính thống nhất vật chất bị đặt ngang hàng các mục 1, 2, 3 r"
+    },
+    {
+      "grader": "Vuong",
+      "type": "mindmap",
+      "learning_object_id": "123",
+      "item": "all",
+      "criterion": "structure",
+      "score": 2,
+      "comment": "lược hơi nhiều mục chính; e. Tính thống nhất vật chất bị đặt ngang hàng các mục 1, 2, 3 r"
+    },
+    {
+      "grader": "Vuong",
+      "type": "mindmap",
+      "learning_object_id": "123",
+      "item": "all",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": "lược hơi nhiều mục chính; e. Tính thống nhất vật chất bị đặt ngang hàng các mục 1, 2, 3 r"
+    },
+    {
+      "grader": "Vuong",
+      "type": "mindmap",
+      "learning_object_id": "127",
+      "item": "all",
+      "criterion": "coverage",
+      "score": 1,
+      "comment": "Chỉ có 2.1.3 và 2.3 mà thiếu cả mục 2.1 với  toàn bộ 2.2 và các mấy mục sau của chương"
+    },
+    {
+      "grader": "Vuong",
+      "type": "mindmap",
+      "learning_object_id": "127",
+      "item": "all",
+      "criterion": "structure",
+      "score": 4,
+      "comment": "Chỉ có 2.1.3 và 2.3 mà thiếu cả mục 2.1 với  toàn bộ 2.2 và các mấy mục sau của chương"
+    },
+    {
+      "grader": "Vuong",
+      "type": "mindmap",
+      "learning_object_id": "127",
+      "item": "all",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": "Chỉ có 2.1.3 và 2.3 mà thiếu cả mục 2.1 với  toàn bộ 2.2 và các mấy mục sau của chương"
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q1",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q1",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q1",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q1",
+      "criterion": "clear",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q1",
+      "criterion": "distractors",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q2",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q2",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q2",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q2",
+      "criterion": "clear",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q2",
+      "criterion": "distractors",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q3",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q3",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q3",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q3",
+      "criterion": "clear",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q3",
+      "criterion": "distractors",
+      "score": 4,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q4",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": "Thiếu số sinh zien thi cả cầu lông và bơi"
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q4",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": "Thiếu số sinh zien thi cả cầu lông và bơi"
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q4",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": "Thiếu số sinh zien thi cả cầu lông và bơi"
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q4",
+      "criterion": "clear",
+      "score": 5,
+      "comment": "Thiếu số sinh zien thi cả cầu lông và bơi"
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q4",
+      "criterion": "distractors",
+      "score": 3,
+      "comment": "Thiếu số sinh zien thi cả cầu lông và bơi"
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q5",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q5",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q5",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q5",
+      "criterion": "clear",
+      "score": 4,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q5",
+      "criterion": "distractors",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q6",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q6",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q6",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q6",
+      "criterion": "clear",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q6",
+      "criterion": "distractors",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q7",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q7",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q7",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q7",
+      "criterion": "clear",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q7",
+      "criterion": "distractors",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q8",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q8",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q8",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q8",
+      "criterion": "clear",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q8",
+      "criterion": "distractors",
+      "score": 4,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q9",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q9",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q9",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q9",
+      "criterion": "clear",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q9",
+      "criterion": "distractors",
+      "score": 4,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q10",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": "C cũng đúng vì A và B rời nhau nên |A giao B|=0"
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q10",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": "C cũng đúng vì A và B rời nhau nên |A giao B|=0"
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q10",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": "C cũng đúng vì A và B rời nhau nên |A giao B|=0"
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q10",
+      "criterion": "clear",
+      "score": 5,
+      "comment": "C cũng đúng vì A và B rời nhau nên |A giao B|=0"
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "102",
+      "item": "Q10",
+      "criterion": "distractors",
+      "score": 1,
+      "comment": "C cũng đúng vì A và B rời nhau nên |A giao B|=0"
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q1",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q1",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q1",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q1",
+      "criterion": "clear",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q1",
+      "criterion": "distractors",
+      "score": 4,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q2",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q2",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q2",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q2",
+      "criterion": "clear",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q2",
+      "criterion": "distractors",
+      "score": 4,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q3",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q3",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q3",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q3",
+      "criterion": "clear",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q3",
+      "criterion": "distractors",
+      "score": 4,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q4",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q4",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q4",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q4",
+      "criterion": "clear",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q4",
+      "criterion": "distractors",
+      "score": 4,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q5",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q5",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q5",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q5",
+      "criterion": "clear",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q5",
+      "criterion": "distractors",
+      "score": 4,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q6",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q6",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q6",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q6",
+      "criterion": "clear",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q6",
+      "criterion": "distractors",
+      "score": 4,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q7",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q7",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q7",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q7",
+      "criterion": "clear",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q7",
+      "criterion": "distractors",
+      "score": 4,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q8",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q8",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q8",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q8",
+      "criterion": "clear",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q8",
+      "criterion": "distractors",
+      "score": 4,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q9",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q9",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q9",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q9",
+      "criterion": "clear",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q9",
+      "criterion": "distractors",
+      "score": 4,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q10",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q10",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q10",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q10",
+      "criterion": "clear",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "120",
+      "item": "Q10",
+      "criterion": "distractors",
+      "score": 4,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q1",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q1",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q1",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q1",
+      "criterion": "clear",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q1",
+      "criterion": "distractors",
+      "score": 4,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q2",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q2",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q2",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q2",
+      "criterion": "clear",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q2",
+      "criterion": "distractors",
+      "score": 4,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q3",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q3",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q3",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q3",
+      "criterion": "clear",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q3",
+      "criterion": "distractors",
+      "score": 3,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q4",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q4",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q4",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q4",
+      "criterion": "clear",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q4",
+      "criterion": "distractors",
+      "score": 4,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q5",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q5",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q5",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q5",
+      "criterion": "clear",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q5",
+      "criterion": "distractors",
+      "score": 4,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q6",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q6",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q6",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q6",
+      "criterion": "clear",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q6",
+      "criterion": "distractors",
+      "score": 4,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q7",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q7",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q7",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q7",
+      "criterion": "clear",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q7",
+      "criterion": "distractors",
+      "score": 4,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q8",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q8",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q8",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q8",
+      "criterion": "clear",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q8",
+      "criterion": "distractors",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q9",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q9",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q9",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q9",
+      "criterion": "clear",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q9",
+      "criterion": "distractors",
+      "score": 4,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q10",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q10",
+      "criterion": "single_answer",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q10",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q10",
+      "criterion": "clear",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "quiz",
+      "learning_object_id": "124",
+      "item": "Q10",
+      "criterion": "distractors",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "slide",
+      "learning_object_id": "108",
+      "item": "all",
+      "criterion": "order",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "slide",
+      "learning_object_id": "108",
+      "item": "all",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "slide",
+      "learning_object_id": "108",
+      "item": "all",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "slide",
+      "learning_object_id": "122",
+      "item": "all",
+      "criterion": "order",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "slide",
+      "learning_object_id": "122",
+      "item": "all",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "slide",
+      "learning_object_id": "122",
+      "item": "all",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "slide",
+      "learning_object_id": "126",
+      "item": "all",
+      "criterion": "order",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "slide",
+      "learning_object_id": "126",
+      "item": "all",
+      "criterion": "grounded",
+      "score": 5,
+      "comment": ""
+    },
+    {
+      "grader": "Vuong",
+      "type": "slide",
+      "learning_object_id": "126",
+      "item": "all",
+      "criterion": "on_topic",
+      "score": 5,
+      "comment": ""
+    }
+  ]
+}
