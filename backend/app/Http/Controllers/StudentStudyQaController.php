@@ -24,9 +24,9 @@ class StudentStudyQaController
             || ($user->role === 'student' && $course->students()->whereKey($user->id)->exists());
         abort_unless($allowed, 403);
 
-        if (! $settings->getBool('ai_generation_enabled', true)) {
+        if ($quotaError = $settings->ensureStudyQaAllowed($user)) {
             return response()->json([
-                'message' => 'Tính năng AI hiện đang được quản trị viên tạm dừng.',
+                'message' => $quotaError,
             ], 429);
         }
 
@@ -93,6 +93,7 @@ class StudentStudyQaController
             'refusal_reason' => $result['refusal_reason'] ?? null,
             'citations' => $citations,
             'follow_up_questions' => array_values($result['follow_up_questions'] ?? []),
+            'quota' => $user->role === 'student' ? ($settings->quotaSnapshot($user)['study_qa'] ?? null) : null,
         ]);
     }
 

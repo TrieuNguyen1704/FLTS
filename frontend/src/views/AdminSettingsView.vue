@@ -9,18 +9,16 @@ import { toast } from '../stores/toast'
 const loading = ref(true)
 const error = ref('')
 const saving = ref(false)
-const testingAlert = ref(false)
 
 const form = reactive({
   ai_generation_enabled: true,
   ai_daily_generation_limit_per_lecturer: 0,
   ai_daily_document_limit_per_lecturer: 0,
+  ai_daily_qa_limit_per_student: 0,
+  ai_daily_global_generation_limit: 0,
   announcement_enabled: false,
   announcement_level: 'info',
   announcement_message: '',
-  alert_webhook_url: '',
-  alert_on_pending_lecturer: true,
-  alert_on_failed_jobs_threshold: 3,
 })
 
 const usage = reactive({
@@ -37,12 +35,11 @@ async function loadSettings() {
       ai_generation_enabled: Boolean(data.settings?.ai_generation_enabled ?? true),
       ai_daily_generation_limit_per_lecturer: Number(data.settings?.ai_daily_generation_limit_per_lecturer ?? 0),
       ai_daily_document_limit_per_lecturer: Number(data.settings?.ai_daily_document_limit_per_lecturer ?? 0),
+      ai_daily_qa_limit_per_student: Number(data.settings?.ai_daily_qa_limit_per_student ?? 0),
+      ai_daily_global_generation_limit: Number(data.settings?.ai_daily_global_generation_limit ?? 0),
       announcement_enabled: Boolean(data.settings?.announcement_enabled ?? false),
       announcement_level: data.settings?.announcement_level || 'info',
       announcement_message: data.settings?.announcement_message || '',
-      alert_webhook_url: data.settings?.alert_webhook_url || '',
-      alert_on_pending_lecturer: Boolean(data.settings?.alert_on_pending_lecturer ?? true),
-      alert_on_failed_jobs_threshold: Number(data.settings?.alert_on_failed_jobs_threshold ?? 3),
     })
     usage.top_lecturers = data.usage?.top_lecturers || []
     usage.top_courses = data.usage?.top_courses || []
@@ -60,12 +57,11 @@ async function saveSettings() {
       ai_generation_enabled: Boolean(form.ai_generation_enabled),
       ai_daily_generation_limit_per_lecturer: Math.max(0, Number(form.ai_daily_generation_limit_per_lecturer || 0)),
       ai_daily_document_limit_per_lecturer: Math.max(0, Number(form.ai_daily_document_limit_per_lecturer || 0)),
+      ai_daily_qa_limit_per_student: Math.max(0, Number(form.ai_daily_qa_limit_per_student || 0)),
+      ai_daily_global_generation_limit: Math.max(0, Number(form.ai_daily_global_generation_limit || 0)),
       announcement_enabled: Boolean(form.announcement_enabled),
       announcement_level: form.announcement_level,
       announcement_message: form.announcement_message.trim(),
-      alert_webhook_url: form.alert_webhook_url.trim() || null,
-      alert_on_pending_lecturer: Boolean(form.alert_on_pending_lecturer),
-      alert_on_failed_jobs_threshold: Math.max(1, Number(form.alert_on_failed_jobs_threshold || 1)),
     }
     const res = await adminService.updateSettings(payload)
     toast.show(res.message || 'Đã lưu cài đặt hệ thống.')
@@ -73,18 +69,6 @@ async function saveSettings() {
     toast.show(requestError.message || 'Không thể lưu cài đặt hệ thống.', 'error')
   } finally {
     saving.value = false
-  }
-}
-
-async function sendTestAlert() {
-  testingAlert.value = true
-  try {
-    const res = await adminService.testAlert()
-    toast.show(res.message || 'Đã gửi cảnh báo thử nghiệm thành công.')
-  } catch (requestError) {
-    toast.show(requestError.message || 'Không thể gửi cảnh báo thử nghiệm.', 'error')
-  } finally {
-    testingAlert.value = false
   }
 }
 
@@ -100,7 +84,7 @@ onMounted(loadSettings)
     <div>
       <span class="eyebrow">QUẢN TRỊ HỆ THỐNG</span>
       <h1>Cài đặt &amp; Hạn mức</h1>
-      <p>Điều khiển công tắc AI toàn hệ thống, hạn mức sử dụng theo ngày, thông báo toàn trang và cảnh báo chủ động.</p>
+      <p>Điều khiển công tắc AI toàn hệ thống, hạn mức sử dụng theo ngày và biểu ngữ thông báo toàn trang.</p>
     </div>
     <BaseButton :loading="saving" :disabled="loading" @click="saveSettings">Lưu cài đặt</BaseButton>
   </section>
@@ -136,7 +120,18 @@ onMounted(loadSettings)
             <span class="field__label">Giới hạn xử lý tài liệu / giảng viên / ngày (0 = không giới hạn)</span>
             <input v-model.number="form.ai_daily_document_limit_per_lecturer" type="number" min="0" max="10000" />
           </label>
+          <label class="field">
+            <span class="field__label">Giới hạn hỏi Chatbot AI / sinh viên / ngày (0 = không giới hạn)</span>
+            <input v-model.number="form.ai_daily_qa_limit_per_student" type="number" min="0" max="10000" />
+          </label>
+          <label class="field">
+            <span class="field__label">Trần tổng lượt sinh AI toàn hệ thống / ngày (0 = không giới hạn)</span>
+            <input v-model.number="form.ai_daily_global_generation_limit" type="number" min="0" max="100000" />
+          </label>
         </div>
+        <p class="quota-note">
+          Các lượt bị lỗi kỹ thuật không bị trừ vào hạn mức; bộ đếm tự động đặt lại vào <strong>00:00 giờ Việt Nam</strong>.
+        </p>
       </div>
 
       <div class="usage-tables">
@@ -251,52 +246,6 @@ onMounted(loadSettings)
       </div>
     </section>
 
-    <!-- Section 3: Proactive Alerts -->
-    <section class="settings-card">
-      <header class="settings-card__header">
-        <div>
-          <h2>Cảnh báo chủ động (Webhook)</h2>
-          <p>Gửi thông báo tự động qua Webhook (Slack/Discord/Custom) khi có giảng viên chờ duyệt hoặc hàng đợi lỗi.</p>
-        </div>
-        <BaseButton
-          type="button"
-          variant="secondary"
-          :loading="testingAlert"
-          :disabled="saving"
-          @click="sendTestAlert"
-        >
-          Gửi cảnh báo thử nghiệm
-        </BaseButton>
-      </header>
-
-      <div class="settings-grid">
-        <label class="field">
-          <span class="field__label">Webhook URL</span>
-          <input
-            v-model="form.alert_webhook_url"
-            type="url"
-            maxlength="500"
-            placeholder="https://hooks.slack.com/services/..."
-          />
-        </label>
-
-        <div class="quota-fields">
-          <label class="toggle-row">
-            <input v-model="form.alert_on_pending_lecturer" type="checkbox" />
-            <div>
-              <strong>Cảnh báo khi có giảng viên mới đăng ký</strong>
-              <small>Gửi thông báo ngay khi tài khoản giảng viên ở trạng thái chờ duyệt.</small>
-            </div>
-          </label>
-
-          <label class="field">
-            <span class="field__label">Ngưỡng cảnh báo tác vụ hàng đợi lỗi</span>
-            <input v-model.number="form.alert_on_failed_jobs_threshold" type="number" min="1" max="1000" />
-          </label>
-        </div>
-      </div>
-    </section>
-
     <div class="settings-footer">
       <BaseButton type="submit" :loading="saving">Lưu cài đặt</BaseButton>
     </div>
@@ -320,6 +269,11 @@ onMounted(loadSettings)
   border: 1px solid var(--color-border);
   background: var(--color-surface);
   padding: 20px;
+}
+.quota-note {
+  margin: 0;
+  font-size: .82rem;
+  color: var(--color-text-2);
 }
 .settings-card__header {
   display: flex;

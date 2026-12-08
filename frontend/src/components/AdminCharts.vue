@@ -1,8 +1,7 @@
 <script setup>
 import { computed } from 'vue'
-import { Bar, Doughnut, Line } from 'vue-chartjs'
+import { Bar, Line } from 'vue-chartjs'
 import {
-  ArcElement,
   BarElement,
   CategoryScale,
   Chart as ChartJS,
@@ -21,7 +20,6 @@ ChartJS.register(
   PointElement,
   LineElement,
   BarElement,
-  ArcElement,
   Filler,
   Title,
   Tooltip,
@@ -101,20 +99,6 @@ const objectMatrixData = computed(() => {
   }
 })
 
-const roleData = computed(() => {
-  const roles = props.dashboard.users_by_role || {}
-  return {
-    labels: ['Sinh viên', 'Giảng viên', 'Quản trị viên'],
-    datasets: [
-      {
-        data: [roles.student || 0, roles.lecturer || 0, roles.admin || 0],
-        backgroundColor: ['#3b82f6', '#8b5cf6', '#0f766e'],
-        borderWidth: 0,
-      },
-    ],
-  }
-})
-
 const pipelineData = computed(() => {
   const trend = props.dashboard.charts?.pipeline_trend || []
   return {
@@ -155,11 +139,6 @@ const stackedBarOptions = {
   },
 }
 
-const doughnutOptions = {
-  ...baseOptions,
-  cutout: '62%',
-}
-
 const avgDocText = computed(() => {
   const val = props.dashboard.charts?.avg_doc_seconds
   return val !== null && val !== undefined ? `${val}s` : '—'
@@ -173,7 +152,7 @@ const avgGenText = computed(() => {
 
 <template>
   <section class="admin-charts-grid" aria-label="Biểu đồ phân tích hệ thống">
-    <article class="admin-panel">
+    <article class="admin-panel admin-panel--wide">
       <header class="admin-panel__header">
         <div>
           <h2>Nhịp hoạt động hệ thống</h2>
@@ -192,20 +171,8 @@ const avgGenText = computed(() => {
           <p>Theo 4 loại học liệu và trạng thái xuất bản.</p>
         </div>
       </header>
-      <div class="chart-box">
-        <Bar :data="objectMatrixData" :options="stackedBarOptions" />
-      </div>
-    </article>
-
-    <article class="admin-panel">
-      <header class="admin-panel__header">
-        <div>
-          <h2>Cơ cấu người dùng</h2>
-          <p>Tỷ lệ Sinh viên, Giảng viên và Quản trị viên.</p>
-        </div>
-      </header>
       <div class="chart-box chart-box--compact">
-        <Doughnut :data="roleData" :options="doughnutOptions" />
+        <Bar :data="objectMatrixData" :options="stackedBarOptions" />
       </div>
     </article>
 
@@ -235,6 +202,10 @@ const avgGenText = computed(() => {
   border: 1px solid var(--color-border);
   background: var(--color-surface);
   padding: 18px 20px;
+}
+
+.admin-panel--wide {
+  grid-column: 1 / -1;
 }
 
 .admin-panel__header {

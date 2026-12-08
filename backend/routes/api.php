@@ -68,6 +68,7 @@ Route::middleware('auth.token')->group(function () {
     Route::put('/auth/password', [AuthController::class, 'changePassword'])->middleware('throttle:auth-password-change');
     Route::get('/settings/documents', [DocumentController::class, 'settings']);
     Route::get('/system/announcement', [AdminSettingsController::class, 'announcement']);
+    Route::get('/me/ai-quota', [AdminSettingsController::class, 'quotaStatus']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);
     Route::get('/admin/dashboard', AdminDashboardController::class)->middleware('role:admin');
     Route::get('/admin/users', [AdminUserController::class, 'index'])->middleware('role:admin');

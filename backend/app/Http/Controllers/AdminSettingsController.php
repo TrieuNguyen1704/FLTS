@@ -33,6 +33,8 @@ class AdminSettingsController
             'ai_generation_enabled' => ['sometimes', 'boolean'],
             'ai_daily_generation_limit_per_lecturer' => ['sometimes', 'integer', 'min:0', 'max:10000'],
             'ai_daily_document_limit_per_lecturer' => ['sometimes', 'integer', 'min:0', 'max:10000'],
+            'ai_daily_qa_limit_per_student' => ['sometimes', 'integer', 'min:0', 'max:10000'],
+            'ai_daily_global_generation_limit' => ['sometimes', 'integer', 'min:0', 'max:100000'],
             'announcement_enabled' => ['sometimes', 'boolean'],
             'announcement_message' => ['sometimes', 'nullable', 'string', 'max:1000'],
             'announcement_level' => ['sometimes', 'in:info,warning,danger'],
@@ -86,6 +88,11 @@ class AdminSettingsController
     public function announcement(SystemSettingService $settings): JsonResponse
     {
         return response()->json($settings->announcement());
+    }
+
+    public function quotaStatus(Request $request, SystemSettingService $settings): JsonResponse
+    {
+        return response()->json($settings->quotaSnapshot($request->user()));
     }
 
     private function topLecturers(): array

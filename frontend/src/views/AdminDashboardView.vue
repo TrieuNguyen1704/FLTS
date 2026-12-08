@@ -25,34 +25,7 @@ const summaryItems = computed(() => {
   ]
 })
 
-const healthItems = computed(() => {
-  const health = dashboard.value?.system_health
-  if (!health) return []
-  return [
-    {
-      label: 'Cơ sở dữ liệu',
-      ok: Boolean(health.database?.ok),
-      detail: health.database?.ok ? `Kết nối tốt (${health.database?.driver || 'mysql'})` : 'Mất kết nối',
-    },
-    {
-      label: 'Dịch vụ AI (FastAPI)',
-      ok: Boolean(health.ai_service?.ok),
-      detail: health.ai_service?.ok
-        ? `Sẵn sàng · ${health.ai_service?.generation_model || 'Gemini'}`
-        : 'Không phản hồi',
-    },
-    {
-      label: 'Vector Store (Chroma)',
-      ok: Boolean(health.vector_store?.ok),
-      detail: `${health.vector_store?.total_vectors ?? 0} vectors đã lập chỉ mục`,
-    },
-    {
-      label: 'Hàng đợi nền',
-      ok: Boolean(health.queue?.ok),
-      detail: `${health.queue?.queued_jobs ?? 0} đang chờ · ${health.queue?.failed_jobs ?? 0} lỗi`,
-    },
-  ]
-})
+const aiOperational = computed(() => Boolean(dashboard.value?.system_health?.ai_service?.ok))
 
 async function loadDashboard(days = selectedDays.value) {
   selectedDays.value = days
@@ -98,9 +71,13 @@ onMounted(() => loadDashboard())
     <div>
       <span class="eyebrow">QUẢN TRỊ HỆ THỐNG</span>
       <h1>Trung tâm điều hành</h1>
-      <p>Theo dõi tài khoản, biểu đồ vận hành và sức khỏe hạ tầng từ dữ liệu hiện tại của FLTS.</p>
+      <p>Theo dõi tài khoản, biểu đồ vận hành và tiến trình học liệu từ dữ liệu hiện tại của FLTS.</p>
     </div>
     <div class="admin-heading__controls">
+      <span class="ai-status-pill" :class="aiOperational ? 'is-ok' : 'is-bad'" v-if="dashboard">
+        <span class="health-dot" :class="aiOperational ? 'is-ok' : 'is-bad'" aria-hidden="true" />
+        {{ aiOperational ? 'Dịch vụ AI: Đang hoạt động' : 'Dịch vụ AI: Đang gián đoạn' }}
+      </span>
       <div class="range-switcher" role="group" aria-label="Khoảng thời gian biểu đồ">
         <button
           v-for="option in dayOptions"
@@ -136,24 +113,13 @@ onMounted(() => loadDashboard())
           <strong>{{ dashboard.summary.pending_users }}</strong> giảng viên đang chờ duyệt →
         </RouterLink>
         <RouterLink
-          v-if="dashboard.operations?.failed_jobs > 0"
-          :to="{ name: 'admin-operations' }"
+          v-if="dashboard.operations?.documents_failed > 0 || dashboard.operations?.failed_generation_runs > 0"
+          :to="{ name: 'admin-operations', query: { status: 'failed' } }"
           class="admin-alert-pill admin-alert-pill--danger"
         >
-          <strong>{{ dashboard.operations.failed_jobs }}</strong> tác vụ hàng đợi thất bại →
+          <strong>{{ (dashboard.operations.documents_failed || 0) + (dashboard.operations.failed_generation_runs || 0) }}</strong> tài liệu/học liệu xử lý lỗi →
         </RouterLink>
       </div>
-    </section>
-
-    <section v-if="healthItems.length" class="health-bar" aria-label="Sức khỏe hệ thống">
-      <article v-for="item in healthItems" :key="item.label" class="health-item">
-        <span class="health-dot" :class="item.ok ? 'is-ok' : 'is-bad'" aria-hidden="true" />
-        <div>
-          <strong>{{ item.label }}</strong>
-          <small>{{ item.detail }}</small>
-        </div>
-      </article>
-      <RouterLink class="health-bar__link" :to="{ name: 'admin-operations' }">Vận hành &amp; Hàng đợi →</RouterLink>
     </section>
 
     <section class="admin-metrics" aria-label="Chỉ số tổng quan">
@@ -262,6 +228,7 @@ onMounted(() => loadDashboard())
 .health-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
 .health-dot.is-ok { background: #16a34a; box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.18); }
 .health-dot.is-bad { background: #dc2626; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.18); }
+.ai-status-pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--color-border); background: var(--color-surface); font-size: .82rem; font-weight: 600; }
 .health-bar__link { font-size: .85rem; font-weight: 600; white-space: nowrap; }
 
 .admin-metrics { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--color-border); background: var(--color-surface); margin-bottom: 24px; }

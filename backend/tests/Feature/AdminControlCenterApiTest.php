@@ -269,16 +269,39 @@ class AdminControlCenterApiTest extends TestCase
         $this->withToken($lecturerToken)->postJson("/api/courses/{$course->id}/documents/{$document->id}/processing-runs")
             ->assertStatus(429);
 
+        // Failed runs do NOT count against quota, so seed one failed run first and ensure it is still allowed.
+        LearningObjectGenerationRun::create([
+            'learning_object_id' => $object->id,
+            'request_id' => 'gen-failed-1',
+            'attempt_number' => 99,
+            'status' => 'failed',
+            'generation_params' => ['topic' => 'AI Systems'],
+        ]);
+        DocumentProcessingRun::create([
+            'teaching_document_id' => $document->id,
+            'requested_by' => $lecturer->id,
+            'attempt_number' => 99,
+            'status' => 'failed',
+        ]);
+
         // Re-enable AI generation, but seed today's usage at limit=1 so daily quota returns 429.
         $this->withToken($adminToken)->patchJson('/api/admin/settings', [
             'ai_generation_enabled' => true,
+            'ai_daily_global_generation_limit' => 5,
         ])->assertOk();
+
+        $this->withToken($lecturerToken)->getJson('/api/me/ai-quota')
+            ->assertOk()
+            ->assertJsonPath('generation.used', 0)
+            ->assertJsonPath('generation.limit', 1)
+            ->assertJsonPath('generation.remaining', 1)
+            ->assertJsonPath('document.used', 0);
 
         LearningObjectGenerationRun::create([
             'learning_object_id' => $object->id,
             'request_id' => 'gen-today-1',
             'attempt_number' => 1,
-            'status' => 'processed',
+            'status' => 'completed',
             'generation_params' => ['topic' => 'AI Systems'],
         ]);
         DocumentProcessingRun::create([
@@ -296,6 +319,18 @@ class AdminControlCenterApiTest extends TestCase
 
         $this->withToken($lecturerToken)->postJson("/api/courses/{$course->id}/documents/{$document->id}/processing-runs")
             ->assertStatus(429);
+
+        // Global daily generation cap blocks even when per-lecturer limit is raised.
+        $this->withToken($adminToken)->patchJson('/api/admin/settings', [
+            'ai_daily_generation_limit_per_lecturer' => 10,
+            'ai_daily_global_generation_limit' => 1,
+        ])->assertOk();
+
+        $this->withToken($lecturerToken)->postJson("/api/courses/{$course->id}/learning-objects/quizzes", [
+            'topic' => 'Attention',
+            'difficulty' => 'medium',
+            'question_count' => 5,
+        ])->assertStatus(429);
 
         $this->withToken($adminToken)->getJson('/api/admin/settings')
             ->assertOk()

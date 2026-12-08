@@ -18,6 +18,13 @@ const error = ref('')
 const messages = ref([])
 const messagesEl = ref(null)
 
+const quota = ref(null)
+
+const quotaLabel = computed(() => {
+  if (!quota.value || !quota.value.limit) return ''
+  return `Hôm nay: ${quota.value.used}/${quota.value.limit} câu`
+})
+
 const starterPrompts = computed(() => {
   const target = props.contextLabel ? `"${props.contextLabel}"` : 'mục đang xem'
   return [
@@ -35,8 +42,18 @@ function scrollToBottom() {
   })
 }
 
-watch(open, (isOpen) => {
-  if (isOpen) scrollToBottom()
+watch(open, async (isOpen) => {
+  if (isOpen) {
+    scrollToBottom()
+    if (!quota.value) {
+      try {
+        const snapshot = await studyQaService.quota()
+        if (snapshot?.study_qa) quota.value = snapshot.study_qa
+      } catch {
+        // Non-blocking quota hint.
+      }
+    }
+  }
 })
 
 async function sendMessage(promptText = question.value) {
@@ -72,6 +89,7 @@ async function sendMessage(promptText = question.value) {
         : (res.refusal_reason || 'Không tìm thấy thông tin phù hợp trong giáo trình.'),
       citations: res.citations || [],
     })
+    if (res.quota) quota.value = res.quota
   } catch (requestError) {
     error.value = requestError.message || 'Không thể kết nối trợ lý giáo trình.'
   } finally {
@@ -94,6 +112,7 @@ function clearHistory() {
           <div class="chatbot-header__title">
             <PhChatCircleDots :size="18" weight="fill" />
             <strong>Trợ lý giáo trình AI</strong>
+            <span v-if="quotaLabel" class="chatbot-quota-pill">{{ quotaLabel }}</span>
           </div>
           <small v-if="contextLabel" class="chatbot-context-pill" :title="contextLabel">
             Đang xem: {{ contextLabel }}
@@ -277,6 +296,15 @@ function clearHistory() {
   align-items: center;
   gap: 6px;
   font-size: 0.94rem;
+  flex-wrap: wrap;
+}
+
+.chatbot-quota-pill {
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
 }
 
 .chatbot-context-pill {

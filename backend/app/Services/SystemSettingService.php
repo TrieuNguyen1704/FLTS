@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\DocumentProcessingRun;
+use App\Models\LearningEvent;
 use App\Models\LearningObjectGenerationRun;
 use App\Models\SystemSetting;
 use App\Models\User;
@@ -17,6 +18,8 @@ class SystemSettingService
         'ai_generation_enabled' => ['type' => 'bool', 'default' => true],
         'ai_daily_generation_limit_per_lecturer' => ['type' => 'int', 'default' => 0],
         'ai_daily_document_limit_per_lecturer' => ['type' => 'int', 'default' => 0],
+        'ai_daily_qa_limit_per_student' => ['type' => 'int', 'default' => 0],
+        'ai_daily_global_generation_limit' => ['type' => 'int', 'default' => 0],
         'announcement_enabled' => ['type' => 'bool', 'default' => false],
         'announcement_message' => ['type' => 'string', 'default' => ''],
         'announcement_level' => ['type' => 'string', 'default' => 'info'],
@@ -115,13 +118,27 @@ class SystemSettingService
             return 'Tính năng tạo học liệu AI hiện đang được quản trị viên tạm tắt.';
         }
 
+        [$start, $end] = $this->vietnamDayRange();
+
+        $globalLimit = $this->getInt('ai_daily_global_generation_limit');
+        if ($globalLimit > 0) {
+            $globalCount = LearningObjectGenerationRun::query()
+                ->whereBetween('created_at', [$start, $end])
+                ->where('status', '!=', 'failed')
+                ->count();
+            if ($globalCount >= $globalLimit) {
+                return "Hệ thống đã đạt trần lượt sinh học liệu AI trong ngày ({$globalLimit} lượt/ngày). Vui lòng thử lại vào ngày mai.";
+            }
+        }
+
         $limit = $this->getInt('ai_daily_generation_limit_per_lecturer');
         if ($limit <= 0) {
             return null;
         }
 
         $todayCount = LearningObjectGenerationRun::query()
-            ->whereDate('created_at', today())
+            ->whereBetween('created_at', [$start, $end])
+            ->where('status', '!=', 'failed')
             ->whereHas('learningObject.course', fn ($q) => $q->where('lecturer_id', $lecturer->id))
             ->count();
 
@@ -143,8 +160,11 @@ class SystemSettingService
             return null;
         }
 
+        [$start, $end] = $this->vietnamDayRange();
+
         $todayCount = DocumentProcessingRun::query()
-            ->whereDate('created_at', today())
+            ->whereBetween('created_at', [$start, $end])
+            ->where('status', '!=', 'failed')
             ->whereHas('document.course', fn ($q) => $q->where('lecturer_id', $lecturer->id))
             ->count();
 
@@ -153,6 +173,96 @@ class SystemSettingService
         }
 
         return null;
+    }
+
+    public function ensureStudyQaAllowed(User $user): ?string
+    {
+        if (! $this->getBool('ai_generation_enabled')) {
+            return 'Tính năng AI hiện đang được quản trị viên tạm dừng.';
+        }
+
+        if ($user->role !== 'student') {
+            return null;
+        }
+
+        $limit = $this->getInt('ai_daily_qa_limit_per_student');
+        if ($limit <= 0) {
+            return null;
+        }
+
+        [$start, $end] = $this->vietnamDayRange();
+        $todayCount = LearningEvent::query()
+            ->where('user_id', $user->id)
+            ->where('event_type', 'study_qa_asked')
+            ->whereBetween('occurred_at', [$start, $end])
+            ->count();
+
+        if ($todayCount >= $limit) {
+            return "Bạn đã đạt giới hạn hỏi trợ lý AI trong ngày ({$limit} câu/ngày). Vui lòng thử lại vào ngày mai.";
+        }
+
+        return null;
+    }
+
+    public function quotaSnapshot(User $user): array
+    {
+        [$start, $end] = $this->vietnamDayRange();
+        $snapshot = [
+            'ai_enabled' => $this->getBool('ai_generation_enabled'),
+            'reset_timezone' => 'Asia/Ho_Chi_Minh',
+        ];
+
+        if ($user->role === 'student') {
+            $limit = $this->getInt('ai_daily_qa_limit_per_student');
+            $used = LearningEvent::query()
+                ->where('user_id', $user->id)
+                ->where('event_type', 'study_qa_asked')
+                ->whereBetween('occurred_at', [$start, $end])
+                ->count();
+            $snapshot['study_qa'] = $this->quotaItem($used, $limit);
+        } elseif ($user->role === 'lecturer') {
+            $genUsed = LearningObjectGenerationRun::query()
+                ->whereBetween('created_at', [$start, $end])
+                ->where('status', '!=', 'failed')
+                ->whereHas('learningObject.course', fn ($q) => $q->where('lecturer_id', $user->id))
+                ->count();
+            $docUsed = DocumentProcessingRun::query()
+                ->whereBetween('created_at', [$start, $end])
+                ->where('status', '!=', 'failed')
+                ->whereHas('document.course', fn ($q) => $q->where('lecturer_id', $user->id))
+                ->count();
+            $globalUsed = LearningObjectGenerationRun::query()
+                ->whereBetween('created_at', [$start, $end])
+                ->where('status', '!=', 'failed')
+                ->count();
+
+            $snapshot['generation'] = $this->quotaItem($genUsed, $this->getInt('ai_daily_generation_limit_per_lecturer'));
+            $snapshot['document'] = $this->quotaItem($docUsed, $this->getInt('ai_daily_document_limit_per_lecturer'));
+            $snapshot['global_generation'] = $this->quotaItem($globalUsed, $this->getInt('ai_daily_global_generation_limit'));
+        }
+
+        return $snapshot;
+    }
+
+    private function quotaItem(int $used, int $limit): array
+    {
+        return [
+            'used' => $used,
+            'limit' => $limit,
+            'remaining' => $limit > 0 ? max(0, $limit - $used) : null,
+        ];
+    }
+
+    /** @return array{0: \Illuminate\Support\Carbon, 1: \Illuminate\Support\Carbon} */
+    private function vietnamDayRange(): array
+    {
+        $appTz = (string) config('app.timezone', 'Asia/Ho_Chi_Minh');
+        $vnNow = now('Asia/Ho_Chi_Minh');
+
+        return [
+            $vnNow->copy()->startOfDay()->setTimezone($appTz),
+            $vnNow->copy()->endOfDay()->setTimezone($appTz),
+        ];
     }
 
     /** @return array<string, ?string> */
