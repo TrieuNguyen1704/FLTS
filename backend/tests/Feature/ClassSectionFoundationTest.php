@@ -109,8 +109,8 @@ class ClassSectionFoundationTest extends TestCase
         $this->app->call([new DatabaseSeeder(), 'run']);
         $this->app->call([new DatabaseSeeder(), 'run']);
 
-        $course = Course::where('code', 'FLIP-101')->firstOrFail();
-        $this->assertSame(1, Course::where('code', 'FLIP-101')->count());
+        $course = Course::where('code', 'MTH 254')->firstOrFail();
+        $this->assertSame(1, Course::where('code', 'MTH 254')->count());
         $this->assertSame(1, $course->classSections()->count());
         $this->assertSame(1, $course->primarySection()->students()->count());
     }

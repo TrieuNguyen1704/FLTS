@@ -122,8 +122,8 @@ async function submit() {
       <!-- Quick Demo Access Pills for Capstone Evaluation -->
       <div class="demo-accounts">
         <span>Tài khoản Demo:</span>
-        <button type="button" @click="fillDemo('lecturer@flts.test')">Giảng viên</button>
-        <button type="button" @click="fillDemo('student@flts.test')">Sinh viên</button>
+        <button type="button" @click="fillDemo('lan.nguyen@flts.test')">Giảng viên</button>
+        <button type="button" @click="fillDemo('khanhlinh.mth@flts.test')">Sinh viên</button>
         <button type="button" @click="fillDemo('admin@flts.test')">Admin</button>
       </div>
 

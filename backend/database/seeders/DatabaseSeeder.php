@@ -13,18 +13,19 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         // firstOrCreate keeps container restarts from creating duplicate demo identities.
-        $lecturer = User::firstOrCreate(['email' => 'lecturer@flts.test'], [
-            'name' => 'Demo Lecturer', 'password' => Hash::make('DemoPass123!'), 'role' => 'lecturer',
+        // The demo story: lecturer Lan teaches Discrete Mathematics, student Khánh Linh attends it.
+        $lecturer = User::firstOrCreate(['email' => 'lan.nguyen@flts.test'], [
+            'name' => 'ThS. Nguyễn Thị Lan', 'password' => Hash::make('DemoPass123!'), 'role' => 'lecturer',
         ]);
-        $student = User::firstOrCreate(['email' => 'student@flts.test'], [
-            'name' => 'Demo Student', 'password' => Hash::make('DemoPass123!'), 'role' => 'student',
+        $student = User::firstOrCreate(['email' => 'khanhlinh.mth@flts.test'], [
+            'name' => 'Nguyễn Khánh Linh', 'password' => Hash::make('DemoPass123!'), 'role' => 'student',
         ]);
         User::firstOrCreate(['email' => 'admin@flts.test'], [
             'name' => 'Demo Administrator', 'password' => Hash::make('DemoPass123!'), 'role' => 'admin',
         ]);
-        $course = Course::firstOrCreate(['lecturer_id' => $lecturer->id, 'code' => 'FLIP-101'], [
-            'name' => 'Flipped Learning Foundations',
-            'description' => 'Demo course for the FLTS walkthrough: upload a PDF or DOCX, process it, then generate quizzes, flashcards, mindmaps and slides.',
+        $course = Course::firstOrCreate(['lecturer_id' => $lecturer->id, 'code' => 'MTH 254'], [
+            'name' => 'Toán Rời Rạc',
+            'description' => 'Học phần nền tảng cho sinh viên năm 2 khối ngành Công nghệ Thông tin: logic mệnh đề, quy nạp, lý thuyết tổ hợp, quan hệ và đồ thị.',
         ]);
         // New courses get their default section from Course::created; this covers a demo course that
         // predates class sections in a database where the backfill migration did not run.
