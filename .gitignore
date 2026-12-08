@@ -16,3 +16,13 @@ sample_document/examples/
 backend/.phpunit.result.cache
 backend/storage/framework/testing/
 ai-service/evaluation/grading/sheets/
+# Team deliverables (Word/Excel/slides/PDF/diagrams) live locally; handover .md and jira/ stay tracked
+sample_document/*.docx
+sample_document/*.xlsx
+sample_document/*.pptx
+sample_document/*.pdf
+sample_document/*.drawio
+sample_document/.$*
+sample_document/~$*
+sample_document/English/
+sample_document/Hỏi đáp/
