@@ -44,32 +44,6 @@ async function retryDoc(run) {
   }
 }
 
-async function retryJob(job) {
-  busyKey.value = `retry-${job.uuid}`
-  try {
-    const res = await adminService.retryFailedJob(job.uuid)
-    toast.show(res.message || 'Đã đưa tác vụ vào hàng đợi chạy lại.')
-    await loadOperations()
-  } catch (requestError) {
-    toast.show(requestError.message || 'Không thể thử lại tác vụ.', 'error')
-  } finally {
-    busyKey.value = ''
-  }
-}
-
-async function deleteJob(job) {
-  busyKey.value = `del-${job.uuid}`
-  try {
-    const res = await adminService.deleteFailedJob(job.uuid)
-    toast.show(res.message || 'Đã xóa tác vụ lỗi.')
-    await loadOperations()
-  } catch (requestError) {
-    toast.show(requestError.message || 'Không thể xóa tác vụ lỗi.', 'error')
-  } finally {
-    busyKey.value = ''
-  }
-}
-
 function statusLabel(status) {
   return {
     queued: 'Đang chờ',
@@ -92,8 +66,8 @@ onMounted(loadOperations)
   <section class="page-heading ops-heading">
     <div>
       <span class="eyebrow">QUẢN TRỊ HỆ THỐNG</span>
-      <h1>Vận hành &amp; Hàng đợi</h1>
-      <p>Theo dõi tiến trình xử lý tài liệu, sinh học liệu AI và xử lý tác vụ lỗi.</p>
+      <h1>Vận hành xử lý AI</h1>
+      <p>Theo dõi tiến trình xử lý tài liệu, sinh học liệu AI và thử lại tài liệu bị lỗi.</p>
     </div>
     <div class="ops-controls">
       <select v-model="statusFilter" aria-label="Lọc theo trạng thái" @change="loadOperations">
@@ -103,17 +77,15 @@ onMounted(loadOperations)
     </div>
   </section>
 
-  <AppState v-if="loading" type="loading" title="Đang tải dữ liệu vận hành" message="Đang kiểm tra hàng đợi và lịch sử chạy nền." />
+  <AppState v-if="loading" type="loading" title="Đang tải dữ liệu vận hành" message="Đang kiểm tra lịch sử xử lý tài liệu và sinh học liệu." />
   <AppState v-else-if="error" type="error" title="Không thể tải dữ liệu" :message="error" action-label="Thử lại" @action="loadOperations" />
 
   <template v-else-if="data">
-    <section class="ops-summary" aria-label="Tóm tắt hàng đợi">
-      <article class="ops-card"><span>Hàng đợi chờ</span><strong>{{ data.summary.queued_jobs }}</strong></article>
-      <article class="ops-card"><span>Job thất bại</span><strong :class="{ 'is-danger': data.summary.failed_jobs }">{{ data.summary.failed_jobs }}</strong></article>
-      <article class="ops-card"><span>Tài liệu đang chạy</span><strong>{{ data.summary.active_document_runs }}</strong></article>
+    <section class="ops-summary" aria-label="Tóm tắt xử lý AI">
+      <article class="ops-card"><span>Tài liệu đang xử lý</span><strong>{{ data.summary.active_document_runs }}</strong></article>
       <article class="ops-card"><span>Tài liệu lỗi</span><strong :class="{ 'is-danger': data.summary.failed_document_runs }">{{ data.summary.failed_document_runs }}</strong></article>
-      <article class="ops-card"><span>Sinh AI đang chạy</span><strong>{{ data.summary.active_generation_runs }}</strong></article>
-      <article class="ops-card"><span>Sinh AI lỗi</span><strong :class="{ 'is-danger': data.summary.failed_generation_runs }">{{ data.summary.failed_generation_runs }}</strong></article>
+      <article class="ops-card"><span>Học liệu đang sinh</span><strong>{{ data.summary.active_generation_runs }}</strong></article>
+      <article class="ops-card"><span>Học liệu sinh lỗi</span><strong :class="{ 'is-danger': data.summary.failed_generation_runs }">{{ data.summary.failed_generation_runs }}</strong></article>
     </section>
 
     <div class="ops-tabs" role="tablist">
@@ -122,9 +94,6 @@ onMounted(loadOperations)
       </button>
       <button type="button" role="tab" :aria-selected="activeTab === 'generation'" :class="{ 'is-active': activeTab === 'generation' }" @click="activeTab = 'generation'">
         Sinh học liệu AI ({{ data.generation_runs.length }})
-      </button>
-      <button type="button" role="tab" :aria-selected="activeTab === 'failed_jobs'" :class="{ 'is-active': activeTab === 'failed_jobs' }" @click="activeTab = 'failed_jobs'">
-        Hàng đợi lỗi ({{ data.failed_jobs.length }})
       </button>
     </div>
 
@@ -155,7 +124,7 @@ onMounted(loadOperations)
       <AppState v-else title="Không có lượt xử lý phù hợp" message="Chưa có dữ liệu xử lý tài liệu nào khớp bộ lọc." />
     </section>
 
-    <section v-else-if="activeTab === 'generation'" class="ops-panel">
+    <section v-else class="ops-panel">
       <div v-if="data.generation_runs.length" class="ops-list">
         <article v-for="run in data.generation_runs" :key="run.id" class="ops-row">
           <div class="ops-row__main">
@@ -171,30 +140,6 @@ onMounted(loadOperations)
       </div>
       <AppState v-else title="Không có lượt sinh học liệu phù hợp" message="Chưa có dữ liệu sinh học liệu AI nào khớp bộ lọc." />
     </section>
-
-    <section v-else class="ops-panel">
-      <div v-if="data.failed_jobs.length" class="ops-list">
-        <article v-for="job in data.failed_jobs" :key="job.uuid" class="ops-row">
-          <div class="ops-row__main">
-            <strong>{{ job.job_name }}</strong>
-            <small>Queue: {{ job.queue }} · UUID: {{ job.uuid }}</small>
-            <p class="ops-error-msg">{{ job.exception_summary }}</p>
-          </div>
-          <div class="ops-row__meta">
-            <small>{{ formatDate(job.failed_at) }}</small>
-          </div>
-          <div class="ops-row__actions">
-            <BaseButton size="sm" :disabled="busyKey === `retry-${job.uuid}`" @click="retryJob(job)">
-              {{ busyKey === `retry-${job.uuid}` ? 'Đang gửi...' : 'Thử lại' }}
-            </BaseButton>
-            <BaseButton size="sm" variant="secondary" :disabled="busyKey === `del-${job.uuid}`" @click="deleteJob(job)">
-              Xóa
-            </BaseButton>
-          </div>
-        </article>
-      </div>
-      <AppState v-else title="Hàng đợi sạch" message="Không có job lỗi nào trong bảng failed_jobs." />
-    </section>
   </template>
 </template>
 
@@ -203,7 +148,7 @@ onMounted(loadOperations)
 .ops-controls { display: flex; gap: 10px; align-items: center; }
 .ops-controls select { min-height: 40px; border: 1px solid var(--color-border); border-radius: 4px; padding: 6px 10px; background: var(--color-surface); }
 
-.ops-summary { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border: 1px solid var(--color-border); background: var(--color-surface); margin-bottom: 20px; }
+.ops-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--color-border); background: var(--color-surface); margin-bottom: 20px; }
 .ops-card { padding: 14px 16px; border-right: 1px solid var(--color-border); }
 .ops-card:last-child { border-right: 0; }
 .ops-card span { display: block; color: var(--color-text-2); font-size: .82rem; }
@@ -231,10 +176,9 @@ onMounted(loadOperations)
 .status-pill.status-processing, .status-pill.status-generating, .status-pill.status-queued { background: #dbeafe; color: #1e40af; }
 
 @media (max-width: 960px) {
-  .ops-summary { grid-template-columns: repeat(3, 1fr); }
+  .ops-summary { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 640px) {
-  .ops-summary { grid-template-columns: repeat(2, 1fr); }
   .ops-row { flex-direction: column; align-items: flex-start; }
   .ops-row__meta { align-items: flex-start; text-align: left; }
 }

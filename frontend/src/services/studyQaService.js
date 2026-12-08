@@ -5,4 +5,5 @@ export const studyQaService = {
     method: 'POST',
     body: JSON.stringify(payload),
   }),
+  quota: () => apiRequest('/me/ai-quota'),
 }
