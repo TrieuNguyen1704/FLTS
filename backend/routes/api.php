@@ -2,7 +2,10 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AdminAuditLogController;
+use App\Http\Controllers\AdminCourseController;
 use App\Http\Controllers\AdminDashboardController;
+use App\Http\Controllers\AdminOperationsController;
+use App\Http\Controllers\AdminSettingsController;
 use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\BackgroundTaskController;
 use App\Http\Controllers\ClassSectionController;
@@ -63,12 +66,25 @@ Route::middleware('auth.token')->group(function () {
     Route::get('/courses/{course}/ranking', [LearningRankingController::class, 'show']);
     Route::put('/auth/password', [AuthController::class, 'changePassword'])->middleware('throttle:auth-password-change');
     Route::get('/settings/documents', [DocumentController::class, 'settings']);
+    Route::get('/system/announcement', [AdminSettingsController::class, 'announcement']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);
     Route::get('/admin/dashboard', AdminDashboardController::class)->middleware('role:admin');
     Route::get('/admin/users', [AdminUserController::class, 'index'])->middleware('role:admin');
     Route::get('/admin/users/{user}', [AdminUserController::class, 'show'])->middleware('role:admin');
     Route::patch('/admin/users/{user}', [AdminUserController::class, 'update'])->middleware('role:admin');
+    Route::post('/admin/users/{user}/revoke-session', [AdminUserController::class, 'revokeSession'])->middleware('role:admin');
+    Route::post('/admin/users/{user}/resend-verification', [AdminUserController::class, 'resendVerification'])->middleware('role:admin');
+    Route::post('/admin/users/{user}/reject', [AdminUserController::class, 'reject'])->middleware('role:admin');
+    Route::get('/admin/courses', [AdminCourseController::class, 'index'])->middleware('role:admin');
+    Route::get('/admin/settings', [AdminSettingsController::class, 'show'])->middleware('role:admin');
+    Route::patch('/admin/settings', [AdminSettingsController::class, 'update'])->middleware('role:admin');
+    Route::post('/admin/settings/test-alert', [AdminSettingsController::class, 'testAlert'])->middleware('role:admin');
     Route::get('/admin/audit-logs', [AdminAuditLogController::class, 'index'])->middleware('role:admin');
+    Route::get('/admin/audit-logs/export', [AdminAuditLogController::class, 'export'])->middleware('role:admin');
+    Route::get('/admin/operations', [AdminOperationsController::class, 'index'])->middleware('role:admin');
+    Route::post('/admin/operations/documents/{document}/retry', [AdminOperationsController::class, 'retryDocumentRun'])->middleware('role:admin');
+    Route::post('/admin/operations/failed-jobs/{uuid}/retry', [AdminOperationsController::class, 'retryFailedJob'])->middleware('role:admin');
+    Route::delete('/admin/operations/failed-jobs/{uuid}', [AdminOperationsController::class, 'deleteFailedJob'])->middleware('role:admin');
     Route::get('/courses', [CourseController::class, 'index']);
     Route::get('/courses/{course}', [CourseController::class, 'show']);
     Route::post('/courses', [CourseController::class, 'store'])->middleware('role:lecturer');

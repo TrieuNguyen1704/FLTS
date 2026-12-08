@@ -8,6 +8,7 @@ use App\Models\DocumentProcessingRun;
 use App\Models\TeachingDocument;
 use App\Services\RagService;
 use App\Services\RagServiceException;
+use App\Services\SystemSettingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -17,6 +18,9 @@ class DocumentProcessingController
     public function start(Request $request, Course $course, TeachingDocument $document): JsonResponse
     {
         $this->ensureOwner($request, $course, $document);
+        if ($blocked = app(SystemSettingService::class)->ensureDocumentProcessingAllowed($request->user())) {
+            return response()->json(['message' => $blocked], 429);
+        }
         if ($document->processing_status === 'processing') {
             return response()->json(['message' => 'Tài liệu này đang được xử lý.'], 422);
         }
@@ -32,6 +36,9 @@ class DocumentProcessingController
     public function retry(Request $request, Course $course, TeachingDocument $document, RagService $rag): JsonResponse
     {
         $this->ensureOwner($request, $course, $document);
+        if ($blocked = app(SystemSettingService::class)->ensureDocumentProcessingAllowed($request->user())) {
+            return response()->json(['message' => $blocked], 429);
+        }
         abort_unless($document->processing_status === 'failed', 422, 'Chỉ có thể xử lý lại tài liệu đã bị lỗi.');
 
         try {

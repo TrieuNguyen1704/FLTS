@@ -18,6 +18,9 @@ const detailOpen = ref(false)
 const detailLoading = ref(false)
 const detail = ref(null)
 const saving = ref(false)
+const actionBusy = ref('')
+const rejectOpen = ref(false)
+const rejectReason = ref('')
 const form = reactive({ role: '', account_status: '' })
 
 async function loadUsers(page = 1) {
@@ -39,6 +42,8 @@ async function openUser(user) {
   detailOpen.value = true
   detailLoading.value = true
   detail.value = null
+  rejectOpen.value = false
+  rejectReason.value = ''
   try {
     detail.value = await adminService.getUser(user.id)
     form.role = detail.value.user.role
@@ -66,6 +71,53 @@ async function saveUser() {
     toast.show(requestError.message || 'Không thể cập nhật tài khoản.', 'error')
   } finally {
     saving.value = false
+  }
+}
+
+async function revokeSession() {
+  if (!detail.value?.user) return
+  actionBusy.value = 'revoke'
+  try {
+    const res = await adminService.revokeUserSession(detail.value.user.id)
+    toast.show(res.message || 'Đã thu hồi phiên đăng nhập của tài khoản.')
+  } catch (requestError) {
+    toast.show(requestError.message || 'Không thể thu hồi phiên đăng nhập.', 'error')
+  } finally {
+    actionBusy.value = ''
+  }
+}
+
+async function resendVerification() {
+  if (!detail.value?.user) return
+  actionBusy.value = 'verify'
+  try {
+    const res = await adminService.resendUserVerification(detail.value.user.id)
+    toast.show(res.message || 'Đã gửi lại email xác minh.')
+  } catch (requestError) {
+    toast.show(requestError.message || 'Không thể gửi lại email xác minh.', 'error')
+  } finally {
+    actionBusy.value = ''
+  }
+}
+
+async function submitReject() {
+  if (!detail.value?.user) return
+  const reason = rejectReason.value.trim()
+  if (reason.length < 5) {
+    toast.show('Vui lòng nhập lý do từ chối tối thiểu 5 ký tự.', 'error')
+    return
+  }
+  actionBusy.value = 'reject'
+  try {
+    const res = await adminService.rejectLecturer(detail.value.user.id, reason)
+    toast.show(res.message || 'Đã từ chối tài khoản giảng viên.')
+    rejectOpen.value = false
+    rejectReason.value = ''
+    await Promise.all([loadUsers(filters.page), openUser(detail.value.user)])
+  } catch (requestError) {
+    toast.show(requestError.message || 'Không thể từ chối tài khoản.', 'error')
+  } finally {
+    actionBusy.value = ''
   }
 }
 
@@ -118,7 +170,11 @@ onMounted(() => loadUsers())
   <AppModal v-model="detailOpen" title="Chi tiết tài khoản" confirm-label="Lưu quyền truy cập" :loading="saving" @confirm="saveUser">
     <AppState v-if="detailLoading" type="loading" title="Đang tải chi tiết" message="Đang tổng hợp dữ liệu liên quan đến tài khoản." />
     <template v-else-if="detail">
-      <div class="account-identity"><strong>{{ detail.user.name }}</strong><span>{{ detail.user.email }}</span><small>Hoạt động học gần nhất: {{ formatDate(detail.last_learning_activity_at) }}</small></div>
+      <div class="account-identity">
+        <strong>{{ detail.user.name }}</strong>
+        <span>{{ detail.user.email }}</span>
+        <small>Hoạt động học gần nhất: {{ formatDate(detail.last_learning_activity_at) }} · {{ detail.user.email_verified_at ? 'Đã xác minh email' : 'Chưa xác minh email' }}</small>
+      </div>
       <div class="impact-grid">
         <div><span>Khóa học sở hữu</span><strong>{{ detail.impact.owned_courses }}</strong></div><div><span>Khóa học tham gia</span><strong>{{ detail.impact.enrolled_courses }}</strong></div><div><span>Tài liệu tải lên</span><strong>{{ detail.impact.uploaded_documents }}</strong></div><div><span>Học liệu đã tạo</span><strong>{{ detail.impact.created_learning_objects }}</strong></div><div><span>Lần làm Quiz</span><strong>{{ detail.impact.quiz_attempts }}</strong></div><div><span>Hoạt động học</span><strong>{{ detail.impact.learning_events }}</strong></div>
       </div>
@@ -128,6 +184,54 @@ onMounted(() => loadUsers())
         <p v-if="form.role !== detail.user.role || form.account_status !== detail.user.account_status" class="access-warning">Thay đổi quyền hoặc tạm khóa sẽ kết thúc phiên đăng nhập hiện tại của người dùng. Hành động này được ghi vào lịch sử quản trị.</p>
       </div>
       <p v-else class="access-warning">Không thể tự thay đổi vai trò hoặc trạng thái của tài khoản đang đăng nhập.</p>
+
+      <div v-if="detail.user.id !== authStore.user.value?.id || !detail.user.email_verified_at" class="account-actions">
+        <div class="account-actions__row">
+          <BaseButton
+            v-if="detail.user.id !== authStore.user.value?.id"
+            variant="secondary"
+            :loading="actionBusy === 'revoke'"
+            :disabled="Boolean(actionBusy)"
+            @click="revokeSession"
+          >
+            Thu hồi phiên đăng nhập
+          </BaseButton>
+          <BaseButton
+            v-if="!detail.user.email_verified_at"
+            variant="secondary"
+            :loading="actionBusy === 'verify'"
+            :disabled="Boolean(actionBusy)"
+            @click="resendVerification"
+          >
+            Gửi lại email xác minh
+          </BaseButton>
+          <BaseButton
+            v-if="detail.user.account_status === 'pending' && detail.user.id !== authStore.user.value?.id"
+            variant="danger"
+            :disabled="Boolean(actionBusy)"
+            @click="rejectOpen = !rejectOpen"
+          >
+            Từ chối giảng viên
+          </BaseButton>
+        </div>
+
+        <form v-if="rejectOpen && detail.user.account_status === 'pending'" class="reject-box" @submit.prevent="submitReject">
+          <label class="field">
+            <span class="field__label">Lý do từ chối (gửi qua email cho giảng viên)</span>
+            <textarea
+              v-model="rejectReason"
+              rows="3"
+              maxlength="500"
+              placeholder="Ví dụ: Email không thuộc giảng viên chính thức hoặc thiếu thông tin xác minh."
+              required
+            />
+          </label>
+          <div class="reject-box__actions">
+            <BaseButton variant="secondary" type="button" @click="rejectOpen = false">Hủy</BaseButton>
+            <BaseButton variant="danger" type="submit" :loading="actionBusy === 'reject'">Xác nhận từ chối</BaseButton>
+          </div>
+        </form>
+      </div>
     </template>
   </AppModal>
 </template>
@@ -147,6 +251,11 @@ onMounted(() => loadUsers())
 .impact-grid span { color: var(--color-text-2); font-size: .8rem; }
 .permission-form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .access-warning { grid-column: 1 / -1; margin: 0; padding: 10px 12px; border-left: 3px solid var(--color-warning); background: var(--color-warning-bg); color: var(--color-warning); font-size: .86rem; }
+.account-actions { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--color-border); display: flex; flex-direction: column; gap: 12px; }
+.account-actions__row { display: flex; flex-wrap: wrap; gap: 8px; }
+.reject-box { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--color-danger-border); background: var(--color-danger-bg); border-radius: 6px; }
+.reject-box textarea { width: 100%; border: 1px solid var(--color-border); border-radius: 4px; padding: 8px 10px; background: var(--color-surface); font-family: inherit; }
+.reject-box__actions { display: flex; justify-content: flex-end; gap: 8px; }
 @media (max-width: 900px) { .account-filters { grid-template-columns: 1fr 1fr; } .document-table-wrap { overflow-x: auto; } .account-table { min-width: 900px; } }
 @media (max-width: 620px) { .account-filters { grid-template-columns: 1fr; } .pagination-bar { align-items: flex-start; flex-direction: column; } .impact-grid { grid-template-columns: 1fr 1fr; } .permission-form { grid-template-columns: 1fr; } }
 

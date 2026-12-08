@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Mail\LecturerApprovedMail;
+use App\Mail\LecturerRejectedMail;
+use App\Mail\WelcomeMail;
 use App\Models\AdminAuditLog;
 use App\Models\LearningEvent;
 use App\Models\User;
@@ -36,7 +38,7 @@ class AdminUserController
         $perPage = (int) ($data['per_page'] ?? 20);
 
         $users = User::query()
-            ->select(['id', 'name', 'email', 'role', 'account_status', 'created_at', 'updated_at'])
+            ->select(['id', 'name', 'email', 'role', 'account_status', 'email_verified_at', 'created_at', 'updated_at'])
             ->withCount(self::ACCOUNT_COUNTS)
             ->when($query !== '', fn ($builder) => $builder->where(function ($matching) use ($query) {
                 $matching->where('name', 'like', "%{$query}%")->orWhere('email', 'like', "%{$query}%");
@@ -165,6 +167,103 @@ class AdminUserController
         ]);
     }
 
+    public function revokeSession(Request $request, User $user): JsonResponse
+    {
+        $actor = $request->user();
+        abort_if($actor->id === $user->id, 422, 'Bạn không thể tự thu hồi phiên đăng nhập của chính mình.');
+
+        $hadToken = $user->api_token_hash !== null;
+        $audit = DB::transaction(function () use ($request, $actor, $user, $hadToken) {
+            $user->forceFill(['api_token_hash' => null])->save();
+
+            return AdminAuditLog::create([
+                'admin_id' => $actor->id,
+                'target_user_id' => $user->id,
+                'action' => 'account_session_revoked',
+                'before_values' => ['has_active_session' => $hadToken],
+                'after_values' => ['has_active_session' => false],
+                'ip_address' => $request->ip(),
+                'user_agent' => mb_substr((string) $request->userAgent(), 0, 500),
+            ]);
+        });
+
+        return response()->json([
+            'message' => 'Đã thu hồi phiên đăng nhập của tài khoản.',
+            'audit_id' => $audit->id,
+        ]);
+    }
+
+    public function resendVerification(Request $request, User $user): JsonResponse
+    {
+        abort_if($user->email_verified_at !== null, 422, 'Tài khoản này đã xác minh email rồi.');
+
+        try {
+            Mail::to($user->email)->send(new WelcomeMail($user));
+        } catch (\Throwable $e) {
+            Log::warning('Failed to resend verification email: '.$e->getMessage());
+        }
+
+        $audit = AdminAuditLog::create([
+            'admin_id' => $request->user()->id,
+            'target_user_id' => $user->id,
+            'action' => 'account_verification_resent',
+            'before_values' => ['email_verified_at' => null],
+            'after_values' => ['email' => $user->email],
+            'ip_address' => $request->ip(),
+            'user_agent' => mb_substr((string) $request->userAgent(), 0, 500),
+        ]);
+
+        return response()->json([
+            'message' => 'Đã gửi lại email xác minh cho tài khoản.',
+            'audit_id' => $audit->id,
+        ]);
+    }
+
+    public function reject(Request $request, User $user): JsonResponse
+    {
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'min:5', 'max:500'],
+        ]);
+
+        abort_if($user->account_status !== 'pending', 422, 'Chỉ có thể từ chối tài khoản đang ở trạng thái chờ duyệt.');
+
+        $reason = trim($data['reason']);
+        $before = ['account_status' => $user->account_status];
+        $after = ['account_status' => 'suspended', 'reason' => $reason];
+
+        $audit = DB::transaction(function () use ($request, $user, $before, $after) {
+            $user->forceFill([
+                'account_status' => 'suspended',
+                'api_token_hash' => null,
+            ])->save();
+
+            return AdminAuditLog::create([
+                'admin_id' => $request->user()->id,
+                'target_user_id' => $user->id,
+                'action' => 'lecturer_rejected',
+                'before_values' => $before,
+                'after_values' => $after,
+                'ip_address' => $request->ip(),
+                'user_agent' => mb_substr((string) $request->userAgent(), 0, 500),
+            ]);
+        });
+
+        try {
+            Mail::to($user->email)->send(new LecturerRejectedMail($user, $reason));
+        } catch (\Throwable $e) {
+            Log::warning('Failed to send lecturer rejection email: '.$e->getMessage());
+        }
+
+        $user->refresh()->loadCount(self::ACCOUNT_COUNTS);
+
+        return response()->json([
+            'user' => $this->accountRow($user),
+            'impact' => $this->impact($user),
+            'audit_id' => $audit->id,
+            'message' => 'Đã từ chối tài khoản giảng viên.',
+        ]);
+    }
+
     private function accountRow(User $user): array
     {
         return [
@@ -173,6 +272,7 @@ class AdminUserController
             'email' => $user->email,
             'role' => $user->role,
             'account_status' => $user->account_status,
+            'email_verified_at' => $user->email_verified_at?->toISOString(),
             'created_at' => $user->created_at?->toISOString(),
             'updated_at' => $user->updated_at?->toISOString(),
             'impact' => $this->impact($user),
