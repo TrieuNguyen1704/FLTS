@@ -44,10 +44,10 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 
 | Mục | Giá trị |
 |---|---|
-| Commit đã giải thích tới | `6586d04` (Merge PR #87), ngày 07/12/2026 |
+| Commit đã giải thích tới | `2e5a29a` (Merge PR #92), ngày 08/12/2026; cộng nhánh `feat/remove-demo-login-buttons` (K-37, mục này nằm sẵn trong PR đó) |
 | Bản bàn giao gia sư làm nền | `sample_document/FLTS_SYSTEM_TUTOR_HANDOVER_PROMPT.md`, commit `9c903bd`, ngày 09/11/2026 |
-| PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43, #44 (chỉ thêm file này), #45, #46, #47, #48, #49, #50, #51, #52, #53, #54, #55, #56, #57, #58 (chỉ tài liệu), #59, #61 (bỏ cảnh báo OCR, đã ghi trong K-18), #62, #63, #64 (chỉ tài liệu), #65, #66 (chỉ tài liệu), #67, #68, #69 (chỉ tài liệu), #70, #71, #72, #73, #74 (gồm cả nhánh `docs/sync-pr70-73`), #75 (chỉ tài liệu), #76, #77, #78 (chỉ tài liệu), #79, #80 (chỉ tài liệu), #81, #82 (chỉ tài liệu), #83, #84 (chỉ tài liệu), #85, #86 (chỉ tài liệu), #87 |
-| Cập nhật lần cuối | 07/12/2026, Claude Code |
+| PR đã giải thích kể từ bản nền | #36, #37, #38, #39, #40, #41, #42, #43, #44 (chỉ thêm file này), #45, #46, #47, #48, #49, #50, #51, #52, #53, #54, #55, #56, #57, #58 (chỉ tài liệu), #59, #61 (bỏ cảnh báo OCR, đã ghi trong K-18), #62, #63, #64 (chỉ tài liệu), #65, #66 (chỉ tài liệu), #67, #68, #69 (chỉ tài liệu), #70, #71, #72, #73, #74 (gồm cả nhánh `docs/sync-pr70-73`), #75 (chỉ tài liệu), #76, #77, #78 (chỉ tài liệu), #79, #80 (chỉ tài liệu), #81, #82 (chỉ tài liệu), #83, #84 (chỉ tài liệu), #85, #86 (chỉ tài liệu), #87, #88 (chỉ tài liệu), #89 (viết lại README, chỉ tài liệu), #90, #91, #92, PR của nhánh `feat/remove-demo-login-buttons` |
+| Cập nhật lần cuối | 08/12/2026, Claude Code |
 
 ---
 
@@ -61,12 +61,12 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 | Mục lục PDF (bookmark) | Lấy bookmark nếu có | Bookmark được **chấm chất lượng**. Bookmark kém thì bị bỏ toàn bộ và hệ thống tự suy luận heading | §4 K-03, K-04 |
 | Chặn chủ đề lạc đề | Không có | **TopicGuard**: ngưỡng cosine 0.48 / 0.60 cộng Gemini phán xét, kiểm ở 3 lớp. Trả 422 `TOPIC_NOT_IN_SOURCE` | §4 K-01 |
 | Gói Gemini | Gói miễn phí, hay bị 429 | **Tier 1 trả phí** từ 10/11/2026. Model **không đổi**: `gemini-embedding-2` (768 chiều), `gemini-3.5-flash-lite` | §4 K-02 |
-| Số test | 69 PHPUnit, 61 pytest | **204 PHPUnit / 1334 assertion** (chạy thật ngày 03/12/2026 trên SQLite, PR #79; CI của PR #79 đạt cả SQLite và MySQL). pytest: **149** (đếm ngày 25/11; CI ngày 03/12 đạt) | `SESSION_HANDOVER.md` §4 |
+| Số test | 69 PHPUnit, 61 pytest | **213 PHPUnit / 1432 assertion** (chạy thật ngày 08/12/2026 trên SQLite, `main` sau PR #92). pytest: **149** (đếm ngày 25/11, chưa đếm lại sau PR #91 có thêm `test_study_qa.py`) | `SESSION_HANDOVER.md` §4 |
 | Lớp học phần | Không có; sinh viên ghi danh thẳng vào khóa | Khóa học → **lớp học phần** → sinh viên. Mỗi khóa có ít nhất một lớp (mặc định "Lớp 1"); mã tham gia thuộc về lớp. Tài liệu và vector vẫn ở mức khóa | §4 K-09 |
 | CI GitHub | `php -l`, PHPUnit, `npm run build` | 5 job: `backend-quality`, `backend`, `backend-mysql`, `frontend`, `ai-service` (pytest với ChromaDB thật, không cần khóa Gemini). `backend` và `frontend` là check bắt buộc để merge. **Từ 11/11 đến 03/12 CI không chạy** do lỗi file workflow; đã sửa ở PR #76 | §4 K-08, K-28 |
 | Rate limit và bảo mật nhập liệu | Không có rate limit | Có giới hạn cho đăng nhập, đăng ký, đặt lại mật khẩu, tạo học liệu, source-preview. Vượt ngưỡng trả 429 `RATE_LIMITED`. Mật khẩu mới cần chữ và số | §4 K-07 |
 | Dữ liệu trên máy | Có học liệu và giáo trình cũ | Ngày 11/11/2026 đã **xóa toàn bộ học liệu và 3 giáo trình cũ**, giữ tài khoản, khóa học, enrollment. Toán rời rạc đã upload và xử lý lại thành công (doc 17, run 41). Triết học và Kinh tế vi mô đang chờ upload | §4 K-04 |
-| Bảng MySQL mới/đổi | n/a | `document_sections` thêm `content_word_count`, `summary`, `summary_hash`, `summary_source`, `summary_key_points`, `summary_vector_id`. `document_chunks` thêm `node_type` | §4 K-03 |
+| Bảng MySQL mới/đổi | n/a | `document_sections` thêm `content_word_count`, `summary`, `summary_hash`, `summary_source`, `summary_key_points`, `summary_vector_id`. `document_chunks` thêm `node_type`. **Bảng mới `system_settings`** (08/12, cài đặt hệ thống do admin chỉnh) | §4 K-03, K-35 |
 | Tài liệu trong `docs/` | 15 file status/evidence/sprint | Đã gỡ 15 file đó. `docs/` còn `CODEBASE_GUIDE_VI.md`, `ADMIN_CONTROL_CENTER_STATUS.md` và `reference/` (tài liệu chính thức .docx/.xlsx). File cũ vẫn còn trong lịch sử Git | §4 K-05 |
 | Mục 15 bản bàn giao (bản đồ tài liệu) | Trỏ tới `docs/LEARNING_OBJECT_RAG_QUALITY_ARCHITECTURE.md`, `docs/RAG_INGESTION_RELIABILITY.md`, `docs/SPRINT_*` | Các file này **không còn**. Nội dung kiến trúc RAG hiện nằm trong `README.md`, `docs/CODEBASE_GUIDE_VI.md` và `PROJECT_CONTEXT.md` mục 54 | §4 K-05 |
 | Bộ slide (quá nửa trang nằm ngang) | Không nhắc | Được sửa chữ (VNI, chữ tách, chữ dính) rồi được Gemini chia chương và mục theo trang bắt đầu (`structure_source = slide_outline`). Không dựng được mục lục đạt yêu cầu thì là một mục theo tên file | §4 K-23 |
@@ -80,6 +80,123 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 ## 4. Nhật ký kiến thức (mới nhất ở trên)
 
 Mỗi mục có: điều gì thay đổi (nói đơn giản), khái niệm mới cần dạy, file liên quan, điều cũ bị lỗi thời, và câu hỏi kiểm tra.
+
+### K-37 · 08/12/2026 · PR #92 và nhánh `feat/remove-demo-login-buttons` · Tài khoản demo là cô Lan và Khánh Linh; bỏ nút đăng nhập nhanh
+
+**Chuyện gì xảy ra.**
+- **PR #92:** seeder không còn tạo "Demo Lecturer" (`lecturer@flts.test`), "Demo Student" (`student@flts.test`) và khóa mẫu `FLIP-101`. Seeder giờ tạo:
+  - giảng viên **ThS. Nguyễn Thị Lan** `lan.nguyen@flts.test`;
+  - sinh viên **Nguyễn Khánh Linh** `khanhlinh.mth@flts.test`;
+  - khóa `MTH 254` Toán Rời Rạc của cô Lan, có Khánh Linh ghi danh.
+
+  `admin@flts.test` giữ nguyên. Mật khẩu vẫn là `DemoPass123!`.
+- **Nhánh `feat/remove-demo-login-buttons`:** xóa hẳn hàng nút "Tài khoản Demo: Giảng viên / Sinh viên / Admin" ở trang đăng nhập, gồm cả hàm `fillDemo` và CSS `.demo-accounts`. Muốn đăng nhập thì gõ email và mật khẩu như người dùng thật. Mục K-37 này nằm sẵn trong PR của nhánh đó.
+- **Dữ liệu trên máy dev**, tạo bằng script, không nằm trong seeder:
+  - **ThS. Phạm Minh Tuấn** `tuan.pham@flts.test` dạy khóa PHI 150 Triết Học Mác-Lênin (khóa 25);
+  - **ThS. Lê Thu Hương** `huong.le@flts.test` dạy khóa ECO 251 Kinh Tế Vi Mô (khóa 26);
+  - 2 khóa này trước đó do cô Lan tạo để làm bộ học liệu chấm S3a, nay được chuyển chủ;
+  - cả 24 sinh viên lớp MTH 254 đều tham gia thêm 2 khóa này;
+  - mỗi khóa có 4 học liệu đã xuất bản (Quiz, Flashcard, Slide, Mindmap; mã 120–127);
+  - 2 giảng viên mới có đủ trang cá nhân: ảnh đại diện, ảnh bìa, giới thiệu, giờ tiếp sinh viên, số điện thoại, liên kết.
+
+**Khái niệm cần dạy.**
+- **Seeder chạy mỗi lần container `api` khởi động** và dùng `firstOrCreate`. Vì vậy seeder chỉ tạo khi chưa có, không sửa và không xóa dữ liệu đã có. Trên máy dev, 2 tài khoản cũ `lecturer@flts.test` và `student@flts.test` **vẫn còn** trong database, chỉ là seeder không tạo nữa. Khóa 5, 8, 9 của `lecturer@flts.test` chứa 3 giáo trình (doc 17, 21, 22) mà bộ đo tìm kiếm chính thức dùng.
+- **Chuyển chủ khóa học** là đổi `courses.lecturer_id` và người tạo trong `teaching_documents.uploaded_by`, `document_processing_runs.requested_by`, `learning_objects.created_by`, `learning_object_versions.created_by`. Nội dung học liệu không đổi. Bộ chấm vẫn dùng đúng phiên bản 1.
+- **Không tạo học liệu mới** cho 2 khóa này, nên không tốn Gemini. 8 học liệu này **cũng là bộ học liệu chấm S3a bài 2**, không được sửa hay tạo lại.
+
+**File chính:** `backend/database/seeders/DatabaseSeeder.php`, `backend/tests/Feature/ClassSectionFoundationTest.php` (test seeder đổi `FLIP-101` thành `MTH 254`), `frontend/src/views/LoginView.vue`, `frontend/src/assets/main.css`, `README.md`, `docs/CODEBASE_GUIDE_VI.md`.
+
+**Kiểm tra thật:**
+- Test seeder đạt.
+- Đăng nhập bằng Khánh Linh qua API: thấy 3 khóa (Toán Rời Rạc 8 học liệu, Triết học 4, Kinh tế vi mô 4).
+- `npm run build` đạt sau khi xóa nút.
+- Trước khi sửa dữ liệu đã sao lưu database: `backups/flts-before-demo-lecturers-2026-12-08.sql`.
+
+**Điều cũ bị lỗi thời.**
+- "Tài khoản demo là `lecturer@flts.test` / `student@flts.test`, khóa mẫu `FLIP-101`": nay là cô Lan và Khánh Linh, khóa `MTH 254`.
+- "Trang đăng nhập có nút điền nhanh tài khoản demo": nay đã bỏ.
+
+**Câu hỏi kiểm tra.**
+1. Sau PR #92, đăng nhập bằng `lecturer@flts.test` trên máy dev còn được không? Trên một máy cài mới thì sao?
+   - **Đáp án:** Trên máy dev vẫn được, vì tài khoản đã có sẵn trong database và seeder không xóa. Trên máy cài mới thì không, vì seeder không còn tạo tài khoản này.
+2. Vì sao chuyển chủ khóa Triết học và Kinh tế vi mô thay vì tạo khóa mới cho 2 giảng viên mới?
+   - **Đáp án:** Không phải tải và xử lý lại giáo trình, không tốn Gemini. Bộ học liệu chấm S3a vẫn giữ nguyên nội dung. Cô Lan chỉ còn dạy Toán rời rạc, đúng với kịch bản demo.
+
+### K-36 · 08/12/2026 · PR #91 · Trợ lý hỏi đáp theo giáo trình cho sinh viên
+
+**Chuyện gì xảy ra.** Sinh viên có một **khung chat nổi** khi xem Mindmap, xem Slide và xem lại bài Quiz. Sinh viên hỏi bằng tiếng Việt, trợ lý trả lời **chỉ dựa trên giáo trình của khóa** và kèm trích dẫn nguồn. Câu ngoài giáo trình bị từ chối.
+
+**Cách hoạt động (từ dễ đến kỹ thuật):**
+1. Sinh viên gõ câu hỏi. Giao diện gửi kèm tối đa 6 lượt chat trước và một "gợi ý ngữ cảnh", ví dụ nút mindmap hay slide đang xem, hoặc câu quiz đang xem lại.
+2. **Backend** `POST /api/courses/{course}/study-qa` (`StudentStudyQaController`) kiểm tra:
+   - người hỏi là sinh viên của khóa hoặc giảng viên chủ khóa;
+   - admin chưa tắt AI;
+   - khóa đã có giáo trình được xử lý.
+
+   Giới hạn **20 câu mỗi phút mỗi người** (`throttle:study-qa`). Câu hỏi dài 3–1.500 ký tự.
+3. **AI service** `POST /internal/v1/tutor/ask` (`app/generators/study_qa.py`):
+   - Tìm các đoạn giáo trình liên quan trong Chroma. Câu hỏi ngắn thì ghép thêm câu hỏi trước và gợi ý ngữ cảnh để tìm cho đúng.
+   - Nếu độ giống cao nhất dưới ngưỡng TopicGuard (`TOPIC_MIN_SIMILARITY`), trợ lý **từ chối ngay mà không gọi Gemini**: "Câu hỏi này nằm ngoài phạm vi giáo trình…".
+   - Nếu không, Gemini trả JSON gồm `supported`, câu trả lời và số thứ tự nguồn. Prompt bắt chỉ dùng các đoạn được đưa vào, và coi câu hỏi, lịch sử chat, gợi ý là **dữ liệu không đáng tin**, không phải lệnh, để chống prompt injection.
+   - Gemini tự nhận nguồn không đủ thì trả lời từ chối. Số nguồn sai bị loại bỏ.
+4. Mỗi câu sinh viên hỏi được ghi một `learning_events` loại `study_qa_asked`, kèm có trả lời được hay không và số trích dẫn.
+
+**Khái niệm cần dạy.**
+- **RAG hỏi đáp và RAG tạo học liệu dùng chung một nền:** cùng kho vector, cùng TopicGuard, cùng cách trích dẫn. Khác nhau ở đầu ra (câu trả lời thay vì quiz) và ở chỗ có lịch sử hội thoại.
+- **Hai lớp chặn lạc đề:** lớp ngưỡng độ giống thì rẻ, không tốn Gemini. Lớp Gemini tự đánh giá thì bắt được trường hợp đoạn văn giống chữ nhưng không trả lời được câu hỏi.
+
+**File chính:** `ai-service/app/generators/study_qa.py`, `ai-service/app/routers/retrieval.py`, `ai-service/app/schemas/retrieval.py`, `backend/app/Http/Controllers/StudentStudyQaController.php`, `frontend/src/components/StudyQaAssistant.vue`, `frontend/src/views/StudentMindmapView.vue`, `StudentSlideView.vue`, `QuizAttemptView.vue`. Test: `ai-service/tests/test_study_qa.py`, `backend/tests/Feature/StudentStudyQaApiTest.php`.
+
+**Điều cũ bị lỗi thời.** "Sinh viên chỉ học bằng học liệu dựng sẵn, không hỏi được AI": nay hỏi được, trong phạm vi giáo trình.
+
+**Những điểm người học hay hiểu nhầm:**
+- "Đây là chatbot như ChatGPT": sai. Trợ lý chỉ trả lời từ đoạn giáo trình tìm được và phải ghi nguồn. Câu ngoài giáo trình bị từ chối.
+- "Bộ đo S3a đã đo trợ lý này": sai. Bộ đo tìm kiếm chỉ đo phần tìm đoạn. **Chất lượng câu trả lời của trợ lý chưa được đo.**
+
+**Câu hỏi kiểm tra.**
+1. Sinh viên hỏi "còn ví dụ khác không?". Làm sao hệ thống biết đang nói về chủ đề nào?
+   - **Đáp án:** Câu hỏi ngắn dưới 40 ký tự thì truy vấn tìm kiếm được ghép thêm câu hỏi trước của sinh viên và gợi ý ngữ cảnh (nút mindmap, slide, câu quiz đang xem). Gemini cũng nhận tối đa 6 lượt chat gần nhất.
+2. Vì sao câu lạc đề rõ ràng có thể bị từ chối mà không tốn lượt gọi Gemini?
+   - **Đáp án:** Nếu độ giống cao nhất của các đoạn tìm được thấp hơn ngưỡng TopicGuard, AI service trả lời từ chối ngay, trước bước gọi Gemini.
+
+### K-35 · 08/12/2026 · PR #90 · Trung tâm quản trị: thống kê, vận hành, cài đặt hệ thống, từ chối giảng viên
+
+**Chuyện gì xảy ra.** Admin có thêm nhiều trang và chức năng:
+- **Dashboard có biểu đồ** (thư viện `chart.js` và `vue-chartjs`) và tình trạng hệ thống: AI service còn sống không, đang dùng model nào.
+- **Trang Khóa học** (`/admin/courses`): danh bạ mọi khóa học.
+- **Trang Vận hành** (`/admin/operations`):
+  - xem các lần xử lý tài liệu và các job hàng đợi bị lỗi;
+  - **chạy lại** lần xử lý tài liệu bị lỗi;
+  - chạy lại hoặc xóa job lỗi.
+- **Trang Cài đặt** (`/admin/settings`), lưu trong bảng mới **`system_settings`** (cặp khóa–giá trị):
+  - bật hoặc tắt toàn bộ AI (`ai_generation_enabled`);
+  - giới hạn số lượt tạo học liệu và số lượt xử lý tài liệu **mỗi giảng viên mỗi ngày** (0 là không giới hạn);
+  - **thông báo hệ thống**: một dải thông báo hiện trên đầu mọi trang, gọi qua `GET /api/system/announcement`;
+  - **webhook cảnh báo**: gửi tin khi có giảng viên mới chờ duyệt; có nút gửi thử. Cài đặt `alert_on_failed_jobs_threshold` (ngưỡng job lỗi) lưu được nhưng **chưa có code nào dùng nó để gửi cảnh báo**.
+- **Quản lý tài khoản:**
+  - đăng xuất cưỡng bức một người dùng;
+  - gửi lại thư kích hoạt;
+  - **từ chối giảng viên chờ duyệt** kèm lý do (bắt buộc 5–500 ký tự). Tài khoản bị chuyển sang `suspended`, phiên đăng nhập bị thu hồi, có ghi nhật ký quản trị `lecturer_rejected`, và giảng viên nhận thư `LecturerRejectedMail`.
+- **Nhật ký quản trị xuất được ra file CSV** (`/admin/audit-logs/export`).
+
+**Khái niệm cần dạy.**
+- **Công tắc và hạn mức đặt ở backend, không phải ở giao diện:** `SystemSettingService::ensureGenerationAllowed` và `ensureDocumentProcessingAllowed` được gọi trong mọi API tạo học liệu và xử lý tài liệu. Bị chặn thì trả **429** kèm câu giải thích. Trợ lý hỏi đáp (K-36) cũng tôn trọng công tắc tắt AI.
+- **Cài đặt hệ thống lưu trong database** chứ không phải `.env`, nên admin đổi được ngay trên web mà không phải khởi động lại. Mỗi khóa có kiểu (bool, int, string) và giá trị mặc định khai báo trong code (`SystemSettingService::SCHEMA`).
+- **Cảnh báo là "gửi và quên":** webhook có thời gian chờ 3 giây. Gửi lỗi chỉ ghi log, không làm hỏng việc đăng ký.
+
+**Bảng mới:** `system_settings` (`key` duy nhất, `value`, `updated_by` trỏ tới `users`), migration `2026_12_08_000038_create_system_settings_table`.
+
+**File chính:** `backend/app/Services/SystemSettingService.php`, `AdminAlertService.php`, `backend/app/Http/Controllers/AdminSettingsController.php`, `AdminOperationsController.php`, `AdminCourseController.php`, `AdminUserController.php` (`reject`, `revokeSession`, `resendVerification`), `backend/app/Mail/LecturerRejectedMail.php`, `frontend/src/views/AdminSettingsView.vue`, `AdminOperationsView.vue`, `AdminCoursesView.vue`, `frontend/src/components/AdminCharts.vue`, `frontend/src/layouts/AppShell.vue` (dải thông báo). Test: `backend/tests/Feature/AdminControlCenterApiTest.php`.
+
+**Điều cũ bị lỗi thời.**
+- "Admin chỉ duyệt giảng viên bằng cách đổi trạng thái sang Hoạt động, không từ chối được" (K-29): nay có nút từ chối kèm lý do và thư báo.
+- "Muốn tắt AI phải sửa `.env`": nay admin tắt được trên web.
+
+**Câu hỏi kiểm tra.**
+1. Admin đặt giới hạn 5 lượt tạo học liệu mỗi ngày. Giảng viên gọi thẳng API lần thứ 6 (không qua giao diện) thì sao?
+   - **Đáp án:** Bị chặn với HTTP 429 và câu "Bạn đã đạt giới hạn tạo học liệu AI trong ngày (5 lượt/ngày)…", vì kiểm tra nằm trong controller ở backend.
+2. Từ chối một giảng viên khác gì tạm khóa họ?
+   - **Đáp án:** Từ chối chỉ áp dụng cho tài khoản đang `pending`, bắt buộc có lý do, ghi nhật ký `lecturer_rejected` và gửi thư kèm lý do. Kết quả cuối vẫn là `suspended` và phiên bị thu hồi.
 
 ### K-34 · 07/12/2026 · PR #87 · Đổi dấu `o` thành `x` ở 20 câu lạc đề
 

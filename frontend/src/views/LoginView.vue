@@ -28,12 +28,6 @@ async function resendVerification() {
   }
 }
 
-function fillDemo(email, pass = 'DemoPass123!') {
-  form.email = email
-  form.password = pass
-  error.value = ''
-}
-
 async function submit() {
   error.value = ''
   unverified.value = false
@@ -118,14 +112,6 @@ async function submit() {
           Đăng nhập vào FLTS
         </BaseButton>
       </form>
-
-      <!-- Quick Demo Access Pills for Capstone Evaluation -->
-      <div class="demo-accounts">
-        <span>Tài khoản Demo:</span>
-        <button type="button" @click="fillDemo('lan.nguyen@flts.test')">Giảng viên</button>
-        <button type="button" @click="fillDemo('khanhlinh.mth@flts.test')">Sinh viên</button>
-        <button type="button" @click="fillDemo('admin@flts.test')">Admin</button>
-      </div>
 
       <p class="login-card__actions">
         <RouterLink :to="{ name: 'register' }">Đăng ký tài khoản mới</RouterLink>
