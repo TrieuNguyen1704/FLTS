@@ -44,9 +44,9 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 
 | Mục | Giá trị |
 |---|---|
-| Commit đã giải thích tới | `53c6b8f` (Merge PR #99), ngày 09/12/2026 |
+| Commit đã giải thích tới | `76d7721` (Merge PR #101), ngày 09/12/2026 |
 | Bản bàn giao gia sư làm nền | `sample_document/FLTS_SYSTEM_TUTOR_HANDOVER_PROMPT.md`, commit `9c903bd`, ngày 09/11/2026 |
-| PR đã giải thích kể từ bản nền | Toàn bộ **#36 đến #99**. Các PR chỉ sửa tài liệu (như #44, #60, #64, #88, #89) không có mục K riêng |
+| PR đã giải thích kể từ bản nền | Toàn bộ **#36 đến #101**. Các PR chỉ sửa tài liệu (như #44, #60, #64, #88, #89, #100) không có mục K riêng |
 | Cập nhật lần cuối | 09/12/2026, Claude Code |
 
 ---
@@ -82,12 +82,13 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 
 Mỗi mục có: điều gì thay đổi (nói đơn giản), khái niệm mới cần dạy, file liên quan, điều cũ bị lỗi thời, và câu hỏi kiểm tra.
 
-### K-41 · 09/12/2026 · PR #98, #99 · Server `flts.me` chạy thật; đo lại tìm kiếm trên server; tắt telemetry Chroma; gỡ 2 bộ câu hỏi
+### K-41 · 09/12/2026 · PR #98, #99, #101 · Server `flts.me` chạy thật; đo lại tìm kiếm trên server; tắt telemetry Chroma; gỡ 2 bộ câu hỏi
 
 **Chuyện gì xảy ra.**
 - **Deploy (08/12, không qua PR):** hệ thống chạy tại `https://flts.me` trên máy ảo Google Cloud `flts-prod`, theo `deploy/README.md`. Sao lưu bằng `./deploy/backup.sh` trước mỗi lần sửa dữ liệu.
 - **Dữ liệu demo trên server** (nạp bằng API và script PHP, không chạy seeder): cô Lan, Khánh Linh, 2 giảng viên Triết học và Kinh tế vi mô, thêm 23 sinh viên; email đều đuôi `@flts.me`. 3 khóa, 4 lớp học phần, 3 giáo trình, 22 học liệu (20 đã xuất bản), 10 buổi học. Sinh viên tự làm học liệu qua API: 90 lượt làm Quiz, 60 phiên Flashcard, 101 lượt hoàn thành; thời điểm được rải lùi từ 14/11 đến 09/12. Mật khẩu chung **không** nằm trong repo.
 - **PR #98:** tắt telemetry của ChromaDB (`ANONYMIZED_TELEMETRY=False` trong `ai-service/Dockerfile` và service `chroma` của cả hai file compose). Trước đó mỗi lần chạy in dòng lỗi "Failed to send telemetry event… capture() takes 1 positional argument" do Chroma 0.5.23 không hợp với bản `posthog` mới. Lỗi này vô hại, không ảnh hưởng kết quả.
+- **PR #101:** biến môi trường ở PR #98 tắt việc gửi dữ liệu nhưng **không** làm mất dòng lỗi, vì Chroma vẫn gọi `posthog.capture()` theo cách gọi cũ và lỗi xảy ra trước khi kịp xét cờ tắt. Sửa bằng cách khóa `posthog<6` trong `ai-service/requirements.txt` (server đang dùng 5.4.0).
 - **PR #99:** gỡ `lap-trinh-php.csv` và `vat-ly-thien-van.csv` khỏi `ai-service/evaluation/questions/`, vì hai giáo trình này không có trên server và không nằm trong bộ đo chính thức. `questions/README.md` ghi lệnh lấy lại từ commit `049e507` và cách chạy đo trên server.
 - **Đo tìm kiếm trên server (09/12):** 89 câu đã duyệt của 3 giáo trình, file `ai-service/evaluation/results/retrieval_2026-12-09_prod.json`.
 
@@ -100,11 +101,14 @@ Mỗi mục có: điều gì thay đổi (nói đơn giản), khái niệm mới
 
   Từng giáo trình khớp đúng với lần đo 04/12 trên máy phát triển. Câu trượt duy nhất vẫn là TH-02.
 
+  Chạy lại lần hai sau PR #101: kết quả tìm kiếm trùng từng câu. Chỉ bộ chặn lạc đề lệch: chặn **17/20** câu lạc đề (lần đầu 18/20; TH-X08 "Tư tưởng Lão Tử về Đạo" lần này lọt), 0/89 câu đúng chủ đề bị chặn nhầm ở cả hai lần. Khi báo cáo ghi "17–18/20 tùy lần chạy".
+
 **Khái niệm cần dạy.**
 - **Đo lại trên môi trường khác để kiểm tra tính tái lập:** cùng model, cùng cách cắt, cùng câu hỏi thì số phải như nhau. Số khớp cho thấy kết quả không phụ thuộc máy.
+- **Bộ chặn lạc đề không tất định:** câu sát ngưỡng cosine được Gemini phán xét, và Gemini không trả lời giống nhau mọi lần. Vì vậy số chặn lạc đề nên báo theo khoảng, còn số tìm kiếm (chỉ dùng embedding) thì lặp lại y hệt.
 - **Code nằm trong image:** service `ai` chép code vào image khi build (`COPY . .`). Sau `git pull` phải chạy `./deploy/prod.sh up -d --build ai chroma`, không thì container vẫn chạy code cũ.
 
-**File chính:** `ai-service/Dockerfile`, `docker-compose.yml`, `docker-compose.prod.yml`, `ai-service/evaluation/questions/`, `ai-service/evaluation/results/retrieval_2026-12-09_prod.json`.
+**File chính:** `ai-service/Dockerfile`, `ai-service/requirements.txt`, `docker-compose.yml`, `docker-compose.prod.yml`, `ai-service/evaluation/questions/`, `ai-service/evaluation/results/retrieval_2026-12-09_prod.json`.
 
 **Điều cũ bị lỗi thời.**
 - "Chưa có server thật; chờ mua VPS" (§3, §5): nay server đã chạy.
