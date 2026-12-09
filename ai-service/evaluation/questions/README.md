@@ -7,8 +7,8 @@ Mỗi file là bộ câu hỏi của một môn, kèm trang chứa đáp án (gr
 | `toan-roi-rac.csv` | Toán rời rạc (17) | 5 | 30 | 10 |
 | `triet-hoc.csv` | Triết học Mác - Lênin (21) | 8 | 30 | 10 |
 | `kinh-te-vi-mo.csv` | Kinh tế vi mô (22) | 9 | 30 | 10 |
-| `lap-trinh-php.csv` | Slide lập trình PHP (49) | 21 | 15 | 0 |
-| `vat-ly-thien-van.csv` | 4 file slide Vật lý thiên văn (50–53) | 22 | 15 | 0 |
+
+Ngày 09/12/2026 đã gỡ 2 bộ `lap-trinh-php.csv` và `vat-ly-thien-van.csv`, vì production (`https://flts.me`) không có 2 giáo trình này. Số đo chính thức ngày 04/12 (104 câu) có 15 câu PHP. Muốn đo lại đúng bộ đó thì lấy file từ lịch sử Git: `git show 049e507:ai-service/evaluation/questions/lap-trinh-php.csv > ai-service/evaluation/questions/lap-trinh-php.csv`.
 
 **Lưu bằng Excel:** chọn **"CSV UTF-8 (Comma delimited)"**. Kiểu "CSV" thường làm hỏng dấu tiếng Việt. File được lưu kèm dấu BOM để Excel nhận đúng UTF-8.
 
@@ -41,11 +41,17 @@ Mỗi file là bộ câu hỏi của một môn, kèm trang chứa đáp án (gr
 
 ## Chạy đo tìm kiếm
 
-Chạy từ thư mục gốc repo khi hệ thống đang chạy (lệnh dưới dành cho máy phát triển; trên server thay `flts_default` bằng `flts-prod_default` và `.env` bằng `.env.production`):
+Chạy từ thư mục gốc repo khi hệ thống đang chạy. Trên máy phát triển:
 
 ```bash
 docker run --rm --network flts_default --env-file .env -e CHROMA_HOST=chroma -e CHROMA_PORT=8000 \
   -v "$(pwd)/ai-service:/app" -w /app flts-ai python -m evaluation.retrieval_eval
+```
+
+Trên server production, chạy trong container `ai` đang chạy. Kết quả nằm trong container, chép ra bằng `./deploy/prod.sh cp ai:/app/evaluation/results/<file> ~/`:
+
+```bash
+./deploy/prod.sh exec -T ai python -m evaluation.retrieval_eval --verified-only
 ```
 
 - Mỗi câu hỏi được đưa vào chức năng tìm kiếm thật của khóa học, lấy 10 đoạn đầu.
