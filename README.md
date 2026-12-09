@@ -268,7 +268,7 @@ Quy tắc làm việc bắt buộc theo [`SESSION_HANDOVER.md`](SESSION_HANDOVER
 ## Giới hạn hiện tại
 
 - **Re-ranking (PB22 / S4):** Hoãn sang giai đoạn Capstone 2.
-- **Khoảng trống bộ đánh giá (S3a):** Bộ câu hỏi `vat-ly-thien-van.csv` chưa được đưa vào `evaluation/questions/`; phần `KT-15` cùng 10 câu lạc đề môn Kinh tế chưa kiểm chứng xong; phần chấm điểm thủ công học liệu đầu ra (Part 2) chưa hoàn tất và `topic_guard_set.json` cần cập nhật lại.
+- **Khoảng trống bộ đánh giá (S3a):** Bộ câu hỏi còn 3 giáo trình (Toán rời rạc, Triết học, Kinh tế vi mô); bộ Lập trình PHP và Vật lý thiên văn đã gỡ ngày 09/12/2026. Câu `KT-15` cùng 10 câu lạc đề môn Kinh tế chưa duyệt xong; `topic_guard_set.json` cần cập nhật lại.
 - **Hiệu chỉnh TopicGuard:** Ngưỡng `0.48` / `0.60` chưa được hiệu chỉnh lại trên toàn bộ tập dữ liệu phân cấp.
 - **Triển khai Production:** Hạ tầng cấu hình đã sẵn sàng nhưng chưa gắn domain/VPS thực tế; cần cấu hình SMTP thật trong `.env.production` để gửi email xác thực.
 - **Giới hạn OCR & Trích xuất:** Chưa hỗ trợ OCR ảnh nhúng trong `DOCX` hoặc chữ viết tay; giới hạn tối đa `OCR_MAX_PAGES=80` trang/tài liệu; chưa đo chính thức chỉ số CER/WER trên trang scan thực tế (script `ocr_accuracy.py` đã sẵn sàng). PDF scan không có bookmark có thể rơi vào outline `unstructured`. Một số edge case trích xuất tiêu đề (đánh số danh mục, bảng chân trị bị `pypdf` làm phẳng) hoặc dính chữ hỗn hợp Việt–Anh trên slide vẫn có thể xảy ra.
