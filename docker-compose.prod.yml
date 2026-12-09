@@ -164,6 +164,8 @@ services:
   chroma:
     image: chromadb/chroma:0.5.23
     <<: *restart
+    environment:
+      ANONYMIZED_TELEMETRY: "False"
     volumes:
       - chroma_data:/chroma/chroma
     healthcheck:
