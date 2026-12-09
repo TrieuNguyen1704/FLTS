@@ -7,6 +7,7 @@ import BaseButton from '../components/BaseButton.vue'
 import { adminService } from '../services/adminService'
 import { authStore } from '../stores/auth'
 import { toast } from '../stores/toast'
+import { refreshAdminAlerts } from '../stores/adminAlerts'
 
 const users = ref([])
 const pagination = ref({ current_page: 1, last_page: 1, total: 0 })
@@ -66,7 +67,7 @@ async function saveUser() {
   try {
     await adminService.updateUser(detail.value.user.id, { role: form.role, account_status: form.account_status })
     toast.show('Đã cập nhật quyền truy cập tài khoản.')
-    await Promise.all([loadUsers(filters.page), openUser(detail.value.user)])
+    await Promise.all([loadUsers(filters.page), openUser(detail.value.user), refreshAdminAlerts()])
   } catch (requestError) {
     toast.show(requestError.message || 'Không thể cập nhật tài khoản.', 'error')
   } finally {
@@ -113,7 +114,7 @@ async function submitReject() {
     toast.show(res.message || 'Đã từ chối tài khoản giảng viên.')
     rejectOpen.value = false
     rejectReason.value = ''
-    await Promise.all([loadUsers(filters.page), openUser(detail.value.user)])
+    await Promise.all([loadUsers(filters.page), openUser(detail.value.user), refreshAdminAlerts()])
   } catch (requestError) {
     toast.show(requestError.message || 'Không thể từ chối tài khoản.', 'error')
   } finally {

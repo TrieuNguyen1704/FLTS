@@ -61,7 +61,7 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 | Mục lục PDF (bookmark) | Lấy bookmark nếu có | Bookmark được **chấm chất lượng**. Bookmark kém thì bị bỏ toàn bộ và hệ thống tự suy luận heading | §4 K-03, K-04 |
 | Chặn chủ đề lạc đề | Không có | **TopicGuard**: ngưỡng cosine 0.48 / 0.60 cộng Gemini phán xét, kiểm ở 3 lớp. Trả 422 `TOPIC_NOT_IN_SOURCE` | §4 K-01 |
 | Gói Gemini | Gói miễn phí, hay bị 429 | **Tier 1 trả phí** từ 10/11/2026. Model **không đổi**: `gemini-embedding-2` (768 chiều), `gemini-3.5-flash-lite` | §4 K-02 |
-| Số test | 69 PHPUnit, 61 pytest | **213 PHPUnit / 1446 assertion** (chạy thật ngày 08/12/2026 trên SQLite, `main` sau PR #96). pytest: **149** (đếm ngày 25/11, chưa đếm lại sau PR #91 có thêm `test_study_qa.py`) | `SESSION_HANDOVER.md` §4 |
+| Số test | 69 PHPUnit, 61 pytest | **214 PHPUnit / 1448 assertion** (chạy thật ngày 09/12/2026 trên SQLite, nhánh `fix/calendar-copy-admin-badges`). pytest: **149** (đếm ngày 25/11, chưa đếm lại sau PR #91 có thêm `test_study_qa.py`) | `SESSION_HANDOVER.md` §4 |
 | Lớp học phần | Không có; sinh viên ghi danh thẳng vào khóa | Khóa học → **lớp học phần** → sinh viên. Mỗi khóa có ít nhất một lớp (mặc định "Lớp 1"); mã tham gia thuộc về lớp. Tài liệu và vector vẫn ở mức khóa | §4 K-09 |
 | CI GitHub | `php -l`, PHPUnit, `npm run build` | 5 job: `backend-quality`, `backend`, `backend-mysql`, `frontend`, `ai-service` (pytest với ChromaDB thật, không cần khóa Gemini). `backend` và `frontend` là check bắt buộc để merge. **Từ 11/11 đến 03/12 CI không chạy** do lỗi file workflow; đã sửa ở PR #76 | §4 K-08, K-28 |
 | Rate limit và bảo mật nhập liệu | Không có rate limit | Có giới hạn cho đăng nhập, đăng ký, đặt lại mật khẩu, tạo học liệu, source-preview. Vượt ngưỡng trả 429 `RATE_LIMITED`. Mật khẩu mới cần chữ và số | §4 K-07 |
@@ -81,6 +81,30 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 ## 4. Nhật ký kiến thức (mới nhất ở trên)
 
 Mỗi mục có: điều gì thay đổi (nói đơn giản), khái niệm mới cần dạy, file liên quan, điều cũ bị lỗi thời, và câu hỏi kiểm tra.
+
+### K-42 · 09/12/2026 · Nhánh `fix/calendar-copy-admin-badges` · Lời hướng dẫn đồng bộ lịch; thông báo admin tự cập nhật
+
+**Chuyện gì xảy ra.** Mục K-42 này nằm sẵn trong PR của nhánh đó.
+- **Đồng bộ lịch (giảng viên và sinh viên):** hộp thoại viết lại cho người dùng thật trên `flts.me`. Bỏ câu nhắc `localhost` (chỉ đúng khi chạy trên máy). Thêm bước Outlook và bước "bấm Tạo link rồi Sao chép". Tiêu đề thành "Đồng bộ với ứng dụng lịch"; nút mở thành "Đồng bộ lịch"; nút tắt thành "Tắt đồng bộ".
+- **Số "chờ duyệt" trên thanh bên admin:** trước đây chỉ tải một lần khi mở web. Duyệt hay từ chối xong, số vẫn còn tới khi F5. Nay số được tải lại mỗi khi admin chuyển trang và ngay sau khi lưu hoặc từ chối một tài khoản (`frontend/src/stores/adminAlerts.js`).
+- **Ô "tài liệu/học liệu xử lý lỗi" ở Tổng quan:** trước đây đếm **mọi lượt sinh từng lỗi**, kể cả lượt đã được "Thử lại" thành công, nên không bao giờ tự mất. Nay chỉ đếm học liệu mà **lượt sinh mới nhất** còn lỗi (`latestGenerationRun`). Dải cảnh báo cũng không còn hiện trống khi chỉ có tác vụ hàng đợi lỗi.
+- **Trang Vận hành** mở từ ô lỗi đó nay lọc sẵn "Chỉ lỗi" (đọc `?status=failed`).
+
+**Khái niệm cần dạy.**
+- **Trạng thái dùng chung trong Vue:** một `ref` khai báo ở cấp module (ngoài component) là một biến dùng chung. Thanh bên và trang Tài khoản cùng đọc và cập nhật nó, nên không cần thư viện quản lý trạng thái.
+- **Đếm theo trạng thái hiện tại, không theo lịch sử:** bảng `learning_object_generation_runs` lưu mọi lượt thử. Cảnh báo phải hỏi "lượt mới nhất có lỗi không", nếu không lỗi đã sửa vẫn bị đếm.
+
+**File chính:** `frontend/src/views/CalendarView.vue`, `frontend/src/components/AppSidebar.vue`, `frontend/src/stores/adminAlerts.js`, `frontend/src/views/AdminUsersView.vue`, `frontend/src/views/AdminDashboardView.vue`, `frontend/src/views/AdminOperationsView.vue`, `backend/app/Http/Controllers/AdminDashboardController.php`, `backend/app/Http/Controllers/ClassSessionController.php`, test `test_dashboard_failed_generation_alert_ignores_runs_fixed_by_retry`.
+
+**Điều cũ bị lỗi thời.**
+- "Phải F5 thì số chờ duyệt mới mất": nay tự mất.
+- "`operations.failed_generation_runs` ở Tổng quan là tổng số lượt sinh lỗi": nay là số học liệu đang lỗi. Trang Vận hành vẫn đếm theo lượt (đó là trang lịch sử).
+
+**Câu hỏi kiểm tra.**
+1. Học liệu A lỗi lần 1, thử lại lần 2 thành công. Ô lỗi ở Tổng quan đếm A không?
+   - **Đáp án:** Không. Chỉ xét lượt mới nhất, mà lượt mới nhất đã hoàn tất.
+2. Vì sao thanh bên không gọi API Tổng quan để lấy số chờ duyệt nữa?
+   - **Đáp án:** API Tổng quan tính rất nhiều thứ (biểu đồ, sức khỏe AI). Gọi mỗi lần chuyển trang là phí; gọi danh sách tài khoản lọc `status=pending` chỉ cần đọc `pagination.total`.
 
 ### K-41 · 09/12/2026 · PR #98, #99, #101 · Server `flts.me` chạy thật; đo lại tìm kiếm trên server; tắt telemetry Chroma; gỡ 2 bộ câu hỏi
 

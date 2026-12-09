@@ -357,7 +357,7 @@ onMounted(async () => {
         <option value="">Tất cả khóa học</option>
         <option v-for="course in courses" :key="course.id" :value="course.id">{{ course.name }}</option>
       </select>
-      <BaseButton variant="secondary" @click="feedOpen = true"><PhLink :size="18" /> Đồng bộ với Google Calendar</BaseButton>
+      <BaseButton variant="secondary" @click="feedOpen = true"><PhLink :size="18" /> Đồng bộ lịch</BaseButton>
       <BaseButton variant="secondary" @click="exportIcs"><PhDownloadSimple :size="18" /> Tải lịch (.ics)</BaseButton>
       <BaseButton v-if="isLecturer" :disabled="!courses.length" @click="openCreate()"><PhCalendarPlus :size="18" /> Tạo buổi học</BaseButton>
     </div>
@@ -435,20 +435,22 @@ onMounted(async () => {
   </AppModal>
 
   <!-- Subscription link -->
-  <AppModal v-model="feedOpen" title="Đồng bộ lịch tự động" cancel-label="Đóng" hide-confirm>
-    <p>Thêm link dưới đây vào Google Calendar, Outlook hoặc lịch điện thoại. Lịch sẽ tự cập nhật khi buổi học được thêm, dời hay hủy; ứng dụng lịch thường làm mới sau vài giờ.</p>
+  <AppModal v-model="feedOpen" title="Đồng bộ với ứng dụng lịch" cancel-label="Đóng" hide-confirm>
+    <p>Đưa {{ isLecturer ? 'lịch dạy' : 'lịch học' }} FLTS vào Google Calendar, Outlook hoặc lịch iPhone. Buổi học mới, đổi giờ hay bị hủy đều tự cập nhật; Google và Outlook thường làm mới sau vài giờ.</p>
     <ol class="feed-steps">
-      <li>Google Calendar trên máy tính: "Lịch khác" → dấu "+" → "Từ URL" → dán link.</li>
-      <li>iPhone: Cài đặt → Lịch → Tài khoản → Thêm tài khoản → Khác → "Thêm lịch đã đăng ký".</li>
+      <li>Bấm "Tạo link đăng ký lịch", rồi bấm "Sao chép".</li>
+      <li>Google Calendar (mở calendar.google.com trên máy tính): "Lịch khác" → "+" → "Từ URL" → dán link → "Thêm lịch". Lịch cũng hiện trên điện thoại đăng nhập cùng tài khoản Google.</li>
+      <li>Outlook: "Thêm lịch" → "Đăng ký từ web" → dán link.</li>
+      <li>iPhone: Cài đặt → Lịch → Tài khoản → Thêm tài khoản → Khác → "Thêm lịch đã đăng ký" → dán link.</li>
     </ol>
-    <p class="muted">Link là riêng của bạn, ai có link đều xem được lịch học. Tạo link mới thì link cũ ngừng hoạt động. Ứng dụng lịch trên Internet chỉ đọc được link khi FLTS chạy trên máy chủ công khai, không đọc được từ <code>localhost</code>.</p>
+    <p class="muted">Link này chỉ dành cho bạn: ai có link đều xem được lịch, vì vậy đừng chia sẻ. Nếu lỡ để lộ, bấm "Tạo link mới" để link cũ ngừng hoạt động. Bấm "Tắt đồng bộ" để ngừng cập nhật lịch sang ứng dụng khác.</p>
     <div v-if="feedUrl" class="feed-url">
       <input :value="feedUrl" readonly aria-label="Link đăng ký lịch" @focus="$event.target.select()" />
       <BaseButton variant="secondary" @click="copyFeed">Sao chép</BaseButton>
     </div>
     <div class="detail-actions">
       <BaseButton :loading="working" @click="createFeed">{{ feedUrl ? 'Tạo link mới' : 'Tạo link đăng ký lịch' }}</BaseButton>
-      <BaseButton variant="danger-ghost" :loading="working" @click="revokeFeed">Tắt link đang dùng</BaseButton>
+      <BaseButton variant="danger-ghost" :loading="working" @click="revokeFeed">Tắt đồng bộ</BaseButton>
     </div>
   </AppModal>
 

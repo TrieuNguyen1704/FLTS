@@ -99,7 +99,7 @@ onMounted(() => loadDashboard())
 
   <template v-else-if="dashboard">
     <section
-      v-if="dashboard.summary?.pending_users > 0 || dashboard.operations?.failed_jobs > 0"
+      v-if="dashboard.summary?.pending_users > 0 || dashboard.operations?.documents_failed > 0 || dashboard.operations?.failed_generation_runs > 0"
       class="admin-alert-strip"
       role="status"
       aria-label="Cảnh báo cần xử lý"

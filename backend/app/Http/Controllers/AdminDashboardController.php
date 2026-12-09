@@ -84,7 +84,8 @@ class AdminDashboardController
                 'documents_failed' => TeachingDocument::query()->where('processing_status', 'failed')->count(),
                 'active_document_runs' => DocumentProcessingRun::query()->whereIn('status', ['queued', 'processing'])->count(),
                 'active_generation_runs' => LearningObjectGenerationRun::query()->whereIn('status', ['queued', 'generating'])->count(),
-                'failed_generation_runs' => LearningObjectGenerationRun::query()->where('status', 'failed')->count(),
+                // Learning objects whose latest attempt failed; a failed run fixed by a later retry no longer counts.
+                'failed_generation_runs' => LearningObject::query()->whereHas('latestGenerationRun', fn ($run) => $run->where('status', 'failed'))->count(),
             ],
             'charts' => $this->buildCharts($days, $since),
             'system_health' => [
