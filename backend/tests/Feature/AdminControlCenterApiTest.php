@@ -149,6 +149,30 @@ class AdminControlCenterApiTest extends TestCase
         $this->assertEquals(12.0, $response->json('charts.avg_gen_seconds'));
     }
 
+    public function test_dashboard_failed_generation_alert_ignores_runs_fixed_by_retry(): void
+    {
+        [, $adminToken] = $this->userWithToken('admin', 'admin');
+        [$lecturer] = $this->userWithToken('lecturer', 'lecturer');
+        $course = Course::create(['lecturer_id' => $lecturer->id, 'name' => 'Algorithms', 'code' => 'ALG-101']);
+        $runs = ['Retried' => ['failed', 'completed'], 'Broken' => ['failed']];
+        foreach ($runs as $title => $statuses) {
+            $object = LearningObject::create([
+                'course_id' => $course->id, 'type' => 'quiz', 'title' => $title,
+                'status' => 'draft', 'created_by' => $lecturer->id,
+            ]);
+            foreach ($statuses as $i => $status) {
+                LearningObjectGenerationRun::create([
+                    'learning_object_id' => $object->id, 'request_id' => "$title-$i",
+                    'attempt_number' => $i + 1, 'status' => $status, 'generation_params' => [],
+                ]);
+            }
+        }
+
+        $this->withToken($adminToken)->getJson('/api/admin/dashboard')
+            ->assertOk()
+            ->assertJsonPath('operations.failed_generation_runs', 1);
+    }
+
     public function test_audit_log_csv_export_and_operations_endpoints(): void
     {
         Queue::fake();

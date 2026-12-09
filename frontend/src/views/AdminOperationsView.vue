@@ -1,5 +1,6 @@
 <script setup>
 import { onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import AppState from '../components/AppState.vue'
 import BaseButton from '../components/BaseButton.vue'
 import { adminService } from '../services/adminService'
@@ -8,7 +9,8 @@ import { toast } from '../stores/toast'
 const data = ref(null)
 const loading = ref(true)
 const error = ref('')
-const statusFilter = ref('all')
+// ?status=failed comes from the dashboard alert link.
+const statusFilter = ref(useRoute().query.status === 'failed' ? 'failed' : 'all')
 const activeTab = ref('documents')
 const busyKey = ref('')
 

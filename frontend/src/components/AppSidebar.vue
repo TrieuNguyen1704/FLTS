@@ -1,13 +1,14 @@
 <script setup>
 import BrandLogo from './BrandLogo.vue'
-import { computed, onMounted, ref } from 'vue'
+import { computed, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { PhBooks, PhCalendarDots, PhChartBar, PhClockCounterClockwise, PhGear, PhPulse, PhSquaresFour, PhTrophy, PhUsers, PhX } from '@phosphor-icons/vue'
 import { authStore } from '../stores/auth'
-import { adminService } from '../services/adminService'
+import { pendingUsers, refreshAdminAlerts } from '../stores/adminAlerts'
 
 defineEmits(['close'])
 
-const pendingUsers = ref(0)
+const route = useRoute()
 
 const icons = {
   dashboard: PhSquaresFour,
@@ -21,15 +22,8 @@ const icons = {
   settings: PhGear,
 }
 
-onMounted(async () => {
-  if (authStore.role.value !== 'admin') return
-  try {
-    const data = await adminService.dashboard(7)
-    pendingUsers.value = Number(data?.summary?.pending_users || 0)
-  } catch {
-    // Non-critical sidebar badge; ignore errors silently.
-  }
-})
+// Re-check on every admin page change so the badge never needs F5.
+watch(() => route.path, () => { if (authStore.role.value === 'admin') refreshAdminAlerts() }, { immediate: true })
 
 const navigation = computed(() => {
   if (authStore.role.value === 'student') {

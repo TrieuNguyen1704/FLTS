@@ -194,7 +194,7 @@ class ClassSessionController
         unset($profile['calendar_feed_hash']);
         $user->update(['profile' => $profile]);
 
-        return response()->json(['message' => 'Đã tắt link đăng ký lịch.']);
+        return response()->json(['message' => 'Đã tắt đồng bộ lịch. Ứng dụng lịch sẽ không nhận cập nhật mới.']);
     }
 
     /** GET /calendar/feed/{token}.ics without a bearer token: calendar apps cannot send one. */
