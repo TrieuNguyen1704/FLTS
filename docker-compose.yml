@@ -162,6 +162,8 @@ services:
 
   chroma:
     image: chromadb/chroma:0.5.23
+    environment:
+      ANONYMIZED_TELEMETRY: "False"
     ports:
       - "${CHROMA_PORT:-8002}:8000"
     volumes:
