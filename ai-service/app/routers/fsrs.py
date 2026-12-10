@@ -14,5 +14,5 @@ router = APIRouter(dependencies=[Depends(require_service_token)])
 
 @router.post('/internal/v1/fsrs/schedule')
 def schedule_fsrs_review(request: FsrsScheduleRequest) -> dict[str, Any]:
-    """Apply one authoritative FSRS review without involving Gemini or ChromaDB."""
+    """Tính toán lịch ôn tập FSRS cho một lượt đánh giá mà không gọi Gemini hay ChromaDB."""
     return fsrs.schedule_review(request)

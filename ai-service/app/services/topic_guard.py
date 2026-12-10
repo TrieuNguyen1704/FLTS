@@ -31,11 +31,7 @@ class TopicJudgement(BaseModel):
 
 
 def similarity_of(match: dict[str, Any]) -> float:
-    """Cosine similarity of a match, derived from the legacy 1/(1+distance) score when needed.
-
-    Chroma uses cosine space, so distance = 1 - cos and score = 1 / (2 - cos). Older callers and
-    test fixtures only carry ``score``; inverting it keeps both representations consistent.
-    """
+    """Tính độ tương đồng cosine của một kết quả truy xuất, quy đổi từ score cũ nếu thiếu trường similarity."""
     if match.get('similarity') is not None:
         return float(match['similarity'])
     score = float(match.get('score') or 0)
@@ -45,10 +41,12 @@ def similarity_of(match: dict[str, Any]) -> float:
 
 
 def best_similarity(matches: list[dict[str, Any]]) -> float:
+    """Trả về độ tương đồng cosine cao nhất trong danh sách kết quả tìm kiếm."""
     return max((similarity_of(match) for match in matches), default=-1.0)
 
 
 def relevance_label(similarity: float) -> str:
+    """Phân loại mức độ liên quan (high/medium/low) dựa trên ngưỡng độ tương đồng cấu hình."""
     if similarity >= config.TOPIC_HIGH_SIMILARITY:
         return 'high'
     if similarity >= config.TOPIC_MIN_SIMILARITY:
@@ -57,6 +55,7 @@ def relevance_label(similarity: float) -> str:
 
 
 def _excerpt(value: str, limit: int = 600) -> str:
+    """Rút gọn và chuẩn hóa khoảng trắng đoạn trích để đưa vào prompt đánh giá chủ đề."""
     compact = re.sub(r'\s+', ' ', value).strip()
     return compact if len(compact) <= limit else compact[:limit].rstrip() + '…'
 
@@ -64,12 +63,7 @@ def _excerpt(value: str, limit: int = 600) -> str:
 def judge_topic(
     topic: str, matches: list[dict[str, Any]], *, scope_mode: str = 'topic', outline: str = '',
 ) -> TopicJudgement:
-    """Ask Gemini whether the excerpts teach the topic.
-
-    Raises PipelineError when the judge cannot answer. Vector similarity alone cannot separate
-    on-topic from off-topic requests on real documents (see evaluation/), so the source check fails
-    closed instead of approving a topic it could not verify.
-    """
+    """Nhờ Gemini đánh giá mức độ bao phủ chủ đề của các đoạn trích nguồn (none/partial/full)."""
     excerpts = '\n\n'.join(
         f'[Excerpt {index}] {match.get("document_name") or "document"}'
         f' | {" > ".join(match.get("heading_path") or []) or "no heading"}\n{_excerpt(str(match.get("content", "")))}'
@@ -115,7 +109,7 @@ def judge_topic(
 
 
 def vector_assessment(topic: str, matches: list[dict[str, Any]]) -> dict[str, Any]:
-    """Deterministic assessment from the calibrated similarity floor alone."""
+    """Đánh giá sơ bộ độ liên quan chủ đề dựa hoàn toàn trên ngưỡng sàn cosine similarity."""
     best = best_similarity(matches)
     threshold = config.TOPIC_MIN_SIMILARITY
     check = {'method': 'vector', 'best_similarity': round(best, 4), 'min_similarity': threshold}
@@ -140,7 +134,7 @@ def vector_assessment(topic: str, matches: list[dict[str, Any]]) -> dict[str, An
 def assess_topic(
     topic: str, matches: list[dict[str, Any]], *, scope_mode: str = 'topic', outline: str = '',
 ) -> dict[str, Any]:
-    """Vector floor first (no provider call for clearly unrelated topics), then the Gemini judge."""
+    """Kiểm tra chủ đề qua ngưỡng vector trước rồi mới gọi Gemini đánh giá để tiết kiệm chi phí."""
     assessment = vector_assessment(topic, matches)
     if assessment['topic_supported'] == 'none':
         return assessment
@@ -164,7 +158,7 @@ def assess_topic(
 
 
 def ensure_topic_supported(topic: str, matches: list[dict[str, Any]]) -> None:
-    """Generation-time vector floor. Raises the same code Laravel already maps to a Vietnamese message."""
+    """Kiểm tra ngưỡng vector trước khi sinh nội dung và ném lỗi 422 nếu tài liệu không hỗ trợ chủ đề."""
     if vector_assessment(topic, matches)['topic_supported'] == 'none':
         raise PipelineError(
             'NO_GROUNDED_CONTEXT',
@@ -175,7 +169,7 @@ def ensure_topic_supported(topic: str, matches: list[dict[str, Any]]) -> None:
 
 
 def ensure_topic_in_documents(course_id: int, document_ids: list[int], topic: str) -> list[dict[str, Any]]:
-    """Whole-document generation reads every chunk, so check the theme with one semantic query first."""
+    """Truy vấn ngữ nghĩa kiểm tra chủ đề có nằm trong các tài liệu đã chọn trước khi sinh toàn tài liệu."""
     retrieved = retrieval.search_collection(SearchRequest(
         course_id=course_id, query=topic, top_k=8, document_ids=document_ids,
     ))

@@ -27,6 +27,7 @@ from rag_pipeline import PipelineError
 
 
 def hierarchical_cache_connection() -> sqlite3.Connection:
+    """Mở kết nối SQLite tới cache sinh dữ liệu phân cấp và tạo bảng nếu chưa tồn tại."""
     directory = os.path.dirname(config.HIERARCHICAL_CACHE_PATH)
     if directory:
         os.makedirs(directory, exist_ok=True)
@@ -39,7 +40,7 @@ def hierarchical_cache_connection() -> sqlite3.Connection:
 
 
 def structured_generation_cache_key(instruction: str, schema: type[BaseModel], stage: str) -> str:
-    """Keep cache identity deterministic across retries without exposing source text in logs."""
+    """Tạo khóa cache SHA-256 ổn định từ mô hình, phiên bản prompt, giai đoạn, schema và instruction."""
     return hashlib.sha256(json.dumps({
         'model': config.GENERATION_MODEL,
         'prompt_version': config.HIERARCHICAL_PROMPT_VERSION,
@@ -55,7 +56,7 @@ LATEX_CONTROL_ESCAPES = {'\x0c': '\\f', '\x08': '\\b', '\t': '\\t', '\r': '\\r'}
 
 
 def restore_latex_escapes(value: Any) -> Any:
-    """Undo JSON escapes that swallowed a LaTeX command (\\frac, \\bar, \\times, \\rho; \\neq inside $...$)."""
+    """Khôi phục các ký tự điều khiển bị JSON escape nhầm trong lệnh LaTeX (như \\frac, \\bar, \\times, \\neq)."""
     if isinstance(value, str):
         value = re.sub('[\x0c\x08\t\r](?=[A-Za-z])', lambda match: LATEX_CONTROL_ESCAPES[match.group()], value)
         return re.sub(r'\$[^$]+\$', lambda match: re.sub('\n(?=[A-Za-z])', lambda _: '\\n', match.group()), value)
@@ -72,6 +73,7 @@ TRAILING_EVIDENCE_MARKERS = re.compile(r'(?<=\S)(?:\s*\[(?:(?:Evidence|Source)\s
 
 
 def strip_evidence_markers(value: Any) -> Any:
+    """Loại bỏ các nhãn trích dẫn thừa ở cuối câu (như [28, 29]) mà mô hình sao chép vào nội dung."""
     if isinstance(value, str):
         return TRAILING_EVIDENCE_MARKERS.sub('', value)
     if isinstance(value, list):
@@ -86,7 +88,7 @@ def validated_structured_payload(
     schema: type[BaseModel],
     semantic_validator: Callable[[BaseModel], None] | None = None,
 ) -> dict[str, Any]:
-    """Validate both JSON shape and domain invariants before a provider result becomes reusable."""
+    """Làm sạch, kiểm tra cấu trúc Pydantic và xác thực ràng buộc nghiệp vụ trước khi dùng kết quả từ mô hình."""
     payload = strip_evidence_markers(restore_latex_escapes(payload))
     if schema is MindmapDraft:
         payload = dict(payload)
@@ -112,7 +114,7 @@ def structured_generation_cached(
     stage: str,
     semantic_validator: Callable[[BaseModel], None] | None = None,
 ) -> tuple[dict[str, Any], bool]:
-    """Return only schema- and domain-valid cache entries; evict a poisoned entry in isolation."""
+    """Sinh dữ liệu JSON có cấu trúc qua Gemini với cache SQLite, tự loại bỏ bản ghi cache không hợp lệ."""
     cache_key = structured_generation_cache_key(instruction, schema, stage)
     with hierarchical_cache_connection() as connection:
         cached = connection.execute(
@@ -169,12 +171,14 @@ def structured_generation_cached(
 
 
 def structured_citation_groups(draft: BaseModel) -> list[list[int]]:
+    """Thu thập toàn bộ danh sách chỉ số trích dẫn từ các mục hoặc nút trong bản nháp có cấu trúc."""
     if isinstance(draft, MindmapPathDraft):
         return [item.citation_indexes for item in draft.items]
     if isinstance(draft, MindmapDraft):
         groups: list[list[int]] = []
 
         def visit(node: MindmapDraftNode) -> None:
+            """Duyệt đệ quy cây mindmap để thu thập citation_indexes của từng nút."""
             groups.append(node.citation_indexes)
             for child in node.children:
                 visit(child)
@@ -193,8 +197,9 @@ def structured_citation_groups(draft: BaseModel) -> list[list[int]]:
 
 
 def grounded_citation_validator(available_sources: int, object_name: str) -> Callable[[BaseModel], None]:
-    """Bind a structured draft to the exact numbered evidence set used in its prompt."""
+    """Tạo hàm kiểm tra đảm bảo mọi chỉ số trích dẫn trong bản nháp nằm trong phạm vi 1..available_sources."""
     def validate(draft: BaseModel) -> None:
+        """Kiểm tra và báo lỗi UNGROUNDABLE_CITATION nếu phát hiện chỉ số trích dẫn ngoài phạm vi nguồn."""
         invalid = sorted({
             index
             for indexes in structured_citation_groups(draft)
@@ -221,10 +226,11 @@ def grounded_generation_cached(
     object_name: str,
     semantic_validator: Callable[[BaseModel], None] | None = None,
 ) -> tuple[dict[str, Any], bool, bool]:
-    """Generate grounded JSON with one bounded regeneration when citation numbers are invalid."""
+    """Sinh JSON có kiểm chứng trích dẫn (có cache) và tự động sinh lại tối đa một lần nếu sai chỉ số nguồn."""
     citation_validator = grounded_citation_validator(available_sources, object_name)
 
     def validator(draft: BaseModel) -> None:
+        """Kết hợp kiểm tra chỉ số trích dẫn và hàm kiểm tra ngữ nghĩa tùy chọn."""
         citation_validator(draft)
         if semantic_validator is not None:
             semantic_validator(draft)
@@ -264,10 +270,11 @@ def grounded_generation_direct(
     failure_message: str,
     semantic_validator: Callable[[BaseModel], None] | None = None,
 ) -> tuple[dict[str, Any], bool]:
-    """Apply the same bounded grounding correction to non-cached topic generation."""
+    """Sinh JSON có kiểm chứng trích dẫn trực tiếp (không cache) cho chế độ theo chủ đề, thử lại 1 lần nếu sai nguồn."""
     citation_validator = grounded_citation_validator(available_sources, object_name)
 
     def validator(draft: BaseModel) -> None:
+        """Kết hợp kiểm tra chỉ số trích dẫn và hàm kiểm tra ngữ nghĩa tùy chọn."""
         citation_validator(draft)
         if semantic_validator is not None:
             semantic_validator(draft)

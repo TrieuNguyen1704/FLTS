@@ -20,11 +20,13 @@ _INSUFFICIENT_REFUSAL = 'Nội dung giáo trình hiện tại chưa đủ thông
 
 
 def _excerpt(value: str, limit: int = 280) -> str:
+    """Rút gọn đoạn văn bản nguồn về một dòng và cắt theo giới hạn ký tự."""
     compact = re.sub(r'\s+', ' ', value).strip()
     return compact if len(compact) <= limit else compact[:limit].rstrip() + '…'
 
 
 def _build_search_query(request: StudyQaRequest) -> str:
+    """Ghép câu hỏi hiện tại với lịch sử hội thoại và gợi ý ngữ cảnh để tạo truy vấn tìm kiếm."""
     question = request.question.strip()
     parts = [question]
     if len(question) < 40 and request.history:
@@ -41,6 +43,7 @@ def _build_search_query(request: StudyQaRequest) -> str:
 
 
 def answer_study_question(request: StudyQaRequest) -> dict[str, Any]:
+    """Trả lời câu hỏi học tập của sinh viên dựa trên tài liệu môn học hoặc từ chối nếu ngoài phạm vi."""
     hint = (request.context_hint or '').strip()
     search_query = _build_search_query(request)
 

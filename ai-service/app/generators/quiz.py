@@ -16,6 +16,7 @@ from rag_pipeline import PipelineError
 
 
 def generate_topic_quiz(request: QuizGenerationRequest) -> dict[str, Any]:
+    """Sinh bộ câu hỏi trắc nghiệm theo chủ đề dựa trên các đoạn tài liệu truy xuất được."""
     retrieved = retrieval.search_collection(SearchRequest(
         course_id=request.course_id,
         query=request.topic,
@@ -94,6 +95,7 @@ def generate_topic_quiz(request: QuizGenerationRequest) -> dict[str, Any]:
 
 
 def generate_whole_document_quiz(request: QuizGenerationRequest) -> dict[str, Any]:
+    """Sinh bộ câu hỏi trắc nghiệm bao quát toàn bộ tài liệu từ dàn ý đã trích xuất."""
     matches, outline, retrieval_meta = document_outline.whole_document_generation_context(
         course_id=request.course_id, document_ids=request.document_ids, topic=request.topic,
         difficulty=request.difficulty, object_type='quiz', section_keys=request.section_keys,
@@ -117,6 +119,7 @@ def generate_whole_document_quiz(request: QuizGenerationRequest) -> dict[str, An
     draft = QuizDraft.model_validate(raw)
 
     def quality(candidate: QuizDraft) -> list[str]:
+        """Kiểm tra chất lượng, tính hợp lệ của trích dẫn và số lượng lựa chọn cho bản nháp quiz."""
         issues = generated_item_quality_issues(
             [item.question for item in candidate.questions],
             [item.citation_indexes for item in candidate.questions],

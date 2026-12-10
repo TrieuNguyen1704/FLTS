@@ -32,6 +32,7 @@ CRITERION = re.compile(r'\[([a-z_]+)\]\s*$')
 
 
 def load_rubric(path: Path = ROOT / 'grading' / 'rubric.csv') -> dict[str, list[tuple[str, str]]]:
+    """Đọc bảng tiêu chí chấm điểm (rubric) từ tệp CSV theo từng loại học liệu."""
     rubric: dict[str, list[tuple[str, str]]] = defaultdict(list)
     with path.open(encoding='utf-8-sig', newline='') as handle:
         for row in csv.DictReader(handle):
@@ -40,7 +41,7 @@ def load_rubric(path: Path = ROOT / 'grading' / 'rubric.csv') -> dict[str, list[
 
 
 def _pages(citations: list[dict[str, Any]]) -> str:
-    """"60; 71-72", or with the file name in front of each page when the sources span several PDFs."""
+    """Định dạng danh sách trang nguồn từ trích dẫn, kèm tên tệp nếu có nhiều PDF."""
     several = len({c.get('document_name') for c in citations or []}) > 1
     pages: list[str] = []
     for citation in citations or []:
@@ -53,6 +54,7 @@ def _pages(citations: list[dict[str, Any]]) -> str:
 
 
 def _outline(node: dict[str, Any], depth: int = 0) -> list[str]:
+    """Chuyển cây sơ đồ tư duy thành danh sách dòng văn bản thụt lề theo cấp độ."""
     lines = [('  ' * depth) + '- ' + str(node.get('label', ''))]
     for child in node.get('children') or []:
         lines += _outline(child, depth + 1)
@@ -60,7 +62,7 @@ def _outline(node: dict[str, Any], depth: int = 0) -> list[str]:
 
 
 def items(learning_object: dict[str, Any]) -> list[tuple[str, str, str]]:
-    """(item, content, source pages) rows a grader scores for one learning object."""
+    """Trích xuất các dòng (mục, nội dung, trang nguồn) để người chấm cho điểm học liệu."""
     payload, kind = learning_object.get('payload') or {}, learning_object['type']
     if kind == 'quiz':
         rows = []
@@ -91,6 +93,7 @@ def items(learning_object: dict[str, Any]) -> list[tuple[str, str, str]]:
 
 
 def make_sheets(export: list[dict[str, Any]], graders: list[str], out: Path, rubric: dict[str, list[tuple[str, str]]]) -> list[Path]:
+    """Tạo các tệp phiếu chấm CSV UTF-8 theo từng người chấm và loại học liệu."""
     written = []
     for grader in graders:
         for kind in TYPES:
@@ -112,7 +115,7 @@ def make_sheets(export: list[dict[str, Any]], graders: list[str], out: Path, rub
 
 
 def read_scores(paths: list[Path]) -> tuple[list[dict[str, Any]], list[str]]:
-    """Every filled score as a row; problems (bad value, missing score, missing comment) as messages."""
+    """Đọc điểm từ các phiếu chấm CSV và liệt kê các lỗi thiếu điểm, sai giá trị hoặc thiếu nhận xét."""
     scores, problems = [], []
     for path in paths:
         grader, kind = path.parent.name, path.stem
@@ -145,6 +148,7 @@ def read_scores(paths: list[Path]) -> tuple[list[dict[str, Any]], list[str]]:
 
 
 def summarize(scores: list[dict[str, Any]]) -> dict[str, Any]:
+    """Tính điểm trung bình theo loại học liệu, tiêu chí, người chấm và độ đồng thuận."""
     by_criterion: dict[tuple[str, str], list[int]] = defaultdict(list)
     by_grader: dict[str, list[int]] = defaultdict(list)
     cells: dict[tuple, dict[str, int]] = defaultdict(dict)
@@ -173,12 +177,14 @@ def summarize(scores: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def read_export(path: Path) -> list[dict[str, Any]]:
+    """Đọc dữ liệu học liệu xuất ra từ JSON, tự xử lý mã hóa UTF-16 hoặc UTF-8."""
     raw = path.read_bytes()
     # PowerShell 5.1 `>` writes UTF-16; Git Bash and Linux write UTF-8.
     return json.loads(raw.decode('utf-16') if raw[:2] in (b'\xff\xfe', b'\xfe\xff') else raw.decode('utf-8-sig'))
 
 
 def main() -> None:
+    """Điểm vào CLI hỗ trợ tạo phiếu chấm (`sheets`) và tổng hợp kết quả (`summary`)."""
     # A Windows console defaults to cp1252 and cannot print Vietnamese.
     if hasattr(sys.stdout, 'reconfigure'):
         sys.stdout.reconfigure(encoding='utf-8')

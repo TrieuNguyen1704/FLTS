@@ -28,6 +28,7 @@ class SkeletonLabels(BaseModel):
 
 class _Heading:
     def __init__(self, label: str) -> None:
+        """Khởi tạo nút tiêu đề trong cây khung mindmap với nhãn và danh sách điểm chính rỗng."""
         self.label = label
         self.children: dict[str, _Heading] = {}
         self.vector_ids: list[str] = []
@@ -35,12 +36,13 @@ class _Heading:
 
 
 def _shorten(text: str, limit: int = 90) -> str:
+    """Rút gọn chuỗi văn bản theo ranh giới từ và giới hạn độ dài tối đa."""
     text = ' '.join(text.split()).rstrip('.')
     return text if len(text) <= limit else text[:limit].rsplit(' ', 1)[0] + '…'
 
 
 def _scoped_summaries(matches: list[dict[str, Any]], summaries: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Summaries of the sections the chosen chunks belong to, and of their ancestors (chapter scope)."""
+    """Lọc các bản tóm tắt mục thuộc phạm vi các đoạn đã chọn và các tiêu đề cha của chúng."""
     in_scope = {
         (match['document_id'], tuple(match['heading_path'][:length]))
         for match in matches for length in range(1, len(match.get('heading_path') or []) + 1)
@@ -51,7 +53,7 @@ def _scoped_summaries(matches: list[dict[str, Any]], summaries: list[dict[str, A
 def build_skeleton_draft(
     request: MindmapGenerationRequest, matches: list[dict[str, Any]], summaries: list[dict[str, Any]],
 ) -> tuple[MindmapDraft, list[dict[str, Any]], dict[str, Any]] | None:
-    """Return (draft, evidence matches, stats), or None when the outline has too little structure."""
+    """Dựng bản nháp cây mindmap từ khung mục lục và tóm tắt mục, trả về None nếu thiếu cấu trúc."""
     nodes = [
         node for node in _scoped_summaries(matches, summaries)
         if not any(EXERCISE_HEADING.match(title) for title in node.get('heading_path') or [])
@@ -82,6 +84,7 @@ def build_skeleton_draft(
     evidence_index: dict[str, int] = {}
 
     def cite(vector_ids: list[str]) -> list[int]:
+        """Ánh xạ danh sách vector_id sang chỉ số trích dẫn 1-based trong danh sách bằng chứng."""
         numbers = []
         for vector_id in vector_ids:
             match = by_vector.get(vector_id)
@@ -94,6 +97,7 @@ def build_skeleton_draft(
         return list(dict.fromkeys(numbers))
 
     def descendants_ids(heading: _Heading) -> list[str]:
+        """Thu thập toàn bộ vector_id của một tiêu đề và các tiêu đề con của nó."""
         ids = list(heading.vector_ids)
         for child in heading.children.values():
             ids.extend(descendants_ids(child))
@@ -103,6 +107,7 @@ def build_skeleton_draft(
     leaves: list[tuple[_Heading, int]] = []
 
     def collect(heading: _Heading, level: int) -> int:
+        """Đếm số nút tiêu đề và gom các tiêu đề lá còn đủ độ sâu để gắn điểm chính."""
         count = 1
         for child in heading.children.values():
             count += collect(child, level + 1)
@@ -121,6 +126,7 @@ def build_skeleton_draft(
     label_iter = iter(labels)
 
     def to_draft(heading: _Heading) -> MindmapDraftNode | None:
+        """Chuyển đổi đệ quy cây tiêu đề và nhãn đã rút gọn thành nút bản nháp mindmap."""
         children = [draft for child in heading.children.values() if (draft := to_draft(child)) is not None]
         for point in chosen.get(id(heading), []):
             label = next(label_iter)
@@ -140,7 +146,7 @@ def build_skeleton_draft(
 
 
 def _short_labels(request: MindmapGenerationRequest, root_label: str, texts: list[str]) -> tuple[list[str], str]:
-    """Short node labels for the key points, and a mindmap title, in one cached call per batch."""
+    """Sinh tiêu đề mindmap và các nhãn ngắn gọn cho từng điểm chính theo từng lô."""
     labels: list[str] = []
     title = root_label or request.topic
     for start in range(0, max(1, len(texts)), LABEL_BATCH):

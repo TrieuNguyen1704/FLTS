@@ -14,7 +14,7 @@ from rag_pipeline import PipelineError
 def generated_item_quality_issues(
     labels: list[str], citation_groups: list[list[int]], requested_count: int, available_evidence: int,
 ) -> list[str]:
-    """Check semantic breadth without requiring every available source to be cited."""
+    """Kiểm tra số lượng, độ trùng lặp và độ phủ nguồn trích dẫn của các mục được sinh."""
     normalized = [re.sub(r'\W+', ' ', label, flags=re.UNICODE).strip().casefold() for label in labels]
     issues: list[str] = []
     if len(labels) != requested_count:
@@ -32,6 +32,7 @@ def repair_structured_items_if_needed(
     *, draft: BaseModel, schema: type[BaseModel], issues: list[str], instruction: str, stage: str,
     quality_check: Any, available_sources: int, object_name: str,
 ) -> tuple[BaseModel, bool]:
+    """Sửa lại bản nháp học liệu có cấu trúc nếu phát hiện lỗi chất lượng hoặc thiếu độ phủ nguồn."""
     if not issues:
         return draft, False
     repair_instruction = (

@@ -11,7 +11,7 @@ from app.schemas.fsrs import FsrsScheduleRequest
 
 
 def schedule_review(request: FsrsScheduleRequest) -> dict[str, Any]:
-    """Apply one authoritative FSRS review without involving Gemini or ChromaDB."""
+    """Tính toán lịch ôn tập lặp lại ngắt quãng FSRS cho một lượt đánh giá mà không gọi Gemini hay ChromaDB."""
     reviewed_at = request.reviewed_at.astimezone(timezone.utc)
     card = FsrsCard.from_json(json.dumps(request.card)) if request.card else FsrsCard()
     scheduler = FsrsScheduler(desired_retention=request.desired_retention, enable_fuzzing=False)

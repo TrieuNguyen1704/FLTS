@@ -13,12 +13,13 @@ from rag_pipeline import PipelineError
 
 
 def document_order(item: dict[str, Any]) -> tuple[list[tuple[int, int, str]], int]:
-    """Sort key putting documents in file-name order with numbers compared as numbers (Lecture_2 before Lecture_10)."""
+    """Tạo khóa sắp xếp tài liệu theo tên tệp tự nhiên (ví dụ Lecture_2 đứng trước Lecture_10)."""
     parts = re.split(r'(\d+)', str(item.get('document_name') or '').casefold())
     return [(0, int(part), '') if part.isdigit() else (1, 0, part) for part in parts], item['document_id']
 
 
 def neighbouring_vector_ids(matches: list[dict[str, Any]], radius: int = 1) -> list[str]:
+    """Sinh danh sách vector_id lân cận theo bán kính chunk_index quanh các kết quả tìm thấy."""
     ids: list[str] = []
     for match in matches:
         parts = str(match['vector_id']).split(':')
@@ -32,6 +33,7 @@ def neighbouring_vector_ids(matches: list[dict[str, Any]], radius: int = 1) -> l
 
 
 def search_collection(request: SearchRequest, query_vector: list[float] | None = None) -> dict[str, Any]:
+    """Tìm kiếm ngữ nghĩa trong ChromaDB và mở rộng ngữ cảnh theo mục cha hoặc các đoạn lân cận."""
     vector = query_vector if query_vector is not None else gemini.embed([request.query], 'RETRIEVAL_QUERY')[0]
     where: dict[str, Any] = {'course_id': str(request.course_id)}
     if request.document_ids:
@@ -97,7 +99,7 @@ HIERARCHICAL_NODE_TYPES = {'child', 'section_summary'}
 
 
 def child_body(match: dict[str, Any], *, without_overlap: bool = False) -> str:
-    """Child text without its "Section: …" prefix (and optionally without the overlap it repeats)."""
+    """Trả về phần nội dung của chunk con sau khi bỏ tiền tố tiêu đề mục (và tùy chọn bỏ phần chồng lấp)."""
     body = str(match.get('content', ''))[int(match.get('body_start') or 0):]
     if without_overlap:
         body = body[int(match.get('overlap_chars') or 0):]
@@ -105,12 +107,7 @@ def child_body(match: dict[str, Any], *, without_overlap: bool = False) -> str:
 
 
 def section_window(children: list[dict[str, Any]], focus: list[int], budget: int) -> list[dict[str, Any]]:
-    """Consecutive children of one section around the best hit, bounded by a character budget.
-
-    The whole section is returned when it fits. Otherwise the window grows outwards from the best
-    hit (``focus[0]``, the start of the section for a summary-only hit), alternating after/before so
-    the explanation that follows a definition is kept. The window is always contiguous.
-    """
+    """Chọn cửa sổ các chunk con liên tiếp quanh vị trí khớp tốt nhất trong mục sao cho vừa ngân sách ký tự."""
     sizes = [len(child_body(child, without_overlap=index > 0)) for index, child in enumerate(children)]
     if sum(sizes) <= budget or not children:
         return children
@@ -132,12 +129,7 @@ def section_window(children: list[dict[str, Any]], focus: list[int], budget: int
 def hierarchical_search_result(
     request: SearchRequest, collection: Any, semantic_matches: list[dict[str, Any]],
 ) -> dict[str, Any]:
-    """Search children (and section summaries), group by section, return bounded parent context.
-
-    Every returned match is a real child chunk with its own vector ID, so citations and grounding
-    checks are unchanged. Summary nodes only route a broad query to its section; their AI-written
-    text is never returned as evidence.
-    """
+    """Nhóm kết quả tìm kiếm phân cấp theo mục cha và trả về ngữ cảnh đoạn con thực tế trong giới hạn ký tự."""
     hits = [match for match in semantic_matches if match.get('node_type') != 'section_summary']
     summary_hits = [match for match in semantic_matches if match.get('node_type') == 'section_summary']
     groups: list[dict[str, Any]] = []
@@ -222,7 +214,7 @@ def hierarchical_search_result(
 
 
 def limit_matches_to_source_pages(matches: list[dict[str, Any]], max_pages: int) -> list[dict[str, Any]]:
-    """Limit context by real source locators instead of inventing a token-based page estimate."""
+    """Giới hạn danh sách đoạn trích theo số lượng vị trí nguồn/trang thực tế tối đa cho phép."""
     selected: list[dict[str, Any]] = []
     page_keys: list[tuple[int, str]] = []
     for match in matches:
@@ -237,6 +229,7 @@ def limit_matches_to_source_pages(matches: list[dict[str, Any]], max_pages: int)
 
 
 def truncate_at_word(value: str, limit: int = 700) -> str:
+    """Rút gọn chuỗi văn bản tại ranh giới từ gần nhất trước giới hạn ký tự để hiển thị xem trước."""
     compact = re.sub(r'\s+', ' ', value).strip()
     if len(compact) <= limit:
         return compact
@@ -245,6 +238,7 @@ def truncate_at_word(value: str, limit: int = 700) -> str:
 
 
 def document_collection_matches(course_id: int, document_ids: list[int], section_keys: list[str] | None = None) -> list[dict[str, Any]]:
+    """Đọc toàn bộ chunk nguồn thuộc lượt xử lý mới nhất của các tài liệu (và mục) được chọn."""
     if not document_ids:
         raise PipelineError(
             'DOCUMENT_SCOPE_REQUIRED',
@@ -291,6 +285,7 @@ def document_collection_matches(course_id: int, document_ids: list[int], section
 
 
 def representative_document_matches(matches: list[dict[str, Any]], limit: int = 15) -> list[dict[str, Any]]:
+    """Lấy mẫu đều tối đa `limit` đoạn đại diện trải dọc theo danh sách chunk của toàn tài liệu."""
     if len(matches) <= limit:
         return matches
     indexes = {round(index * (len(matches) - 1) / (limit - 1)) for index in range(limit)}
@@ -298,7 +293,7 @@ def representative_document_matches(matches: list[dict[str, Any]], limit: int = 
 
 
 def recommended_output_limit(object_type: str, usable_match_count: int) -> int:
-    """Return a conservative UX recommendation, not a promise about generation quality."""
+    """Đề xuất số lượng mục đầu ra tối đa phù hợp với loại học liệu và số đoạn nguồn khả dụng."""
     if usable_match_count <= 0:
         return 0
     if object_type == 'quiz':
@@ -311,13 +306,14 @@ def recommended_output_limit(object_type: str, usable_match_count: int) -> int:
 
 
 def cosine_similarity(left: list[float], right: list[float]) -> float:
+    """Tính độ tương đồng cosine giữa hai vector số thực."""
     dot = sum(a * b for a, b in zip(left, right))
     norm = math.sqrt(sum(a * a for a in left)) * math.sqrt(sum(b * b for b in right))
     return dot / norm if norm else 0.0
 
 
 def attach_topic_similarity(matches: list[dict[str, Any]], query_vector: list[float]) -> list[dict[str, Any]]:
-    """Score sampled whole-document chunks against the topic instead of a fixed placeholder."""
+    """Tính và gắn điểm tương đồng thực tế giữa các chunk mẫu toàn tài liệu với vector chủ đề."""
     if not matches:
         return []
     try:
@@ -343,6 +339,7 @@ def attach_topic_similarity(matches: list[dict[str, Any]], query_vector: list[fl
 
 
 def source_preview(request: SourcePreviewRequest) -> dict[str, Any]:
+    """Thực hiện truy xuất và đánh giá mức độ phù hợp của nguồn tài liệu cho bước xem trước."""
     # Imported here: both modules import this one at load time.
     from app.generators import document_outline
     from app.services import topic_guard
@@ -390,6 +387,7 @@ def source_preview(request: SourcePreviewRequest) -> dict[str, Any]:
 def build_source_preview(
     request: SourcePreviewRequest, retrieved: dict[str, Any], topic_assessment: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
+    """Tổng hợp phản hồi xem trước nguồn gồm đánh giá độ phủ chủ đề, số lượng gợi ý và danh sách trích đoạn."""
     from app.services import topic_guard
 
     matches = list(retrieved.get('matches', []))

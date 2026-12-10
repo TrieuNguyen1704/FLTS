@@ -19,6 +19,7 @@ import unicodedata
 
 
 def _edit_distance(reference: list[str], hypothesis: list[str]) -> int:
+    """Tính khoảng cách chỉnh sửa Levenshtein giữa chuỗi tham chiếu và chuỗi dự đoán."""
     previous = list(range(len(hypothesis) + 1))
     for row, expected in enumerate(reference, start=1):
         current = [row]
@@ -29,7 +30,7 @@ def _edit_distance(reference: list[str], hypothesis: list[str]) -> int:
 
 
 def error_rates(reference: str, hypothesis: str) -> dict[str, float | int]:
-    """Character and word error rate after Unicode NFC and whitespace normalisation."""
+    """Tính tỷ lệ lỗi ký tự (CER) và lỗi từ (WER) sau khi chuẩn hóa Unicode NFC và khoảng trắng."""
     reference, hypothesis = (' '.join(unicodedata.normalize('NFC', value).split()) for value in (reference, hypothesis))
     words = reference.split()
     return {
@@ -41,6 +42,7 @@ def error_rates(reference: str, hypothesis: str) -> dict[str, float | int]:
 
 
 def main() -> None:
+    """Đo độ chính xác OCR của tệp PDF so với văn bản gõ tay hoặc lớp text có sẵn."""
     from pypdf import PdfReader
 
     from app.services import ocr

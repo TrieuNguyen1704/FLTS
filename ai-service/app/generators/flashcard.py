@@ -16,6 +16,7 @@ from rag_pipeline import PipelineError
 
 
 def generate_topic_flashcards(request: FlashcardGenerationRequest) -> dict[str, Any]:
+    """Sinh bộ thẻ ghi nhớ theo chủ đề từ các đoạn tài liệu truy xuất được."""
     retrieved = retrieval.search_collection(SearchRequest(
         course_id=request.course_id,
         query=request.topic,
@@ -94,6 +95,7 @@ def generate_topic_flashcards(request: FlashcardGenerationRequest) -> dict[str, 
 
 
 def generate_whole_document_flashcards(request: FlashcardGenerationRequest) -> dict[str, Any]:
+    """Sinh bộ thẻ ghi nhớ bao quát toàn bộ tài liệu từ dàn ý đã trích xuất."""
     matches, outline, retrieval_meta = document_outline.whole_document_generation_context(
         course_id=request.course_id, document_ids=request.document_ids, topic=request.topic,
         difficulty=request.difficulty, object_type='flashcard', section_keys=request.section_keys,
@@ -117,6 +119,7 @@ def generate_whole_document_flashcards(request: FlashcardGenerationRequest) -> d
     draft = FlashcardDraft.model_validate(raw)
 
     def quality(candidate: FlashcardDraft) -> list[str]:
+        """Kiểm tra chất lượng và tính hợp lệ của chỉ số trích dẫn cho bản nháp flashcard."""
         issues = generated_item_quality_issues(
             [item.front for item in candidate.cards], [item.citation_indexes for item in candidate.cards],
             request.card_count, len(matches),

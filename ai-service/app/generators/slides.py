@@ -17,6 +17,7 @@ from rag_pipeline import PipelineError
 
 
 def generate_topic_slides(request: SlideGenerationRequest) -> dict[str, Any]:
+    """Sinh bộ slide bài giảng theo chủ đề dựa trên các đoạn tài liệu truy xuất được."""
     retrieved = retrieval.search_collection(SearchRequest(
         course_id=request.course_id, query=request.topic, top_k=request.top_k, document_ids=request.document_ids,
     ))
@@ -73,6 +74,7 @@ def generate_topic_slides(request: SlideGenerationRequest) -> dict[str, Any]:
 
 
 def generate_whole_document_slides(request: SlideGenerationRequest) -> dict[str, Any]:
+    """Sinh bộ slide bài giảng bao quát toàn bộ tài liệu từ dàn ý đã trích xuất."""
     matches, outline, retrieval_meta = document_outline.whole_document_generation_context(
         course_id=request.course_id, document_ids=request.document_ids, topic=request.topic,
         difficulty=request.difficulty, object_type='slide', section_keys=request.section_keys,
@@ -96,6 +98,7 @@ def generate_whole_document_slides(request: SlideGenerationRequest) -> dict[str,
     draft = SlideDraft.model_validate(raw)
 
     def quality(candidate: SlideDraft) -> list[str]:
+        """Kiểm tra chất lượng và tính hợp lệ của chỉ số trích dẫn cho bản nháp slide."""
         issues = generated_item_quality_issues(
             [item.title for item in candidate.slides], [item.citation_indexes for item in candidate.slides],
             request.slide_count, len(matches),

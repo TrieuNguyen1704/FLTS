@@ -40,6 +40,7 @@ def repair_mindmap_if_needed(
     outline_node_count: int | None = None,
     expected_branches: list[str] | None = None,
 ) -> tuple[MindmapDraft, bool]:
+    """Sửa lại bản nháp mindmap nếu chưa đạt yêu cầu chất lượng hoặc thiếu nhánh gốc chuẩn."""
     issues = mindmap_quality_issues(draft, request, len(matches), outline_node_count, expected_branches)
     if not issues:
         return draft, False
@@ -65,6 +66,7 @@ def repair_mindmap_if_needed(
     )
 
     def quality_validator(model: BaseModel) -> None:
+        """Kiểm tra bản nháp đường dẫn mindmap sau khi sửa có đạt ngưỡng chất lượng hay không."""
         if not isinstance(model, MindmapPathDraft):
             raise TypeError('Mindmap quality validation requires MindmapPathDraft.')
         candidate = mindmap_path_draft_to_tree(model)
@@ -100,6 +102,7 @@ def repair_mindmap_if_needed(
 
 
 def generate_whole_document_mindmap(request: MindmapGenerationRequest) -> dict[str, Any]:
+    """Sinh mindmap bao quát toàn bộ tài liệu từ cây khung mục lục hoặc quy trình map-reduce."""
     matches = retrieval.document_collection_matches(request.course_id, request.document_ids, request.section_keys)
     if not matches:
         raise PipelineError('NO_GROUNDED_CONTEXT', 'The selected documents do not contain processed chunks.', 'generation', 422)
@@ -198,6 +201,7 @@ def generate_whole_document_mindmap(request: MindmapGenerationRequest) -> dict[s
 
 
 def generate_topic_mindmap(request: MindmapGenerationRequest) -> dict[str, Any]:
+    """Sinh mindmap phân cấp theo chủ đề dựa trên các đoạn tài liệu truy xuất được."""
     retrieved = retrieval.search_collection(SearchRequest(
         course_id=request.course_id, query=request.topic, top_k=request.top_k, document_ids=request.document_ids,
     ))
