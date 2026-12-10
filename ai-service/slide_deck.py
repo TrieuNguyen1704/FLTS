@@ -42,7 +42,7 @@ WORD = re.compile(r'[^\W\d_]+', re.UNICODE)
 
 
 def _syllable_shape(word: str) -> tuple[str, int]:
-    """Lowercase word without tone marks, and the number of tone marks it carried."""
+    """Tách từ thành dạng không dấu thanh (chữ thường) và số lượng dấu thanh mang theo."""
     decomposed = unicodedata.normalize('NFD', word.lower())
     tones = sum(char in TONE_MARKS for char in decomposed)
     bare = unicodedata.normalize('NFC', ''.join(char for char in decomposed if char not in TONE_MARKS))
@@ -50,11 +50,13 @@ def _syllable_shape(word: str) -> tuple[str, int]:
 
 
 def is_syllable(word: str) -> bool:
+    """Kiểm tra một từ có phải âm tiết tiếng Việt hợp lệ (tối đa 1 dấu thanh) hay không."""
     bare, tones = _syllable_shape(word)
     return tones <= 1 and bool(SYLLABLE.match(bare))
 
 
 def _joinable(left: str, right: str) -> bool:
+    """Kiểm tra hai mảnh chữ đứng cạnh nhau có thể ghép lại thành một âm tiết tiếng Việt hợp lệ không."""
     if not right.islower() and not (left.isupper() and right.isupper()):
         return False
     right_bare, right_tones = _syllable_shape(right)
@@ -69,7 +71,7 @@ def _joinable(left: str, right: str) -> bool:
 
 
 def _bare_consonant_splits(text: str) -> int:
-    """Count "H ọc", "Ph ạm": a vowel-less letter group followed by a vowel fragment. Clean prose has none."""
+    """Đếm số lỗi tách phụ âm đầu khỏi vần (ví dụ 'H ọc') trong một đoạn văn bản."""
     words = text.split(' ')
     return sum(
         1 for left, right in zip(words, words[1:])
@@ -82,7 +84,7 @@ TOKEN = re.compile(r'^(\W*)([^\W\d_]+)(\W*)$', re.UNICODE)
 
 
 def rejoin_syllables(line: str) -> str:
-    """Join Vietnamese syllables that the PDF text layer split ("Gi ới thi ệu" -> "Giới thiệu")."""
+    """Ghép lại các âm tiết tiếng Việt bị lớp text PDF tách rời bằng khoảng trắng."""
     tokens = line.split(' ')
     output: list[str] = []
     for index, token in enumerate(tokens):
@@ -103,6 +105,7 @@ VIETNAMESE_MARKS = re.compile(r'[^\x00-\x7f]')
 
 
 def _vowel_groups(word: str) -> int:
+    """Đếm số cụm nguyên âm trong một từ để phát hiện các từ tiếng Việt bị dính liền."""
     return len(re.findall(r'[aăâeêioôơuưy]+', _syllable_shape(word)[0]))
 
 
@@ -112,16 +115,12 @@ NAME = re.compile(r'[A-Z][a-z]+')   # names and English words: "Ptolomy", "Galil
 
 
 def _well_cased(piece: str) -> bool:
+    """Kiểm tra mảnh tách từ có kiểu viết hoa/thường nhất quán (thường, HOA hoặc Viết Hoa Đầu)."""
     return piece.islower() or piece.isupper() or piece[:1].isupper() and piece[1:].islower()
 
 
 def _split_glued(word: str, counts: dict[str, int] | None = None) -> list[str] | None:
-    """Cheapest cut into syllables, labels and names: "HệđịatâmcủaPtolomy" -> "Hệ", ..., "Ptolomy".
-
-    Each piece costs about 1, so "liệu" stays whole instead of "li", "ệ", "u". A syllable seen often
-    in the document costs a little less, which picks "góc ở" over "gó cở" and "văn học" over "vă nhọc".
-    Labels and names cost more than syllables so a Vietnamese reading wins when both exist.
-    """
+    """Tìm cách tách tối ưu (quy hoạch động) một chuỗi dính liền thành các âm tiết, nhãn hoặc tên riêng."""
     counts = counts or {}
     length = len(word)
     best: list[tuple[float, int] | None] = [None] * (length + 1)
@@ -150,7 +149,7 @@ def _split_glued(word: str, counts: dict[str, int] | None = None) -> list[str] |
 
 
 def syllable_counts(pages: list[str]) -> dict[str, int]:
-    """How often each syllable stands alone in the document, plus common ones, to rank cuts."""
+    """Đếm tần suất xuất hiện của các âm tiết đơn lẻ trong tài liệu để ưu tiên tách từ dính chính xác."""
     counts = {syllable: 3 for syllable in COMMON_SYLLABLES}
     for page in pages:
         for token in page.split():
@@ -161,12 +160,9 @@ def syllable_counts(pages: list[str]) -> dict[str, int]:
 
 
 def split_glued_syllables(line: str, counts: dict[str, int] | None = None) -> str:
-    """Separate Vietnamese syllables that the PDF text layer glued ("vàxửlýdữliệu" -> "và xử lý dữ liệu").
-
-    A Vietnamese word is one syllable, so a letter run with several vowel groups and Vietnamese
-    marks is several words. English words fail the syllable check and stay as they are.
-    """
+    """Tách các từ tiếng Việt bị lớp text PDF dính liền nhau thành từng âm tiết có dấu cách."""
     def repair(match: re.Match[str]) -> str:
+        """Tách một token dài bị dính âm tiết nếu đủ điều kiện và giữ nguyên từ tiếng Anh."""
         word = match.group(0)
         if len(word) > 400 or _vowel_groups(word) < 2 or not VIETNAMESE_MARKS.search(word):
             return word
@@ -176,12 +172,14 @@ def split_glued_syllables(line: str, counts: dict[str, int] | None = None) -> st
 
 
 def needs_syllable_repair(pages: list[str]) -> bool:
+    """Xác định bộ slide có bị lỗi tách rời âm tiết đáng kể để bật bước ghép âm tiết hay không."""
     words = sum(len(page.split()) for page in pages)
     splits = sum(_bare_consonant_splits(line) for page in pages for line in page.split('\n'))
     return splits >= 5 and splits * 200 >= words
 
 
 def needs_glue_repair(pages: list[str]) -> bool:
+    """Xác định bộ slide có bị lỗi dính liền nhiều âm tiết tiếng Việt để bật bước tách từ hay không."""
     glued = sum(
         1 for page in pages for word in WORD.findall(page)
         if _vowel_groups(word) >= 2 and VIETNAMESE_MARKS.search(word) and len(word) <= 400 and _split_glued(word)
@@ -190,7 +188,7 @@ def needs_glue_repair(pages: list[str]) -> bool:
 
 
 def repair_vietnamese(pages: dict[int, str]) -> dict[int, str]:
-    """Apply each repair only when the document shows that damage; clean slides are left as they are."""
+    """Tự động phát hiện và sửa lỗi tách/dính âm tiết tiếng Việt trên các trang slide khi cần."""
     values = list(pages.values())
     rejoin, unglue = needs_syllable_repair(values), needs_glue_repair(values)
     if not (rejoin or unglue):
@@ -199,13 +197,14 @@ def repair_vietnamese(pages: dict[int, str]) -> dict[int, str]:
     counts = syllable_counts(values) if unglue else {}
 
     def repair(line: str) -> str:
+        """Áp dụng ghép và tách âm tiết cho một dòng văn bản slide."""
         line = rejoin_syllables(line) if rejoin else line
         return split_glued_syllables(line, counts) if unglue else line
     return {number: '\n'.join(repair(line) for line in text.split('\n')) for number, text in pages.items()}
 
 
 def collapse_doubled_text(line: str) -> str:
-    """Shadowed slide text is extracted twice: "Câu lệnh if Câu lệnh if", "Tp. Hồ Chí Minh Đại Học Sư Phạm Tp."."""
+    """Loại bỏ phần chữ bị lặp đôi ở cuối dòng do hiệu ứng đổ bóng trong slide PDF."""
     length = len(line)
     for size in range(length // 2, 3, -1):
         tail = line[length - size:]
@@ -235,6 +234,7 @@ VNI_SIGNATURE = re.compile('[øöûïëåäæØÖÛÏËÅÄÆ]')
 
 
 def _vni_word(word: str) -> str:
+    """Chuyển đổi một từ mã hóa theo bảng mã VNI sang Unicode dựng sẵn (NFC)."""
     letters: list[str] = []
     for char in word:
         shape, tone = VNI_MARKS.get(char, (None, None))
@@ -248,11 +248,7 @@ def _vni_word(word: str) -> str:
 
 
 def convert_vni(text: str) -> str:
-    """Convert VNI-encoded words to Unicode on pages that are VNI; Unicode words on the page stay.
-
-    A word is converted when it carries a VNI-only mark or is not a valid syllable as it stands, so
-    "Nguyễn Nhật Kim Ngân" or "phòng" in a Unicode header line are left alone.
-    """
+    """Chuyển đổi các từ mã hóa VNI sang Unicode trên trang dùng font VNI mà giữ nguyên từ Unicode sẵn."""
     if len(VNI_SIGNATURE.findall(text)) < 3:
         return text
     return WORD.sub(
@@ -263,6 +259,7 @@ def convert_vni(text: str) -> str:
 
 
 def clean_slide_page(text: str) -> str:
+    """Làm sạch nội dung một trang slide: sửa mã VNI, bỏ ký tự glyph bullet và xóa dòng lặp bóng."""
     lines: list[str] = []
     for raw in GLYPH_NAMES.sub(' ', convert_vni(text).translate(LEGACY_LETTERS)).split('\n'):
         line = collapse_doubled_text(re.sub(r'[ \t]+', ' ', raw).strip())
@@ -280,10 +277,7 @@ BULLET = re.compile(r'^[•\-–—*·o]\s*')
 def slide_title_hints(
     pages: dict[int, str], running: set[str], boilerplate_key: Callable[[str], str], max_length: int = 140,
 ) -> list[tuple[int, str]]:
-    """One hint per slide for the outline step: the title, plus the next lines on title-only slides.
-
-    Cover and divider slides carry their topic below the course name ("Lập Trình Web / PHP – Cơ bản").
-    """
+    """Trích xuất gợi ý tiêu đề ngắn gọn cho từng trang slide để phục vụ bước lập dàn ý chương/mục."""
     hints: list[tuple[int, str]] = []
     for number, text in pages.items():
         lines = [

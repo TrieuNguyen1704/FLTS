@@ -18,7 +18,10 @@ from slide_deck import clean_slide_page, repair_vietnamese, slide_title_hints
 
 
 class PipelineError(Exception):
+    """Ngoại lệ biểu thị lỗi có mã hóa và giai đoạn xử lý trong pipeline RAG."""
+
     def __init__(self, code: str, message: str, stage: str, status_code: int = 422):
+        """Khởi tạo lỗi pipeline kèm mã lỗi, thông điệp, giai đoạn và HTTP status."""
         super().__init__(message)
         self.code = code
         self.stage = stage
@@ -27,12 +30,15 @@ class PipelineError(Exception):
 
 @dataclass
 class ExtractedDocument:
+    """Kết quả trích xuất văn bản, số trang và metadata cấu trúc từ tài liệu."""
+
     text: str
     page_count: int | None
     metadata: dict[str, Any]
 
 
 def _normalized_heading(value: str) -> str:
+    """Chuẩn hóa tiêu đề bằng cách bỏ dấu chấm dẫn mục lục và khoảng trắng thừa."""
     value = unicodedata.normalize('NFKC', value)
     # Table-of-contents leaders ("Title ........ 12" or a wrapped "Title .......").
     value = re.sub(r'(?:\s*[.…]){2,}\s*\d*\s*$', '', value)
@@ -40,11 +46,12 @@ def _normalized_heading(value: str) -> str:
 
 
 def _section_key(order_index: int) -> str:
+    """Tạo khóa định danh duy nhất cho mục lục theo thứ tự xuất hiện."""
     return f'section-{order_index:04d}'
 
 
 def _complete_section_paths(sections: list[dict[str, Any]], final_page: int | None = None) -> list[dict[str, Any]]:
-    """Resolve parent paths and source ranges without asking the LLM to invent document structure."""
+    """Hoàn thiện đường dẫn heading cha (heading_path) và khoảng trang bắt đầu/kết thúc cho mỗi mục."""
     by_key = {section['section_key']: section for section in sections}
     for section in sections:
         path: list[str] = []
@@ -68,17 +75,13 @@ def _complete_section_paths(sections: list[dict[str, Any]], final_page: int | No
 
 
 def document_title(filename: str) -> str:
-    """'Lecture_07_-_ISO_9000.pdf' -> 'Lecture 07 - ISO 9000'."""
+    """Chuyển tên tệp thành tiêu đề tài liệu gọn gàng (bỏ phần mở rộng và dấu gạch dưới)."""
     stem = filename.rsplit('.', 1)[0] if '.' in filename else filename
     return ' '.join(stem.replace('_', ' ').split()) or filename
 
 
 def whole_document_section(title: str, final_page: int | None = None) -> list[dict[str, Any]]:
-    """One section spanning the whole document, for files without usable headings (slide decks).
-
-    Without a section a document gets no section summary and so contributes nothing to
-    whole-document learning objects; with this one it becomes a branch named after the file.
-    """
+    """Tạo một mục duy nhất bao phủ toàn bộ tài liệu cho các tệp không có mục lục rõ ràng."""
     return _complete_section_paths([{
         'section_key': _section_key(1), 'parent_key': None, 'level': 1, 'order_index': 1, 'title': title,
         'source_locator': 'page 1' if final_page else None, 'page_start': 1 if final_page else None,
@@ -87,7 +90,7 @@ def whole_document_section(title: str, final_page: int | None = None) -> list[di
 
 
 def slide_sections(chapters: list[dict[str, Any]], final_page: int | None) -> list[dict[str, Any]]:
-    """Sections from a slide outline: chapters at level 1, their sections at level 2, by start page."""
+    """Chuyển dàn ý slide thành danh sách mục phân cấp (chương cấp 1, mục con cấp 2) theo trang bắt đầu."""
     sections: list[dict[str, Any]] = []
     for chapter in chapters:
         parent = _section_key(len(sections) + 1)
@@ -102,7 +105,7 @@ def slide_sections(chapters: list[dict[str, Any]], final_page: int | None) -> li
 
 
 def _title_key(value: str) -> str:
-    """Identity of a heading regardless of spacing; PDF extraction often splits words ("KHÁI NIỆ M")."""
+    """Chuẩn hóa khóa so khớp tiêu đề không phân biệt hoa thường hay dấu tách từ."""
     return re.sub(r'[\W_]+', '', unicodedata.normalize('NFKC', value), flags=re.UNICODE).casefold()
 
 
@@ -117,11 +120,7 @@ BOOKMARK_MAX_BROKEN_TARGET_SHARE = 0.2
 
 
 def bookmark_title_issue(title: str) -> str | None:
-    """Why a bookmark title is not a heading, or None when it looks like one.
-
-    Numbered or upper-case titles are real headings even when long ("3. Vai trò của triết học … ở Việt
-    Nam"); the length and colon rules therefore apply only to unnumbered mixed-case titles.
-    """
+    """Kiểm tra tiêu đề bookmark có phải là nhiễu (link trích dẫn, câu văn dài) hay là tiêu đề hợp lệ."""
     if BOOKMARK_CITATION.search(title):
         return 'citation_link'
     words = title.split()
@@ -145,7 +144,7 @@ def bookmark_title_issue(title: str) -> str | None:
 
 
 def _longest_non_decreasing(values: list[int]) -> set[int]:
-    """Indexes of the longest non-decreasing subsequence (page targets in reading order)."""
+    """Tìm tập chỉ số dãy con không giảm dài nhất để giữ các bookmark đúng thứ tự trang đọc."""
     best = [1] * len(values)
     previous = [-1] * len(values)
     for right in range(len(values)):
@@ -163,10 +162,7 @@ def _longest_non_decreasing(values: list[int]) -> set[int]:
 
 
 def clean_pdf_bookmarks(sections: list[dict[str, Any]], page_limit: int) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    """Drop bookmark entries that are not headings and decide whether the remaining tree is usable.
-
-    Returns the cleaned outline (empty when rejected) and a quality report persisted with the run.
-    """
+    """Lọc bỏ bookmark nhiễu, gộp nhãn chương bị tách và đánh giá chất lượng cây bookmark PDF."""
     original_count = len(sections)
     issues = [bookmark_title_issue(section['title']) for section in sections]
     targeted = [index for index, section in enumerate(sections) if section.get('page_start') is not None]
@@ -201,6 +197,7 @@ def clean_pdf_bookmarks(sections: list[dict[str, Any]], page_limit: int) -> tupl
         merged.append(section)
 
     def resolve(key: str | None) -> str | None:
+        """Truy ngược khóa mục cha hợp lệ gần nhất sau khi một số bookmark bị loại bỏ."""
         seen: set[str] = set()
         while key is not None and remap.get(key) != key and key not in seen:
             seen.add(key)
@@ -254,12 +251,7 @@ def clean_pdf_bookmarks(sections: list[dict[str, Any]], page_limit: int) -> tupl
 
 
 def label_bookmark_chapters(text: str, sections: list[dict[str, Any]], page_limit: int) -> list[dict[str, Any]]:
-    """Restore a chapter label that the bookmark omitted but the page prints.
-
-    Triết học bookmarks "TRIẾT HỌC VÀ VAI TRÒ…" while page 3 prints "CHƯƠNG I" on the line above;
-    the other chapters are bookmarked as "CHƯƠNG 2: …". When at least one top-level bookmark carries
-    a chapter label, an unlabelled top-level title preceded by a bare label line gets that label.
-    """
+    """Khôi phục nhãn chương (ví dụ 'CHƯƠNG I') bị thiếu trong bookmark bằng cách đối chiếu văn bản trang."""
     top_level = [section for section in sections if section.get('parent_key') is None]
     if not any(CHAPTER_HEADING.match(section['title']) for section in top_level):
         return sections
@@ -285,9 +277,11 @@ def label_bookmark_chapters(text: str, sections: list[dict[str, Any]], page_limi
 
 
 def _pdf_native_outline(reader: PdfReader, page_limit: int) -> list[dict[str, Any]]:
+    """Đọc cây bookmark gốc từ tệp PDF và chuyển thành danh sách mục lục chuẩn."""
     sections: list[dict[str, Any]] = []
 
     def visit(entries: list[Any], level: int = 1, parent_key: str | None = None) -> None:
+        """Duyệt đệ quy các nút bookmark trong PDF để trích tiêu đề và số trang đích."""
         last_key = parent_key
         for entry in entries:
             if isinstance(entry, list):
@@ -325,6 +319,7 @@ def _pdf_native_outline(reader: PdfReader, page_limit: int) -> list[dict[str, An
 
 
 def _docx_native_outline(document: DocxDocument) -> list[dict[str, Any]]:
+    """Trích xuất mục lục từ các đoạn văn bản có style Heading/Tiêu đề trong tệp DOCX."""
     sections: list[dict[str, Any]] = []
     parents: dict[int, str] = {}
     for paragraph_index, paragraph in enumerate(document.paragraphs, start=1):
@@ -360,6 +355,7 @@ def extract_document(
     content: bytes, extension: str, max_pages: int | None = None,
     ocr: PageOcr | None = None, ocr_min_chars: int = 20, ocr_engine: str | None = None,
 ) -> ExtractedDocument:
+    """Điều phối trích xuất văn bản và cấu trúc tài liệu theo định dạng PDF, DOCX hoặc DOC."""
     extension = extension.lower().lstrip('.')
     if extension == 'pdf':
         return _extract_pdf(content, max_pages=max_pages, ocr=ocr, ocr_min_chars=ocr_min_chars, ocr_engine=ocr_engine)
@@ -378,6 +374,7 @@ def _extract_pdf(
     content: bytes, max_pages: int | None = None,
     ocr: PageOcr | None = None, ocr_min_chars: int = 20, ocr_engine: str | None = None,
 ) -> ExtractedDocument:
+    """Trích xuất văn bản PDF từng trang, gọi OCR cho trang thiếu chữ, sửa text slide và dựng mục lục."""
     try:
         reader = PdfReader(BytesIO(content))
         if reader.is_encrypted:
@@ -461,6 +458,7 @@ def _extract_pdf(
 
 
 def _extract_docx(content: bytes) -> ExtractedDocument:
+    """Trích xuất nội dung đoạn văn bản, bảng biểu và mục lục từ tệp DOCX."""
     try:
         document = DocxDocument(BytesIO(content))
     except Exception as exception:
@@ -491,7 +489,7 @@ def _extract_docx(content: bytes) -> ExtractedDocument:
 
 
 def _extract_doc(content: bytes) -> ExtractedDocument:
-    """Extract legacy binary Word via antiword; errors remain explicit because fidelity is format-dependent."""
+    """Trích xuất văn bản từ tệp Word nhị phân cũ (.doc) bằng công cụ dòng lệnh antiword."""
     try:
         with tempfile.NamedTemporaryFile(suffix='.doc') as source:
             source.write(content)
@@ -518,6 +516,7 @@ def _extract_doc(content: bytes) -> ExtractedDocument:
 
 
 def clean_text(value: str) -> str:
+    """Chuẩn hóa Unicode NFKC, ẩn email, sửa ký hiệu toán học lỗi font và gọn khoảng trắng."""
     normalized = unicodedata.normalize('NFKC', value).replace('\x00', '')
     # Email addresses in copied headers/footers are not useful retrieval context and should not be shown to learners.
     normalized = re.sub(r'(?i)\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b', '[redacted-email]', normalized)
@@ -553,6 +552,7 @@ TABLE_OF_CONTENTS_LEADER = re.compile(r'(?:\.\s?){6,}|(?:…\s?){3,}')
 
 
 def _heading_level(value: str, chapters_so_far: int = -1) -> int:
+    """Xác định cấp độ phân cấp (1–5) của một dòng tiêu đề dựa vào từ khóa hoặc số thứ tự."""
     normalized = value.strip()
     if CHAPTER_HEADING.match(normalized):
         return 1
@@ -568,15 +568,12 @@ def _heading_level(value: str, chapters_so_far: int = -1) -> int:
 
 
 def _boilerplate_key(value: str) -> str:
-    """Identity of a running header/footer line regardless of its page number or spacing."""
+    """Tạo khóa chuẩn hóa để nhận diện các dòng header/footer lặp lại bất kể số trang."""
     return re.sub(r'[\W\d_]+', '', unicodedata.normalize('NFKC', value), flags=re.UNICODE).casefold()
 
 
 def _running_lines(text: str, minimum_pages: int = 3, minimum_share: float = .3) -> set[str]:
-    """Short lines repeated on many pages (author name + page number, course title) are page furniture.
-
-    The share threshold keeps genuine headings that recur a few times, such as one "BÀI TẬP" per chapter.
-    """
+    """Phát hiện các dòng đầu/chân trang lặp lại trên nhiều trang để loại khỏi phần nội dung chính."""
     pages: dict[str, set[str]] = {}
     all_pages: set[str] = set()
     for block in re.split(r'\n{2,}', text):
@@ -593,6 +590,7 @@ def _running_lines(text: str, minimum_pages: int = 3, minimum_share: float = .3)
 
 
 def _looks_like_heading(value: str, running_lines: set[str] | None = None) -> bool:
+    """Đánh giá một dòng văn bản có phải là tiêu đề mục hợp lệ hay chỉ là văn bản/công thức thường."""
     candidate = re.sub(r'\s+', ' ', value).strip()
     words = candidate.split()
     if not candidate or len(candidate) > 160 or len(words) > 18:
@@ -626,7 +624,7 @@ def _looks_like_heading(value: str, running_lines: set[str] | None = None) -> bo
 
 
 def _word_like(token: str) -> bool:
-    """A token of at least three letters that can be pronounced (no run of four consonants)."""
+    """Kiểm tra token có phải từ tự nhiên tối thiểu 3 chữ cái (không chứa chuỗi 4 phụ âm liên tiếp)."""
     letters = re.sub(r'[^\w]|[\d_]', '', token)
     if len(letters) < 3:
         return False
@@ -638,7 +636,7 @@ def _word_like(token: str) -> bool:
 
 
 def _looks_like_formula(candidate: str) -> bool:
-    """Equations, set identities and symbol-font residue are content, not structure."""
+    """Nhận diện dòng chứa công thức, dấu bằng hoặc ký tự font ký hiệu để không nhầm làm tiêu đề."""
     if '=' in candidate or re.search(r'[-]', candidate):
         return True
     visible = [character for character in candidate if not character.isspace()]
@@ -647,32 +645,23 @@ def _looks_like_formula(candidate: str) -> bool:
 
 
 def _nearest_parent(parents: dict[int, str], level: int) -> str | None:
-    """Attach to the closest shallower heading even when the document skips a level."""
+    """Tìm khóa mục cha có cấp nông hơn gần nhất để gắn mục con ngay cả khi tài liệu nhảy cấp."""
     shallower = [key_level for key_level in parents if key_level < level]
     return parents[max(shallower)] if shallower else None
 
 
 def infer_document_outline(text: str, final_page: int | None = None) -> list[dict[str, Any]]:
+    """Suy luận cây mục lục của tài liệu khi tệp không có bookmark hoặc style heading sẵn."""
     return _infer_outline(text, final_page)[0]
 
 
 def inferred_heading_events(text: str, final_page: int | None = None) -> tuple[list[dict[str, Any]], list[str | None]]:
-    """The inferred outline plus, for every heading line in reading order, the section it opens.
-
-    Chunking replays these events instead of matching titles again, so a heading repeated in each
-    chapter ("BÀI TẬP") always opens the same section the outline assigned to that occurrence.
-    """
+    """Trả về cây mục lục suy luận cùng chuỗi sự kiện mở mục theo đúng thứ tự đọc."""
     return _infer_outline(text, final_page)
 
 
 def _infer_outline(text: str, final_page: int | None = None) -> tuple[list[dict[str, Any]], list[str | None]]:
-    """Build a deterministic best-effort hierarchy when the file has no native outline.
-
-    Duplicate headings commonly occur once in a printed table of contents and again at the real
-    section. The later occurrence wins so ranges point at instructional content, not the TOC.
-    A generic unnumbered heading ("BÀI TẬP", "CÂU HỎI ÔN TẬP") that already owns body text is a new
-    section of the current chapter, not the same section seen again.
-    """
+    """Xây dựng cây mục lục tất định từ văn bản thuần, ưu tiên lần xuất hiện trong nội dung thay vì mục lục."""
     sections: list[dict[str, Any]] = []
     by_title: dict[str, int] = {}
     parents: dict[int, str] = {}
@@ -740,6 +729,7 @@ def _infer_outline(text: str, final_page: int | None = None) -> tuple[list[dict[
 
 
 def _root_key(sections: list[dict[str, Any]], index: int) -> str:
+    """Tìm khóa mục gốc (cấp cao nhất) chứa mục tại vị trí index."""
     by_key = {section['section_key']: section for section in sections}
     section = sections[index]
     while section.get('parent_key') in by_key:
@@ -748,10 +738,11 @@ def _root_key(sections: list[dict[str, Any]], index: int) -> str:
 
 
 def _renumber_sections(sections: list[dict[str, Any]], removed: set[str]) -> tuple[list[dict[str, Any]], dict[str, str]]:
-    """Remove sections, re-attach their children to the nearest kept ancestor and renumber keys."""
+    """Loại bỏ các mục chỉ định, nối lại mục con vào tổ tiên gần nhất và đánh số thứ tự lại."""
     by_key = {section['section_key']: section for section in sections}
 
     def kept_parent(key: str | None) -> str | None:
+        """Tìm khóa mục cha gần nhất không nằm trong tập bị loại bỏ."""
         while key is not None and key in removed:
             key = by_key[key].get('parent_key')
         return key
@@ -772,12 +763,7 @@ def _renumber_sections(sections: list[dict[str, Any]], removed: set[str]) -> tup
 
 
 def _drop_front_matter(sections: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], dict[str, str]]:
-    """Cover-page lines before the first chapter are not sections when the book has chapters.
-
-    "CĂN BẢN KINH TẾ VI MÔ", "DUY TAN UNIVERSITY" or a teaching-hours table header are upper-case
-    lines on the cover. When at least two explicit chapters exist, unnumbered sections that appear
-    before the first chapter and have no subsections are dropped; their text stays as preface.
-    """
+    """Loại bỏ các dòng trang bìa/lời mở đầu không đánh số đứng trước chương đầu tiên."""
     identity = {section['section_key']: section['section_key'] for section in sections}
     chapter_positions = [index for index, section in enumerate(sections) if CHAPTER_HEADING.match(section['title'])]
     if len(chapter_positions) < 2:
@@ -792,7 +778,7 @@ def _drop_front_matter(sections: list[dict[str, Any]]) -> tuple[list[dict[str, A
 
 
 def _sentences(value: str) -> list[str]:
-    """Keep sentence boundaries when possible; fall back to a complete source line."""
+    """Tách văn bản thành danh sách câu theo ranh giới dấu chấm câu."""
     normalized = re.sub(r'\s+', ' ', value).strip()
     if not normalized:
         return []
@@ -801,6 +787,7 @@ def _sentences(value: str) -> list[str]:
 
 
 def _page_number(locator: str | None) -> int | None:
+    """Trích xuất số trang từ chuỗi vị trí nguồn dạng 'page N'."""
     if not locator:
         return None
     match = re.match(r'page\s+(\d+)', locator, re.IGNORECASE)
@@ -808,6 +795,7 @@ def _page_number(locator: str | None) -> int | None:
 
 
 def _locator_number(locator: str | None) -> tuple[str | None, int | None]:
+    """Tách loại vị trí (page/paragraph/table) và chỉ số số nguyên từ chuỗi định vị nguồn."""
     if not locator:
         return None, None
     match = re.match(r'(page|paragraph|table)\s+(\d+)', locator, re.IGNORECASE)
@@ -815,11 +803,7 @@ def _locator_number(locator: str | None) -> tuple[str | None, int | None]:
 
 
 def attach_document_sections(chunks: list[dict[str, Any]], sections: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Attach each chunk to the deepest preceding canonical section.
-
-    This association is deterministic and survives provider changes. Topic retrieval can later
-    restore section ancestors, while whole-document generation can preserve source order.
-    """
+    """Gắn mỗi chunk văn bản vào mục lục chuẩn tương ứng theo đường dẫn heading hoặc vị trí trang."""
     if not sections:
         return chunks
     by_title = {_title_key(section['title']): section for section in sections}
@@ -854,11 +838,7 @@ def attach_document_sections(chunks: list[dict[str, Any]], sections: list[dict[s
 
 
 def chunk_text(text: str, target_words: int = 420, overlap_words: int = 60) -> list[dict[str, Any]]:
-    """Create sentence-aware chunks enriched with source spans and a best-effort heading path.
-
-    The old paragraph-window data remains readable, while newly processed documents gain enough
-    structure for neighbour expansion and hierarchical whole-document synthesis.
-    """
+    """Chia văn bản thành các chunk phẳng theo ranh giới câu kèm đường dẫn heading và khoảng chồng lấn."""
     blocks = [part.strip() for part in re.split(r'\n{2,}', text) if part.strip()]
     units: list[dict[str, Any]] = []
     heading_path: list[str] = []
@@ -885,6 +865,7 @@ def chunk_text(text: str, target_words: int = 420, overlap_words: int = 60) -> l
     current_words = 0
 
     def append_current() -> None:
+        """Đóng gói nhóm câu hiện tại thành một chunk hoàn chỉnh và giữ lại phần câu chồng lấn."""
         nonlocal current, current_words
         if not current:
             return
@@ -953,6 +934,7 @@ HIERARCHICAL_STRATEGY = 'hierarchical-child-v1'
 
 
 def _text_lines(text: str) -> list[tuple[int, str]]:
+    """Tách văn bản thành danh sách cặp (vị trí ký tự bắt đầu, nội dung dòng)."""
     lines: list[tuple[int, str]] = []
     offset = 0
     for line in text.split('\n'):
@@ -964,12 +946,7 @@ def _text_lines(text: str) -> list[tuple[int, str]]:
 def _bookmark_anchors(
     text: str, sections: list[dict[str, Any]], lines: list[tuple[int, str]],
 ) -> tuple[list[tuple[int, str]], set[int], int]:
-    """Locate each bookmark title inside its target page so a section owns text, not whole pages.
-
-    Bookmarks only give a page number, and one page can open several sections. The title is searched
-    on the target page and the next one; when it is not found the page start is used. Anchors never
-    move backwards, so sections keep their reading order.
-    """
+    """Định vị chính xác dòng tiêu đề của từng bookmark trên trang đích để chia đoạn không vượt ranh giới mục."""
     page_offsets = {
         int(match.group(1)): match.start()
         for match in re.finditer(r'^\[Page (\d+)\]', text, flags=re.MULTILINE)
@@ -1014,13 +991,14 @@ def _bookmark_anchors(
 
 
 def _word_count(items: list[dict[str, Any]]) -> int:
+    """Tính tổng số từ của một danh sách đơn vị câu."""
     return sum(len(item['text'].split()) for item in items)
 
 
 def _split_run(
     units: list[dict[str, Any]], target_words: int, max_words: int, overlap_words: int, min_tail_words: int,
 ) -> list[tuple[list[dict[str, Any]], int]]:
-    """Group consecutive units of one section run into child chunks: (units, leading overlap unit count)."""
+    """Gom các câu liên tiếp trong cùng một mục thành các đoạn con có độ dài mục tiêu và phần chồng lấn."""
     expanded: list[dict[str, Any]] = []
     for unit in units:
         words = unit['text'].split()
@@ -1073,15 +1051,7 @@ def hierarchical_chunk_text(
     min_section_words: int = 80,
     min_tail_words: int = 60,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    """Create child chunks that never cross a section boundary.
-
-    * Each section owns the text between its heading and the next heading of any level.
-    * A section whose own text is shorter than ``min_section_words`` is chunked together with its
-      parent, so adjacent short siblings share one chunk instead of producing fragments.
-    * Overlap is applied only inside one section run, so a child chunk belongs to exactly one section.
-
-    Returns the chunks and per-section statistics (own word count, chunk owner).
-    """
+    """Chia văn bản thành các đoạn con phân cấp không vượt ranh giới mục và trả về thống kê theo mục."""
     by_key = {section['section_key']: section for section in sections}
     lines = _text_lines(text)
     running_lines = _running_lines(text)
@@ -1104,6 +1074,7 @@ def hierarchical_chunk_text(
             by_title.setdefault(_title_key(section['title']), []).append(section)
 
     def section_for(line: str, page: int | None) -> dict[str, Any] | None:
+        """Tìm mục tương ứng với dòng tiêu đề trên trang hiện tại đối với tệp DOCX."""
         candidates = by_title.get(_title_key(line))
         if not candidates:
             return None
