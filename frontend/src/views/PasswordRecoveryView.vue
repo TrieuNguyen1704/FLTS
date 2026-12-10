@@ -20,6 +20,7 @@ const message = ref('')
 const error = ref('')
 const loading = ref(false)
 
+/** Kiểm tra email và gửi yêu cầu cấp liên kết đặt lại mật khẩu. */
 async function requestLink() {
   error.value = ''
   message.value = ''
@@ -38,6 +39,7 @@ async function requestLink() {
   }
 }
 
+/** Xác thực mật khẩu mới và gửi yêu cầu đặt lại mật khẩu. */
 async function reset() {
   error.value = ''
   message.value = ''

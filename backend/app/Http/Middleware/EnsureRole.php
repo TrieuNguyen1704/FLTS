@@ -8,6 +8,9 @@ use Symfony\Component\HttpFoundation\Response;
 
 class EnsureRole
 {
+    /**
+     * Kiểm tra người dùng đã đăng nhập có thuộc một trong các vai trò được phép thực hiện request hay không.
+     */
     public function handle(Request $request, Closure $next, string ...$roles): Response
     {
         // This is a backend gate; hiding a Vue navigation link is only a usability measure.

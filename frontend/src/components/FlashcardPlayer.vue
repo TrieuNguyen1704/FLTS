@@ -27,27 +27,45 @@ watch(() => props.cards, () => {
   if (currentIndex.value >= props.cards.length) currentIndex.value = Math.max(0, props.cards.length - 1)
 }, { deep: true })
 
+/**
+ * Chuyển đến thẻ tại vị trí chỉ định và đặt lại trạng thái lật/gợi ý.
+ */
 function goTo(index) {
   if (!activeCards.value.length) return
   currentIndex.value = Math.min(Math.max(index, 0), activeCards.value.length - 1)
   flipped.value = false
   hintVisible.value = false
 }
+/**
+ * Lật qua lại giữa mặt trước và mặt sau của thẻ hiện tại.
+ */
 function toggleCard() { if (currentCard.value) flipped.value = !flipped.value }
+/**
+ * Ghi nhận mức đánh giá cho thẻ hiện tại, phát sự kiện và chuyển sang thẻ kế tiếp.
+ */
 function rate(rating) {
   if (!currentCard.value || !flipped.value || props.busy) return
   reviewState.value = { ...reviewState.value, [currentCard.value.card_uuid || currentIndex.value]: rating }
   emit('rated', { card: currentCard.value, rating })
   if (currentIndex.value < activeCards.value.length - 1) goTo(currentIndex.value + 1)
 }
+/**
+ * Xáo trộn ngẫu nhiên thứ tự bộ thẻ và quay về thẻ đầu tiên.
+ */
 function shuffle() {
   shuffledCards.value = [...activeCards.value].sort(() => Math.random() - .5)
   goTo(0)
 }
+/**
+ * Bật hoặc thoát chế độ hiển thị toàn màn hình cho trình học flashcard.
+ */
 function toggleFullscreen() {
   if (!document.fullscreenElement) root.value?.requestFullscreen?.()
   else document.exitFullscreen?.()
 }
+/**
+ * Xử lý phím tắt (Space, mũi tên, H, R, S, F, 1-4) để điều khiển trình học flashcard.
+ */
 function handleKeyboard(event) {
   const tag = event.target?.tagName
   if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) || event.target?.isContentEditable) return

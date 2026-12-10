@@ -22,6 +22,7 @@ const preview = ref(false)
 const form = reactive({ title: '', description: '', cards: [] })
 useUnsavedChanges(form, object)
 
+/** Nạp dữ liệu học liệu Flashcard vào biểu mẫu chỉnh sửa. */
 function hydrate(value) {
   if (value.type !== 'flashcard') throw new Error('Học liệu này không phải bộ Flashcard.')
   object.value = value
@@ -36,6 +37,7 @@ function hydrate(value) {
   }))
 }
 
+/** Tải thông tin bộ Flashcard từ máy chủ. */
 async function load() {
   loading.value = true
   error.value = ''
@@ -44,6 +46,7 @@ async function load() {
   finally { loading.value = false }
 }
 
+/** Lưu các thay đổi của bộ Flashcard thành một phiên bản mới. */
 async function save() {
   saving.value = true
   error.value = ''
@@ -59,6 +62,7 @@ async function save() {
   finally { saving.value = false }
 }
 
+/** Xuất bản bộ Flashcard để sinh viên có thể truy cập và học tập. */
 async function publish() {
   if (!window.confirm('Xuất bản bộ Flashcard này cho sinh viên?')) return
   publishing.value = true
@@ -70,6 +74,7 @@ async function publish() {
   finally { publishing.value = false }
 }
 
+/** Lưu trữ bộ Flashcard để ẩn khỏi danh sách học tập của sinh viên. */
 async function archive() {
   if (!window.confirm('Lưu trữ bộ Flashcard này? Sinh viên sẽ không còn nhìn thấy học liệu.')) return
   try {
@@ -78,6 +83,7 @@ async function archive() {
   } catch (requestError) { error.value = requestError.message || 'Không thể lưu trữ bộ Flashcard.' }
 }
 
+/** Xóa thẻ tại vị trí chỉ định nếu bộ vẫn còn nhiều hơn 3 thẻ. */
 function removeCard(index) {
   if (form.cards.length <= 3) {
     error.value = 'Một bộ Flashcard cần có ít nhất 3 thẻ.'
@@ -86,6 +92,7 @@ function removeCard(index) {
   form.cards.splice(index, 1)
 }
 
+/** Chuyển đổi mã trạng thái học liệu sang nhãn tiếng Việt. */
 function statusLabel(status) {
   return status === 'draft' ? 'Bản nháp' : status === 'published' ? 'Đã xuất bản' : 'Đã lưu trữ'
 }

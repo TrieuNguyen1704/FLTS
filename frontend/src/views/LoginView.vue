@@ -16,6 +16,7 @@ const loading = ref(false)
 const unverified = ref(false)
 const resending = ref(false)
 
+/** Gửi lại email xác minh tài khoản cho địa chỉ email đã nhập. */
 async function resendVerification() {
   resending.value = true
   try {
@@ -28,6 +29,7 @@ async function resendVerification() {
   }
 }
 
+/** Xác thực thông tin đăng nhập và điều hướng đến trang chủ theo vai trò người dùng. */
 async function submit() {
   error.value = ''
   unverified.value = false

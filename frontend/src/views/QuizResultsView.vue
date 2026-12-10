@@ -20,6 +20,7 @@ const filteredStudents = computed(() => {
   return (report.value?.students || []).filter(({ student }) => `${student.name} ${student.email}`.toLowerCase().includes(query))
 })
 
+/** Tải báo cáo tổng hợp kết quả làm bài Quiz của sinh viên. */
 async function load() {
   loading.value = true
   error.value = ''
@@ -28,6 +29,7 @@ async function load() {
   finally { loading.value = false }
 }
 
+/** Tải chi tiết bài làm của một lượt thi theo ID. */
 async function openAttempt(attemptId) {
   detailLoading.value = true
   error.value = ''
@@ -36,7 +38,9 @@ async function openAttempt(attemptId) {
   finally { detailLoading.value = false }
 }
 
+/** Định dạng chuỗi ngày giờ theo chuẩn hiển thị tiếng Việt. */
 function formatDate(value) { return value ? new Date(value).toLocaleString('vi-VN') : '—' }
+/** Định dạng thời lượng làm bài từ giây sang phút và giây. */
 function formatDuration(seconds) {
   if (seconds == null) return '—'
   const minutes = Math.floor(seconds / 60)

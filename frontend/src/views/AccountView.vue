@@ -40,6 +40,7 @@ const passwordErrors = ref({})
 const savingPassword = ref(false)
 
 // Avatar (2 MB, cropped square) and cover (4 MB, cropped 4:1) share the same checks.
+/** Kiểm tra định dạng, dung lượng và tải ảnh đại diện hoặc ảnh bìa lên máy chủ. */
 async function pickImage(event, kind = 'avatar') {
   const file = event.target.files?.[0]
   event.target.value = ''
@@ -67,6 +68,7 @@ async function pickImage(event, kind = 'avatar') {
   }
 }
 
+/** Gỡ ảnh đại diện hoặc ảnh bìa hiện tại của người dùng. */
 async function removeImage(kind = 'avatar') {
   savingAvatar.value = true
   try {
@@ -80,10 +82,12 @@ async function removeImage(kind = 'avatar') {
   }
 }
 
+/** Thêm một dòng liên kết mạng xã hội mới vào hồ sơ (tối đa MAX_LINKS). */
 function addLink() {
   if (profile.links.length < MAX_LINKS) profile.links.push({ label: '', url: 'https://' })
 }
 
+/** Lưu thông tin hồ sơ cá nhân và cập nhật lại trạng thái người dùng. */
 async function saveProfile() {
   profileErrors.value = {}
   savingProfile.value = true
@@ -109,10 +113,12 @@ async function saveProfile() {
   }
 }
 
+/** Trả về thông báo lỗi của liên kết tại vị trí chỉ định. */
 function linkError(index) {
   return profileErrors.value[`links.${index}.url`]?.[0] || profileErrors.value[`links.${index}.label`]?.[0] || ''
 }
 
+/** Đổi mật khẩu tài khoản, thu hồi phiên hiện tại và chuyển về trang đăng nhập. */
 async function changePassword() {
   passwordErrors.value = {}
   if (passwords.password !== passwords.password_confirmation) {

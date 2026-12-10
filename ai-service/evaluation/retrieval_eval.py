@@ -34,12 +34,12 @@ CUTOFFS = (1, 3, 5, 10)
 
 
 def _key(value: str) -> str:
+    """Chuẩn hóa chuỗi theo Unicode NFC và chữ thường để so khớp tên tệp không phân biệt hoa thường."""
     return unicodedata.normalize('NFC', value).casefold()
 
 
 def locate(fragments: set[str], metadatas: list[dict[str, Any]], chosen: set[int] = frozenset()) -> dict[str, tuple[int, int, str]]:
-    """fragment -> (course_id, document_id, file name). A fragment matching two documents is an error unless
-    exactly one of them is in `chosen` (document ids given with --document)."""
+    """Ánh xạ đoạn tên tệp sang (course_id, document_id, tên tệp) trong metadata của Chroma."""
     found: dict[str, tuple[int, int, str]] = {}
     for fragment in fragments:
         matches = {
@@ -57,7 +57,7 @@ def locate(fragments: set[str], metadatas: list[dict[str, Any]], chosen: set[int
 
 
 def first_hit_rank(hits: list[dict[str, Any]], document_id: int, pages: set[int]) -> int | None:
-    """1-based rank of the first retrieved chunk from the right document whose pages include an answer page."""
+    """Trả về thứ hạng (từ 1) của đoạn truy xuất đầu tiên đúng tài liệu và chứa trang đáp án."""
     for rank, hit in enumerate(hits, start=1):
         if int(hit.get('document_id', -1)) != document_id:
             continue
@@ -68,10 +68,11 @@ def first_hit_rank(hits: list[dict[str, Any]], document_id: int, pages: set[int]
 
 
 def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
-    """Hit@k and MRR@10 over answerable rows, grouped by file, type and difficulty; guard rates."""
+    """Tính Hit@k, MRR@10 theo tệp/loại/độ khó và tỷ lệ chặn của topic guard."""
     answerable = [row for row in rows if row['type'] != 'off_topic']
 
     def score(group: list[dict[str, Any]]) -> dict[str, Any]:
+        """Tính các chỉ số Hit@k và MRR@10 cho một nhóm câu hỏi."""
         if not group:
             return {'n': 0}
         result: dict[str, Any] = {'n': len(group)}
@@ -98,6 +99,7 @@ def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def with_retry(function, *args, attempts: int = 4, **kwargs):
+    """Thực thi hàm với cơ chế thử lại khi gặp lỗi tạm thời (như 429/503)."""
     for attempt in range(attempts):
         try:
             return function(*args, **kwargs)
@@ -109,6 +111,7 @@ def with_retry(function, *args, attempts: int = 4, **kwargs):
 
 
 def read_questions(paths: list[Path]) -> list[dict[str, Any]]:
+    """Đọc danh sách câu hỏi kiểm thử từ các tệp CSV kèm tên tệp nguồn."""
     rows = []
     for path in paths:
         with path.open(encoding='utf-8-sig', newline='') as handle:
@@ -118,6 +121,7 @@ def read_questions(paths: list[Path]) -> list[dict[str, Any]]:
 
 
 def main() -> None:
+    """Chạy đánh giá chất lượng truy xuất (Hit@k, MRR@10) và topic guard, rồi lưu báo cáo JSON."""
     parser = argparse.ArgumentParser()
     parser.add_argument('files', nargs='*', help='Question CSVs (default: every file in evaluation/questions).')
     parser.add_argument('--top-k', type=int, default=10)

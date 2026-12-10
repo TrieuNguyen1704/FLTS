@@ -7,11 +7,17 @@ use RuntimeException;
 /** A browser-safe failure returned by the internal AI-service boundary. */
 class RagServiceException extends RuntimeException
 {
+    /**
+     * Khởi tạo ngoại lệ dịch vụ RAG kèm mã trạng thái và mã lý do an toàn.
+     */
     public function __construct(string $message, int $code = 0, public readonly ?string $reason = null)
     {
         parent::__construct($message, $code);
     }
 
+    /**
+     * Ánh xạ mã lý do lỗi nội bộ sang mã lỗi chuẩn lưu trên lần chạy tạo học liệu.
+     */
     public function generationRunCode(): string
     {
         return match ($this->reason) {
@@ -24,6 +30,9 @@ class RagServiceException extends RuntimeException
         };
     }
 
+    /**
+     * Trả về thông báo lỗi thân thiện bằng tiếng Việt cho người dùng theo loại học liệu.
+     */
     public function generationUserMessage(string $objectName): string
     {
         return match ($this->reason) {

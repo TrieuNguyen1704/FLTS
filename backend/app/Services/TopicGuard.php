@@ -18,11 +18,16 @@ class TopicGuard
 {
     private const CACHE_MINUTES = 30;
 
+    /**
+     * Khởi tạo bộ kiểm soát chủ đề với dịch vụ RAG.
+     */
     public function __construct(private readonly RagService $rag)
     {
     }
 
-    /** Remember the verdict of a successful source check for the same course, topic and documents. */
+    /**
+     * Lưu kết quả kiểm tra nguồn vào cache để tránh gọi lại AI khi giảng viên xác nhận tạo học liệu.
+     */
     public function remember(Course $course, array $parameters, array $preview): void
     {
         if (!isset($preview['assessment'])) {
@@ -32,7 +37,7 @@ class TopicGuard
     }
 
     /**
-     * Return the HTTP response that must be sent instead of queuing generation, or null when allowed.
+     * Trả về phản hồi lỗi nếu chủ đề không được tài liệu nguồn hỗ trợ, hoặc null nếu cho phép tiếp tục tạo học liệu.
      *
      * @param  string  $type  quiz|flashcard|mindmap|slide
      * @param  array  $parameters  generation parameters (topic, document_ids, scope_mode, top_k, max_pages, count)
@@ -72,6 +77,9 @@ class TopicGuard
         return $verdict['blocked'] ? $this->blocked($verdict['topic_supported'], $verdict['reason']) : null;
     }
 
+    /**
+     * Trích xuất phán quyết cho phép hay chặn từ kết quả xem trước nguồn của dịch vụ AI.
+     */
     private function verdict(array $preview): array
     {
         $supported = $preview['topic_supported'] ?? null;
@@ -83,6 +91,9 @@ class TopicGuard
         ];
     }
 
+    /**
+     * Tạo phản hồi JSON mã 422 khi chủ đề không nằm trong tài liệu nguồn đã chọn.
+     */
     private function blocked(?string $supported, ?string $reason): JsonResponse
     {
         $message = 'Chủ đề không nằm trong tài liệu nguồn đã chọn nên không thể tạo học liệu.';
@@ -97,6 +108,9 @@ class TopicGuard
         ], 422);
     }
 
+    /**
+     * Tạo phản hồi JSON mã 429 hoặc 503 khi không thể kiểm tra chủ đề do dịch vụ AI bận hoặc gián đoạn.
+     */
     private function unavailable(bool $rateLimited): JsonResponse
     {
         return response()->json([
@@ -107,6 +121,9 @@ class TopicGuard
         ], $rateLimited ? 429 : 503);
     }
 
+    /**
+     * Xác định số lượng mục yêu cầu chuẩn hóa trong giới hạn 2..20 tùy theo loại học liệu.
+     */
     private function requestedCount(string $type, array $parameters): int
     {
         $count = match ($type) {
@@ -119,6 +136,9 @@ class TopicGuard
         return max(2, min(20, (int) $count));
     }
 
+    /**
+     * Tạo khóa cache duy nhất cho kết quả kiểm tra chủ đề dựa trên khóa học, chủ đề và phạm vi tài liệu.
+     */
     private function cacheKey(Course $course, array $parameters): string
     {
         $topic = mb_strtolower(preg_replace('/\s+/u', ' ', trim((string) ($parameters['topic'] ?? ''))));

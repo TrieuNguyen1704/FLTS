@@ -21,15 +21,14 @@ TOPIC_SUPPORTED_DESCRIPTION = (
 
 
 def topic_supported_field() -> Any:
-    """Draft field that lets Gemini refuse a topic the sources do not cover.
-
-    The Python default keeps older cached payloads and fixtures valid; ``require_topic_supported``
-    still lists it as required in the JSON schema sent to Gemini, so the provider always answers it.
+    """Tạo trường Pydantic `topic_supported` với mặc định True để giữ tương thích payload cũ,
+    trong khi JSON schema gửi Gemini vẫn đánh dấu bắt buộc.
     """
     return Field(default=True, description=TOPIC_SUPPORTED_DESCRIPTION)
 
 
 def require_topic_supported(schema: dict[str, Any]) -> None:
+    """Đảm bảo `topic_supported` nằm trong danh sách trường bắt buộc của JSON schema."""
     required = schema.setdefault('required', [])
     if 'topic_supported' not in required:
         required.insert(0, 'topic_supported')
@@ -61,10 +60,8 @@ TOPIC_BLOCK_CLOSE = '</requested_topic>'
 
 
 def topic_data_block(topic: str) -> str:
-    """Wrap the lecturer-typed topic as delimited data so the model cannot read it as instructions.
-
-    The topic is JSON-encoded and angle brackets are escaped, so a topic cannot close the block
-    early or smuggle a fake section header into the prompt.
+    """Bọc chủ đề người dùng nhập thành khối dữ liệu JSON có thẻ phân tách và escape dấu ngoặc nhọn
+    để ngăn mô hình diễn giải chủ đề như chỉ thị prompt.
     """
     encoded = json.dumps(topic, ensure_ascii=False).replace('<', '\\u003c').replace('>', '\\u003e')
     return (

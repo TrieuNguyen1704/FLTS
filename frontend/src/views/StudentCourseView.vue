@@ -27,6 +27,7 @@ const filteredObjects = computed(() => {
   })
 })
 
+/** Tải thông tin khóa học và tiến độ học liệu của sinh viên. */
 async function load() {
   loading.value = true
   error.value = ''
@@ -40,6 +41,7 @@ async function load() {
   }
 }
 
+/** Tạo chuỗi mô tả quy mô nội dung của từng loại học liệu. */
 function objectSpec(item) {
   if (item.type === 'quiz') return `${item.total_questions || 0} câu hỏi`
   if (item.type === 'flashcard') return `${item.total_cards || 0} thẻ${item.due_cards ? ` · ${item.due_cards} đến hạn` : ''}`
@@ -47,6 +49,7 @@ function objectSpec(item) {
   return `${item.total_slides || 0} trang trình chiếu`
 }
 
+/** Tạo chuỗi tóm tắt kết quả hoặc hoạt động gần nhất của học liệu. */
 function objectResult(item) {
   if (item.type === 'quiz' && item.quiz_attempts) {
     return `Cao nhất ${Number(item.best_quiz_score).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} điểm · ${item.quiz_attempts} lượt`
@@ -57,6 +60,7 @@ function objectResult(item) {
   return item.last_activity_at ? `Lần gần nhất ${formatDate(item.last_activity_at)}` : 'Chưa có hoạt động'
 }
 
+/** Định dạng giá trị phần trăm theo chuẩn hiển thị tiếng Việt. */
 function formatPercent(value) {
   return `${Number(value || 0).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%`
 }

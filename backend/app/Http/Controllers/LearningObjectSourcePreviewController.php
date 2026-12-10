@@ -15,6 +15,9 @@ class LearningObjectSourcePreviewController
 {
     private const UNAVAILABLE_MESSAGE = 'Hệ thống kiểm tra nguồn tạm thời không phản hồi. Vui lòng thử lại sau ít phút.';
 
+    /**
+     * Kiểm tra và xem trước nguồn tài liệu phù hợp với chủ đề hoặc phạm vi trước khi tạo học liệu.
+     */
     public function store(Request $request, Course $course, RagService $rag, TopicGuard $topicGuard): JsonResponse
     {
         abort_unless($request->user()->id === $course->lecturer_id, 403);

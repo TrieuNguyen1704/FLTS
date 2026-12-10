@@ -26,12 +26,18 @@ class ProcessTeachingDocument implements ShouldQueue
     // is marked failed before the worker kills the job. A first run of a ~250-page book with section summaries took > 600 s.
     public int $timeout = 1260;
 
+    /**
+     * Khởi tạo job xử lý tài liệu giảng dạy và đẩy vào hàng đợi documents.
+     */
     public function __construct(public int $runId)
     {
         // Keep slow extraction/embedding work away from interactive generation jobs.
         $this->onQueue('documents');
     }
 
+    /**
+     * Điều phối trích xuất, phân đoạn, tạo vector và hoàn tất lưu trữ dữ liệu cho tài liệu giảng dạy.
+     */
     public function handle(RagService $rag): void
     {
         $run = DocumentProcessingRun::with('document')->findOrFail($this->runId);
@@ -83,6 +89,9 @@ class ProcessTeachingDocument implements ShouldQueue
         }
     }
 
+    /**
+     * Lưu kết quả trích xuất, cấu trúc mục, các đoạn văn bản và tham chiếu vector vào cơ sở dữ liệu.
+     */
     private function persistResult(DocumentProcessingRun $run, array $payload): void
     {
         $extraction = $payload['extraction'] ?? null;
@@ -210,8 +219,7 @@ class ProcessTeachingDocument implements ShouldQueue
     }
 
     /**
-     * Heading detection can promote a long paragraph to a section title. Trim to the column width
-     * so one oversized label cannot discard an ingestion whose embeddings already succeeded.
+     * Cắt ngắn chuỗi theo độ dài tối đa của cột để tránh lỗi tràn độ dài khi lưu tiêu đề hoặc vị trí nguồn.
      */
     private static function fit(mixed $value, int $max): ?string
     {
@@ -222,6 +230,9 @@ class ProcessTeachingDocument implements ShouldQueue
         return mb_strlen($text) > $max ? rtrim(mb_substr($text, 0, $max - 1)).'…' : $text;
     }
 
+    /**
+     * Cập nhật trạng thái thất bại cho lần chạy và tài liệu khi job xử lý gặp lỗi không thể phục hồi.
+     */
     public function failed(Throwable $exception): void
     {
         $run = DocumentProcessingRun::with('document')->find($this->runId);

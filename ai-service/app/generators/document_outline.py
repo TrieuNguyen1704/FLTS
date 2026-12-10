@@ -19,6 +19,7 @@ from rag_pipeline import CHAPTER_HEADING, PipelineError
 
 
 def context_batches(matches: list[dict[str, Any]], max_characters: int = 60000) -> list[list[dict[str, Any]]]:
+    """Chia danh sách đoạn tài liệu thành các lô theo giới hạn tổng số ký tự."""
     batches: list[list[dict[str, Any]]] = []
     current: list[dict[str, Any]] = []
     current_size = 0
@@ -36,7 +37,7 @@ def context_batches(matches: list[dict[str, Any]], max_characters: int = 60000) 
 
 
 def canonical_document_outline(matches: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], str]:
-    """Return the persisted source hierarchy in document order, without LLM inference."""
+    """Trích xuất dàn ý phân cấp đã lưu theo đúng thứ tự tài liệu mà không dùng suy luận LLM."""
     sections: list[dict[str, Any]] = []
     seen: set[tuple[int, str]] = set()
     for match in matches:
@@ -64,11 +65,7 @@ def canonical_document_outline(matches: list[dict[str, Any]]) -> tuple[list[dict
 
 
 def reliable_root_branches(canonical_sections: list[dict[str, Any]]) -> list[str]:
-    """Root branches the mindmap must preserve.
-
-    Inferred outlines can still promote a stray line to the root. When the document has explicit
-    chapters, only those are enforced, so the quality gate never demands that noise be kept.
-    """
+    """Xác định các nhánh gốc chuẩn mà mindmap cần bảo toàn từ danh sách mục lục."""
     roots = list(dict.fromkeys(section['path'][0] for section in canonical_sections if section.get('path')))
     if len(roots) == 1:
         # One chapter chosen (chapter scope): its numbered subsections ("2.1. TẬP HỢP") are the main
@@ -104,6 +101,7 @@ def reliable_root_branches(canonical_sections: list[dict[str, Any]]) -> list[str
 
 
 def chapter_ordinal(title: str) -> int | None:
+    """Trích xuất số thứ tự chương dạng số Ả Rập hoặc số La Mã từ tiêu đề chương."""
     match = re.match(r'^\S+\s+(\d{1,3}|[IVXLCDM]{1,7})\b', title.strip())
     if not match:
         return None
@@ -119,7 +117,7 @@ def chapter_ordinal(title: str) -> int | None:
 
 
 def structure_aware_context_batches(matches: list[dict[str, Any]], max_characters: int = 60000) -> list[list[dict[str, Any]]]:
-    """Prefer section boundaries while retaining the bounded provider context size."""
+    """Gom nhóm các đoạn tài liệu thành từng lô ưu tiên ngắt tại ranh giới mục lục."""
     if not any(match.get('section_key') for match in matches):
         return context_batches(matches) if max_characters == 60000 else context_batches(matches, max_characters)
     batches: list[list[dict[str, Any]]] = []
@@ -145,11 +143,7 @@ def structure_aware_context_batches(matches: list[dict[str, Any]], max_character
 
 
 def section_summary_nodes(matches: list[dict[str, Any]]) -> list[dict[str, Any]] | None:
-    """Section summaries covering every summarized section of the selected runs, or None.
-
-    None means "use the map-reduce fallback": flat/legacy data, a mix of flat and hierarchical
-    documents, or a section whose child chunks have no summary (for example an interrupted run).
-    """
+    """Truy xuất các nút tóm tắt mục bao phủ toàn bộ các đoạn đã chọn, trả về None nếu thiếu."""
     if not matches or any(match.get('node_type') != 'child' for match in matches):
         return None
     runs = {(match['document_id'], str(match['processing_run_id'])) for match in matches}
@@ -182,16 +176,13 @@ def section_summary_nodes(matches: list[dict[str, Any]]) -> list[dict[str, Any]]
 def summary_tree_outline(
     matches: list[dict[str, Any]], summaries: list[dict[str, Any]],
 ) -> tuple[str, list[dict[str, Any]], int]:
-    """Render the persisted section tree and its key points as an evidence-numbered outline.
-
-    The format matches the map stage (``- [Evidence n] label``), so reduce prompts and quality gates
-    are unchanged. Every evidence number points to a real child chunk cited by the key point.
-    """
+    """Kết xuất cây tóm tắt mục và các điểm chính thành dàn ý đánh số bằng chứng."""
     by_vector = {str(match['vector_id']): match for match in matches}
     evidence_matches: list[dict[str, Any]] = []
     evidence_indexes: dict[str, int] = {}
 
     def evidence_for(vector_ids: list[str]) -> list[int]:
+        """Ánh xạ danh sách vector_id sang chỉ số bằng chứng 1-based trong danh sách kết quả."""
         numbers: list[int] = []
         for vector_id in vector_ids:
             match = by_vector.get(str(vector_id))
@@ -242,11 +233,7 @@ def summary_tree_outline(
 def build_whole_document_outline(
     *, topic: str, difficulty: str, depth: int, matches: list[dict[str, Any]], cache_namespace: str = 'document-outline',
 ) -> tuple[str, list[dict[str, Any]], dict[str, Any]]:
-    """Grounded reusable document outline.
-
-    Hierarchical documents use the section-summary tree built at ingestion (no provider call here).
-    Otherwise every consecutive source batch is mapped into a mini-outline (map-reduce fallback).
-    """
+    """Xây dựng dàn ý toàn tài liệu tái sử dụng được từ cây tóm tắt mục hoặc map-reduce."""
     canonical_sections, canonical_outline = canonical_document_outline(matches)
     summaries = section_summary_nodes(matches)
     if summaries:
@@ -325,6 +312,7 @@ def whole_document_generation_context(
     *, course_id: int, document_ids: list[int], topic: str, difficulty: str, object_type: str,
     section_keys: list[str] | None = None,
 ) -> tuple[list[dict[str, Any]], str, dict[str, Any]]:
+    """Chuẩn bị danh sách bằng chứng, dàn ý toàn tài liệu và metadata cho bước sinh học liệu."""
     all_matches = retrieval.document_collection_matches(course_id, document_ids, section_keys)
     if not all_matches:
         raise PipelineError('NO_GROUNDED_CONTEXT', 'The selected documents do not contain processed chunks.', 'generation', 422)

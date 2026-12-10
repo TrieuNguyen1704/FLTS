@@ -11,6 +11,7 @@ const router = useRouter()
 
 // Several requests can fail together; the first one handles the redirect.
 let redirecting = false
+/** Xử lý sự kiện hết phiên đăng nhập và chuyển hướng về trang login. */
 async function onSessionExpired() {
   if (redirecting) return
   redirecting = true

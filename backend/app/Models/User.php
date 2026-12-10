@@ -19,11 +19,13 @@ class User extends Model
 
     protected $appends = ['avatar_url', 'cover_url'];
 
+    /** Khai báo ép kiểu mảng cho hồ sơ cá nhân và thời điểm xác thực email. */
     protected function casts(): array
     {
         return ['profile' => 'array', 'email_verified_at' => 'datetime'];
     }
 
+    /** Tự động đánh dấu email đã xác thực khi tạo tài khoản không truyền `email_verified_at`. */
     protected static function booted(): void
     {
         // Only self-registration (which passes null) must prove the mailbox; seeded, admin and test accounts start verified.
@@ -34,13 +36,13 @@ class User extends Model
         });
     }
 
-    /** Relative URL of the avatar (served by GET /api/avatars/{file}), or null. */
+    /** Trả về URL tương đối của ảnh đại diện (qua `GET /api/avatars/{file}`) hoặc null. */
     public function getAvatarUrlAttribute(): ?string
     {
         return $this->avatar_path ? '/api/avatars/'.$this->avatar_path : null;
     }
 
-    /** Relative URL of the profile cover image, or null. */
+    /** Trả về URL tương đối của ảnh bìa hồ sơ hoặc null nếu chưa thiết lập. */
     public function getCoverUrlAttribute(): ?string
     {
         $file = $this->profile['cover_path'] ?? null;
@@ -49,8 +51,7 @@ class User extends Model
     }
 
     /**
-     * Contact details for someone allowed to see this profile. Lecturers show their e-mail unless they
-     * turn it off; students only when they turn it on. Phone and office hours appear only if filled in.
+     * Trả về thông tin liên hệ hiển thị theo quyền riêng tư của người dùng (email, số điện thoại, giờ tiếp sinh viên).
      */
     public function contactDetails(): array
     {
@@ -64,17 +65,19 @@ class User extends Model
         ];
     }
 
-    /** True when the student chose to appear as "Ẩn danh" on class leaderboards. */
+    /** Kiểm tra xem sinh viên có bật chế độ hiển thị "Ẩn danh" trên bảng xếp hạng lớp hay không. */
     public function rankingAnonymous(): bool
     {
         return (bool) ($this->profile['ranking_anonymous'] ?? false);
     }
 
+    /** Quan hệ tới các khóa học mà người dùng giảng dạy. */
     public function courses(): HasMany
     {
         return $this->hasMany(Course::class, 'lecturer_id');
     }
 
+    /** Quan hệ nhiều-nhiều tới các khóa học mà sinh viên đã ghi danh. */
     public function enrolledCourses(): BelongsToMany
     {
         return $this->belongsToMany(Course::class, 'course_enrollments', 'student_id', 'course_id')
@@ -83,31 +86,37 @@ class User extends Model
             ->withTimestamps();
     }
 
+    /** Quan hệ tới các học liệu do người dùng tạo. */
     public function learningObjects(): HasMany
     {
         return $this->hasMany(LearningObject::class, 'created_by');
     }
 
+    /** Quan hệ tới các lượt làm bài kiểm tra (quiz) của sinh viên. */
     public function quizAttempts(): HasMany
     {
         return $this->hasMany(QuizAttempt::class, 'student_id');
     }
 
+    /** Quan hệ tới các tài liệu giảng dạy do người dùng tải lên. */
     public function uploadedDocuments(): HasMany
     {
         return $this->hasMany(TeachingDocument::class, 'uploaded_by');
     }
 
+    /** Quan hệ tới các sự kiện học tập của người dùng. */
     public function learningEvents(): HasMany
     {
         return $this->hasMany(LearningEvent::class);
     }
 
+    /** Quan hệ tới các bản ghi kiểm toán do quản trị viên này thực hiện. */
     public function adminAuditLogs(): HasMany
     {
         return $this->hasMany(AdminAuditLog::class, 'admin_id');
     }
 
+    /** Quan hệ tới các bản ghi kiểm toán tác động lên tài khoản này. */
     public function accountAuditLogs(): HasMany
     {
         return $this->hasMany(AdminAuditLog::class, 'target_user_id');

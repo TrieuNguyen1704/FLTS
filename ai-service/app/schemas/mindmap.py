@@ -9,6 +9,7 @@ from app.schemas.common import QuizCitation, require_topic_supported, topic_supp
 
 
 class MindmapGenerationRequest(BaseModel):
+    """Yêu cầu sinh sơ đồ tư duy từ tài liệu khóa học."""
     course_id: int
     topic: str = Field(min_length=3, max_length=500)
     difficulty: Literal['easy', 'medium', 'hard'] = 'medium'
@@ -24,6 +25,7 @@ class MindmapGenerationRequest(BaseModel):
 
 
 class MindmapDraftNode(BaseModel):
+    """Nút nháp trong cây sơ đồ tư duy kèm chỉ mục trích dẫn và danh sách nút con."""
     label: str = Field(min_length=1, max_length=500)
     citation_indexes: list[int] = Field(min_length=1)
     # Internal trees are validated by the adaptive quality gate. Keeping an old provider-facing
@@ -33,18 +35,20 @@ class MindmapDraftNode(BaseModel):
 
 
 class MindmapDraft(BaseModel):
+    """Bản nháp sơ đồ tư duy dạng cây do mô hình AI sinh ra."""
     title: str = Field(min_length=3, max_length=255)
     description: str = Field(default='', max_length=2000)
     root: MindmapDraftNode
 
 
 class MindmapPathItem(BaseModel):
-    """Provider-friendly hierarchy representation without a recursive JSON schema."""
+    """Biểu diễn phẳng một nhánh đường dẫn của sơ đồ tư duy để tránh schema đệ quy."""
     path: list[str] = Field(min_length=1, max_length=5)
     citation_indexes: list[int] = Field(min_length=1)
 
 
 class MindmapPathDraft(BaseModel):
+    """Bản nháp sơ đồ tư duy dạng danh sách đường dẫn."""
     title: str = Field(min_length=3, max_length=255)
     description: str = Field(default='', max_length=2000)
     # A large maxItems combined with the nested path array makes Gemini's constrained-decoding
@@ -53,17 +57,14 @@ class MindmapPathDraft(BaseModel):
 
 
 class MindmapTopicPathDraft(MindmapPathDraft):
-    """Final mindmap draft with the topic-refusal field.
-
-    A subclass instead of a new field on MindmapPathDraft: the whole-document map stage caches
-    MindmapPathDraft results in the ai_cache volume, and those entries must stay reusable.
-    """
+    """Bản nháp sơ đồ tư duy bổ sung cờ topic_supported mà vẫn giữ tương thích cache cũ."""
     model_config = ConfigDict(json_schema_extra=require_topic_supported)
 
     topic_supported: bool = topic_supported_field()
 
 
 class MindmapNode(BaseModel):
+    """Nút sơ đồ tư duy hoàn chỉnh kèm trích dẫn đã ánh xạ."""
     id: str
     label: str
     citations: list[QuizCitation]
@@ -71,6 +72,7 @@ class MindmapNode(BaseModel):
 
 
 class MindmapPayload(BaseModel):
+    """Kết quả đầu ra hoàn chỉnh của sơ đồ tư duy gồm cây nút và văn bản Markdown."""
     title: str
     description: str
     root: MindmapNode

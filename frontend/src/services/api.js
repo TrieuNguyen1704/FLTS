@@ -2,6 +2,7 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api'
 const TOKEN_KEY = 'flts_token'
 
 export class ApiError extends Error {
+  /** Khởi tạo lỗi API kèm mã trạng thái, chi tiết lỗi và mã lỗi tùy chọn. */
   constructor(message, status, errors = {}, code = '') {
     super(message)
     this.name = 'ApiError'
@@ -17,10 +18,12 @@ const SESSION_EXPIRED_MESSAGE = 'Phiên đăng nhập đã hết hoặc tài kho
 // A 401 on a request that carried a token means the session is gone (expired, or replaced by a
 // login on another device: each account keeps one token). The app shell listens for this event
 // and sends the user back to the login page instead of leaving English API errors on screen.
+/** Phát sự kiện hết hạn phiên đăng nhập khi yêu cầu có token bị trả về 401. */
 function reportSessionExpired(hadToken, path) {
   if (hadToken && !path.startsWith('/auth/login')) window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT))
 }
 
+/** Gửi yêu cầu HTTP tới API backend kèm token xác thực và xử lý lỗi chuẩn hóa. */
 export async function apiRequest(path, options = {}) {
   const token = localStorage.getItem(TOKEN_KEY)
   const headers = new Headers(options.headers || {})
@@ -51,6 +54,7 @@ export async function apiRequest(path, options = {}) {
   return data
 }
 
+/** Tải xuống tệp nhị phân từ API và kích hoạt lưu tệp trên trình duyệt. */
 export async function apiDownload(path, fallbackFilename) {
   const token = localStorage.getItem(TOKEN_KEY)
   const headers = new Headers()

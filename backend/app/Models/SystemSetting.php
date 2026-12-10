@@ -9,6 +9,7 @@ class SystemSetting extends Model
 {
     protected $fillable = ['key', 'value', 'updated_by'];
 
+    /** Quan hệ tới quản trị viên đã cập nhật cấu hình hệ thống lần cuối. */
     public function updatedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'updated_by');

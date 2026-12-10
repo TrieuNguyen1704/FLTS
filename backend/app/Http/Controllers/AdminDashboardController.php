@@ -24,6 +24,7 @@ class AdminDashboardController
     private const OBJECT_TYPES = ['quiz', 'flashcard', 'mindmap', 'slide'];
     private const OBJECT_STATUSES = ['published', 'draft', 'archived'];
 
+    /** Tổng hợp số liệu thống kê, biểu đồ xu hướng và tình trạng hệ thống cho bảng điều khiển quản trị. */
     public function __invoke(Request $request, RagService $rag): JsonResponse
     {
         $validated = $request->validate([
@@ -110,6 +111,7 @@ class AdminDashboardController
         ]);
     }
 
+    /** Đếm số lượng bản ghi theo từng giá trị khóa của một cột chỉ định. */
     private function groupCounts($query, string $column, array $keys): array
     {
         $counts = $query->selectRaw("{$column} as item_key, COUNT(*) as aggregate")
@@ -119,6 +121,7 @@ class AdminDashboardController
         return collect($keys)->mapWithKeys(fn (string $key) => [$key => (int) ($counts[$key] ?? 0)])->all();
     }
 
+    /** Thống kê ma trận số lượng học liệu theo từng loại và trạng thái. */
     private function objectsByTypeAndStatus(): array
     {
         $rows = LearningObject::query()
@@ -140,6 +143,7 @@ class AdminDashboardController
         return $matrix;
     }
 
+    /** Xây dựng dữ liệu biểu đồ xu hướng hoạt động và pipeline xử lý theo ngày. */
     private function buildCharts(int $days, Carbon $since): array
     {
         $dates = [];
@@ -203,6 +207,7 @@ class AdminDashboardController
         ];
     }
 
+    /** Nhóm và đếm số lượng mốc thời gian theo từng ngày (YYYY-MM-DD). */
     private function countByDate(Collection $timestamps): array
     {
         $counts = [];
@@ -217,6 +222,7 @@ class AdminDashboardController
         return $counts;
     }
 
+    /** Tính thời lượng chạy trung bình (tính bằng giây) của các lượt xử lý đã hoàn thành. */
     private function averageDurationSeconds(Collection $runs): ?float
     {
         $durations = [];
@@ -233,6 +239,7 @@ class AdminDashboardController
         return round(array_sum($durations) / count($durations), 1);
     }
 
+    /** Kiểm tra kết nối cơ sở dữ liệu hiện tại và trả về trạng thái hoạt động. */
     private function databaseHealth(): array
     {
         $driver = config('database.default');
@@ -245,6 +252,7 @@ class AdminDashboardController
         }
     }
 
+    /** Chuẩn hóa dữ liệu một bản ghi nhật ký kiểm toán gần đây cho bảng điều khiển. */
     private function auditRow(AdminAuditLog $log): array
     {
         return [

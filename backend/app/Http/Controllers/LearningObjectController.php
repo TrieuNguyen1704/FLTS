@@ -22,6 +22,9 @@ use Illuminate\Support\Str;
 
 class LearningObjectController
 {
+    /**
+     * Lấy danh sách học liệu của khóa học theo quyền của giảng viên hoặc sinh viên.
+     */
     public function index(Request $request, Course $course): JsonResponse
     {
         $this->ensureCourseAccess($request, $course);
@@ -38,6 +41,9 @@ class LearningObjectController
         return response()->json(['learning_objects' => $objects]);
     }
 
+    /**
+     * Tạo học liệu bài kiểm tra (quiz) mới và đưa tác vụ sinh nội dung AI vào hàng đợi.
+     */
     public function storeQuiz(Request $request, Course $course): JsonResponse
     {
         $this->ensureOwner($request, $course);
@@ -119,6 +125,9 @@ class LearningObjectController
         return response()->json(['learning_object' => $this->detail($learningObject->fresh())], 202);
     }
 
+    /**
+     * Tạo bộ thẻ ghi nhớ (flashcard) mới và đưa tác vụ sinh nội dung AI vào hàng đợi.
+     */
     public function storeFlashcards(Request $request, Course $course): JsonResponse
     {
         $this->ensureOwner($request, $course);
@@ -198,16 +207,25 @@ class LearningObjectController
         return response()->json(['learning_object' => $this->detail($learningObject->fresh())], 202);
     }
 
+    /**
+     * Tạo học liệu sơ đồ tư duy (mindmap) mới và đưa vào hàng đợi sinh nội dung.
+     */
     public function storeMindmap(Request $request, Course $course): JsonResponse
     {
         return $this->storeVersionedLearningObject($request, $course, 'mindmap');
     }
 
+    /**
+     * Tạo học liệu bài giảng (slide) mới và đưa vào hàng đợi sinh nội dung.
+     */
     public function storeSlides(Request $request, Course $course): JsonResponse
     {
         return $this->storeVersionedLearningObject($request, $course, 'slide');
     }
 
+    /**
+     * Thử tạo lại học liệu khi lần sinh nội dung trước bị lỗi và chưa có dữ liệu lưu.
+     */
     public function retryGeneration(Request $request, Course $course, LearningObject $learningObject): JsonResponse
     {
         $this->ensureObjectCourse($course, $learningObject);
@@ -235,6 +253,9 @@ class LearningObjectController
         return response()->json(['learning_object' => $this->detail($learningObject->fresh())], 202);
     }
 
+    /**
+     * Tạo phiên bản nội dung mới cho học liệu bằng AI dựa trên tham số cập nhật.
+     */
     public function regenerate(Request $request, Course $course, LearningObject $learningObject): JsonResponse
     {
         $this->ensureObjectCourse($course, $learningObject);
@@ -292,6 +313,9 @@ class LearningObjectController
         return response()->json(['learning_object' => $this->detail($learningObject->fresh())], 202);
     }
 
+    /**
+     * Lấy lịch sử các phiên bản của một học liệu.
+     */
     public function versions(Request $request, Course $course, LearningObject $learningObject): JsonResponse
     {
         $this->ensureObjectCourse($course, $learningObject);
@@ -300,6 +324,9 @@ class LearningObjectController
         return response()->json(['versions' => $versions->map(fn ($version) => $this->versionSummary($learningObject, $version))]);
     }
 
+    /**
+     * Khôi phục một phiên bản cũ thành phiên bản nháp mới nhất của học liệu.
+     */
     public function restoreVersion(Request $request, Course $course, LearningObject $learningObject, LearningObjectVersion $version): JsonResponse
     {
         $this->ensureObjectCourse($course, $learningObject);
@@ -321,6 +348,9 @@ class LearningObjectController
         ], 201);
     }
 
+    /**
+     * Xem chi tiết nội dung và các phiên bản của một học liệu.
+     */
     public function show(Request $request, Course $course, LearningObject $learningObject): JsonResponse
     {
         $this->ensureObjectCourse($course, $learningObject);
@@ -332,6 +362,9 @@ class LearningObjectController
         return response()->json(['learning_object' => $this->detail($learningObject, $request->user()->role === 'student')]);
     }
 
+    /**
+     * Chỉnh sửa nội dung học liệu hiện tại và lưu thành một phiên bản nháp mới.
+     */
     public function update(Request $request, Course $course, LearningObject $learningObject): JsonResponse
     {
         $this->ensureObjectCourse($course, $learningObject);
@@ -384,6 +417,9 @@ class LearningObjectController
         return response()->json(['learning_object' => $this->detail($learningObject->fresh())]);
     }
 
+    /**
+     * Kiểm tra tính đầy đủ của phiên bản mới nhất và xuất bản học liệu cho sinh viên.
+     */
     public function publish(Request $request, Course $course, LearningObject $learningObject): JsonResponse
     {
         $this->ensureObjectCourse($course, $learningObject);
@@ -444,6 +480,9 @@ class LearningObjectController
         return response()->json(['learning_object' => $this->detail($learningObject->fresh()), 'message' => 'Đã xuất bản Quiz.']);
     }
 
+    /**
+     * Chuyển trạng thái học liệu sang lưu trữ (archived).
+     */
     public function archive(Request $request, Course $course, LearningObject $learningObject): JsonResponse
     {
         $this->ensureObjectCourse($course, $learningObject);
@@ -453,6 +492,9 @@ class LearningObjectController
         return response()->json(['learning_object' => $this->detail($learningObject->fresh()), 'message' => 'Đã lưu trữ học liệu.']);
     }
 
+    /**
+     * Xóa vĩnh viễn học liệu khỏi khóa học.
+     */
     public function destroy(Request $request, Course $course, LearningObject $learningObject): JsonResponse
     {
         $this->ensureObjectCourse($course, $learningObject);
@@ -466,6 +508,9 @@ class LearningObjectController
     }
 
 
+    /**
+     * Thay thế toàn bộ câu hỏi và lựa chọn của một bản ghi Quiz.
+     */
     private function replaceQuestions(Quiz $quiz, array $questions): void
     {
         $quiz->questions()->delete();
@@ -487,6 +532,9 @@ class LearningObjectController
         }
     }
 
+    /**
+     * Chuyển đổi dữ liệu bản ghi Quiz hiện tại thành mảng snapshot để lưu phiên bản.
+     */
     private function contentSnapshot(Quiz $quiz): array
     {
         return [
@@ -505,6 +553,9 @@ class LearningObjectController
         ];
     }
 
+    /**
+     * Chuyển đổi dữ liệu câu hỏi từ request chỉnh sửa thành snapshot nội dung Quiz.
+     */
     private function quizSnapshotFromInput(array $data): array
     {
         return [
@@ -523,6 +574,9 @@ class LearningObjectController
         ];
     }
 
+    /**
+     * Tạo dữ liệu tóm tắt của học liệu để hiển thị trong danh sách.
+     */
     private function summary(LearningObject $object): array
     {
         $latestPayload = $object->latestVersion?->content_payload
@@ -545,6 +599,9 @@ class LearningObjectController
         ];
     }
 
+    /**
+     * Tạo dữ liệu chi tiết của học liệu, ẩn đáp án hoặc ghi chú giảng viên nếu là sinh viên.
+     */
     private function detail(LearningObject $object, bool $studentView = false): array
     {
         $object->load(['creator:id,name', 'versions' => fn ($query) => $query->latest('version_number'), 'latestVersion.quiz.questions.options', 'publishedVersion.quiz.questions.options', 'latestGenerationRun']);
@@ -603,6 +660,9 @@ class LearningObjectController
         return $data;
     }
 
+    /**
+     * Xác thực và lưu phiên bản chỉnh sửa mới cho bộ thẻ ghi nhớ.
+     */
     private function updateFlashcards(Request $request, LearningObject $learningObject): JsonResponse
     {
         $data = $request->validate([
@@ -648,11 +708,17 @@ class LearningObjectController
         return response()->json(['learning_object' => $this->detail($learningObject->fresh())]);
     }
 
+    /**
+     * Lấy payload thẻ ghi nhớ từ phiên bản mới nhất của học liệu.
+     */
     private function flashcardPayload(LearningObject $object): array
     {
         return $this->flashcardPayloadForVersion($object, $object->latestVersion);
     }
 
+    /**
+     * Chuẩn hóa payload thẻ ghi nhớ của một phiên bản, bảo đảm mỗi thẻ có card_uuid.
+     */
     private function flashcardPayloadForVersion(LearningObject $object, LearningObjectVersion $version): array
     {
         $payload = $version->content_payload;
@@ -663,6 +729,9 @@ class LearningObjectController
         return $payload;
     }
 
+    /**
+     * Đẩy job sinh nội dung AI vào hàng đợi tương ứng với loại học liệu.
+     */
     private function dispatchGeneration(LearningObject $learningObject, LearningObjectGenerationRun $run): void
     {
         match ($learningObject->type) {
@@ -673,6 +742,9 @@ class LearningObjectController
         };
     }
 
+    /**
+     * Tạo học liệu dạng phiên bản (mindmap hoặc slide) và đưa tác vụ sinh nội dung vào hàng đợi.
+     */
     private function storeVersionedLearningObject(Request $request, Course $course, string $type): JsonResponse
     {
         $this->ensureOwner($request, $course);
@@ -744,6 +816,9 @@ class LearningObjectController
         return response()->json(['learning_object' => $this->detail($object->fresh())], 202);
     }
 
+    /**
+     * Cập nhật nhãn các nút sơ đồ tư duy mà vẫn giữ nguyên cấu trúc và trích dẫn gốc.
+     */
     private function updateMindmap(Request $request, LearningObject $learningObject): JsonResponse
     {
         $data = $request->validate([
@@ -767,6 +842,9 @@ class LearningObjectController
         return response()->json(['learning_object' => $this->detail($learningObject->fresh())]);
     }
 
+    /**
+     * Cập nhật nội dung bài giảng slide mà vẫn giữ nguyên cấu trúc và trích dẫn của từng slide.
+     */
     private function updateSlides(Request $request, LearningObject $learningObject): JsonResponse
     {
         $data = $request->validate([
@@ -800,6 +878,9 @@ class LearningObjectController
         return response()->json(['learning_object' => $this->detail($learningObject->fresh())]);
     }
 
+    /**
+     * Ghép nhãn mới vào cây sơ đồ tư duy gốc và kiểm tra tính toàn vẹn cấu trúc.
+     */
     private function mergeMindmapLabels(array $submitted, array $original): array
     {
         abort_unless(($submitted['id'] ?? null) === ($original['id'] ?? null), 422, 'Không thể thay đổi cấu trúc Mindmap khi chỉnh sửa.');
@@ -814,6 +895,9 @@ class LearningObjectController
         ];
     }
 
+    /**
+     * Chuyển đổi cây sơ đồ tư duy thành chuỗi Markdown phân cấp.
+     */
     private function mindmapMarkdown(array $node, int $level = 1): string
     {
         $lines = [str_repeat('#', min($level, 6)).' '.$node['label']];
@@ -821,6 +905,9 @@ class LearningObjectController
         return implode("\n", $lines);
     }
 
+    /**
+     * Kiểm tra toàn bộ các nút trong sơ đồ tư duy đều có nhãn và trích dẫn nguồn.
+     */
     private function mindmapIsGrounded(array $node): bool
     {
         if (empty($node['label']) || empty($node['citations'])) return false;
@@ -828,12 +915,18 @@ class LearningObjectController
         return true;
     }
 
+    /**
+     * Đếm đệ quy tổng số nút trong cây sơ đồ tư duy.
+     */
     private function countMindmapNodes(?array $node): int
     {
         if (!$node) return 0;
         return 1 + array_sum(array_map(fn ($child) => $this->countMindmapNodes($child), $node['children'] ?? []));
     }
 
+    /**
+     * Chuẩn hóa payload slide, ẩn ghi chú giảng viên khi trả về cho sinh viên.
+     */
     private function slidePayload(array $payload, bool $studentView): array
     {
         if (!$studentView) return $payload;
@@ -844,6 +937,9 @@ class LearningObjectController
         return $payload;
     }
 
+    /**
+     * Dựng payload Quiz từ snapshot nội dung phiên bản, ẩn đáp án nếu là chế độ xem sinh viên.
+     */
     private function quizPayloadFromSnapshot(array $snapshot, bool $studentView): array
     {
         return [
@@ -872,6 +968,9 @@ class LearningObjectController
         ];
     }
 
+    /**
+     * Cập nhật học liệu sang trạng thái đã xuất bản với phiên bản chỉ định.
+     */
     private function markVersionPublished(LearningObject $object, LearningObjectVersion $version): void
     {
         $object->update([
@@ -883,12 +982,18 @@ class LearningObjectController
         ]);
     }
 
+    /**
+     * Kiểm tra học liệu có phiên bản mới hơn phiên bản đang xuất bản hay không.
+     */
     private function hasUnpublishedVersion(LearningObject $object): bool
     {
         $latestId = $object->latestVersion?->id ?? $object->versions()->latest('version_number')->value('id');
         return $latestId !== null && (int) $object->published_version_id !== (int) $latestId;
     }
 
+    /**
+     * Tạo dữ liệu tóm tắt của một phiên bản học liệu kèm số lượng phần tử nội dung.
+     */
     private function versionSummary(LearningObject $object, LearningObjectVersion $version): array
     {
         $payload = $version->content_payload;
@@ -911,6 +1016,9 @@ class LearningObjectController
         ];
     }
 
+    /**
+     * Định dạng thông tin tóm tắt của lần chạy sinh nội dung AI gần nhất.
+     */
     private function generationSummary(?LearningObjectGenerationRun $run): ?array
     {
         if (!$run) {
@@ -928,22 +1036,33 @@ class LearningObjectController
         ];
     }
 
-    /** Every path that queues generation (create, regenerate, retry) must pass the server-side topic check. */
+    /**
+     * Kiểm tra tính hợp lệ của chủ đề trên server trước khi đưa tác vụ sinh nội dung vào hàng đợi.
+     */
     private function topicRejection(Course $course, string $type, array $parameters): ?JsonResponse
     {
         return app(TopicGuard::class)->rejection($course, $type, $parameters);
     }
 
+    /**
+     * Kiểm tra học liệu thuộc đúng khóa học được yêu cầu.
+     */
     private function ensureObjectCourse(Course $course, LearningObject $object): void
     {
         abort_unless($object->course_id === $course->id, 404);
     }
 
+    /**
+     * Kiểm tra người dùng hiện tại là giảng viên sở hữu khóa học.
+     */
     private function ensureOwner(Request $request, Course $course): void
     {
         abort_unless($request->user()->role === 'lecturer' && $course->lecturer_id === $request->user()->id, 403);
     }
 
+    /**
+     * Kiểm tra người dùng có quyền truy cập khóa học (giảng viên sở hữu hoặc sinh viên đã ghi danh).
+     */
     private function ensureCourseAccess(Request $request, Course $course): void
     {
         $user = $request->user();

@@ -19,6 +19,9 @@ use Illuminate\Support\Facades\DB;
 
 class FlashcardStudyController
 {
+    /**
+     * Trả về tổng quan tiến độ học thẻ ghi nhớ, thống kê FSRS và các bài kiểm tra gần đây.
+     */
     public function dashboard(Request $request, Course $course, LearningObject $learningObject): JsonResponse
     {
         $cards = $this->cardsForStudent($request, $course, $learningObject);
@@ -49,6 +52,9 @@ class FlashcardStudyController
         ]);
     }
 
+    /**
+     * Khởi tạo phiên học thẻ ghi nhớ mới theo chế độ và bộ lọc thẻ đã chọn.
+     */
     public function startSession(Request $request, Course $course, LearningObject $learningObject): JsonResponse
     {
         $cards = $this->cardsForStudent($request, $course, $learningObject);
@@ -85,6 +91,9 @@ class FlashcardStudyController
         return response()->json(['session' => $session, 'cards' => $selected], 201);
     }
 
+    /**
+     * Ghi nhận kết quả ôn tập một thẻ, cập nhật lịch FSRS và tiến độ phiên học (hỗ trợ idempotency).
+     */
     public function review(Request $request, Course $course, LearningObject $learningObject, FsrsService $fsrs): JsonResponse
     {
         $cards = $this->cardsForStudent($request, $course, $learningObject)->keyBy('card_uuid');
@@ -172,6 +181,9 @@ class FlashcardStudyController
         ]);
     }
 
+    /**
+     * Bật hoặc tắt trạng thái đánh dấu sao cho một thẻ ghi nhớ.
+     */
     public function toggleStar(Request $request, Course $course, LearningObject $learningObject, string $cardUuid): JsonResponse
     {
         $cards = $this->cardsForStudent($request, $course, $learningObject)->keyBy('card_uuid');
@@ -186,6 +198,9 @@ class FlashcardStudyController
         return response()->json(['progress' => $this->progressPayload($progress->fresh())]);
     }
 
+    /**
+     * Bắt đầu hoặc khôi phục bài kiểm tra thẻ ghi nhớ với câu hỏi trắc nghiệm và đúng/sai.
+     */
     public function startTest(Request $request, Course $course, LearningObject $learningObject): JsonResponse
     {
         $cards = $this->cardsForStudent($request, $course, $learningObject);
@@ -254,6 +269,9 @@ class FlashcardStudyController
         ], 201);
     }
 
+    /**
+     * Lưu nháp câu trả lời bài kiểm tra thẻ ghi nhớ hoặc tự động nộp nếu hết giờ.
+     */
     public function saveTestDraft(Request $request, Course $course, LearningObject $learningObject, FlashcardTestAttempt $attempt): JsonResponse
     {
         $this->cardsForStudent($request, $course, $learningObject);
@@ -275,6 +293,9 @@ class FlashcardStudyController
         return response()->json(['attempt' => $this->testSummary($attempt->fresh(), true), 'server_time' => now()]);
     }
 
+    /**
+     * Nộp bài kiểm tra thẻ ghi nhớ, chấm điểm và ghi nhận sự kiện hoàn thành.
+     */
     public function submitTest(Request $request, Course $course, LearningObject $learningObject, FlashcardTestAttempt $attempt): JsonResponse
     {
         $this->cardsForStudent($request, $course, $learningObject);
@@ -296,6 +317,9 @@ class FlashcardStudyController
         ]);
     }
 
+    /**
+     * Lấy lịch sử các bài kiểm tra thẻ ghi nhớ đã hoàn thành của sinh viên.
+     */
     public function testHistory(Request $request, Course $course, LearningObject $learningObject): JsonResponse
     {
         $this->cardsForStudent($request, $course, $learningObject);
@@ -304,6 +328,9 @@ class FlashcardStudyController
         return response()->json(['attempts' => $attempts->map(fn ($attempt) => $this->testSummary($attempt))]);
     }
 
+    /**
+     * Kiểm tra quyền truy cập và lấy danh sách thẻ ghi nhớ kèm UUID và mã băm nội dung.
+     */
     private function cardsForStudent(Request $request, Course $course, LearningObject $object): Collection
     {
         abort_unless($object->course_id === $course->id && $object->status === 'published' && $object->type === 'flashcard', 404);
@@ -320,6 +347,9 @@ class FlashcardStudyController
         });
     }
 
+    /**
+     * Chuẩn hóa dữ liệu tiến độ FSRS của một thẻ để trả về API.
+     */
     private function progressPayload(FlashcardProgress $progress): array
     {
         return [
@@ -330,6 +360,9 @@ class FlashcardStudyController
         ];
     }
 
+    /**
+     * Định dạng thông tin tóm tắt của một lượt kiểm tra thẻ ghi nhớ.
+     */
     private function testSummary(FlashcardTestAttempt $attempt, bool $withDraft = false): array
     {
         $summary = [
@@ -342,6 +375,9 @@ class FlashcardStudyController
         return $summary;
     }
 
+    /**
+     * Xác thực danh sách câu trả lời gửi lên khớp với bộ câu hỏi kiểm tra thẻ ghi nhớ.
+     */
     private function validatedTestAnswers(Request $request, Collection $questions): Collection
     {
         $data = $request->validate([
@@ -361,6 +397,9 @@ class FlashcardStudyController
         return $answers;
     }
 
+    /**
+     * Chấm điểm và lưu kết quả hoàn thành bài kiểm tra thẻ ghi nhớ.
+     */
     private function completeTest(FlashcardTestAttempt $attempt, Collection $answers, bool $autoSubmitted): Collection
     {
         $questions = collect($attempt->question_snapshot);
@@ -382,11 +421,17 @@ class FlashcardStudyController
         return $results;
     }
 
+    /**
+     * Loại bỏ chỉ số đáp án đúng khỏi danh sách câu hỏi gửi cho sinh viên.
+     */
     private function publicTestQuestions(array|Collection $questions): Collection
     {
         return collect($questions)->map(fn ($question) => collect($question)->except('correct_index')->all())->values();
     }
 
+    /**
+     * Kiểm tra lượt kiểm tra thẻ ghi nhớ thuộc về đúng sinh viên và học liệu hiện tại.
+     */
     private function ensureTestOwner(Request $request, LearningObject $object, FlashcardTestAttempt $attempt): void
     {
         abort_unless($attempt->student_id === $request->user()->id && $attempt->learning_object_id === $object->id, 404);

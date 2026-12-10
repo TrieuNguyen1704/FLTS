@@ -9,6 +9,7 @@ from app.schemas.common import QuizCitation, require_topic_supported, topic_supp
 
 
 class SlideGenerationRequest(BaseModel):
+    """Yêu cầu sinh bộ slide bài giảng tương tác từ tài liệu khóa học."""
     course_id: int
     topic: str = Field(min_length=3, max_length=500)
     difficulty: Literal['easy', 'medium', 'hard'] = 'medium'
@@ -23,6 +24,7 @@ class SlideGenerationRequest(BaseModel):
 
 
 class SlideDraftItem(BaseModel):
+    """Bản nháp một trang slide gồm bố cục, các ý chính, ghi chú và chỉ mục trích dẫn."""
     title: str = Field(min_length=1, max_length=500)
     layout: Literal['title', 'bullet_points', 'summary'] = 'bullet_points'
     bullet_points: list[str] = Field(min_length=3, max_length=5)
@@ -31,6 +33,7 @@ class SlideDraftItem(BaseModel):
 
 
 class SlideDraft(BaseModel):
+    """Bản nháp bộ slide bài giảng kèm cờ kiểm tra tính phù hợp của chủ đề."""
     model_config = ConfigDict(json_schema_extra=require_topic_supported)
 
     topic_supported: bool = topic_supported_field()
@@ -40,6 +43,7 @@ class SlideDraft(BaseModel):
 
 
 class SlideItem(BaseModel):
+    """Một trang slide hoàn chỉnh trả về cho backend kèm trích dẫn đã ánh xạ."""
     slide_number: int
     title: str
     layout: Literal['title', 'bullet_points', 'summary']
@@ -49,6 +53,7 @@ class SlideItem(BaseModel):
 
 
 class SlidePayload(BaseModel):
+    """Kết quả đầu ra hoàn chỉnh của một bộ slide bài giảng."""
     title: str
     description: str
     slides: list[SlideItem]

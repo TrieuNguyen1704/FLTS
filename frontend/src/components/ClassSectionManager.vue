@@ -25,6 +25,9 @@ const sectionToRegenerate = ref(null)
 const regenerating = ref(false)
 const togglingId = ref(null)
 
+/**
+ * Mở biểu mẫu tạo mới lớp học phần và đặt lại dữ liệu nhập.
+ */
 function openCreate() {
   editing.value = null
   Object.assign(form, { name: '', code: '' })
@@ -32,6 +35,9 @@ function openCreate() {
   showForm.value = true
 }
 
+/**
+ * Mở biểu mẫu chỉnh sửa với thông tin của lớp học phần được chọn.
+ */
 function openEdit(section) {
   editing.value = section
   Object.assign(form, { name: section.name, code: section.code })
@@ -39,6 +45,9 @@ function openEdit(section) {
   showForm.value = true
 }
 
+/**
+ * Kiểm tra hợp lệ và lưu lớp học phần (tạo mới hoặc cập nhật).
+ */
 async function save() {
   formErrors.name = form.name.trim() ? '' : 'Vui lòng nhập tên lớp.'
   formErrors.code = form.code.trim() ? '' : 'Vui lòng nhập mã lớp.'
@@ -61,6 +70,9 @@ async function save() {
   }
 }
 
+/**
+ * Xác nhận và thực hiện xóa lớp học phần đang chọn.
+ */
 async function confirmDelete() {
   if (!sectionToDelete.value) return
   deleting.value = true
@@ -78,6 +90,9 @@ async function confirmDelete() {
   }
 }
 
+/**
+ * Xác nhận và tạo lại mã tham gia mới cho lớp học phần.
+ */
 async function confirmRegenerate() {
   if (!sectionToRegenerate.value) return
   regenerating.value = true
@@ -93,6 +108,9 @@ async function confirmRegenerate() {
   }
 }
 
+/**
+ * Bật hoặc tắt trạng thái cho phép sinh viên tham gia lớp học phần.
+ */
 async function toggle(section) {
   togglingId.value = section.id
   try {
@@ -106,6 +124,9 @@ async function toggle(section) {
   }
 }
 
+/**
+ * Sao chép mã tham gia của lớp học phần vào bộ nhớ tạm.
+ */
 async function copyCode(section) {
   try {
     await navigator.clipboard.writeText(section.enrollment_code)

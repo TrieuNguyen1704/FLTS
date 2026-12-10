@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\DB;
 
 class AdminOperationsController
 {
+    /** Lấy danh sách lượt xử lý tài liệu, lượt sinh học liệu và tác vụ hàng đợi bị lỗi. */
     public function index(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -110,6 +111,7 @@ class AdminOperationsController
         ]);
     }
 
+    /** Đưa một tài liệu đang ở trạng thái lỗi vào hàng đợi để xử lý lại. */
     public function retryDocumentRun(Request $request, TeachingDocument $document): JsonResponse
     {
         if ($document->processing_status !== 'failed') {
@@ -165,6 +167,7 @@ class AdminOperationsController
         ], 202);
     }
 
+    /** Đưa một tác vụ lỗi trong hàng đợi chạy lại và ghi nhận nhật ký kiểm toán. */
     public function retryFailedJob(Request $request, string $uuid): JsonResponse
     {
         $job = DB::table('failed_jobs')->where('uuid', $uuid)->first();
@@ -187,6 +190,7 @@ class AdminOperationsController
         return response()->json(['message' => 'Đã đưa tác vụ vào hàng đợi chạy lại.']);
     }
 
+    /** Xóa một tác vụ lỗi khỏi hàng đợi và ghi nhận nhật ký kiểm toán. */
     public function deleteFailedJob(Request $request, string $uuid): JsonResponse
     {
         $job = DB::table('failed_jobs')->where('uuid', $uuid)->first();
@@ -209,6 +213,7 @@ class AdminOperationsController
         return response()->json(['message' => 'Đã xóa tác vụ lỗi khỏi hàng đợi.']);
     }
 
+    /** Trích xuất thông điệp lỗi từ chi tiết lượt xử lý hoặc trạng thái lỗi của tài liệu. */
     private function extractDocError(DocumentProcessingRun $run): ?string
     {
         if (is_array($run->error_detail) && ! empty($run->error_detail['message'])) {

@@ -13,6 +13,7 @@ from rag_pipeline import PipelineError
 
 
 def chroma_collection():
+    """Kết nối và trả về collection ChromaDB chính dùng cho tìm kiếm vector."""
     try:
         client = chromadb.HttpClient(host=os.getenv('CHROMA_HOST', 'chroma'), port=int(os.getenv('CHROMA_PORT', '8000')))
         return client.get_or_create_collection(name=config.COLLECTION_NAME, metadata={'hnsw:space': 'cosine'})
@@ -21,7 +22,7 @@ def chroma_collection():
 
 
 def chroma_staging_collection():
-    """Keep incomplete embedding batches outside the collection used by retrieval."""
+    """Kết nối collection tạm của ChromaDB để cách ly các lô embedding chưa hoàn tất khỏi truy vấn."""
     try:
         client = chromadb.HttpClient(host=os.getenv('CHROMA_HOST', 'chroma'), port=int(os.getenv('CHROMA_PORT', '8000')))
         return client.get_or_create_collection(name=config.STAGING_COLLECTION_NAME, metadata={'hnsw:space': 'cosine'})
@@ -30,16 +31,13 @@ def chroma_staging_collection():
 
 
 def redact_sensitive_text(value: str) -> str:
+    """Che địa chỉ email nhạy cảm trong chuỗi văn bản trước khi trả về."""
     return re.sub(r'(?i)\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b', '[redacted-email]', value)
 
 
 def chunk_metadata(chunk: dict[str, Any], *, course_id: str, document_id: str, filename: str,
                    mime_type: str, processing_run_id: str = '', checkpoint_id: str = '') -> dict[str, Any]:
-    """Serialize structure metadata using only scalar values accepted by ChromaDB.
-
-    Flat (pre-H1) chunks keep exactly the historical keys. Hierarchical nodes add ``node_type``
-    (``child`` | ``section_summary``) and the section position needed for parent-context retrieval.
-    """
+    """Tuần tự hóa metadata cấu trúc của chunk thành các giá trị vô hướng hợp lệ để lưu vào ChromaDB."""
     metadata = {
         'course_id': str(course_id),
         'document_id': str(document_id),
@@ -74,6 +72,7 @@ def chunk_metadata(chunk: dict[str, Any], *, course_id: str, document_id: str, f
 
 
 def match_from_chroma(vector_id: str, content: str, metadata: dict[str, Any], score: float) -> dict[str, Any]:
+    """Chuyển đổi bản ghi kết quả từ ChromaDB thành định dạng chunk chuẩn hóa kèm thông tin trang và mục."""
     page_start = int(metadata.get('page_start') or -1)
     page_end = int(metadata.get('page_end') or -1)
     locator = metadata.get('source_locator') or None
@@ -126,6 +125,7 @@ def match_from_chroma(vector_id: str, content: str, metadata: dict[str, Any], sc
 
 
 def delete_document_vectors(document_id: int) -> dict[str, Any]:
+    """Xóa toàn bộ vector của một tài liệu khỏi cả collection chính và collection tạm."""
     try:
         chroma_collection().delete(where={'document_id': str(document_id)})
         chroma_staging_collection().delete(where={'document_id': str(document_id)})
@@ -137,6 +137,7 @@ def delete_document_vectors(document_id: int) -> dict[str, Any]:
 
 
 def delete_course_vectors(course_id: int) -> dict[str, Any]:
+    """Xóa toàn bộ vector thuộc một khóa học khỏi cả collection chính và collection tạm."""
     try:
         chroma_collection().delete(where={'course_id': str(course_id)})
         chroma_staging_collection().delete(where={'course_id': str(course_id)})
@@ -148,7 +149,7 @@ def delete_course_vectors(course_id: int) -> dict[str, Any]:
 
 
 def delete_processing_run_vectors(document_id: int, processing_run_id: int) -> dict[str, Any]:
-    """Compensate a Laravel persistence failure without deleting the last known-good run."""
+    """Xóa vector của một lượt xử lý thất bại để hoàn tác mà không ảnh hưởng dữ liệu của lượt hợp lệ trước đó."""
     try:
         chroma_collection().delete(where={'$and': [
             {'document_id': str(document_id)},

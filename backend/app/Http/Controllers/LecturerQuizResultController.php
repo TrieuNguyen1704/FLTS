@@ -11,6 +11,9 @@ use Illuminate\Http\Request;
 
 class LecturerQuizResultController
 {
+    /**
+     * Lấy thống kê tổng hợp và danh sách kết quả làm bài kiểm tra của sinh viên trong lớp.
+     */
     public function index(Request $request, Course $course, LearningObject $learningObject): JsonResponse
     {
         $this->ensureOwner($request, $course, $learningObject);
@@ -52,6 +55,9 @@ class LecturerQuizResultController
         ]);
     }
 
+    /**
+     * Xem chi tiết từng câu trả lời của một lượt làm bài kiểm tra đã hoàn thành.
+     */
     public function show(Request $request, Course $course, LearningObject $learningObject, QuizAttempt $attempt): JsonResponse
     {
         $this->ensureOwner($request, $course, $learningObject);
@@ -85,6 +91,9 @@ class LecturerQuizResultController
         ]);
     }
 
+    /**
+     * Tổng hợp thông tin tóm tắt của một lượt làm bài kiểm tra (điểm, thời gian làm bài).
+     */
     private function attemptSummary(QuizAttempt $attempt): array
     {
         $effectiveEnd = $attempt->auto_submitted && $attempt->expires_at
@@ -106,6 +115,9 @@ class LecturerQuizResultController
         ];
     }
 
+    /**
+     * Kiểm tra giảng viên sở hữu khóa học và học liệu là bài kiểm tra thuộc khóa học đó.
+     */
     private function ensureOwner(Request $request, Course $course, LearningObject $object): void
     {
         abort_unless($request->user()->role === 'lecturer' && $course->lecturer_id === $request->user()->id, 403);

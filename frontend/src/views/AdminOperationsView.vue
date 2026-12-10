@@ -21,6 +21,7 @@ const statusOptions = [
   { value: 'completed', label: 'Hoàn tất' },
 ]
 
+/** Tải danh sách tiến trình xử lý tài liệu và hàng đợi vận hành. */
 async function loadOperations() {
   loading.value = true
   error.value = ''
@@ -33,6 +34,7 @@ async function loadOperations() {
   }
 }
 
+/** Đưa tài liệu bị lỗi vào hàng đợi xử lý lại và tải lại danh sách. */
 async function retryDoc(run) {
   busyKey.value = `doc-${run.document_id}`
   try {
@@ -46,6 +48,7 @@ async function retryDoc(run) {
   }
 }
 
+/** Chuyển đổi mã trạng thái tiến trình sang nhãn tiếng Việt. */
 function statusLabel(status) {
   return {
     queued: 'Đang chờ',
@@ -57,6 +60,7 @@ function statusLabel(status) {
   }[status] || status
 }
 
+/** Định dạng chuỗi ngày giờ theo chuẩn tiếng Việt. */
 function formatDate(value) {
   return value ? new Date(value).toLocaleString('vi-VN') : '—'
 }

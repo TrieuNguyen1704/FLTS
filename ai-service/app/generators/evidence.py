@@ -13,6 +13,7 @@ from rag_pipeline import PipelineError
 
 
 def generate_evidence(request: EvidenceRequest) -> dict[str, Any]:
+    """Truy xuất ngữ cảnh liên quan và sinh câu trả lời kèm trích dẫn nguồn xác thực cho giảng viên."""
     retrieved = retrieval.search_collection(SearchRequest(course_id=request.course_id, query=request.prompt, top_k=request.top_k))
     matches = retrieved['matches']
     if not matches:

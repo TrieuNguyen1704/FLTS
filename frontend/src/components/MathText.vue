@@ -81,6 +81,9 @@ const renderedHtml = computed(() => {
   return escapeHtml(clean)
 })
 
+/**
+ * Mã hóa các ký tự HTML đặc biệt để hiển thị văn bản an toàn.
+ */
 function escapeHtml(str) {
   return str
     .replace(/&/g, '&amp;')

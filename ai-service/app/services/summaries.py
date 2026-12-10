@@ -24,12 +24,12 @@ SUMMARY_STRATEGY = 'section-summary-v1'
 
 
 def _body(chunk: dict[str, Any]) -> str:
-    """Child text without the "Section: …" prefix."""
+    """Lấy phần nội dung thân của chunk con sau khi bỏ tiền tố tiêu đề mục."""
     return str(chunk['content'])[int(chunk.get('body_start') or 0):].strip()
 
 
 def summary_length(word_count: int) -> tuple[int, int, int]:
-    """Summary words and key-point range proportional to the section, within fixed bounds."""
+    """Tính độ dài tóm tắt mục tiêu và khoảng số lượng ý chính tỷ lệ theo số từ của mục."""
     words = max(80, min(400, word_count // 25))
     key_points_max = max(3, min(12, word_count // 250))
     return words, 2 if word_count < 500 else 3, key_points_max
@@ -39,6 +39,7 @@ def summary_instruction(
     *, document_name: str, path: list[str], own_chunks: list[dict[str, Any]],
     child_summaries: list[tuple[str, str]], word_count: int,
 ) -> str:
+    """Tạo prompt yêu cầu mô hình tóm tắt một mục từ các đoạn nguồn và tóm tắt mục con (nếu có)."""
     words, minimum_points, maximum_points = summary_length(word_count)
     sources = '\n\n'.join(f'[Source {index}]\n{_body(chunk)}' for index, chunk in enumerate(own_chunks, start=1))
     subsections = '\n\n'.join(f'[Subsection] {title}\n{summary}' for title, summary in child_summaries)
@@ -65,6 +66,7 @@ def summary_instruction(
 
 
 def summary_instruction_with_citation_rule(instruction: str, available_sources: int) -> str:
+    """Bổ sung quy tắc giới hạn chỉ số trích dẫn hợp lệ vào prompt tóm tắt để sửa lỗi trích dẫn."""
     return (
         f'{instruction}\nCITATION RULE: citation_indexes may contain only integers from 1 through '
         f'{available_sources}. Never cite subsection summaries, page, section or chapter numbers; leave '
@@ -79,11 +81,7 @@ def build_section_summaries(
     document_name: str,
     own_words: dict[str, int] | None = None,
 ) -> tuple[dict[str, dict[str, Any]], dict[str, int]]:
-    """Return {section_key: summary record} and call statistics.
-
-    Raises PipelineError (rate limit/unavailable/invalid) so the ingestion fails retryably; summaries
-    already produced stay cached.
-    """
+    """Tạo bản tóm tắt theo thứ tự từ dưới lên cho các mục trong tài liệu và trả về thống kê lượt gọi."""
     by_key = {section['section_key']: section for section in sections}
     own_chunks: dict[str, list[dict[str, Any]]] = {}
     for chunk in chunks:
@@ -96,6 +94,7 @@ def build_section_summaries(
             children.setdefault(parent, []).append(section['section_key'])
 
     def depth(key: str) -> int:
+        """Tính độ sâu phân cấp của một mục để xử lý từ lá lên gốc."""
         level = 0
         cursor = by_key[key].get('parent_key')
         while cursor in by_key and level < 50:
@@ -108,6 +107,7 @@ def build_section_summaries(
     levels = sorted({depth(key) for key in by_key}, reverse=True)
 
     def summarize(key: str) -> tuple[str, dict[str, Any] | None, bool, bool]:
+        """Sinh hoặc lấy từ cache bản tóm tắt và các ý chính có trích dẫn cho một mục."""
         section = by_key[key]
         ordered_children = sorted(children.get(key, []), key=lambda value: by_key[value]['order_index'])
         child_summaries = [
@@ -173,6 +173,6 @@ def build_section_summaries(
 
 
 def summary_content(section: dict[str, Any], summary: str) -> str:
-    """Text embedded for a section summary node."""
+    """Ghép đường dẫn tiêu đề mục và nội dung tóm tắt thành văn bản để nhúng vector."""
     path = ' > '.join(section.get('heading_path') or [section['title']])
     return f'Section: {path}\n\nTóm tắt: {summary}'

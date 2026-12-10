@@ -35,6 +35,7 @@ class ClassSessionController
     /** Upcoming window in which a session without published material is flagged. */
     private const ATTENTION_DAYS = 7;
 
+    /** Lấy danh sách buổi học trong khoảng thời gian và thẻ ghi nhớ đến hạn (nếu là sinh viên). */
     public function index(Request $request): JsonResponse
     {
         $data = $request->validate(['from' => ['required', 'date'], 'to' => ['required', 'date', 'after:from']]);
@@ -53,7 +54,7 @@ class ClassSessionController
         return response()->json($payload);
     }
 
-    /** Next sessions needing attention: lecturers, missing material; students, material not done yet. */
+    /** Lấy tối đa 5 buổi học sắp tới cần chú ý (thiếu học liệu hoặc chưa hoàn thành chuẩn bị). */
     public function upcoming(Request $request): JsonResponse
     {
         $user = $request->user();
@@ -71,6 +72,7 @@ class ClassSessionController
         ]);
     }
 
+    /** Tạo một buổi học đơn lẻ hoặc chuỗi buổi học lặp lại hằng tuần cho lớp học phần. */
     public function store(Request $request, Course $course): JsonResponse
     {
         $this->ensureOwner($request, $course);
@@ -116,6 +118,7 @@ class ClassSessionController
         ], 201);
     }
 
+    /** Cập nhật thông tin một buổi học hoặc các buổi tiếp theo trong cùng chuỗi lặp. */
     public function update(Request $request, Course $course, ClassSession $session): JsonResponse
     {
         $this->ensureOwner($request, $course);
@@ -147,6 +150,7 @@ class ClassSessionController
         return response()->json(['message' => count($targets) > 1 ? 'Đã cập nhật '.count($targets).' buổi học.' : 'Đã cập nhật buổi học.']);
     }
 
+    /** Xóa một buổi học hoặc các buổi tiếp theo trong cùng chuỗi lặp. */
     public function destroy(Request $request, Course $course, ClassSession $session): JsonResponse
     {
         $this->ensureOwner($request, $course);
@@ -158,7 +162,7 @@ class ClassSessionController
         return response()->json(['message' => count($targets) > 1 ? 'Đã xóa '.count($targets).' buổi học.' : 'Đã xóa buổi học.']);
     }
 
-    /** Attach one learning object (used right after "Tạo học liệu cho buổi này"). */
+    /** Gắn một học liệu thuộc cùng lớp học phần vào buổi học. */
     public function attach(Request $request, Course $course, ClassSession $session, LearningObject $learningObject): JsonResponse
     {
         $this->ensureOwner($request, $course);
@@ -169,15 +173,13 @@ class ClassSessionController
         return response()->json(['message' => 'Đã gắn học liệu vào buổi học.']);
     }
 
+    /** Xuất lịch học của người dùng hiện tại dưới dạng tệp tải xuống .ics. */
     public function export(Request $request): Response
     {
         return $this->ics($request->user(), 'attachment');
     }
 
-    /**
-     * POST /calendar/feed: a private subscription link calendar apps poll, so changes show up without
-     * downloading again. Only the SHA-256 of the token is stored; a new link replaces the old one.
-     */
+    /** Tạo liên kết đăng ký lịch riêng tư (.ics) mới và thay thế liên kết cũ nếu có. */
     public function createFeed(Request $request): JsonResponse
     {
         $token = bin2hex(random_bytes(24));
@@ -187,6 +189,7 @@ class ClassSessionController
         return response()->json(['path' => '/api/calendar/feed/'.$token.'.ics', 'message' => 'Đã tạo link đăng ký lịch. Link cũ (nếu có) không còn dùng được.']);
     }
 
+    /** Hủy liên kết đăng ký lịch riêng tư hiện tại của người dùng. */
     public function revokeFeed(Request $request): JsonResponse
     {
         $user = $request->user();
@@ -197,7 +200,7 @@ class ClassSessionController
         return response()->json(['message' => 'Đã tắt đồng bộ lịch. Ứng dụng lịch sẽ không nhận cập nhật mới.']);
     }
 
-    /** GET /calendar/feed/{token}.ics without a bearer token: calendar apps cannot send one. */
+    /** Phục vụ luồng lịch .ics công khai qua token đăng ký cho các ứng dụng lịch. */
     public function feed(string $token): Response
     {
         abort_unless(preg_match('/^[a-f0-9]{48}$/', $token) === 1, 404);
@@ -207,6 +210,7 @@ class ClassSessionController
         return $this->ics($user, 'inline');
     }
 
+    /** Tạo nội dung tệp lịch iCalendar (.ics) từ các buổi học đã lên lịch của người dùng. */
     private function ics(User $user, string $disposition): Response
     {
         $sections = $this->sectionsFor($user);
@@ -240,7 +244,11 @@ class ClassSessionController
         ]);
     }
 
-    /** @return Collection<int, ClassSection> keyed by id */
+    /**
+     * Lấy danh sách lớp học phần thuộc quyền quản lý hoặc tham gia của người dùng.
+     *
+     * @return Collection<int, ClassSection> keyed by id
+     */
     private function sectionsFor($user): Collection
     {
         $query = ClassSection::with('course');
@@ -255,6 +263,7 @@ class ClassSessionController
         return $query->get()->keyBy('id');
     }
 
+    /** Truy vấn các buổi học của danh sách lớp trong khoảng thời gian chỉ định. */
     private function sessionsBetween(Collection $sectionIds, CarbonImmutable $from, CarbonImmutable $to): Collection
     {
         return ClassSession::with('learningObjects:id,title,type,status,class_section_id')
@@ -263,6 +272,7 @@ class ClassSessionController
             ->orderBy('starts_at')->get();
     }
 
+    /** Định dạng danh sách buổi học kèm trạng thái chuẩn bị hoặc mức độ sẵn sàng học liệu. */
     private function present(Collection $sessions, Collection $sections, $user): array
     {
         $student = $user->role === 'student';
@@ -322,7 +332,7 @@ class ClassSessionController
         })->values()->all();
     }
 
-    /** Flashcards due per day in the range; overdue cards are counted on today. */
+    /** Thống kê số lượng thẻ flashcard đến hạn ôn tập theo từng ngày (thẻ quá hạn gộp vào hôm nay). */
     private function dueCards(int $studentId, CarbonImmutable $from, CarbonImmutable $to): array
     {
         $today = CarbonImmutable::today();
@@ -344,6 +354,7 @@ class ClassSessionController
         return collect($counts)->map(fn ($count, $date) => ['date' => $date, 'count' => $count])->values()->all();
     }
 
+    /** Kiểm tra và trả về danh sách ID học liệu hợp lệ thuộc cùng lớp học phần. */
     private function validObjectIds(ClassSection $section, array $ids): array
     {
         $ids = array_values(array_unique(array_map('intval', $ids)));
@@ -353,6 +364,7 @@ class ClassSessionController
         return $valid;
     }
 
+    /** Xác định tập hợp các buổi học mục tiêu dựa theo phạm vi chỉnh sửa hoặc xóa. */
     private function targets(ClassSession $session, string $scope): Collection
     {
         if ($scope !== 'following' || !$session->series_id) {
@@ -362,6 +374,7 @@ class ClassSessionController
         return ClassSession::where('series_id', $session->series_id)->where('starts_at', '>=', $session->starts_at)->orderBy('starts_at')->get();
     }
 
+    /** Trả về các quy tắc kiểm tra dữ liệu đầu vào khi tạo hoặc cập nhật buổi học. */
     private function rules(Course $course, bool $creating): array
     {
         $required = $creating ? ['required'] : ['sometimes', 'required'];
@@ -386,6 +399,7 @@ class ClassSessionController
         ];
     }
 
+    /** Trả về thông báo lỗi tiếng Việt cho biểu mẫu buổi học. */
     private function messages(): array
     {
         return [
@@ -395,11 +409,13 @@ class ClassSessionController
         ];
     }
 
+    /** Kiểm tra người dùng hiện tại có phải giảng viên sở hữu khóa học hay không. */
     private function ensureOwner(Request $request, Course $course): void
     {
         abort_unless($request->user()->role === 'lecturer' && $course->lecturer_id === $request->user()->id, 403);
     }
 
+    /** Kiểm tra buổi học có thuộc về khóa học được chỉ định hay không. */
     private function ensureSessionInCourse(Course $course, ClassSession $session): void
     {
         abort_unless($session->classSection?->course_id === $course->id, 404);

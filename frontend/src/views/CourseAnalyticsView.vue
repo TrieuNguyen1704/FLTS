@@ -53,6 +53,7 @@ const eventLabels = {
 const engagementLabels = { completed: 'Đã hoàn thành', started: 'Đang học', not_started: 'Chưa bắt đầu' }
 const filterQuery = computed(() => ({ from: filters.from, to: filters.to, class_section_id: selectedSectionId.value }))
 
+/** Tải dữ liệu thống kê tổng quan khóa học và so sánh giữa các lớp học phần. */
 async function loadOverview() {
   loading.value = true
   error.value = ''
@@ -70,6 +71,7 @@ async function loadOverview() {
   }
 }
 
+/** Tải danh sách thống kê tiến độ và điểm số của sinh viên theo bộ lọc. */
 async function loadStudents() {
   studentsLoading.value = true
   error.value = ''
@@ -82,6 +84,7 @@ async function loadStudents() {
   }
 }
 
+/** Tải nhật ký hoạt động học tập gần đây theo bộ lọc. */
 async function loadActivity() {
   activityLoading.value = true
   error.value = ''
@@ -94,6 +97,7 @@ async function loadActivity() {
   }
 }
 
+/** Chuyển lớp học phần đang chọn, đặt lại dữ liệu bảng và tải lại thống kê. */
 async function changeSection(sectionId) {
   selectSection(sectionId)
   students.value = { data: [], meta: {} }
@@ -101,18 +105,21 @@ async function changeSection(sectionId) {
   await applyFilters()
 }
 
+/** Áp dụng bộ lọc ngày và tải lại dữ liệu cho tab đang mở. */
 async function applyFilters() {
   await loadOverview()
   if (activeTab.value === 'students') await loadStudents()
   if (activeTab.value === 'activity') await loadActivity()
 }
 
+/** Chuyển tab hiển thị và tải dữ liệu chi tiết nếu tab đó chưa có dữ liệu. */
 async function selectTab(tab) {
   activeTab.value = tab
   if (tab === 'students' && students.value.data.length === 0) await loadStudents()
   if (tab === 'activity' && activity.value.data.length === 0) await loadActivity()
 }
 
+/** Mở bảng chi tiết thống kê học tập của một sinh viên. */
 async function openStudent(student) {
   selectedStudent.value = null
   selectedObject.value = null
@@ -127,6 +134,7 @@ async function openStudent(student) {
   }
 }
 
+/** Mở bảng chi tiết thống kê tương tác của một học liệu. */
 async function openObject(object) {
   selectedStudent.value = null
   selectedObject.value = null
@@ -141,6 +149,7 @@ async function openObject(object) {
   }
 }
 
+/** Đóng bảng chi tiết sinh viên hoặc học liệu và đặt lại trạng thái. */
 function closeDetail() {
   selectedStudent.value = null
   selectedObject.value = null
@@ -148,31 +157,37 @@ function closeDetail() {
   detailError.value = ''
 }
 
+/** Chuyển trang danh sách sinh viên và tải lại dữ liệu. */
 function changeStudentPage(page) {
   if (page < 1 || page > students.value.meta.last_page) return
   studentFilters.page = page
   loadStudents()
 }
 
+/** Chuyển trang nhật ký hoạt động và tải lại dữ liệu. */
 function changeActivityPage(page) {
   if (page < 1 || page > activity.value.meta.last_page) return
   activityFilters.page = page
   loadActivity()
 }
 
+/** Định dạng số liệu thống kê theo chuẩn tiếng Việt (tối đa 2 chữ số thập phân). */
 function number(value) {
   return value == null ? '—' : Number(value).toLocaleString('vi-VN', { maximumFractionDigits: 2 })
 }
 
+/** Định dạng giá trị điểm số kèm đơn vị "điểm". */
 function score(value) {
   return value == null ? '—' : `${number(value)} điểm`
 }
 
+/** Định dạng ngày giờ ngắn gọn theo chuẩn tiếng Việt. */
 function formatDate(value) {
   if (!value) return '—'
   return new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value))
 }
 
+/** Tạo chuỗi mô tả sự kiện hoạt động kèm điểm số nếu có. */
 function activityDescription(item) {
   const value = item.metadata?.score
   return value == null ? eventLabels[item.event_type] || item.event_type : `${eventLabels[item.event_type] || item.event_type} · ${score(value)}`

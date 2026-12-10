@@ -13,6 +13,7 @@ router = APIRouter()
 
 @router.get('/health')
 def health() -> dict[str, Any]:
+    """Kiểm tra trạng thái hoạt động của dịch vụ AI và cấu hình mô hình hiện tại."""
     return {
         'status': 'ok', 'service': 'fastapi-rag', 'embedding_model': config.EMBEDDING_MODEL,
         'generation_model': config.GENERATION_MODEL, 'vector_store': 'chromadb',

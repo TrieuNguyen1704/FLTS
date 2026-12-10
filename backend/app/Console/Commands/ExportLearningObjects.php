@@ -16,6 +16,9 @@ class ExportLearningObjects extends Command
 
     protected $description = 'Print learning objects (latest version) as JSON for grading';
 
+    /**
+     * Xuất phiên bản mới nhất của các học liệu theo danh sách ID dưới dạng JSON để phục vụ chấm điểm.
+     */
     public function handle(): int
     {
         $ids = array_map('intval', $this->argument('ids'));

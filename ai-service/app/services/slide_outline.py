@@ -36,6 +36,7 @@ class SlideOutlineDraft(BaseModel):
 
 
 def outline_instruction(hints: list[tuple[int, str]]) -> str:
+    """Tạo prompt hướng dẫn mô hình nhóm tiêu đề các slide thành cấu trúc chương và mục theo số trang."""
     slides = '\n'.join(f'p{page}: {text}' for page, text in hints)
     return (
         'You build the table of contents of a teaching document made of presentation slides.\n'
@@ -60,7 +61,7 @@ def outline_instruction(hints: list[tuple[int, str]]) -> str:
 
 
 def _normalized(draft: SlideOutlineDraft, pages: list[int]) -> list[dict[str, Any]]:
-    """Chapters with sections, start pages increasing and inside the document."""
+    """Chuẩn hóa danh sách chương và mục từ bản nháp, đảm bảo số trang tăng dần và nằm trong tài liệu."""
     valid = set(pages)
     chapters: list[dict[str, Any]] = []
     for chapter in sorted(draft.chapters, key=lambda item: item.start_page)[:MAX_CHAPTERS]:
@@ -98,7 +99,7 @@ def _normalized(draft: SlideOutlineDraft, pages: list[int]) -> list[dict[str, An
 
 
 def build_slide_outline(hints: list[tuple[int, str]], final_page: int | None) -> list[dict[str, Any]]:
-    """Sections for a slide deck, or [] when the slides do not give at least two sections."""
+    """Xây dựng dàn ý các mục cho bộ slide từ tiêu đề từng trang, hoặc trả về [] nếu không đủ cấu trúc."""
     if len(hints) < 4:
         return []
     pages = [page for page, _ in hints]
@@ -131,6 +132,7 @@ RETRY_NOTE = (
 
 
 def _check(model: BaseModel, pages: list[int]) -> None:
+    """Kiểm tra tính hợp lệ của dàn ý slide do mô hình sinh ra (tối thiểu 2 mục và không có chương dài bị thiếu mục)."""
     chapters = _normalized(model, pages)
     if sum(1 + len(chapter['sections']) for chapter in chapters) < 2:
         raise ValueError('the slide outline has fewer than two sections')

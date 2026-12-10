@@ -12,12 +12,14 @@ let nextId = 1
 
 const current = computed(() => state.queue[0] || null)
 
+/** Lên lịch tự động ẩn thông báo hiện tại theo thời lượng tương ứng với mức độ. */
 function schedule() {
   clearTimeout(timeoutId)
   if (!current.value) return
   timeoutId = window.setTimeout(hide, current.value.tone === 'error' ? ERROR_MS : SUCCESS_MS)
 }
 
+/** Thêm thông báo mới vào hàng đợi hiển thị (bỏ qua nếu trùng thông báo cuối cùng). */
 function show(message, tone = 'success') {
   if (!message) return
   const last = state.queue[state.queue.length - 1]
@@ -27,6 +29,7 @@ function show(message, tone = 'success') {
   if (state.queue.length === 1) schedule()
 }
 
+/** Ẩn thông báo đang hiển thị và chuyển sang thông báo kế tiếp trong hàng đợi. */
 function hide() {
   state.queue.shift()
   schedule()

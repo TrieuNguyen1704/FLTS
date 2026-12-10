@@ -15,6 +15,7 @@ use Throwable;
 
 class CourseController
 {
+    /** Lấy danh sách khóa học phù hợp với vai trò của người dùng hiện tại. */
     public function index(Request $request): JsonResponse
     {
         $user = $request->user();
@@ -29,6 +30,7 @@ class CourseController
         return response()->json(['courses' => $courses]);
     }
 
+    /** Tạo khóa học mới thuộc quyền sở hữu của giảng viên đang đăng nhập. */
     public function store(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -41,6 +43,7 @@ class CourseController
         return response()->json(['course' => $course], 201);
     }
 
+    /** Xem chi tiết thông tin khóa học kèm lớp học phần tương ứng với người dùng. */
     public function show(Request $request, Course $course): JsonResponse
     {
         $this->ensureCanAccess($request, $course);
@@ -53,6 +56,7 @@ class CourseController
         return response()->json(['course' => $course]);
     }
 
+    /** Cập nhật thông tin cơ bản của khóa học. */
     public function update(Request $request, Course $course): JsonResponse
     {
         $this->ensureOwner($request, $course);
@@ -65,6 +69,7 @@ class CourseController
         return response()->json(['course' => $course]);
     }
 
+    /** Lấy danh sách sinh viên đã ghi danh vào khóa học kèm lớp học phần và số lượt làm bài. */
     public function students(Request $request, Course $course): JsonResponse
     {
         $this->ensureOwner($request, $course);
@@ -86,6 +91,7 @@ class CourseController
         return response()->json(['students' => $students]);
     }
 
+    /** Tìm kiếm tối đa 30 sinh viên đang hoạt động chưa ghi danh vào khóa học. */
     public function availableStudents(Request $request, Course $course): JsonResponse
     {
         $this->ensureOwner($request, $course);
@@ -112,6 +118,7 @@ class CourseController
         return response()->json(['students' => $students]);
     }
 
+    /** Ghi danh thủ công một sinh viên vào lớp học phần mặc định của khóa học. */
     public function enroll(Request $request, Course $course): JsonResponse
     {
         $this->ensureOwner($request, $course);
@@ -137,6 +144,7 @@ class CourseController
         ]);
     }
 
+    /** Hủy ghi danh một sinh viên khỏi khóa học. */
     public function unenroll(Request $request, Course $course, User $student): JsonResponse
     {
         $this->ensureOwner($request, $course);
@@ -147,6 +155,7 @@ class CourseController
         return response()->json(['message' => 'Đã hủy ghi danh sinh viên khỏi khóa học.']);
     }
 
+    /** Cho phép sinh viên tự tham gia lớp học phần bằng mã ghi danh hợp lệ. */
     public function join(Request $request): JsonResponse
     {
         $user = $request->user();
@@ -199,6 +208,7 @@ class CourseController
         ]);
     }
 
+    /** Tạo lại mã ghi danh mới cho lớp học phần chính của khóa học. */
     public function regenerateEnrollmentCode(Request $request, Course $course): JsonResponse
     {
         $this->ensureOwner($request, $course);
@@ -213,6 +223,7 @@ class CourseController
         ]);
     }
 
+    /** Đóng hoặc mở trạng thái cho phép ghi danh trên lớp học phần chính của khóa học. */
     public function toggleEnrollment(Request $request, Course $course): JsonResponse
     {
         $this->ensureOwner($request, $course);
@@ -228,6 +239,7 @@ class CourseController
         ]);
     }
 
+    /** Xóa khóa học, toàn bộ dữ liệu liên quan, vector tìm kiếm và tệp tài liệu đính kèm. */
     public function destroy(Request $request, Course $course, RagService $rag): JsonResponse
     {
         $this->ensureOwner($request, $course);
@@ -274,13 +286,14 @@ class CourseController
         return response()->json(['message' => 'Đã xóa khóa học và dữ liệu liên quan.']);
     }
 
-    /** Students see only their own section, never the codes of the course or of other sections. */
+    /** Ẩn mã ghi danh khóa học và gắn thông tin lớp học phần riêng của sinh viên. */
     private function presentForStudent(Course $course, User $student): void
     {
         $course->makeHidden(['enrollment_code', 'is_enrollment_open']);
         $course->setAttribute('class_section', $this->studentSection($course, $student));
     }
 
+    /** Lấy thông tin lớp học phần hiện tại của sinh viên trong khóa học (không kèm mã tham gia). */
     private function studentSection(Course $course, User $student): ?array
     {
         $section = $course->sectionOf($student);
@@ -288,12 +301,14 @@ class CourseController
         return $section ? ClassSectionController::present($section, withCode: false) : null;
     }
 
+    /** Kiểm tra người dùng hiện tại có phải giảng viên sở hữu khóa học hay không. */
     private function ensureOwner(Request $request, Course $course): void
     {
         // Route role middleware is not enough: a lecturer must not modify another lecturer's course.
         abort_unless($request->user()->role === 'lecturer' && $course->lecturer_id === $request->user()->id, 403);
     }
 
+    /** Kiểm tra quyền truy cập khóa học của quản trị viên, giảng viên sở hữu hoặc sinh viên đã ghi danh. */
     private function ensureCanAccess(Request $request, Course $course): void
     {
         $user = $request->user();

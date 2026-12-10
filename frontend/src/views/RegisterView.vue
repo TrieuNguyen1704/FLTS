@@ -10,6 +10,7 @@ const errors = reactive({ name: '', email: '', password: '', password_confirmati
 const message = ref('')
 const loading = ref(false)
 
+/** Kiểm tra hợp lệ các trường thông tin trên biểu mẫu đăng ký. */
 function validate() {
   errors.name = form.name.trim() ? '' : 'Vui lòng nhập họ và tên.'
   errors.email = form.email.includes('@') ? '' : 'Vui lòng nhập địa chỉ email hợp lệ.'
@@ -18,6 +19,7 @@ function validate() {
   return !Object.values(errors).some(Boolean)
 }
 
+/** Gửi yêu cầu đăng ký tài khoản mới lên máy chủ. */
 async function submit() {
   message.value = ''
   if (!validate()) return

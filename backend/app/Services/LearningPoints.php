@@ -33,7 +33,7 @@ class LearningPoints
     private const COMPLETIONS = ['mindmap_completed', 'slide_completed'];
 
     /**
-     * Points per user in [$from, $to] (dates, inclusive), optionally limited to one class section.
+     * Tính tổng điểm học tập của từng người dùng trong khoảng thời gian [from, to], có thể lọc theo lớp học phần.
      *
      * @param  array<int>  $userIds
      * @return array<int, float> user id => points (rounded to 1 decimal)
@@ -54,7 +54,7 @@ class LearningPoints
     }
 
     /**
-     * Activity summary of one student for the "Hoạt động học tập" page.
+     * Tổng hợp thông tin chuỗi ngày học, điểm hôm nay, điểm tháng và bản đồ nhiệt hoạt động của sinh viên.
      */
     public function summary(int $userId, CarbonImmutable $today): array
     {
@@ -89,12 +89,19 @@ class LearningPoints
         ];
     }
 
+    /**
+     * Tính hệ số nhân điểm thưởng dựa trên độ dài chuỗi ngày học liên tiếp.
+     */
     public function multiplier(int $streak): float
     {
         return min(self::MAX_MULTIPLIER, 1 + self::STREAK_STEP * max(0, $streak - 1));
     }
 
-    /** @param  array<string, int>  $active  date => activity count */
+    /**
+     * Đếm số ngày có hoạt động học tập liên tiếp kết thúc tại ngày chỉ định.
+     *
+     * @param  array<string, int>  $active  date => activity count
+     */
     public function streakEndingOn(array $active, string $date): int
     {
         $streak = 0;
@@ -107,7 +114,11 @@ class LearningPoints
         return $streak;
     }
 
-    /** @return array<int, array<string, float>> user => date => raw points */
+    /**
+     * Tính điểm thô hằng ngày của từng người dùng trước khi nhân hệ số chuỗi ngày học.
+     *
+     * @return array<int, array<string, float>> user => date => raw points
+     */
     private function dailyRaw(array $userIds, CarbonImmutable $from, CarbonImmutable $to, ?int $classSectionId = null): array
     {
         $events = DB::table('learning_events')
@@ -146,7 +157,11 @@ class LearningPoints
         return $points;
     }
 
-    /** @return array<int, array<string, int>> user => date => flashcard reviews */
+    /**
+     * Đếm số lượt ôn tập flashcard theo từng ngày của danh sách người dùng.
+     *
+     * @return array<int, array<string, int>> user => date => flashcard reviews
+     */
     private function reviewCounts(array $userIds, CarbonImmutable $from, CarbonImmutable $to, ?int $classSectionId = null): array
     {
         $rows = DB::table('flashcard_review_logs')
@@ -166,7 +181,11 @@ class LearningPoints
         return $counts;
     }
 
-    /** @return array<int, array<string, int>> user => date => number of learning activities that day */
+    /**
+     * Thống kê số lượng hoạt động học tập theo từng ngày của danh sách người dùng.
+     *
+     * @return array<int, array<string, int>> user => date => number of learning activities that day
+     */
     private function activeDays(array $userIds, CarbonImmutable $from, CarbonImmutable $to): array
     {
         $active = [];

@@ -17,6 +17,7 @@ from rag_pipeline import PipelineError
 
 
 def normalize_mindmap_node(node: MindmapDraftNode, matches: list[dict[str, Any]], path: list[int], max_depth: int) -> MindmapNode:
+    """Chuẩn hóa đệ quy nút bản nháp mindmap thành nút đầu ra kèm mã định danh và trích dẫn xác thực."""
     if len(path) + 1 > max_depth:
         raise PipelineError('MINDMAP_SCHEMA_INVALID', 'Gemini returned a mindmap deeper than requested.', 'generation', 502)
     node_id = 'root' if not path else 'node_' + '_'.join(str(value) for value in path)
@@ -29,6 +30,7 @@ def normalize_mindmap_node(node: MindmapDraftNode, matches: list[dict[str, Any]]
 
 
 def mindmap_markdown(node: MindmapNode, level: int = 1) -> list[str]:
+    """Chuyển cây mindmap đã chuẩn hóa thành danh sách dòng tiêu đề Markdown theo cấp độ."""
     lines = [f'{"#" * min(level, 6)} {node.label}']
     for child in node.children:
         lines.extend(mindmap_markdown(child, level + 1))
@@ -36,7 +38,7 @@ def mindmap_markdown(node: MindmapNode, level: int = 1) -> list[str]:
 
 
 def clean_mindmap_draft_node(node: dict[str, Any]) -> dict[str, Any]:
-    """Gemini may emit null placeholders for recursive array slots; they carry no content and are safely removed."""
+    """Loại bỏ các phần tử rỗng hoặc null trong danh sách nút con của bản nháp mindmap."""
     cleaned = dict(node)
     children = cleaned.get('children') or []
     cleaned['children'] = [clean_mindmap_draft_node(child) for child in children if isinstance(child, dict)]
@@ -44,11 +46,9 @@ def clean_mindmap_draft_node(node: dict[str, Any]) -> dict[str, Any]:
 
 
 def mindmap_path_draft_to_tree(draft: MindmapPathDraft) -> MindmapDraft:
-    """Build a deterministic tree from provider-generated hierarchy paths.
+    """Dựng cây mindmap xác định từ danh sách đường dẫn phân cấp phẳng do mô hình trả về.
 
-    Recursive response schemas are legal JSON, but lightweight generation models often satisfy
-    them with empty ``children`` arrays. Full paths keep provider output non-recursive while the
-    server remains responsible for tree shape, prefix merging and citation propagation.
+    Gộp các tiền tố trùng lặp và lan truyền chỉ số trích dẫn lên các nút cha.
     """
     if len(draft.items) > 120:
         config.LOGGER.warning('Mindmap hierarchy rejected because provider returned %s paths', len(draft.items))
@@ -123,6 +123,7 @@ def mindmap_path_draft_to_tree(draft: MindmapPathDraft) -> MindmapDraft:
             node = child
 
     def strip_indexes(node: dict[str, Any]) -> dict[str, Any]:
+        """Loại bỏ trường phụ trợ nội bộ và chuẩn hóa chỉ số trích dẫn cho từng nút cây."""
         citations = list(dict.fromkeys(node['citation_indexes']))
         if not citations:
             citations = [index for child in node['children'] for index in child['citation_indexes']]
@@ -141,7 +142,7 @@ def mindmap_path_draft_to_tree(draft: MindmapPathDraft) -> MindmapDraft:
 
 
 def mindmap_draft_stats(node: MindmapDraftNode) -> tuple[int, int, list[str]]:
-    """Return total nodes, maximum depth and normalized labels for quality checks."""
+    """Tính tổng số nút, độ sâu tối đa và danh sách nhãn đã chuẩn hóa của bản nháp mindmap."""
     child_stats = [mindmap_draft_stats(child) for child in node.children]
     count = 1 + sum(item[0] for item in child_stats)
     depth = 1 + max((item[1] for item in child_stats), default=0)
@@ -152,7 +153,7 @@ def mindmap_draft_stats(node: MindmapDraftNode) -> tuple[int, int, list[str]]:
 
 
 def mindmap_path_contract(max_depth: int) -> str:
-    """Describe the flat path contract used to obtain reliable multi-level provider output."""
+    """Tạo đoạn mô tả quy ước đầu ra dạng đường dẫn phẳng cho prompt sinh mindmap."""
     return (
         '\nHIERARCHY OUTPUT CONTRACT:\n'
         '- Return a flat items array, not nested children. Each item.path is the full hierarchy from a main branch '
@@ -167,7 +168,7 @@ def mindmap_path_contract(max_depth: int) -> str:
 
 
 def mindmap_has_duplicate_siblings(node: MindmapDraftNode) -> bool:
-    """Treat duplicate labels as ambiguous only within the same parent branch."""
+    """Kiểm tra xem có nhãn con bị trùng lặp trong cùng một nhánh cha hay không."""
     labels = [re.sub(r'\W+', ' ', child.label, flags=re.UNICODE).strip().casefold() for child in node.children]
     if len(labels) != len(set(labels)):
         return True
@@ -181,7 +182,7 @@ def mindmap_quality_issues(
     outline_node_count: int | None = None,
     expected_branches: list[str] | None = None,
 ) -> list[str]:
-    """Evaluate useful coverage without treating the requested node count as an exact quota."""
+    """Đánh giá chất lượng cấu trúc, độ phủ nội dung và nhánh gốc chuẩn của bản nháp mindmap."""
     node_count, actual_depth, labels = mindmap_draft_stats(draft.root)
     if request.scope_mode == 'whole_document':
         evidence_goal = max(12, min(request.target_node_count, outline_node_count or request.target_node_count))
@@ -224,7 +225,7 @@ def draft_node_evidence_lines(
     evidence_indexes: dict[str, int],
     depth: int = 0,
 ) -> list[str]:
-    """Render map output while preserving an authoritative source index for every node."""
+    """Xuất các dòng dàn ý gắn chỉ số bằng chứng xác thực cho từng nút trong một lô tài liệu."""
     node_evidence: list[int] = []
     for source_index in dict.fromkeys(node.citation_indexes):
         if source_index < 1 or source_index > len(batch):

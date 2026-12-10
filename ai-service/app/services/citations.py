@@ -8,7 +8,7 @@ from rag_pipeline import PipelineError
 
 
 def authoritative_citations(indexes: list[int], matches: list[dict[str, Any]], object_name: str) -> list[QuizCitation]:
-    """Map provider indexes to trusted retrieval metadata; provider-supplied source metadata is never persisted."""
+    """Ánh xạ chỉ số trích dẫn từ mô hình sang metadata nguồn đã truy xuất để đảm bảo tính xác thực."""
     if any(index < 1 or index > len(matches) for index in indexes):
         raise PipelineError('UNGROUNDABLE_CITATION', f'Gemini returned a {object_name} citation outside the retrieved source set.', 'generation', 502)
     return [QuizCitation(

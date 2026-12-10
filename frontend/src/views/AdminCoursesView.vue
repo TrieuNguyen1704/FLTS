@@ -23,6 +23,7 @@ const sortOptions = [
   { value: 'learning_objects_count', label: 'Số học liệu' },
 ]
 
+/** Tải danh sách khóa học quản trị theo bộ lọc, sắp xếp và phân trang. */
 async function loadCourses(page = 1) {
   filters.page = page
   loading.value = true
@@ -38,11 +39,13 @@ async function loadCourses(page = 1) {
   }
 }
 
+/** Chuyển đổi dung lượng từ byte sang chuỗi định dạng MB. */
 function formatStorageMb(bytes) {
   const value = Number(bytes || 0) / (1024 * 1024)
   return `${value.toFixed(2)} MB`
 }
 
+/** Định dạng ngày tạo khóa học theo chuẩn tiếng Việt. */
 function formatDate(value) {
   return value ? new Date(value).toLocaleDateString('vi-VN') : '—'
 }

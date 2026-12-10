@@ -12,6 +12,9 @@ const ITEM_UNITS = { quiz: 'câu hỏi', flashcard: 'thẻ', mindmap: 'nút', sl
 const versions = ref([]), loading = ref(true), working = ref(false), error = ref('')
 const form = reactive({ topic: '', difficulty: 'medium' })
 
+/**
+ * Tải danh sách lịch sử phiên bản của học liệu và điền tham số sinh gần nhất vào biểu mẫu.
+ */
 async function load() {
   loading.value = true; error.value = ''
   try {
@@ -23,6 +26,9 @@ async function load() {
   finally { loading.value = false }
 }
 
+/**
+ * Gửi yêu cầu tạo lại một phiên bản nháp mới từ chủ đề và độ khó đã chọn.
+ */
 async function regenerate() {
   if (form.topic.trim().length < 3) { error.value = 'Chủ đề cần có ít nhất 3 ký tự.'; return }
   if (!window.confirm('Tạo một phiên bản nháp mới từ tài liệu hiện tại? Phiên bản đang xuất bản sẽ không bị thay đổi.')) return
@@ -37,6 +43,9 @@ async function regenerate() {
   finally { working.value = false }
 }
 
+/**
+ * Khôi phục một phiên bản cũ thành bản nháp mới và tải lại danh sách phiên bản.
+ */
 async function restore(version) {
   if (!window.confirm(`Khôi phục phiên bản ${version.version_number} thành một bản nháp mới?`)) return
   working.value = true; error.value = ''

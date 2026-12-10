@@ -16,6 +16,9 @@ onUnmounted(() => {
   backgroundTasks.stopPolling()
 })
 
+/**
+ * Định dạng chuỗi thời gian ISO thành giờ:phút:giây theo chuẩn Việt Nam.
+ */
 function formatTime(isoString) {
   if (!isoString) return ''
   try {
@@ -26,6 +29,9 @@ function formatTime(isoString) {
   }
 }
 
+/**
+ * Đóng ngăn tác vụ nền và điều hướng tới trang đích của tác vụ nếu có.
+ */
 function navigateToTask(task) {
   if (task.target_url) {
     backgroundTasks.closeDrawer()

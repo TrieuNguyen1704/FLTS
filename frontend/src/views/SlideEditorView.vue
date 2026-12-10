@@ -16,12 +16,19 @@ const route = useRoute()
 const object = ref(null), loading = ref(true), saving = ref(false), publishing = ref(false), preview = ref(true), error = ref('')
 const form = reactive({ title: '', description: '', slides: [] })
 useUnsavedChanges(form, object)
+/** Sao chép sâu dữ liệu để chỉnh sửa mà không làm biến đổi bản gốc. */
 const clone = (value) => JSON.parse(JSON.stringify(value))
+/** Nạp dữ liệu bài giảng Slide từ API vào trạng thái và biểu mẫu chỉnh sửa. */
 function hydrate(value) { if (value.type !== 'slide') throw new Error('Học liệu này không phải Slide.'); object.value = value; form.title = value.title; form.description = value.description || ''; form.slides = clone(value.slides?.slides || []) }
+/** Tải thông tin học liệu Slide hiện tại từ máy chủ. */
 async function load() { loading.value = true; error.value = ''; try { hydrate((await learningObjectService.get(route.params.courseId, route.params.objectId)).learning_object) } catch (e) { error.value = e.message || 'Không thể tải Slide.' } finally { loading.value = false } }
+/** Lưu các thay đổi của bài giảng Slide thành một phiên bản mới. */
 async function save() { saving.value = true; error.value = ''; try { hydrate((await learningObjectService.update(route.params.courseId, route.params.objectId, { title: form.title.trim(), description: form.description.trim() || null, slides: form.slides })).learning_object); toast.show('Đã lưu bài giảng thành phiên bản mới.') } catch (e) { error.value = e.message || 'Không thể lưu bài giảng.' } finally { saving.value = false } }
+/** Xuất bản bài giảng Slide để sinh viên có thể xem và học. */
 async function publish() { if (!window.confirm('Xuất bản bài giảng này cho sinh viên?')) return; publishing.value = true; try { hydrate((await learningObjectService.publish(route.params.courseId, route.params.objectId)).learning_object); toast.show('Bài giảng đã được xuất bản.') } catch (e) { error.value = e.message || 'Không thể xuất bản bài giảng.' } finally { publishing.value = false } }
+/** Chuyển bài giảng Slide sang trạng thái lưu trữ. */
 async function archive() { if (!window.confirm('Lưu trữ bài giảng này?')) return; try { hydrate((await learningObjectService.archive(route.params.courseId, route.params.objectId)).learning_object); toast.show('Bài giảng đã được lưu trữ.') } catch (e) { error.value = e.message || 'Không thể lưu trữ bài giảng.' } }
+/** Chuyển mã trạng thái học liệu sang nhãn tiếng Việt. */
 const statusLabel = (status) => status === 'draft' ? 'Bản nháp' : status === 'published' ? 'Đã xuất bản' : 'Đã lưu trữ'
 onMounted(load)
 </script>

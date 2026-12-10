@@ -10,6 +10,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AdminAuditLogController
 {
+    /** Lấy danh sách nhật ký kiểm toán quản trị có phân trang và bộ lọc. */
     public function index(Request $request): JsonResponse
     {
         $data = $this->validateFilters($request, true);
@@ -31,6 +32,7 @@ class AdminAuditLogController
         ]);
     }
 
+    /** Xuất tối đa 5000 bản ghi nhật ký kiểm toán ra tệp CSV UTF-8. */
     public function export(Request $request): StreamedResponse
     {
         $data = $this->validateFilters($request, false);
@@ -64,6 +66,7 @@ class AdminAuditLogController
         }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
+    /** Xác thực các tham số lọc và phân trang cho nhật ký kiểm toán. */
     private function validateFilters(Request $request, bool $withPagination): array
     {
         $rules = [
@@ -80,6 +83,7 @@ class AdminAuditLogController
         return $request->validate($rules);
     }
 
+    /** Tạo truy vấn nhật ký kiểm toán đã áp dụng bộ lọc từ khóa, hành động và thời gian. */
     private function filteredQuery(array $data): Builder
     {
         $query = trim((string) ($data['q'] ?? ''));
@@ -101,6 +105,7 @@ class AdminAuditLogController
             ->when($data['to'] ?? null, fn ($builder, $to) => $builder->whereDate('created_at', '<=', $to));
     }
 
+    /** Chuẩn hóa dữ liệu một bản ghi nhật ký kiểm toán để trả về API. */
     private function row(AdminAuditLog $log): array
     {
         return [

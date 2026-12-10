@@ -14,6 +14,9 @@ const announcementDismissed = ref(false)
 
 watch(() => route.fullPath, () => { navOpen.value = false })
 
+/**
+ * Tải thông báo toàn hệ thống từ máy chủ để hiển thị trên banner đầu trang nếu đang bật.
+ */
 async function loadAnnouncement() {
   try {
     const data = await adminService.announcement()

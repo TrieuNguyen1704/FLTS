@@ -5,6 +5,7 @@ import BaseButton from '../components/BaseButton.vue'
 import { authStore } from '../stores/auth'
 
 const router = useRouter()
+/** Đăng xuất tài khoản hiện tại và chuyển về trang đăng nhập. */
 async function signOut() {
   await authStore.logout()
   router.push({ name: 'login' })

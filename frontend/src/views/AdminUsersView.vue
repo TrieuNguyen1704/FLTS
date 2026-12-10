@@ -24,6 +24,7 @@ const rejectOpen = ref(false)
 const rejectReason = ref('')
 const form = reactive({ role: '', account_status: '' })
 
+/** Tải danh sách tài khoản người dùng theo bộ lọc và trang hiện tại. */
 async function loadUsers(page = 1) {
   filters.page = page
   loading.value = true
@@ -39,6 +40,7 @@ async function loadUsers(page = 1) {
   }
 }
 
+/** Mở modal chi tiết và tải thông tin đầy đủ của một tài khoản. */
 async function openUser(user) {
   detailOpen.value = true
   detailLoading.value = true
@@ -57,6 +59,7 @@ async function openUser(user) {
   }
 }
 
+/** Lưu thay đổi vai trò và trạng thái của tài khoản đang xem. */
 async function saveUser() {
   if (!detail.value?.user) return
   if (detail.value.user.id === authStore.user.value?.id) {
@@ -75,6 +78,7 @@ async function saveUser() {
   }
 }
 
+/** Thu hồi toàn bộ phiên đăng nhập hiện tại của tài khoản đang xem. */
 async function revokeSession() {
   if (!detail.value?.user) return
   actionBusy.value = 'revoke'
@@ -88,6 +92,7 @@ async function revokeSession() {
   }
 }
 
+/** Gửi lại email xác minh cho tài khoản đang xem. */
 async function resendVerification() {
   if (!detail.value?.user) return
   actionBusy.value = 'verify'
@@ -101,6 +106,7 @@ async function resendVerification() {
   }
 }
 
+/** Từ chối yêu cầu đăng ký giảng viên kèm lý do đã nhập. */
 async function submitReject() {
   if (!detail.value?.user) return
   const reason = rejectReason.value.trim()
@@ -122,8 +128,11 @@ async function submitReject() {
   }
 }
 
+/** Chuyển đổi mã vai trò người dùng sang nhãn tiếng Việt. */
 function roleLabel(role) { return { admin: 'Quản trị viên', lecturer: 'Giảng viên', student: 'Sinh viên' }[role] || role }
+/** Chuyển đổi mã trạng thái tài khoản sang nhãn tiếng Việt. */
 function statusLabel(status) { return { active: 'Hoạt động', suspended: 'Tạm khóa', pending: 'Chờ duyệt' }[status] || status }
+/** Định dạng chuỗi ngày giờ theo chuẩn tiếng Việt. */
 function formatDate(value) { return value ? new Date(value).toLocaleString('vi-VN') : 'Chưa có' }
 
 onMounted(() => loadUsers())

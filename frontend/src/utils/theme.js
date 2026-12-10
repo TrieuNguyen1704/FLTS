@@ -4,6 +4,7 @@ import { ref } from 'vue'
 const STORAGE_KEY = 'flts_theme'
 const darkQuery = window.matchMedia('(prefers-color-scheme: dark)')
 
+/** Đọc tùy chọn giao diện sáng/tối đã lưu từ `localStorage`, mặc định là `'system'`. */
 function readPreference() {
   try {
     const value = localStorage.getItem(STORAGE_KEY)
@@ -16,6 +17,7 @@ function readPreference() {
 export const themePreference = ref(readPreference())
 export const activeTheme = ref('light')
 
+/** Áp dụng giao diện sáng hoặc tối lên thẻ gốc `<html>` và thẻ meta `theme-color`. */
 function applyTheme() {
   const theme = themePreference.value === 'system' ? (darkQuery.matches ? 'dark' : 'light') : themePreference.value
   activeTheme.value = theme
@@ -23,6 +25,7 @@ function applyTheme() {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#161a20' : '#ffffff')
 }
 
+/** Khởi tạo giao diện và lắng nghe thay đổi chế độ màu của hệ điều hành. */
 export function initTheme() {
   applyTheme()
   darkQuery.addEventListener('change', () => {
@@ -30,6 +33,7 @@ export function initTheme() {
   })
 }
 
+/** Chuyển đổi qua lại giữa giao diện sáng và tối rồi lưu vào `localStorage`. */
 export function toggleTheme() {
   themePreference.value = activeTheme.value === 'dark' ? 'light' : 'dark'
   try {

@@ -14,6 +14,7 @@ const ROLE_LABELS = { lecturer: 'Giảng viên', student: 'Sinh viên', admin: '
 
 const initials = computed(() => (profile.value?.name || '?').trim().split(/\s+/).slice(-2).map((part) => part[0]).join('').toUpperCase())
 
+/** Lấy nhãn hiển thị cho liên kết ngoài từ label hoặc tên miền URL. */
 function linkLabel(link) {
   if (link.label) return link.label
   try {
@@ -23,6 +24,7 @@ function linkLabel(link) {
   }
 }
 
+/** Tải thông tin hồ sơ người dùng theo mã định danh trên route. */
 async function load() {
   loading.value = true
   error.value = ''

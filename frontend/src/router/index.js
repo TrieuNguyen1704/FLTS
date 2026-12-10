@@ -72,6 +72,7 @@ const routes = [
 
 const router = createRouter({ history: createWebHistory(), routes, scrollBehavior: () => ({ top: 0 }) })
 
+/** Trả về route trang chủ mặc định tương ứng với vai trò người dùng. */
 function homeForRole(role) {
   if (role === 'student') return { name: 'student-dashboard' }
   if (role === 'lecturer') return { name: 'lecturer-dashboard' }

@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 
 class AdminCourseController
 {
+    /** Lấy danh sách khóa học kèm thống kê số lượng, dung lượng lưu trữ và phân trang cho quản trị viên. */
     public function index(Request $request): JsonResponse
     {
         $data = $request->validate([

@@ -35,6 +35,7 @@ const formattedTime = computed(() => {
 })
 const timerTone = computed(() => remainingSeconds.value <= 60 ? 'danger' : remainingSeconds.value <= 300 ? 'warning' : 'normal')
 
+/** Tải thông tin Quiz, lịch sử làm bài và ghi nhận sự kiện mở học liệu. */
 async function load() {
   loading.value = true
   error.value = ''
@@ -53,6 +54,7 @@ async function load() {
   }
 }
 
+/** Bắt đầu hoặc khôi phục lượt làm bài Quiz và khởi chạy đồng hồ đếm ngược. */
 async function start() {
   working.value = true
   error.value = ''
@@ -71,6 +73,7 @@ async function start() {
   }
 }
 
+/** Nộp bài làm Quiz lên máy chủ (thủ công hoặc tự động khi hết giờ). */
 async function submit(automatic = false) {
   if (working.value || result.value) return
   working.value = true
@@ -93,6 +96,7 @@ async function submit(automatic = false) {
   }
 }
 
+/** Tạo mảng dữ liệu câu trả lời theo định dạng API yêu cầu. */
 function answerPayload() {
   return quiz.value.questions.map((question) => ({
     question_id: question.id,
@@ -100,6 +104,7 @@ function answerPayload() {
   }))
 }
 
+/** Yêu cầu trợ lý giáo trình giải thích chi tiết đáp án cho một câu hỏi. */
 async function explainWithTutor(question) {
   if (tutorLoading[question.id]) return
   tutorLoading[question.id] = true
@@ -129,6 +134,7 @@ async function explainWithTutor(question) {
   }
 }
 
+/** Tự động lưu nháp các câu trả lời hiện tại của lượt làm bài. */
 async function saveDraft() {
   if (!attempt.value || result.value || !quiz.value) return
   autosaving.value = true
@@ -147,15 +153,18 @@ async function saveDraft() {
   } finally { autosaving.value = false }
 }
 
+/** Dừng bộ đếm thời gian làm bài nếu đang chạy. */
 function stopTimer() {
   if (timer) window.clearInterval(timer)
   timer = null
 }
 
+/** Khởi tạo đồng hồ đếm ngược đồng bộ theo thời gian máy chủ. */
 function startTimer(expiresAt, serverTime) {
   stopTimer()
   if (!expiresAt) { remainingSeconds.value = null; return }
   serverOffsetMs = new Date(serverTime).getTime() - Date.now()
+  /** Cập nhật số giây còn lại và tự động nộp bài khi hết giờ. */
   const tick = () => {
     remainingSeconds.value = Math.max(0, Math.ceil((new Date(expiresAt).getTime() - (Date.now() + serverOffsetMs)) / 1000))
     if (remainingSeconds.value === 0) { stopTimer(); submit(true) }
@@ -170,10 +179,12 @@ watch(answers, () => {
   draftTimer = window.setTimeout(saveDraft, 300)
 }, { deep: true })
 
+/** Tìm kết quả chấm điểm chi tiết cho một câu hỏi theo ID. */
 function feedbackFor(questionId) {
   return result.value?.results?.find((item) => item.question_id === questionId)
 }
 
+/** Cảnh báo người dùng trước khi đóng tab nếu bài làm đang tính giờ. */
 function warnBeforeUnload(event) {
   if (attempt.value?.status === 'in_progress' && !result.value) { event.preventDefault(); event.returnValue = '' }
 }

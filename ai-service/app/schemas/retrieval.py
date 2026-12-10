@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 
 
 class SearchRequest(BaseModel):
+    """Yêu cầu tìm kiếm ngữ nghĩa các đoạn tài liệu liên quan trong khóa học."""
     course_id: int
     query: str = Field(min_length=3, max_length=2000)
     top_k: int = Field(default=5, ge=1, le=15)
@@ -14,6 +15,7 @@ class SearchRequest(BaseModel):
 
 
 class SourcePreviewRequest(BaseModel):
+    """Yêu cầu xem trước mức độ hỗ trợ của tài liệu nguồn trước khi sinh học liệu."""
     course_id: int
     topic: str = Field(min_length=3, max_length=500)
     learning_object_type: Literal['quiz', 'flashcard', 'mindmap', 'slide']
@@ -28,34 +30,40 @@ class SourcePreviewRequest(BaseModel):
 
 
 class EvidenceRequest(BaseModel):
+    """Yêu cầu tổng hợp câu trả lời kèm dẫn chứng từ tài liệu khóa học."""
     course_id: int
     prompt: str = Field(min_length=3, max_length=2000)
     top_k: int = Field(default=5, ge=1, le=10)
 
 
 class Citation(BaseModel):
+    """Thông tin trích dẫn rút gọn gồm mã vector và vị trí trang nguồn."""
     vector_id: str
     source_locator: str | None = None
 
 
 class EvidenceOutput(BaseModel):
+    """Kết quả trả lời có dẫn chứng kèm danh sách trích dẫn và giới hạn phạm vi."""
     answer: str
     citations: list[Citation]
     limitations: str
 
 
 class EvidenceDraft(BaseModel):
+    """Bản nháp câu trả lời có dẫn chứng do mô hình AI sinh ra."""
     answer: str
     citation_indexes: list[int] = Field(min_length=1)
     limitations: str
 
 
 class StudyQaHistoryTurn(BaseModel):
+    """Một lượt hội thoại trong lịch sử hỏi đáp trợ lý học tập."""
     role: Literal['user', 'assistant']
     content: str = Field(min_length=1, max_length=1200)
 
 
 class StudyQaRequest(BaseModel):
+    """Yêu cầu hỏi đáp trợ lý học tập của sinh viên dựa trên tài liệu khóa học."""
     course_id: int
     question: str = Field(min_length=3, max_length=1500)
     top_k: int = Field(default=6, ge=1, le=12)
@@ -64,6 +72,7 @@ class StudyQaRequest(BaseModel):
 
 
 class StudyQaCitation(BaseModel):
+    """Trích dẫn chi tiết cho câu trả lời hỏi đáp gồm tài liệu, trang và đoạn trích."""
     vector_id: str
     document_id: int | None = None
     document_name: str | None = None
@@ -73,6 +82,7 @@ class StudyQaCitation(BaseModel):
 
 
 class StudyQaDraft(BaseModel):
+    """Bản nháp phản hồi hỏi đáp kèm trạng thái có đủ căn cứ tài liệu hay không."""
     supported: bool
     answer: str = ''
     citation_indexes: list[int] = Field(default_factory=list)

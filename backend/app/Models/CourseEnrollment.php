@@ -15,6 +15,7 @@ class CourseEnrollment extends Pivot
 
     public $incrementing = true;
 
+    /** Tự động gán lớp học phần chính của khóa học nếu bản ghi ghi danh chưa chỉ định lớp. */
     protected static function booted(): void
     {
         static::creating(function (CourseEnrollment $enrollment) {

@@ -29,7 +29,7 @@ INSTRUCTION = (
 
 
 def render_pages(content: bytes, page_numbers: list[int]) -> dict[int, bytes]:
-    """JPEG bytes per 1-based page number. pypdfium2 is not thread-safe, so rendering stays sequential."""
+    """Kết xuất các trang PDF chỉ định thành ảnh JPEG theo số trang (bắt đầu từ 1) một cách tuần tự."""
     pdf = pypdfium2.PdfDocument(content)
     try:
         images: dict[int, bytes] = {}
@@ -43,6 +43,7 @@ def render_pages(content: bytes, page_numbers: list[int]) -> dict[int, bytes]:
 
 
 def _cache_key(image: bytes) -> str:
+    """Tạo khóa cache SHA-256 duy nhất từ mô hình, phiên bản prompt OCR và nội dung ảnh trang."""
     return hashlib.sha256(json.dumps({
         'model': config.GENERATION_MODEL,
         'prompt_version': config.OCR_PROMPT_VERSION,
@@ -51,7 +52,7 @@ def _cache_key(image: bytes) -> str:
 
 
 def read_image(image: bytes) -> str | None:
-    """Text of one page image; '' for a page OCR saw as blank; None when Gemini gave no answer. Cached, so only new images reach Gemini."""
+    """Nhận dạng văn bản từ một ảnh trang bằng Gemini (có cache), trả về chuỗi rỗng nếu trang trắng hoặc None nếu thất bại."""
     key = _cache_key(image)
     with hierarchical_cache_connection() as connection:
         cached = connection.execute('SELECT payload_json FROM generation_cache WHERE cache_key = ?', (key,)).fetchone()
@@ -89,7 +90,7 @@ def read_image(image: bytes) -> str | None:
 
 
 def read_pdf_pages(content: bytes, page_numbers: list[int]) -> dict[int, str | None]:
-    """OCR the given pages, at most OCR_MAX_PAGES of them; pages past the cap are left out (stay skipped)."""
+    """Chạy OCR song song cho các trang PDF được chọn (giới hạn bởi OCR_MAX_PAGES) và trả về văn bản theo số trang."""
     selected = page_numbers[:max(0, config.OCR_MAX_PAGES)]
     if not selected:
         return {}

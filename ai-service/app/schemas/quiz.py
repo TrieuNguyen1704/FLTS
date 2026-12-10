@@ -9,6 +9,7 @@ from app.schemas.common import QuizCitation, require_topic_supported, topic_supp
 
 
 class QuizGenerationRequest(BaseModel):
+    """Yêu cầu sinh bộ câu hỏi trắc nghiệm từ tài liệu khóa học."""
     course_id: int
     topic: str = Field(min_length=3, max_length=500)
     difficulty: Literal['easy', 'medium', 'hard'] = 'medium'
@@ -22,6 +23,7 @@ class QuizGenerationRequest(BaseModel):
 
 
 class QuizQuestionDraft(BaseModel):
+    """Bản nháp một câu hỏi trắc nghiệm bốn lựa chọn kèm giải thích và trích dẫn."""
     question: str = Field(min_length=3, max_length=2000)
     options: list[str] = Field(min_length=4, max_length=4)
     correct_index: int = Field(ge=0, le=3)
@@ -30,6 +32,7 @@ class QuizQuestionDraft(BaseModel):
 
 
 class QuizDraft(BaseModel):
+    """Bản nháp bộ câu hỏi trắc nghiệm kèm cờ kiểm tra tính phù hợp của chủ đề."""
     model_config = ConfigDict(json_schema_extra=require_topic_supported)
 
     topic_supported: bool = topic_supported_field()
@@ -39,6 +42,7 @@ class QuizDraft(BaseModel):
 
 
 class QuizQuestionOutput(BaseModel):
+    """Câu hỏi trắc nghiệm hoàn chỉnh trả về cho backend kèm trích dẫn đã ánh xạ."""
     question: str
     options: list[str]
     correct_index: int
@@ -47,6 +51,7 @@ class QuizQuestionOutput(BaseModel):
 
 
 class QuizOutput(BaseModel):
+    """Kết quả đầu ra hoàn chỉnh của một bộ câu hỏi trắc nghiệm."""
     title: str
     description: str
     questions: list[QuizQuestionOutput]

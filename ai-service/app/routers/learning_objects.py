@@ -17,6 +17,7 @@ router = APIRouter(dependencies=[Depends(require_service_token)])
 
 @router.post('/internal/v1/generation/quiz')
 def generate_quiz(request: QuizGenerationRequest) -> dict[str, Any]:
+    """Sinh bộ câu hỏi trắc nghiệm theo toàn bộ tài liệu hoặc theo chủ đề."""
     if request.scope_mode == 'whole_document':
         return quiz.generate_whole_document_quiz(request)
     return quiz.generate_topic_quiz(request)
@@ -24,6 +25,7 @@ def generate_quiz(request: QuizGenerationRequest) -> dict[str, Any]:
 
 @router.post('/internal/v1/learning-objects/generate-flashcards')
 def generate_flashcards(request: FlashcardGenerationRequest) -> dict[str, Any]:
+    """Sinh bộ thẻ ghi nhớ (flashcard) theo toàn bộ tài liệu hoặc theo chủ đề."""
     if request.scope_mode == 'whole_document':
         return flashcard.generate_whole_document_flashcards(request)
     return flashcard.generate_topic_flashcards(request)
@@ -31,6 +33,7 @@ def generate_flashcards(request: FlashcardGenerationRequest) -> dict[str, Any]:
 
 @router.post('/internal/v1/learning-objects/generate-mindmap')
 def generate_mindmap(request: MindmapGenerationRequest) -> dict[str, Any]:
+    """Sinh sơ đồ tư duy (mindmap) theo toàn bộ tài liệu hoặc theo chủ đề."""
     if request.scope_mode == 'whole_document':
         return mindmap.generate_whole_document_mindmap(request)
     return mindmap.generate_topic_mindmap(request)
@@ -38,6 +41,7 @@ def generate_mindmap(request: MindmapGenerationRequest) -> dict[str, Any]:
 
 @router.post('/internal/v1/learning-objects/generate-slides')
 def generate_slides(request: SlideGenerationRequest) -> dict[str, Any]:
+    """Sinh dàn ý bài giảng dạng slide theo toàn bộ tài liệu hoặc theo chủ đề."""
     if request.scope_mode == 'whole_document':
         return slides.generate_whole_document_slides(request)
     return slides.generate_topic_slides(request)

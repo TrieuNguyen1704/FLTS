@@ -19,6 +19,7 @@ let isInitialized = false
 // the limited history list is historical context, not evidence of a new transition.
 const observedTaskStatuses = new Map()
 
+/** Lấy danh sách tác vụ nền của giảng viên và phát thông báo khi có tác vụ vừa hoàn tất hoặc lỗi. */
 async function fetchTasks() {
   const currentUser = authStore.user.value
   if (!currentUser || currentUser.role !== 'lecturer') {
@@ -63,6 +64,7 @@ async function fetchTasks() {
   }
 }
 
+/** Lên lịch lần thăm dò tiếp theo tùy theo tab có đang hiển thị và có tác vụ chạy hay không. */
 function scheduleNextPoll() {
   clearTimeout(pollTimeoutId)
   if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
@@ -81,6 +83,7 @@ function scheduleNextPoll() {
   }, delay)
 }
 
+/** Tạm dừng hoặc khôi phục thăm dò tác vụ nền khi người dùng chuyển tab trình duyệt. */
 function handleVisibilityChange() {
   if (document.visibilityState === 'visible') {
     // Immediate refresh on return
@@ -92,6 +95,7 @@ function handleVisibilityChange() {
 
 let listenerAttached = false
 
+/** Bắt đầu vòng lặp thăm dò tác vụ nền và gắn sự kiện theo dõi hiển thị tab. */
 function startPolling() {
   if (!listenerAttached && typeof document !== 'undefined') {
     document.addEventListener('visibilitychange', handleVisibilityChange)
@@ -100,6 +104,7 @@ function startPolling() {
   fetchTasks().then(() => scheduleNextPoll())
 }
 
+/** Dừng vòng lặp thăm dò tác vụ nền và gỡ bỏ sự kiện theo dõi hiển thị tab. */
 function stopPolling() {
   clearTimeout(pollTimeoutId)
   if (listenerAttached && typeof document !== 'undefined') {
@@ -108,6 +113,7 @@ function stopPolling() {
   }
 }
 
+/** Gửi yêu cầu thử lại một tác vụ nền bị lỗi (xử lý tài liệu hoặc tạo học liệu). */
 async function retryTask(task) {
   state.retryingId = task.id
   try {
@@ -131,10 +137,12 @@ async function retryTask(task) {
   }
 }
 
+/** Đóng hoặc mở ngăn kéo danh sách tác vụ nền. */
 function toggleDrawer() {
   state.isDrawerOpen = !state.isDrawerOpen
 }
 
+/** Đóng ngăn kéo danh sách tác vụ nền. */
 function closeDrawer() {
   state.isDrawerOpen = false
 }

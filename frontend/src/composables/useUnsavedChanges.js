@@ -4,26 +4,26 @@ import { onBeforeRouteLeave } from 'vue-router'
 const LEAVE_MESSAGE = 'Bạn có thay đổi chưa lưu. Rời trang sẽ mất các thay đổi này. Bạn vẫn muốn rời trang?'
 
 /**
- * Warns before leaving an editor with unsaved edits (in-app navigation and closing the tab).
+ * Cảnh báo người dùng khi rời trang hoặc đóng tab mà còn thay đổi chưa lưu trong biểu mẫu.
  *
- * The editors reload `form` through hydrate(), which always replaces `object`; each replacement is
- * the new saved state, so the snapshot is taken right after it.
- *
- * @param {object} form reactive form edited by the user
- * @param {import('vue').Ref} object ref replaced whenever the server state is loaded or saved
+ * @param {object} form Biểu mẫu phản ứng (reactive) đang được chỉnh sửa.
+ * @param {import('vue').Ref} object Ref được thay thế mỗi khi dữ liệu từ máy chủ được tải hoặc lưu.
  */
 export function useUnsavedChanges(form, object) {
   const snapshot = ref(null)
   let bypass = false
 
+  /** Tuần tự hóa trạng thái biểu mẫu hiện tại để so sánh thay đổi. */
   const serialize = () => JSON.stringify(form)
   const isDirty = computed(() => snapshot.value !== null && serialize() !== snapshot.value)
 
+  /** Đánh dấu trạng thái hiện tại của biểu mẫu là đã lưu (sạch). */
   function markClean() {
     snapshot.value = serialize()
   }
 
   // Let a deliberate navigation through (e.g. after deleting the object).
+  /** Cho phép điều hướng rời trang mà không hiện hộp thoại xác nhận. */
   function allowLeave() {
     bypass = true
   }
@@ -35,6 +35,7 @@ export function useUnsavedChanges(form, object) {
     return window.confirm(LEAVE_MESSAGE)
   })
 
+  /** Chặn đóng hoặc tải lại tab trình duyệt khi biểu mẫu còn dữ liệu chưa lưu. */
   function onBeforeUnload(event) {
     if (bypass || !isDirty.value) return
     event.preventDefault()

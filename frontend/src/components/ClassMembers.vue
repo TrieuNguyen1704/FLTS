@@ -9,6 +9,9 @@ const data = ref(null)
 const search = ref('')
 const failed = ref(false)
 
+/**
+ * Tạo chữ viết tắt tối đa 2 ký tự từ họ tên thành viên để hiển thị avatar.
+ */
 const initials = (name) => (name || '?').trim().split(/\s+/).slice(-2).map((part) => part[0]).join('').toUpperCase()
 const members = computed(() => {
   const query = search.value.trim().toLocaleLowerCase('vi')

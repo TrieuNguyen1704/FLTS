@@ -12,6 +12,7 @@ class AdminAuditLog extends Model
         'ip_address', 'user_agent',
     ];
 
+    /** Khai báo ép kiểu dữ liệu cho các thuộc tính của bản ghi kiểm toán. */
     protected function casts(): array
     {
         return [
@@ -20,11 +21,13 @@ class AdminAuditLog extends Model
         ];
     }
 
+    /** Quan hệ tới quản trị viên đã thực hiện hành động. */
     public function administrator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'admin_id');
     }
 
+    /** Quan hệ tới người dùng bị tác động bởi hành động quản trị. */
     public function targetUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'target_user_id');

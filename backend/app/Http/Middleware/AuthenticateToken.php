@@ -9,6 +9,9 @@ use Symfony\Component\HttpFoundation\Response;
 
 class AuthenticateToken
 {
+    /**
+     * Xác thực bearer token của request, kiểm tra trạng thái tài khoản hoạt động và gán user vào request.
+     */
     public function handle(Request $request, Closure $next): Response
     {
         $token = $request->bearerToken();

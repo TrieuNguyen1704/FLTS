@@ -21,6 +21,7 @@ ACTIVE_DOCUMENT_PROCESSING: dict[str, str] = {}
 
 
 def acquire_document_processing(document_id: str, processing_run_id: str) -> bool:
+    """Đăng ký khóa xử lý trong bộ nhớ tiến trình để ngăn xử lý trùng lặp cùng một tài liệu."""
     with DOCUMENT_PROCESSING_LOCK:
         if document_id in ACTIVE_DOCUMENT_PROCESSING:
             return False
@@ -29,12 +30,14 @@ def acquire_document_processing(document_id: str, processing_run_id: str) -> boo
 
 
 def release_document_processing(document_id: str, processing_run_id: str) -> None:
+    """Giải phóng khóa xử lý của tài liệu khi đúng lượt chạy hiện tại hoàn tất hoặc gặp lỗi."""
     with DOCUMENT_PROCESSING_LOCK:
         if ACTIVE_DOCUMENT_PROCESSING.get(document_id) == processing_run_id:
             ACTIVE_DOCUMENT_PROCESSING.pop(document_id, None)
 
 
 def document_processing_status(document_id: str) -> dict[str, Any]:
+    """Trả về trạng thái hiện tại xem tài liệu có đang được AI xử lý hay không."""
     with DOCUMENT_PROCESSING_LOCK:
         active_run_id = ACTIVE_DOCUMENT_PROCESSING.get(document_id)
     return {
@@ -54,6 +57,7 @@ def process_locked_document_content(
     mime_type: str,
     max_pages: int | None = None,
 ) -> dict[str, Any]:
+    """Giữ khóa xử lý cho tài liệu rồi thực thi toàn bộ quy trình nạp nội dung và tạo vector."""
     if not acquire_document_processing(document_id, processing_run_id):
         raise PipelineError(
             'DOCUMENT_PROCESSING_IN_PROGRESS',
@@ -79,6 +83,7 @@ def process_document_content(
     mime_type: str,
     max_pages: int | None = None,
 ) -> dict[str, Any]:
+    """Trích xuất văn bản, phân đoạn, nhúng vector vào staging, tóm tắt mục và đưa vào collection chính."""
     usage_before = gemini.usage_snapshot()
     hierarchical = config.CHUNKING_MODE != 'flat'
     extracted = extract_document(
@@ -128,7 +133,7 @@ def process_document_content(
     staging = vector_store.chroma_staging_collection()
 
     def stage_embeddings(items: list[tuple[str, dict[str, Any]]]) -> tuple[int, int]:
-        """Embed (staging_id, node) pairs that are not staged yet; returns (reused, embedded)."""
+        """Nhúng vector cho các cặp (staging_id, node) chưa có trong staging và trả về số lượng (tái sử dụng, mới nhúng)."""
         ids = [staging_id for staging_id, _ in items]
         existing = set(staging.get(ids=ids, include=['metadatas']).get('ids', [])) if ids else set()
         reused, embedded = len(existing), 0
@@ -285,7 +290,7 @@ def process_document_content(
 
 
 def finalize_document_ingestion(document_id: int, processing_run_id: int, checkpoint_id: str) -> dict[str, Any]:
-    """Retire prior active versions only after Laravel has committed the new run."""
+    """Xóa các vector phiên bản cũ và dữ liệu staging sau khi Laravel đã lưu thành công lượt xử lý mới."""
     try:
         active = vector_store.chroma_collection()
         current_ids = set(active.get(where={'$and': [

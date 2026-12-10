@@ -25,6 +25,9 @@ class LearningAnalyticsController
         'slide_completed',
     ];
 
+    /**
+     * Trả về báo cáo phân tích học tập tổng hợp của một khóa học cho giảng viên.
+     */
     public function show(Request $request, Course $course): JsonResponse
     {
         $this->authorizeOwner($request, $course);
@@ -71,6 +74,9 @@ class LearningAnalyticsController
         ]);
     }
 
+    /**
+     * Liệt kê tiến độ học tập của từng sinh viên trong khóa học kèm tìm kiếm, lọc và phân trang.
+     */
     public function students(Request $request, Course $course): JsonResponse
     {
         $this->authorizeOwner($request, $course);
@@ -116,6 +122,9 @@ class LearningAnalyticsController
         return response()->json($this->paginateCollection($rows, (int) ($filters['page'] ?? 1), (int) ($filters['per_page'] ?? 15)));
     }
 
+    /**
+     * Xem chi tiết tiến độ học tập, điểm quiz và nhật ký hoạt động của một sinh viên.
+     */
     public function student(Request $request, Course $course, User $student): JsonResponse
     {
         $this->authorizeOwner($request, $course);
@@ -183,6 +192,9 @@ class LearningAnalyticsController
         ]);
     }
 
+    /**
+     * Xem thống kê mức độ tham gia và hoàn thành của sinh viên đối với một học liệu cụ thể.
+     */
     public function learningObject(Request $request, Course $course, LearningObject $learningObject): JsonResponse
     {
         $this->authorizeOwner($request, $course);
@@ -251,7 +263,9 @@ class LearningAnalyticsController
         ]);
     }
 
-    /** Side-by-side comparison of every section of the course; numbers never mix sections. */
+    /**
+     * So sánh số liệu phân tích học tập giữa từng lớp học phần trong khóa học.
+     */
     public function classSections(Request $request, Course $course): JsonResponse
     {
         $this->authorizeOwner($request, $course);
@@ -287,6 +301,9 @@ class LearningAnalyticsController
         ]);
     }
 
+    /**
+     * Lấy nhật ký sự kiện học tập của khóa học có lọc theo loại sự kiện, tìm kiếm và phân trang.
+     */
     public function activity(Request $request, Course $course): JsonResponse
     {
         $this->authorizeOwner($request, $course);
@@ -314,6 +331,9 @@ class LearningAnalyticsController
         ]);
     }
 
+    /**
+     * Tổng hợp số liệu lượt mở, hoàn thành và điểm kiểm tra trung bình của một học liệu.
+     */
     private function objectSummary(LearningObject $object, Collection $events, Collection $attempts, int $enrolledStudents): array
     {
         $opened = $events->where('event_type', 'learning_object_opened')->pluck('user_id')->unique();
@@ -336,6 +356,9 @@ class LearningAnalyticsController
         ];
     }
 
+    /**
+     * Tổng hợp tiến độ hoàn thành học liệu và điểm kiểm tra của một sinh viên.
+     */
     private function studentSummary(User $student, Collection $events, Collection $attempts, int $totalObjects): array
     {
         $opened = $events->where('event_type', 'learning_object_opened')->pluck('learning_object_id')->filter()->unique();
@@ -359,6 +382,9 @@ class LearningAnalyticsController
         ];
     }
 
+    /**
+     * Chuẩn hóa danh sách sự kiện học tập kèm thông tin sinh viên và học liệu.
+     */
     private function activityRows(Collection $events): Collection
     {
         return $events->map(fn (LearningEvent $event) => [
@@ -375,6 +401,9 @@ class LearningAnalyticsController
         ])->values();
     }
 
+    /**
+     * Khởi tạo truy vấn sự kiện học tập theo khóa học và bộ lọc thời gian, lớp học phần.
+     */
     private function eventQuery(Course $course, array $filters)
     {
         return LearningEvent::query()->where('course_id', $course->id)
@@ -384,6 +413,9 @@ class LearningAnalyticsController
             ->when($filters['learning_object_id'] ?? null, fn ($query, $id) => $query->where('learning_object_id', $id));
     }
 
+    /**
+     * Khởi tạo truy vấn các lượt làm bài kiểm tra đã hoàn thành theo khóa học và bộ lọc.
+     */
     private function quizAttemptQuery(Course $course, array $filters)
     {
         return QuizAttempt::query()->with(['quiz.learningObject'])->where('status', 'completed')
@@ -396,6 +428,9 @@ class LearningAnalyticsController
             ->when($filters['to'] ?? null, fn ($query, $date) => $query->where('submitted_at', '<=', $date.' 23:59:59'));
     }
 
+    /**
+     * Khởi tạo truy vấn các phiên học thẻ ghi nhớ theo khóa học và bộ lọc.
+     */
     private function flashcardSessionQuery(Course $course, array $filters)
     {
         return FlashcardStudySession::query()->with('learningObject')
@@ -406,6 +441,9 @@ class LearningAnalyticsController
             ->when($filters['to'] ?? null, fn ($query, $date) => $query->where('started_at', '<=', $date.' 23:59:59'));
     }
 
+    /**
+     * Khởi tạo truy vấn các lượt kiểm tra thẻ ghi nhớ theo khóa học và bộ lọc.
+     */
     private function flashcardTestQuery(Course $course, array $filters)
     {
         return FlashcardTestAttempt::query()
@@ -416,6 +454,9 @@ class LearningAnalyticsController
             ->when($filters['to'] ?? null, fn ($query, $date) => $query->where('started_at', '<=', $date.' 23:59:59'));
     }
 
+    /**
+     * Xác thực tham số lọc thời gian, lớp học phần, học liệu và phân trang từ request.
+     */
     private function validatedFilters(Request $request, bool $withListing = false, bool $withEventType = false): array
     {
         $rules = [
@@ -439,12 +480,18 @@ class LearningAnalyticsController
         return $filters;
     }
 
+    /**
+     * Khởi tạo truy vấn học liệu của khóa học theo bộ lọc lớp học phần.
+     */
     private function objectsQuery(Course $course, array $filters)
     {
         return $course->learningObjects()
             ->when($filters['class_section'] ?? null, fn ($query, ClassSection $section) => $query->where('class_section_id', $section->id));
     }
 
+    /**
+     * Khởi tạo truy vấn danh sách sinh viên của khóa học, lọc theo lớp học phần nếu có.
+     */
     private function studentsQuery(Course $course, array $filters)
     {
         // Not ->when(): it is forwarded to the plain query builder, where wherePivot becomes a dynamic where on a "pivot" column.
@@ -455,6 +502,9 @@ class LearningAnalyticsController
         return $query;
     }
 
+    /**
+     * Kiểm tra học liệu được lọc có thuộc khóa học hiện tại hay không.
+     */
     private function validateObjectFilter(Course $course, array $filters): void
     {
         if (!empty($filters['learning_object_id'])) {
@@ -462,11 +512,17 @@ class LearningAnalyticsController
         }
     }
 
+    /**
+     * Kiểm tra người dùng hiện tại là giảng viên sở hữu khóa học.
+     */
     private function authorizeOwner(Request $request, Course $course): void
     {
         abort_unless($request->user()->role === 'lecturer' && $course->lecturer_id === $request->user()->id, 403);
     }
 
+    /**
+     * Phân trang thủ công một Collection và trả về dữ liệu kèm metadata phân trang.
+     */
     private function paginateCollection(Collection $rows, int $page, int $perPage): array
     {
         $total = $rows->count();

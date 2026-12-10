@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 
 class BackgroundTaskController
 {
+    /** Lấy danh sách các tác vụ nền (xử lý tài liệu và sinh học liệu) của giảng viên hiện tại. */
     public function index(Request $request): JsonResponse
     {
         $user = $request->user();

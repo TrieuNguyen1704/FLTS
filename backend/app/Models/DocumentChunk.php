@@ -22,16 +22,19 @@ class DocumentChunk extends Model
         'token_estimate' => 'integer',
     ];
 
+    /** Quan hệ tới lượt xử lý tài liệu đã tạo ra đoạn văn bản (chunk) này. */
     public function processingRun(): BelongsTo
     {
         return $this->belongsTo(DocumentProcessingRun::class, 'document_processing_run_id');
     }
 
+    /** Quan hệ tới mục/chương tài liệu chứa đoạn văn bản này. */
     public function section(): BelongsTo
     {
         return $this->belongsTo(DocumentSection::class, 'document_section_id');
     }
 
+    /** Quan hệ tới tham chiếu vector embedding tương ứng của đoạn văn bản. */
     public function vectorReference(): HasOne
     {
         return $this->hasOne(DocumentVectorReference::class);

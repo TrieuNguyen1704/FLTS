@@ -25,6 +25,7 @@ const filteredObjects = computed(() => {
   })
 })
 
+/** Tải dữ liệu tiến độ học tập tổng hợp của sinh viên. */
 async function load() {
   loading.value = true
   error.value = ''
@@ -37,6 +38,7 @@ async function load() {
   }
 }
 
+/** Tạo chuỗi mô tả chi tiết tiến độ hoặc kết quả theo từng loại học liệu. */
 function detail(item) {
   if (item.type === 'quiz') {
     if (!item.quiz_attempts) return `${item.total_questions || 0} câu hỏi · Chưa có lượt làm`
@@ -49,6 +51,7 @@ function detail(item) {
   return `${item.total_slides || 0} trang trình chiếu`
 }
 
+/** Định dạng điểm số hoặc hiển thị 'Chưa có' nếu chưa có dữ liệu. */
 function formatScore(value) {
   return value == null ? 'Chưa có' : `${Number(value).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} điểm`
 }

@@ -22,8 +22,14 @@ class GenerateSlideLearningObject implements ShouldQueue
     public int $timeout = 1800;
     public bool $failOnTimeout = true;
 
+    /**
+     * Khởi tạo job tạo học liệu Slide và đẩy vào hàng đợi generation.
+     */
     public function __construct(public int $runId) { $this->onQueue('generation'); }
 
+    /**
+     * Thực thi quá trình gọi AI sinh nội dung Slide và lưu kết quả phiên bản mới.
+     */
     public function handle(RagService $rag): void
     {
         $run = LearningObjectGenerationRun::with('learningObject.course')->findOrFail($this->runId);
@@ -40,6 +46,9 @@ class GenerateSlideLearningObject implements ShouldQueue
         }
     }
 
+    /**
+     * Lưu kết quả Slide đã sinh vào cơ sở dữ liệu và cập nhật trạng thái hoàn tất cho lần chạy.
+     */
     private function persistResult(LearningObjectGenerationRun $run, array $generated): void
     {
         $payload = $generated['slides'] ?? null;
@@ -61,11 +70,17 @@ class GenerateSlideLearningObject implements ShouldQueue
         });
     }
 
+    /**
+     * Đánh dấu lần chạy tạo Slide thất bại kèm mã lỗi và thông báo cho người dùng.
+     */
     private function markFailed(LearningObjectGenerationRun $run, string $code, string $message): void
     {
         $run->update(['status' => 'failed', 'error_code' => $code, 'error_message' => $message, 'finished_at' => now()]);
     }
 
+    /**
+     * Xử lý khi job bị lỗi hoặc quá thời gian bằng cách chuyển trạng thái lần chạy sang thất bại.
+     */
     public function failed(?Throwable $exception): void
     {
         $run = LearningObjectGenerationRun::find($this->runId);

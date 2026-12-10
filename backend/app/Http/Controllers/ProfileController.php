@@ -21,6 +21,9 @@ use Illuminate\Http\Request;
  */
 class ProfileController
 {
+    /**
+     * Hiển thị hồ sơ cá nhân của người dùng theo quyền truy cập giữa bạn cùng lớp và giảng viên.
+     */
     public function show(Request $request, User $user, LearningPoints $points): JsonResponse
     {
         $viewer = $request->user();
@@ -68,7 +71,9 @@ class ProfileController
         return response()->json(['profile' => $payload]);
     }
 
-    /** GET /courses/{course}/members: the lecturer (with contact) and the classmates of the student's section. */
+    /**
+     * Lấy danh sách giảng viên và bạn cùng lớp học phần của sinh viên trong khóa học.
+     */
     public function members(Request $request, Course $course): JsonResponse
     {
         $viewer = $request->user();
@@ -100,11 +105,17 @@ class ProfileController
         ]);
     }
 
+    /**
+     * Lấy danh sách ID các lớp học phần mà sinh viên đang theo học.
+     */
     private function sectionIds(User $user)
     {
         return CourseEnrollment::where('student_id', $user->id)->pluck('class_section_id')->filter();
     }
 
+    /**
+     * Tính thứ hạng và điểm tháng hiện tại của sinh viên trong một lớp học phần.
+     */
     private function classStanding(User $user, ?ClassSection $section, LearningPoints $points): ?array
     {
         if (!$section || !$section->ranking_enabled) {

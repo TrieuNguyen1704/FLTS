@@ -6,6 +6,9 @@ use Illuminate\Support\Facades\Http;
 
 class FsrsService
 {
+    /**
+     * Gọi dịch vụ AI nội bộ để tính lịch ôn tập tiếp theo cho thẻ theo thuật toán FSRS.
+     */
     public function review(?array $card, int $rating, \DateTimeInterface $reviewedAt, float $desiredRetention = 0.9): array
     {
         $response = Http::baseUrl(rtrim((string) config('rag.url'), '/'))

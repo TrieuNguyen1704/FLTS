@@ -23,15 +23,24 @@ let returnFocusTo = null
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
+/**
+ * Đóng hộp thoại bằng cách phát sự kiện cập nhật modelValue về false.
+ */
 function close() {
   emit('update:modelValue', false)
 }
 
+/**
+ * Lấy danh sách các phần tử có thể focus và đang hiển thị bên trong hộp thoại.
+ */
 function focusables() {
   return dialog.value ? [...dialog.value.querySelectorAll(FOCUSABLE)].filter((el) => el.offsetParent !== null) : []
 }
 
 // Esc closes; Tab and Shift+Tab stay inside the dialog while it is open.
+/**
+ * Xử lý phím Esc để đóng hộp thoại và giữ vòng lặp focus Tab bên trong dialog.
+ */
 function onKeydown(event) {
   if (event.key === 'Escape') {
     event.stopPropagation()

@@ -30,6 +30,7 @@ ROOT = Path(__file__).resolve().parent
 
 
 def locate_documents(courses: list[dict]) -> dict[str, tuple[int, int, str]]:
+    """Tìm course_id, document_id và tên tài liệu trong Chroma theo từ khóa tên tệp."""
     metadatas = vector_store.chroma_collection().get(include=['metadatas'])['metadatas']
     found: dict[str, tuple[int, int, str]] = {}
     for course in courses:
@@ -41,6 +42,7 @@ def locate_documents(courses: list[dict]) -> dict[str, tuple[int, int, str]]:
 
 
 def with_retry(function, *args, attempts: int = 4, **kwargs):
+    """Thực thi hàm với cơ chế thử lại khi gặp lỗi tạm thời (như 429/503)."""
     for attempt in range(attempts):
         try:
             return function(*args, **kwargs)
@@ -53,7 +55,7 @@ def with_retry(function, *args, attempts: int = 4, **kwargs):
 
 
 def summarize(rows: list[dict], judged: bool) -> dict:
-    """Vector-only sweep plus what the deployed guard does (floor, then judge)."""
+    """Tổng hợp độ tương đồng vector theo ngưỡng và kết quả đánh giá của topic guard."""
     on = sorted(row['best_similarity'] for row in rows if row['label'] == 'on_topic')
     off = sorted(row['best_similarity'] for row in rows if row['label'] == 'off_topic')
     sweep = []
@@ -91,6 +93,7 @@ def summarize(rows: list[dict], judged: bool) -> dict:
 
 
 def main() -> None:
+    """Chạy hiệu chuẩn topic guard trên bộ dữ liệu hoặc tính lại tóm tắt từ kết quả cũ."""
     parser = argparse.ArgumentParser()
     parser.add_argument('--set', default=str(ROOT / 'topic_guard_set.json'))
     parser.add_argument('--no-judge', action='store_true', help='Only measure vector similarity.')
