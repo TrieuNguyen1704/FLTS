@@ -24,6 +24,7 @@ const contextHint = computed(() => {
   return root ? `Mindmap "${object.value?.title || ''}": ${root.label}` : ''
 })
 
+/** Tải dữ liệu Mindmap và ghi nhận sự kiện sinh viên đã mở học liệu. */
 async function load() {
   loading.value = true
   error.value = ''
@@ -39,6 +40,7 @@ async function load() {
   }
 }
 
+/** Ghi nhận sự kiện sinh viên đã hoàn thành việc xem Mindmap. */
 async function markCompleted() {
   try {
     await learningObjectService.trackEvent(route.params.courseId, route.params.objectId, 'mindmap_completed')

@@ -150,6 +150,7 @@ const outputHint = computed(() => isWholeDocument.value
 const activeDifficulty = computed(() => activeSettings.value.difficultyOptions.find((option) => option.value === activeForm.value.difficulty))
 const selectedDocumentCount = computed(() => activeForm.value.document_ids.length)
 // Whole-document mode can be limited to chapters of the selected documents; none ticked = whole documents.
+/** Lọc và sắp xếp danh sách ID chương hợp lệ khi ở chế độ toàn tài liệu. */
 function scopeSectionIds(form) {
   if (form.scope_mode !== 'whole_document') return []
   const selected = processedDocuments.value.filter((document) => form.document_ids.map(Number).includes(document.id))
@@ -179,6 +180,7 @@ const hasCurrentSourcePreview = computed(() => Boolean(sourcePreview.value)
 const canGenerateFromPreview = computed(() => hasCurrentSourcePreview.value
   && sourcePreview.value.assessment !== 'insufficient')
 
+/** Cập nhật phạm vi nguồn và đồng bộ các tham số mặc định (top_k, max_pages, số lượng đầu ra). */
 function setSourceScope(scopeValue) {
   const form = activeForm.value
   const scope = sourceScopeOptions.find((option) => option.value === scopeValue)
@@ -190,12 +192,14 @@ function setSourceScope(scopeValue) {
   clampActiveOutput()
 }
 
+/** Giới hạn số lượng đầu ra không vượt quá mức tối đa cho phép của phạm vi hiện tại. */
 function clampActiveOutput() {
   const form = activeForm.value
   const outputKey = activeSettings.value.outputKey
   if (Number(form[outputKey]) > activeOutputMax.value) form[outputKey] = activeOutputMax.value
 }
 
+/** Chuyển loại học liệu đang tạo và cập nhật tham số truy vấn trên URL. */
 function switchType(type) {
   activeType.value = type
   router.replace({ query: { ...route.query, type } })
@@ -218,17 +222,21 @@ watch(previewFingerprint, (currentFingerprint) => {
   }
 })
 
+/** Kiểm tra học liệu đã hoàn tất tạo và có thể mở trình chỉnh sửa hay chưa. */
 function canOpenEditor(object) {
   const genStatus = object.generation?.status
   if (genStatus === 'queued' || genStatus === 'generating' || genStatus === 'failed') return false
   return true
 }
 
+/** Trả về nhãn hiển thị tiếng Việt cho loại học liệu. */
 function typeLabel(type) { return ({ quiz: 'Quiz', flashcard: 'Flashcard', mindmap: 'Mindmap', slide: 'Slide' })[type] || 'Học liệu' }
+/** Tạo route điều hướng tới trình chỉnh sửa tương ứng của học liệu. */
 function editorRoute(object) {
   const names = { quiz: 'quiz-editor', flashcard: 'flashcard-editor', mindmap: 'mindmap-editor', slide: 'slide-editor' }
   return { name: names[object.type], params: { courseId: course.value.id, objectId: object.id } }
 }
+/** Trả về nhãn trạng thái tạo hoặc xuất bản hiện tại của học liệu. */
 function generationLabel(object) {
   const status = object.generation?.status
   if (status === 'queued') return 'Đang chờ xử lý'
@@ -239,6 +247,7 @@ function generationLabel(object) {
   return 'Bản nháp'
 }
 
+/** Tải thông tin khóa học, danh sách học liệu, tài liệu và lớp học phần. */
 async function load() {
   loading.value = true
   error.value = ''
@@ -259,6 +268,7 @@ async function load() {
   finally { loading.value = false }
 }
 
+/** Thăm dò định kỳ tiến trình của các học liệu đang chờ hoặc đang được AI tạo. */
 async function pollPending() {
   const pending = objects.value.filter((object) => ['queued', 'generating'].includes(object.generation?.status))
   if (!pending.length) return
@@ -280,6 +290,7 @@ async function pollPending() {
   }))
 }
 
+/** Tạo payload gửi API tạo học liệu theo từng loại (quiz, flashcard, mindmap, slide). */
 function generationPayload(form, type) {
   const common = {
     title: form.title.trim() || null,
@@ -304,6 +315,7 @@ function generationPayload(form, type) {
   return { ...common, question_count: Number(form.question_count), passing_score: Number(form.passing_score), time_limit_minutes: form.time_limit_minutes ? Number(form.time_limit_minutes) : null }
 }
 
+/** Tạo payload gửi API kiểm tra mức độ phù hợp của tài liệu nguồn. */
 function sourcePreviewPayload() {
   const form = activeForm.value
   return {
@@ -318,6 +330,7 @@ function sourcePreviewPayload() {
   }
 }
 
+/** Kiểm tra tài liệu nguồn và đánh giá mức độ đáp ứng chủ đề trước khi tạo học liệu. */
 async function checkSources() {
   const form = activeForm.value
   sourcePreviewError.value = ''
@@ -348,25 +361,30 @@ async function checkSources() {
   }
 }
 
+/** Áp dụng số lượng đầu ra khuyến nghị từ kết quả kiểm tra nguồn vào biểu mẫu. */
 function applySuggestedOutput() {
   if (!sourcePreview.value?.suggested_max_output) return
   activeForm.value[activeSettings.value.outputKey] = sourcePreview.value.suggested_max_output
 }
 
+/** Chuyển đổi mức độ hỗ trợ chủ đề từ kết quả kiểm tra nguồn sang nhãn tiếng Việt. */
 function topicSupportLabel(value) {
   return ({ full: 'Có', partial: 'Một phần', none: 'Không có' })[value] || 'Chưa đánh giá'
 }
 
+/** Chuyển đổi mức độ liên quan của đoạn trích nguồn sang nhãn tiếng Việt. */
 function relevanceLabel(relevance) {
   return ({ high: 'Phù hợp cao', medium: 'Phù hợp khá', low: 'Phù hợp thấp' })[relevance] || 'Chưa đánh giá'
 }
 
 // Hierarchical chunking: each source excerpt belongs to one section of the document outline.
+/** Tạo chuỗi đường dẫn đề mục phân cấp cho một đoạn trích nguồn. */
 function sectionLabel(match) {
   const path = Array.isArray(match.heading_path) ? match.heading_path.filter(Boolean) : []
   return path.length ? path.join(' › ') : (match.section_title || '')
 }
 
+/** Xác thực cấu hình, gửi yêu cầu tạo học liệu vào hàng đợi và gắn vào buổi học nếu có. */
 async function generate() {
   const form = activeForm.value
   error.value = ''
@@ -425,6 +443,7 @@ const sessionContext = computed(() => (route.query.session_id ? {
   date: String(route.query.session_date || ''),
 } : null))
 
+/** Điền sẵn chủ đề và phạm vi tài liệu/chương từ ngữ cảnh buổi học trên lịch. */
 function prefillFromSession() {
   if (!sessionContext.value) return
   const documentIds = String(route.query.chapter_documents || '').split(',').filter(Boolean).map(Number)
@@ -439,6 +458,7 @@ function prefillFromSession() {
   }
 }
 
+/** Gửi yêu cầu thử tạo lại một học liệu bị lỗi. */
 async function retryGeneration(object) {
   retryingId.value = object.id
   try {
@@ -452,6 +472,7 @@ async function retryGeneration(object) {
   finally { retryingId.value = null }
 }
 
+/** Xóa học liệu đang được chọn xác nhận khỏi danh sách. */
 async function removeObject() {
   if (!objectToDelete.value) return
   deleting.value = true

@@ -22,6 +22,7 @@ const deleteError = ref('')
 const form = reactive({ name: '', code: '', description: '' })
 const formErrors = reactive({ name: '', code: '', description: '' })
 
+/** Tải danh sách khóa học của giảng viên. */
 async function loadCourses() {
   loading.value = true
   error.value = ''
@@ -34,22 +35,26 @@ async function loadCourses() {
   }
 }
 
+/** Đặt lại dữ liệu và thông báo lỗi của biểu mẫu tạo khóa học. */
 function resetForm() {
   Object.assign(form, { name: '', code: '', description: '' })
   Object.keys(formErrors).forEach((key) => { formErrors[key] = '' })
 }
 
+/** Mở modal tạo khóa học mới sau khi đặt lại biểu mẫu. */
 function openCreate() {
   resetForm()
   showCreate.value = true
 }
 
+/** Kiểm tra tính hợp lệ của tên và mã khóa học trước khi gửi. */
 function validate() {
   formErrors.name = form.name.trim() ? '' : 'Vui lòng nhập tên khóa học.'
   formErrors.code = form.code.trim() ? '' : 'Vui lòng nhập mã khóa học.'
   return !formErrors.name && !formErrors.code
 }
 
+/** Tạo khóa học mới và chuyển hướng đến trang chi tiết khóa học đó. */
 async function createCourse() {
   if (!validate()) return
   saving.value = true
@@ -69,12 +74,14 @@ async function createCourse() {
   }
 }
 
+/** Mở modal xác nhận xóa cho khóa học được chọn. */
 function openDelete(course) {
   deleteTarget.value = course
   deleteConfirmation.value = ''
   deleteError.value = ''
 }
 
+/** Xác nhận mã khóa học và xóa khóa học cùng dữ liệu liên quan. */
 async function deleteCourse() {
   if (deleteConfirmation.value !== deleteTarget.value.code) {
     deleteError.value = `Nhập chính xác mã ${deleteTarget.value.code} để xác nhận.`

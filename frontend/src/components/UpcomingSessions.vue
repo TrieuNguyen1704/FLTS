@@ -10,8 +10,14 @@ const attention = ref(0)
 const loaded = ref(false)
 const isLecturer = computed(() => authStore.role.value === 'lecturer')
 
+/**
+ * Định dạng mốc thời gian ISO sang chuỗi ngày giờ ngắn gọn theo tiếng Việt.
+ */
 const formatWhen = (iso) => new Date(iso).toLocaleString('vi-VN', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
 
+/**
+ * Trả về nhãn trạng thái chuẩn bị học liệu của buổi học theo vai trò người dùng.
+ */
 function status(session) {
   if (isLecturer.value) {
     return { missing: 'Chưa có học liệu', draft: 'Học liệu chưa xuất bản', partial: 'Còn học liệu nháp', ready: 'Đã sẵn sàng' }[session.readiness]
@@ -21,6 +27,9 @@ function status(session) {
   return done === session.learning_objects.length ? 'Đã chuẩn bị xong' : `Còn ${session.learning_objects.length - done} học liệu chưa làm`
 }
 
+/**
+ * Kiểm tra xem buổi học sắp tới còn cần chuẩn bị thêm học liệu hoặc bài tập hay không.
+ */
 function needsWork(session) {
   return isLecturer.value ? session.readiness !== 'ready' : session.learning_objects.some((object) => !object.done)
 }

@@ -7,6 +7,9 @@ defineProps({
 })
 const emit = defineEmits(['update:modelValue'])
 
+/**
+ * Xử lý sự kiện thay đổi lựa chọn lớp học phần và phát giá trị mới.
+ */
 function onChange(event) {
   const value = event.target.value
   emit('update:modelValue', value === '' ? null : Number(value))

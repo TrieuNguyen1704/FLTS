@@ -46,17 +46,24 @@ const formDocuments = ref([])
 const formObjects = ref([])
 const formErrors = ref({})
 
+/** Khởi tạo đối tượng dữ liệu mặc định cho biểu mẫu buổi học. */
 function emptyForm(date = '') {
   return { course_id: '', class_section_id: '', title: '', date, start_time: '07:00', end_time: '09:00', repeat_weekly_until: '',
     location: '', meeting_url: '', notes: '', chapter_ids: [], learning_object_ids: [], scope: 'this' }
 }
 
+/** Thêm số 0 ở đầu để định dạng số có 2 chữ số. */
 const pad = (value) => String(value).padStart(2, '0')
+/** Định dạng đối tượng Date thành chuỗi ngày YYYY-MM-DD. */
 const dateKey = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+/** Định dạng đối tượng Date thành chuỗi giờ HH:MM. */
 const timeKey = (date) => `${pad(date.getHours())}:${pad(date.getMinutes())}`
+/** Định dạng chuỗi thời gian ISO thành giờ phút theo chuẩn tiếng Việt. */
 const formatTime = (iso) => new Date(iso).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+/** Định dạng chuỗi thời gian ISO thành ngày đầy đủ theo chuẩn tiếng Việt. */
 const formatDay = (iso) => new Date(iso).toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' })
 
+/** Tính chuỗi đếm ngược thời gian tới buổi học. */
 function countdown(iso) {
   const hours = Math.round((new Date(iso) - new Date()) / 36e5)
   if (hours < 0) return 'đã diễn ra'
@@ -64,6 +71,7 @@ function countdown(iso) {
   return `còn ${Math.floor(hours / 24)} ngày`
 }
 
+/** Xác định màu hiển thị của buổi học trên lịch theo trạng thái và mức độ sẵn sàng. */
 function sessionColor(session) {
   if (session.status === 'cancelled') return '#94a3b8'
   if (isLecturer.value) return READINESS[session.readiness]?.color || '#64748b'
@@ -73,6 +81,7 @@ function sessionColor(session) {
 
 const visibleSessions = computed(() => sessions.value.filter((session) => !filterCourseId.value || session.course.id === Number(filterCourseId.value)))
 
+/** Tải danh sách buổi học và thẻ cần ôn cho khoảng thời gian hiển thị trên lịch. */
 async function fetchEvents(info, success, failure) {
   try {
     const data = await calendarService.list(dateKey(info.start), dateKey(new Date(info.end.getTime() - 1)))
@@ -99,11 +108,13 @@ async function fetchEvents(info, success, failure) {
   }
 }
 
+/** Làm mới sự kiện trên lịch và danh sách buổi học sắp tới. */
 function refetch() {
   calendar.value?.getApi().refetchEvents()
   loadUpcoming()
 }
 
+/** Tải danh sách các buổi học sắp diễn ra. */
 async function loadUpcoming() {
   try {
     upcoming.value = (await calendarService.upcoming()).sessions
@@ -112,10 +123,12 @@ async function loadUpcoming() {
   }
 }
 
+/** Mở hộp thoại chi tiết cho buổi học theo ID. */
 function openSession(id) {
   selected.value = sessions.value.find((session) => session.id === Number(id)) || null
 }
 
+/** Cập nhật thời gian buổi học khi người dùng kéo thả hoặc thay đổi thời lượng trên lịch. */
 async function moveSession(info) {
   const session = sessions.value.find((item) => item.id === Number(info.event.id))
   try {
@@ -154,6 +167,7 @@ const calendarOptions = computed(() => ({
 watch(filterCourseId, () => calendar.value?.getApi().refetchEvents())
 
 // --- Lecturer actions ------------------------------------------------------------------------
+/** Tải danh sách lớp học phần, tài liệu có chương và học liệu của khóa học đang chọn trong form. */
 async function loadFormCourse(courseId) {
   formCourse.value = courses.value.find((course) => course.id === Number(courseId)) || null
   formSections.value = []
@@ -173,6 +187,7 @@ async function loadFormCourse(courseId) {
 
 const sectionObjects = computed(() => formObjects.value.filter((object) => object.class_section_id === Number(form.class_section_id)))
 
+/** Mở biểu mẫu tạo buổi học mới theo ngày được chọn. */
 async function openCreate(date = '') {
   editing.value = null
   Object.assign(form, emptyForm(date || dateKey(new Date())))
@@ -182,6 +197,7 @@ async function openCreate(date = '') {
   await loadFormCourse(form.course_id)
 }
 
+/** Mở biểu mẫu chỉnh sửa với dữ liệu của buổi học đã chọn. */
 async function openEdit(session) {
   editing.value = session
   selected.value = null
@@ -203,12 +219,14 @@ async function openEdit(session) {
   await loadFormCourse(session.course.id)
 }
 
+/** Gom danh sách chương tài liệu đã chọn kèm mã tài liệu tương ứng. */
 function chosenChapters() {
   return formDocuments.value.flatMap((document) => document.chapters
     .filter((chapter) => form.chapter_ids.includes(chapter.id))
     .map((chapter) => ({ document_id: document.id, section_id: chapter.id, title: chapter.title })))
 }
 
+/** Lưu thông tin tạo mới hoặc cập nhật buổi học. */
 async function saveSession() {
   formErrors.value = {}
   working.value = true
@@ -238,6 +256,7 @@ async function saveSession() {
   }
 }
 
+/** Hủy hoặc khôi phục trạng thái diễn ra của buổi học. */
 async function setCancelled(session, cancelled) {
   working.value = true
   try {
@@ -252,6 +271,7 @@ async function setCancelled(session, cancelled) {
   }
 }
 
+/** Xóa buổi học theo phạm vi một buổi hoặc cả chuỗi lặp lại. */
 async function removeSession(session, scope) {
   working.value = true
   try {
@@ -266,6 +286,7 @@ async function removeSession(session, scope) {
   }
 }
 
+/** Tạo route điều hướng tới trang chuẩn bị học liệu với thông tin buổi học được điền sẵn. */
 function prepareRoute(session) {
   const chapters = session.chapters || []
   return {
@@ -282,6 +303,7 @@ function prepareRoute(session) {
   }
 }
 
+/** Trả về route xem hoặc chỉnh sửa học liệu tùy theo vai trò người dùng. */
 function materialRoute(session, object) {
   return isLecturer.value
     ? { name: EDITOR_ROUTES[object.type], params: { courseId: session.course.id, objectId: object.id } }
@@ -291,6 +313,7 @@ function materialRoute(session, object) {
 // Subscription link: calendar apps poll it, so changes to sessions show up there by themselves.
 const feedOpen = ref(false)
 const feedUrl = ref('')
+/** Tạo đường dẫn đăng ký lịch (iCal feed) cá nhân. */
 async function createFeed() {
   working.value = true
   try {
@@ -303,6 +326,7 @@ async function createFeed() {
     working.value = false
   }
 }
+/** Thu hồi đường dẫn đăng ký lịch hiện tại. */
 async function revokeFeed() {
   working.value = true
   try {
@@ -314,6 +338,7 @@ async function revokeFeed() {
     working.value = false
   }
 }
+/** Sao chép đường dẫn đăng ký lịch vào clipboard. */
 async function copyFeed() {
   try {
     await navigator.clipboard.writeText(feedUrl.value)
@@ -323,6 +348,7 @@ async function copyFeed() {
   }
 }
 
+/** Xuất toàn bộ lịch học ra tệp .ics để tải xuống. */
 async function exportIcs() {
   try {
     await calendarService.exportIcs()

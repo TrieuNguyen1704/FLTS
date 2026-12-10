@@ -18,6 +18,7 @@ const loading = ref(true)
 const error = ref('')
 const recentCourses = computed(() => courses.value.slice(0, 3))
 
+/** Tải danh sách khóa học và tổng hợp số lượng tài liệu, quiz, flashcard cho bảng điều khiển giảng viên. */
 async function loadDashboard() {
   loading.value = true
   error.value = ''

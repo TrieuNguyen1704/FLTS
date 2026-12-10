@@ -21,6 +21,7 @@ const contextHint = computed(() => {
   return `Slide "${currentSlide.value.title}": ${bullets}`
 })
 
+/** Tải dữ liệu bài giảng Slide và ghi nhận sự kiện sinh viên đã mở học liệu. */
 async function load() {
   loading.value = true
   error.value = ''
@@ -36,6 +37,7 @@ async function load() {
   }
 }
 
+/** Ghi nhận sự kiện sinh viên đã hoàn thành bài giảng Slide. */
 async function markCompleted() {
   try {
     await learningObjectService.trackEvent(route.params.courseId, route.params.objectId, 'slide_completed')

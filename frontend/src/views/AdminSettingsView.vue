@@ -26,6 +26,7 @@ const usage = reactive({
   top_courses: [],
 })
 
+/** Tải cấu hình hệ thống và thống kê mức sử dụng AI hiện tại. */
 async function loadSettings() {
   loading.value = true
   error.value = ''
@@ -50,6 +51,7 @@ async function loadSettings() {
   }
 }
 
+/** Lưu cấu hình giới hạn AI và thông báo toàn hệ thống. */
 async function saveSettings() {
   saving.value = true
   try {
@@ -72,6 +74,7 @@ async function saveSettings() {
   }
 }
 
+/** Chuyển đổi dung lượng từ byte sang chuỗi định dạng MB. */
 function formatStorageMb(bytes) {
   return `${(Number(bytes || 0) / (1024 * 1024)).toFixed(2)} MB`
 }

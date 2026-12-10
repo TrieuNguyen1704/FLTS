@@ -25,6 +25,9 @@ const focusedRootId = ref(null)
 const search = ref('')
 const isFullscreen = ref(false)
 
+/**
+ * Duyệt đệ quy toàn bộ cây sơ đồ tư duy theo thứ tự tiền tự và gọi callback cho từng nút.
+ */
 function walk(node, callback, depth = 0) {
   callback(node, depth)
   ;(node.children || []).forEach((child) => walk(child, callback, depth + 1))
@@ -36,6 +39,9 @@ const allNodes = computed(() => {
   return values
 })
 
+/**
+ * Tìm một nút trong sơ đồ tư duy theo ID.
+ */
 function findNode(id) {
   return allNodes.value.find((item) => item.node.id === id)?.node || null
 }
@@ -57,6 +63,9 @@ const layout = computed(() => {
   const edges = []
   let nextLeafY = 24
 
+  /**
+   * Tính toán tọa độ (x, y) cho từng nút hiển thị và thu thập các cạnh nối cha-con.
+   */
   function place(node, depth = 0, parent = null) {
     const visibleChildren = collapsed.value.has(node.id) ? [] : (node.children || [])
     const childItems = visibleChildren.map((child) => place(child, depth + 1))
@@ -88,6 +97,9 @@ const layout = computed(() => {
   }
 })
 
+/**
+ * Tạo tập ID các nút cần thu gọn mặc định (thu gọn từ cấp 1 trở xuống nếu có nút con).
+ */
 function initialCollapsed(root) {
   const values = new Set()
   walk(root, (node, depth) => {
@@ -97,6 +109,9 @@ function initialCollapsed(root) {
   return values
 }
 
+/**
+ * Đặt lại góc nhìn, mức thu phóng và trạng thái thu gọn về mặc định rồi căn giữa nút gốc.
+ */
 function resetView() {
   focusedRootId.value = null
   selectedId.value = null
@@ -108,6 +123,9 @@ function resetView() {
 
 watch(() => props.root, resetView, { immediate: true, deep: false })
 
+/**
+ * Thu gọn hoặc mở rộng các nút con của một nút được chọn.
+ */
 function toggle(node) {
   if (!node.children?.length) return
   const next = new Set(collapsed.value)
@@ -115,14 +133,23 @@ function toggle(node) {
   collapsed.value = next
 }
 
+/**
+ * Mở rộng toàn bộ các nhánh trong sơ đồ tư duy.
+ */
 function expandAll() {
   collapsed.value = new Set()
 }
 
+/**
+ * Thu gọn sơ đồ tư duy về mức chương mục ban đầu.
+ */
 function collapseToChapters() {
   collapsed.value = initialCollapsed(displayRoot.value)
 }
 
+/**
+ * Cập nhật tỉ lệ thu phóng trong giới hạn cho phép và giữ nguyên vị trí con trỏ khi zoom.
+ */
 function setScale(nextScale, clientX = null, clientY = null) {
   const bounded = Math.min(MAX_SCALE, Math.max(MIN_SCALE, nextScale))
   const rect = canvas.value?.getBoundingClientRect()
@@ -138,16 +165,25 @@ function setScale(nextScale, clientX = null, clientY = null) {
   scale.value = bounded
 }
 
+/**
+ * Phóng to hoặc thu nhỏ sơ đồ tư duy theo bước delta quanh tâm khung nhìn.
+ */
 function zoom(delta) {
   const rect = canvas.value?.getBoundingClientRect()
   setScale(scale.value + delta, rect ? rect.left + rect.width / 2 : null, rect ? rect.top + rect.height / 2 : null)
 }
 
+/**
+ * Xử lý cuộn chuột để phóng to hoặc thu nhỏ tại vị trí con trỏ.
+ */
 function wheelZoom(event) {
   event.preventDefault()
   setScale(scale.value * (event.deltaY < 0 ? 1.12 : 0.89), event.clientX, event.clientY)
 }
 
+/**
+ * Bắt đầu thao tác kéo (pan) khung vẽ khi nhấn chuột trái ngoài nút.
+ */
 function startPan(event) {
   if (event.button !== 0 || event.target.closest?.('.mindmap-node')) return
   dragging.value = true
@@ -156,6 +192,9 @@ function startPan(event) {
   canvas.value?.setPointerCapture?.(event.pointerId)
 }
 
+/**
+ * Cập nhật vị trí dịch chuyển khung vẽ trong khi đang kéo chuột.
+ */
 function pan(event) {
   if (!dragging.value) return
   const next = { x: event.clientX - dragStart.value.x, y: event.clientY - dragStart.value.y }
@@ -163,15 +202,24 @@ function pan(event) {
   offset.value = next
 }
 
+/**
+ * Kết thúc thao tác kéo khung vẽ và giải phóng pointer capture.
+ */
 function stopPan(event) {
   dragging.value = false
   canvas.value?.releasePointerCapture?.(event.pointerId)
 }
 
+/**
+ * Chọn nút khi người dùng click mà không kéo chuột.
+ */
 function selectNode(node) {
   if (!dragMoved.value) selectedId.value = node.id
 }
 
+/**
+ * Căn giữa khung nhìn vào một nút cụ thể theo ID.
+ */
 async function centerNode(nodeId) {
   const node = layout.value.nodes.find((item) => item.id === nodeId)
   const rect = canvas.value?.getBoundingClientRect()
@@ -183,6 +231,9 @@ async function centerNode(nodeId) {
   await nextTick()
 }
 
+/**
+ * Tập trung hiển thị nhánh của nút được chọn từ kết quả tìm kiếm.
+ */
 function chooseSearchResult(node) {
   focusedRootId.value = node.id
   selectedId.value = node.id
@@ -192,6 +243,9 @@ function chooseSearchResult(node) {
   offset.value = { x: 32, y: 32 }
 }
 
+/**
+ * Thu hẹp khung nhìn chỉ hiển thị nhánh của nút đang được chọn.
+ */
 function focusSelected() {
   if (!selected.value) return
   focusedRootId.value = selected.value.id
@@ -200,6 +254,9 @@ function focusSelected() {
   offset.value = { x: 32, y: 32 }
 }
 
+/**
+ * Hiển thị lại toàn bộ sơ đồ tư duy từ nút gốc ban đầu.
+ */
 function showWholeMap() {
   focusedRootId.value = null
   collapsed.value = initialCollapsed(props.root)
@@ -208,11 +265,17 @@ function showWholeMap() {
   nextTick(() => centerNode(props.root.id))
 }
 
+/**
+ * Bật hoặc thoát chế độ toàn màn hình cho trình xem sơ đồ tư duy.
+ */
 async function toggleFullscreen() {
   if (!document.fullscreenElement) await viewer.value?.requestFullscreen?.()
   else await document.exitFullscreen?.()
 }
 
+/**
+ * Đồng bộ trạng thái toàn màn hình khi sự kiện fullscreenchange xảy ra.
+ */
 function onFullscreenChange() {
   isFullscreen.value = document.fullscreenElement === viewer.value
 }

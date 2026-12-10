@@ -9,8 +9,17 @@ const notesOpen = ref(false)
 const player = ref(null)
 const current = computed(() => props.slides[index.value] || null)
 const progress = computed(() => props.slides.length ? ((index.value + 1) / props.slides.length) * 100 : 0)
+/**
+ * Chuyển về slide trước đó nếu chưa ở slide đầu tiên.
+ */
 function previous() { if (index.value > 0) index.value -= 1 }
+/**
+ * Chuyển sang slide kế tiếp nếu chưa ở slide cuối cùng.
+ */
 function next() { if (index.value < props.slides.length - 1) index.value += 1 }
+/**
+ * Xử lý phím mũi tên trái/phải để điều hướng qua lại giữa các slide.
+ */
 function onKey(event) {
   const tag = event.target?.tagName
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || event.target?.isContentEditable) return
@@ -18,6 +27,9 @@ function onKey(event) {
   if (event.key === 'ArrowRight') next()
 }
 watch(current, (slide) => emit('slide-change', slide), { immediate: true })
+/**
+ * Kích hoạt chế độ toàn màn hình cho trình chiếu slide.
+ */
 async function fullscreen() { if (player.value?.requestFullscreen) await player.value.requestFullscreen() }
 onMounted(() => window.addEventListener('keydown', onKey))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))

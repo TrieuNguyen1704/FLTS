@@ -27,6 +27,7 @@ const summaryItems = computed(() => {
 
 const aiOperational = computed(() => Boolean(dashboard.value?.system_health?.ai_service?.ok))
 
+/** Tải dữ liệu tổng quan bảng điều khiển quản trị theo số ngày đã chọn. */
 async function loadDashboard(days = selectedDays.value) {
   selectedDays.value = days
   loading.value = true
@@ -40,10 +41,12 @@ async function loadDashboard(days = selectedDays.value) {
   }
 }
 
+/** Chuyển đổi mã vai trò người dùng sang nhãn tiếng Việt. */
 function roleLabel(role) {
   return { admin: 'Quản trị viên', lecturer: 'Giảng viên', student: 'Sinh viên' }[role] || role
 }
 
+/** Chuyển đổi mã hành động quản trị sang nhãn tiếng Việt. */
 function actionLabel(action) {
   return {
     account_role_changed: 'Đổi vai trò',
@@ -59,6 +62,7 @@ function actionLabel(action) {
   }[action] || action
 }
 
+/** Định dạng chuỗi ngày giờ theo chuẩn tiếng Việt. */
 function formatDate(value) {
   return value ? new Date(value).toLocaleString('vi-VN') : '—'
 }

@@ -13,6 +13,7 @@ const exporting = ref(false)
 const error = ref('')
 const filters = reactive({ q: '', action: '', from: '', to: '', page: 1, per_page: 20 })
 
+/** Tải danh sách nhật ký quản trị theo bộ lọc và trang hiện tại. */
 async function loadLogs(page = 1) {
   filters.page = page
   loading.value = true
@@ -29,6 +30,7 @@ async function loadLogs(page = 1) {
   }
 }
 
+/** Xuất danh sách nhật ký quản trị theo bộ lọc hiện tại ra tệp CSV. */
 async function exportCsv() {
   exporting.value = true
   try {
@@ -46,6 +48,7 @@ async function exportCsv() {
   }
 }
 
+/** Chuyển đổi mã hành động quản trị sang nhãn hiển thị tiếng Việt. */
 function actionLabel(action) {
   return {
     account_role_changed: 'Đổi vai trò',
@@ -60,13 +63,17 @@ function actionLabel(action) {
     system_settings_updated: 'Cập nhật cài đặt hệ thống',
   }[action] || action
 }
+/** Chuyển đổi mã vai trò người dùng sang nhãn tiếng Việt. */
 function roleLabel(role) { return { admin: 'Quản trị viên', lecturer: 'Giảng viên', student: 'Sinh viên' }[role] || role }
+/** Chuyển đổi mã trạng thái tài khoản sang nhãn tiếng Việt. */
 function statusLabel(status) { return { active: 'Hoạt động', suspended: 'Tạm khóa', pending: 'Chờ duyệt' }[status] || status }
+/** Định dạng chuỗi thay đổi giá trị trước và sau của một trường nhật ký. */
 function transition(log, key, formatter) {
   const before = formatter(log.before_values?.[key])
   const after = formatter(log.after_values?.[key])
   return before !== after ? `${before} → ${after}` : ''
 }
+/** Định dạng chuỗi ngày giờ theo chuẩn tiếng Việt. */
 function formatDate(value) { return value ? new Date(value).toLocaleString('vi-VN') : '—' }
 
 onMounted(() => loadLogs())

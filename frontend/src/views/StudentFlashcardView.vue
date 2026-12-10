@@ -38,6 +38,7 @@ const learnOptions = computed(() => {
 })
 const formattedTestTime = computed(() => testRemaining.value == null ? null : `${Math.floor(testRemaining.value / 60).toString().padStart(2, '0')}:${(testRemaining.value % 60).toString().padStart(2, '0')}`)
 
+/** Tải bảng điều khiển Flashcard và ghi nhận sự kiện mở học liệu. */
 async function load() {
   loading.value = true; error.value = ''
   try {
@@ -49,6 +50,7 @@ async function load() {
   finally { loading.value = false }
 }
 
+/** Bắt đầu một phiên học Flashcard theo chế độ và bộ lọc thẻ đã chọn. */
 async function begin(mode, filter = mode === 'review' ? 'due' : 'all') {
   working.value = true; error.value = ''
   try {
@@ -59,6 +61,7 @@ async function begin(mode, filter = mode === 'review' ? 'due' : 'all') {
   finally { working.value = false }
 }
 
+/** Gửi đánh giá mức độ nhớ của thẻ và cập nhật tiến độ FSRS cục bộ. */
 async function rateCard({ card, rating }) {
   working.value = true; error.value = ''
   try {
@@ -73,6 +76,7 @@ async function rateCard({ card, rating }) {
   finally { working.value = false }
 }
 
+/** Tính toán lại các chỉ số tóm tắt bộ thẻ từ danh sách tiến độ hiện tại. */
 function refreshSummary() {
   const now = Date.now()
   dashboard.value.summary = {
@@ -85,6 +89,7 @@ function refreshSummary() {
   }
 }
 
+/** Đánh giá thẻ trong chế độ học và chuyển sang thẻ tiếp theo. */
 async function rateLearn(rating) {
   if (!learnCard.value) return
   await rateCard({ card: learnCard.value, rating })
@@ -92,6 +97,7 @@ async function rateLearn(rating) {
   else { tab.value = 'progress'; await loadWithoutSpinner() }
 }
 
+/** Bật hoặc tắt đánh dấu sao cho một thẻ Flashcard. */
 async function toggleStar(card) {
   try {
     const response = await learningObjectService.toggleFlashcardStar(route.params.courseId, route.params.objectId, card.card_uuid)
@@ -102,6 +108,7 @@ async function toggleStar(card) {
   } catch (requestError) { error.value = requestError.message || 'Không thể cập nhật đánh dấu.' }
 }
 
+/** Tải lại dữ liệu bảng điều khiển ngầm mà không bật trạng thái loading. */
 async function loadWithoutSpinner() {
   try {
     dashboard.value = await learningObjectService.flashcardDashboard(route.params.courseId, route.params.objectId)
@@ -109,6 +116,7 @@ async function loadWithoutSpinner() {
   } catch { /* keep current view */ }
 }
 
+/** Khởi tạo bài kiểm tra Flashcard theo cấu hình và bật đồng hồ đếm ngược. */
 async function startTest() {
   working.value = true; error.value = ''; testResult.value = null
   try {
@@ -121,6 +129,7 @@ async function startTest() {
   finally { working.value = false }
 }
 
+/** Tạo mảng dữ liệu câu trả lời bài kiểm tra theo định dạng API yêu cầu. */
 function testAnswerPayload() {
   return test.value.questions.map((question) => ({
     question_index: question.question_index,
@@ -128,6 +137,7 @@ function testAnswerPayload() {
   }))
 }
 
+/** Tự động lưu nháp các câu trả lời hiện tại của bài kiểm tra Flashcard. */
 async function saveTestDraft() {
   if (!test.value || testResult.value) return
   testSaving.value = true
@@ -142,6 +152,7 @@ async function saveTestDraft() {
   finally { testSaving.value = false }
 }
 
+/** Nộp bài kiểm tra Flashcard lên máy chủ và dừng đồng hồ đếm ngược. */
 async function submitTest() {
   if (!test.value || working.value || testResult.value) return
   working.value = true; error.value = ''
@@ -152,18 +163,23 @@ async function submitTest() {
   finally { working.value = false }
 }
 
+/** Khởi tạo đồng hồ đếm ngược bài kiểm tra đồng bộ theo thời gian máy chủ. */
 function startTestTimer(expiresAt, serverTime) {
   stopTestTimer()
   if (!expiresAt) { testRemaining.value = null; return }
   serverOffsetMs = new Date(serverTime).getTime() - Date.now()
+  /** Cập nhật số giây còn lại và tự động nộp bài kiểm tra khi hết giờ. */
   const tick = () => {
     testRemaining.value = Math.max(0, Math.ceil((new Date(expiresAt).getTime() - (Date.now() + serverOffsetMs)) / 1000))
     if (testRemaining.value === 0) { stopTestTimer(); submitTest() }
   }
   tick(); testTimer = window.setInterval(tick, 1000)
 }
+/** Dừng bộ đếm thời gian bài kiểm tra nếu đang chạy. */
 function stopTestTimer() { if (testTimer) window.clearInterval(testTimer); testTimer = null }
+/** Tìm kết quả chấm điểm chi tiết cho một câu hỏi kiểm tra theo chỉ số. */
 function resultFor(index) { return testResult.value?.results?.find((item) => item.question_index === index) }
+/** Định dạng chuỗi ngày giờ theo chuẩn hiển thị tiếng Việt. */
 function formatDate(value) { return value ? new Date(value).toLocaleString('vi-VN') : '—' }
 
 watch(testAnswers, () => {

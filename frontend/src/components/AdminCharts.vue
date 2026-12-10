@@ -30,6 +30,9 @@ const props = defineProps({
   dashboard: { type: Object, required: true },
 })
 
+/**
+ * Định dạng chuỗi ngày ISO (YYYY-MM-DD) sang dạng ngắn DD/MM.
+ */
 function formatShortDate(isoDate) {
   if (!isoDate) return ''
   const [, month, day] = isoDate.split('-')

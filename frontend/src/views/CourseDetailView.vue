@@ -48,6 +48,7 @@ const activeTab = ref(
     : (validTabs.includes(route.query.tab) ? route.query.tab : 'overview')
 )
 
+/** Chuyển tab hiển thị hiện tại và đồng bộ tham số truy vấn trên URL. */
 function setTab(tab) {
   activeTab.value = tab
   router.replace({ query: { ...route.query, tab } })
@@ -84,16 +85,22 @@ const otherSectionStudents = computed(() => {
   return students.value.filter((s) => s.class_section?.id !== selectedSectionId.value
     && (!query || s.name.toLowerCase().includes(query) || s.email.toLowerCase().includes(query)))
 })
+/** Tạo route điều hướng tới trang tạo học liệu mới theo loại và lớp học phần đang chọn. */
 function createRoute(type) {
   return { name: 'learning-objects', params: { courseId: course.value.id }, query: { type, class_section_id: selectedSectionId.value ?? undefined } }
 }
+/** Tải lại danh sách lớp học phần và chọn lớp mới nếu có. */
 async function reloadSections(newSectionId = null) {
   await loadSections()
   if (newSectionId) selectSection(newSectionId)
 }
+/** Trả về nhãn hiển thị tiếng Việt cho loại học liệu. */
 const typeLabel = (type) => ({ quiz: 'Quiz', flashcard: 'Flashcard', mindmap: 'Mindmap', slide: 'Slide' })[type] || 'Học liệu'
+/** Trả về mô tả ngắn cho từng loại học liệu. */
 const typeDescription = (type) => ({ quiz: 'Bài kiểm tra kiến thức môn học.', flashcard: 'Bộ thẻ ôn tập kiến thức và định nghĩa.', mindmap: 'Sơ đồ hệ thống hóa kiến thức.', slide: 'Bài giảng tương tác trước giờ học.' })[type]
+/** Trả về chuỗi thống kê số lượng thành phần của học liệu (thẻ, nút, slide hoặc câu hỏi). */
 const typeSpec = (item) => item.type === 'flashcard' ? `${item.total_cards ?? '—'} thẻ` : item.type === 'mindmap' ? `${item.total_nodes ?? '—'} nút` : item.type === 'slide' ? `${item.total_slides ?? '—'} slide` : `${item.total_questions ?? '—'} câu hỏi`
+/** Tạo route điều hướng tới trình chỉnh sửa tương ứng với loại học liệu. */
 function objectEditorRoute(item) {
   const names = { quiz: 'quiz-editor', flashcard: 'flashcard-editor', mindmap: 'mindmap-editor', slide: 'slide-editor' }
   return { name: names[item.type], params: { courseId: course.value.id, objectId: item.id } }
@@ -115,6 +122,7 @@ const allDocumentsSelected = computed(() => documents.value.length > 0 && select
 watch(documents, (list) => {
   selectedDocumentIds.value = selectedDocumentIds.value.filter((id) => list.some((doc) => doc.id === id))
 })
+/** Chọn hoặc bỏ chọn toàn bộ tài liệu trong danh sách. */
 function toggleAllDocuments(checked) {
   selectedDocumentIds.value = checked ? documents.value.map((doc) => doc.id) : []
 }
@@ -148,6 +156,7 @@ const studentFilter = ref('')
 const regeneratingCode = ref(false)
 const togglingEnrollment = ref(false)
 const showRegenerateConfirm = ref(false)
+/** Tải toàn bộ thông tin khóa học, tài liệu, học liệu, sinh viên và lớp học phần. */
 async function loadCourse() {
   loading.value = true
   error.value = ''
@@ -171,6 +180,7 @@ async function loadCourse() {
   }
 }
 
+/** Tải lại riêng danh sách tài liệu theo từ khóa tìm kiếm hiện tại. */
 async function loadDocumentsOnly() {
   try {
     const documentResult = await documentService.list(course.value.id, searchQuery.value.trim())
@@ -180,6 +190,7 @@ async function loadDocumentsOnly() {
   }
 }
 
+/** Tải lại riêng danh sách sinh viên đã ghi danh của khóa học. */
 async function loadStudentsOnly() {
   try {
     const studentResult = await courseService.getStudents(course.value.id)
@@ -189,6 +200,7 @@ async function loadStudentsOnly() {
   }
 }
 
+/** Mở modal chỉnh sửa thông tin khóa học và điền sẵn dữ liệu hiện tại. */
 function openEdit() {
   Object.assign(editForm, {
     name: course.value.name,
@@ -200,6 +212,7 @@ function openEdit() {
   showEdit.value = true
 }
 
+/** Kiểm tra hợp lệ và lưu thông tin cập nhật của khóa học. */
 async function saveCourse() {
   editErrors.name = editForm.name.trim() ? '' : 'Vui lòng nhập tên khóa học.'
   editErrors.code = editForm.code.trim() ? '' : 'Vui lòng nhập mã khóa học.'
@@ -225,6 +238,7 @@ async function saveCourse() {
 }
 
 // One request per file, in order: a file that fails is reported and the rest still upload.
+/** Tải lên tuần tự các tệp tài liệu được chọn và báo cáo kết quả. */
 async function upload(files) {
   uploading.value = true
   const failed = []
@@ -248,6 +262,7 @@ async function upload(files) {
 }
 
 // One DELETE per document, in order: a failure is reported and the others are still removed.
+/** Xóa lần lượt các tài liệu đã được đánh dấu chọn. */
 async function removeSelectedDocuments() {
   const targets = selectedDocuments.value
   deleting.value = true
@@ -282,6 +297,7 @@ watch(
   },
 )
 
+/** Xóa tài liệu đang được chọn xác nhận. */
 async function removeDocument() {
   if (!documentToDelete.value) return
   deleting.value = true
@@ -297,6 +313,7 @@ async function removeDocument() {
   }
 }
 
+/** Xóa học liệu đang được chọn xác nhận. */
 async function removeQuiz() {
   if (!quizToDelete.value) return
   deletingQuiz.value = true
@@ -313,6 +330,7 @@ async function removeQuiz() {
   }
 }
 
+/** Tải xuống một tệp tài liệu từ khóa học. */
 async function downloadDocument(doc) {
   try {
     await documentService.download(course.value.id, doc)
@@ -322,16 +340,19 @@ async function downloadDocument(doc) {
   }
 }
 
+/** Mở hộp thoại xác nhận xử lý AI cho một hoặc nhiều tài liệu. */
 function openProcessModal(docs) {
   processTargets.value = Array.isArray(docs) ? docs : [docs]
 }
 
+/** Trả về nhãn nút thao tác xử lý tùy theo trạng thái hiện tại của tài liệu. */
 function processLabel(doc) {
   if (doc.processing_status === 'failed') return 'Thử xử lý lại'
   return doc.processing_status === 'processed' ? 'Xử lý lại' : 'Xử lý tài liệu'
 }
 
 // Queues every target in order; a document that cannot start is reported and the others still queue.
+/** Đưa các tài liệu mục tiêu vào hàng đợi xử lý hoặc thử xử lý lại. */
 async function confirmProcessDocument() {
   const targets = processTargets.value.filter((doc) => doc.processing_status !== 'processing')
   if (!targets.length) return
@@ -368,6 +389,7 @@ async function confirmProcessDocument() {
 }
 
 // The browser saves each file separately; one toast for the whole batch.
+/** Tải xuống lần lượt các tài liệu đã được đánh dấu chọn. */
 async function downloadSelectedDocuments() {
   const failed = []
   for (const doc of selectedDocuments.value) {
@@ -382,6 +404,7 @@ async function downloadSelectedDocuments() {
 }
 
 // Student management functions
+/** Mở modal tìm kiếm và ghi danh sinh viên vào lớp học phần. */
 async function openEnrollModal() {
   studentSearchQuery.value = ''
   availableStudents.value = []
@@ -389,6 +412,7 @@ async function openEnrollModal() {
   await searchAvailableStudents()
 }
 
+/** Tìm kiếm danh sách sinh viên chưa ghi danh theo từ khóa. */
 async function searchAvailableStudents() {
   searchingStudents.value = true
   try {
@@ -404,6 +428,7 @@ async function searchAvailableStudents() {
   }
 }
 
+/** Thêm một sinh viên vào lớp học phần đang chọn. */
 async function enrollStudent(student) {
   enrollingId.value = student.id
   try {
@@ -418,6 +443,7 @@ async function enrollStudent(student) {
   }
 }
 
+/** Hủy ghi danh sinh viên đang chọn khỏi lớp học phần. */
 async function confirmUnenroll() {
   if (!studentToUnenroll.value) return
   unenrolling.value = true
@@ -435,6 +461,7 @@ async function confirmUnenroll() {
   }
 }
 
+/** Sao chép mã ghi danh của lớp học phần hiện tại vào clipboard. */
 async function copyEnrollmentCode() {
   if (!selectedSection.value?.enrollment_code) return
   try {
@@ -445,6 +472,7 @@ async function copyEnrollmentCode() {
   }
 }
 
+/** Tạo lại mã ghi danh mới cho lớp học phần đang chọn. */
 async function confirmRegenerateCode() {
   regeneratingCode.value = true
   try {
@@ -459,6 +487,7 @@ async function confirmRegenerateCode() {
   }
 }
 
+/** Bật hoặc tắt trạng thái cho phép sinh viên tự tham gia lớp học phần. */
 async function handleToggleEnrollment() {
   togglingEnrollment.value = true
   try {

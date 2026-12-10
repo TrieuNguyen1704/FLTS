@@ -25,10 +25,12 @@ const sections = computed(() => course.value?.class_sections || [])
 const hiddenByMe = computed(() => Boolean(authStore.user.value?.profile?.ranking_anonymous))
 const meOutsideTop = computed(() => board.value?.me && !board.value.rows.some((row) => row.is_me))
 
+/** Tạo chữ viết tắt tối đa 2 ký tự từ họ tên người dùng. */
 function initials(name) {
   return (name || '?').trim().split(/\s+/).slice(-2).map((part) => part[0]).join('').toUpperCase()
 }
 
+/** Tải dữ liệu bảng xếp hạng theo khóa học, lớp học phần và chu kỳ. */
 async function loadBoard() {
   if (!courseId.value) return
   boardLoading.value = true
@@ -42,6 +44,7 @@ async function loadBoard() {
   }
 }
 
+/** Bật hoặc tắt chế độ ẩn danh của sinh viên trên bảng xếp hạng. */
 async function toggleAnonymous() {
   savingToggle.value = true
   try {
@@ -56,6 +59,7 @@ async function toggleAnonymous() {
   }
 }
 
+/** Bật hoặc tắt hiển thị bảng xếp hạng cho lớp học phần đang chọn. */
 async function toggleRankingEnabled() {
   const section = sections.value.find((item) => item.id === sectionId.value)
   if (!section) return

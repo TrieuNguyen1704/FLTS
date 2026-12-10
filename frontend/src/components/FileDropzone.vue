@@ -10,6 +10,9 @@ const dragging = ref(false)
 const input = ref(null)
 const error = ref('')
 
+/**
+ * Kiểm tra định dạng (PDF, DOC, DOCX) và dung lượng tối đa của tệp tin.
+ */
 function validate(file) {
   const extension = file?.name?.split('.').pop()?.toLowerCase()
   if (!file || !['pdf', 'doc', 'docx'].includes(extension)) {
@@ -22,6 +25,9 @@ function validate(file) {
 }
 
 // Emits the valid files of one pick or drop (Ctrl/Shift-click selects several); invalid ones are named in the error.
+/**
+ * Lọc danh sách tệp được chọn hoặc kéo thả, hiển thị lỗi cho tệp không hợp lệ và phát các tệp đạt yêu cầu.
+ */
 function select(fileList) {
   const files = Array.from(fileList || [])
   const rejected = files.map((file) => ({ file, reason: validate(file) })).filter((item) => item.reason)
@@ -32,11 +38,17 @@ function select(fileList) {
   if (accepted.length) emit('selected', accepted)
 }
 
+/**
+ * Nhận danh sách tệp từ thẻ input và xóa giá trị input để cho phép chọn lại cùng tệp.
+ */
 function fromInput(event) {
   select(event.target.files)
   event.target.value = ''
 }
 
+/**
+ * Xử lý sự kiện thả tệp vào vùng dropzone.
+ */
 function drop(event) {
   dragging.value = false
   select(event.dataTransfer.files)

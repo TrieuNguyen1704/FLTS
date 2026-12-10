@@ -34,6 +34,9 @@ const starterPrompts = computed(() => {
   ]
 })
 
+/**
+ * Cuộn khung hội thoại xuống tin nhắn mới nhất.
+ */
 function scrollToBottom() {
   nextTick(() => {
     if (messagesEl.value) {
@@ -56,6 +59,9 @@ watch(open, async (isOpen) => {
   }
 })
 
+/**
+ * Gửi câu hỏi tới trợ lý giáo trình theo ngữ cảnh hiện tại và hiển thị câu trả lời kèm trích dẫn.
+ */
 async function sendMessage(promptText = question.value) {
   const trimmed = String(promptText || '').trim()
   if (trimmed.length < 3 || loading.value) return
@@ -98,6 +104,9 @@ async function sendMessage(promptText = question.value) {
   }
 }
 
+/**
+ * Xóa toàn bộ lịch sử hội thoại và thông báo lỗi hiện tại.
+ */
 function clearHistory() {
   messages.value = []
   error.value = ''

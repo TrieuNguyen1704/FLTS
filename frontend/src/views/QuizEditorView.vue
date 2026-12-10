@@ -22,6 +22,7 @@ const error = ref('')
 const form = reactive({ title: '', description: '', passing_score: 60, time_limit_minutes: null, questions: [] })
 const { allowLeave } = useUnsavedChanges(form, object)
 
+/** Nạp dữ liệu Quiz từ API vào trạng thái và biểu mẫu chỉnh sửa. */
 function hydrate(value) {
   object.value = value
   form.title = value.title
@@ -37,6 +38,7 @@ function hydrate(value) {
   }))
 }
 
+/** Tải thông tin học liệu Quiz hiện tại từ máy chủ. */
 async function load() {
   loading.value = true
   error.value = ''
@@ -45,6 +47,7 @@ async function load() {
   finally { loading.value = false }
 }
 
+/** Lưu các thay đổi của Quiz thành một phiên bản mới. */
 async function save() {
   saving.value = true
   error.value = ''
@@ -60,6 +63,7 @@ async function save() {
   finally { saving.value = false }
 }
 
+/** Xuất bản Quiz để sinh viên có thể vào làm bài. */
 async function publish() {
   if (!window.confirm('Xuất bản Quiz này cho Sinh viên? Sau khi xuất bản, nội dung sẽ không thể chỉnh sửa.')) return
   publishing.value = true
@@ -68,12 +72,14 @@ async function publish() {
   finally { publishing.value = false }
 }
 
+/** Chuyển Quiz sang trạng thái lưu trữ để ẩn khỏi sinh viên. */
 async function archive() {
   if (!window.confirm('Lưu trữ Quiz này? Sinh viên sẽ không còn nhìn thấy Quiz.')) return
   try { hydrate((await learningObjectService.archive(route.params.courseId, route.params.objectId)).learning_object); toast.show('Quiz đã được lưu trữ.') }
   catch (requestError) { error.value = requestError.message || 'Không thể lưu trữ Quiz.' }
 }
 
+/** Xóa vĩnh viễn Quiz và chuyển hướng về danh sách Quiz của khóa học. */
 async function removeQuiz() {
   if (!window.confirm(`Bạn có chắc chắn muốn xóa vĩnh viễn Quiz "${object.value.title}"? Toàn bộ câu hỏi, đáp án và kết quả làm bài của sinh viên sẽ bị xóa vĩnh viễn.`)) return
   deleting.value = true
@@ -89,6 +95,7 @@ async function removeQuiz() {
   }
 }
 
+/** Chuyển mã trạng thái học liệu sang nhãn tiếng Việt. */
 function statusLabel(status) {
   if (status === 'draft') return 'Bản nháp'
   if (status === 'published') return 'Đã xuất bản'

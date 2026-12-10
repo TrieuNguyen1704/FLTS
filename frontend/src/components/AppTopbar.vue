@@ -13,12 +13,18 @@ defineEmits(['toggle-nav'])
 
 const router = useRouter()
 
+/**
+ * Đăng xuất tài khoản hiện tại, hiển thị thông báo và chuyển về trang đăng nhập.
+ */
 async function signOut() {
   await authStore.logout()
   toast.show('Bạn đã đăng xuất khỏi hệ thống.')
   router.push({ name: 'login' })
 }
 
+/**
+ * Chuyển đổi mã vai trò thành nhãn hiển thị tiếng Việt tương ứng.
+ */
 function roleLabel(role) {
   if (role === 'admin') return 'Quản trị viên'
   if (role === 'lecturer') return 'Giảng viên'

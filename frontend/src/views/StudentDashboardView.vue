@@ -29,6 +29,7 @@ const eventLabels = {
   slide_completed: 'Đã hoàn thành Slide',
 }
 
+/** Tải dữ liệu tổng quan tiến độ học tập của sinh viên. */
 async function loadProgress() {
   loading.value = true
   error.value = ''
@@ -41,12 +42,14 @@ async function loadProgress() {
   }
 }
 
+/** Mở hộp thoại nhập mã tham gia khóa học và đặt lại trạng thái lỗi. */
 function openJoinModal() {
   joinCode.value = ''
   joinError.value = ''
   showJoinModal.value = true
 }
 
+/** Gửi mã tham gia lớp học phần để ghi danh sinh viên vào khóa học. */
 async function handleJoinCourse() {
   const code = joinCode.value.trim().toUpperCase()
   if (!code) {
@@ -70,10 +73,12 @@ async function handleJoinCourse() {
   }
 }
 
+/** Định dạng giá trị phần trăm theo chuẩn hiển thị tiếng Việt. */
 function percent(value) {
   return `${Number(value || 0).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%`
 }
 
+/** Định dạng điểm số hoặc hiển thị 'Chưa có' nếu chưa có dữ liệu. */
 function score(value) {
   return value == null ? 'Chưa có' : `${Number(value).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} điểm`
 }
