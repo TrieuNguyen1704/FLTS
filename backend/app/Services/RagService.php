@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Http;
 class RagService
 {
     /**
-     * Laravel remains the public authorization boundary. FastAPI is reachable only on the Docker network.
+     * Gửi tệp tài liệu giảng dạy sang dịch vụ AI để trích xuất, phân đoạn và tạo vector.
      */
     public function processDocument(TeachingDocument $document, int $runId, ?int $maxPages = null): array
     {
@@ -38,6 +38,9 @@ class RagService
         return $this->unwrap($response, 'document processing');
     }
 
+    /**
+     * Truy vấn trạng thái xử lý hiện tại của một tài liệu từ dịch vụ AI.
+     */
     public function documentProcessingStatus(TeachingDocument $document): array
     {
         // A failed Laravel HTTP request does not necessarily cancel synchronous work already running in FastAPI.
@@ -47,6 +50,9 @@ class RagService
         );
     }
 
+    /**
+     * Tìm kiếm các đoạn nội dung liên quan trong khóa học theo câu truy vấn ngữ nghĩa.
+     */
     public function search(Course $course, string $query, int $topK, array $documentIds = []): array
     {
         return $this->unwrap($this->client()->asJson()->post('/internal/v1/retrieval/search', [
@@ -57,6 +63,9 @@ class RagService
         ]), 'retrieval');
     }
 
+    /**
+     * Kiểm tra trước mức độ bao phủ của tài liệu nguồn đối với chủ đề và số lượng học liệu yêu cầu.
+     */
     public function previewSources(Course $course, array $parameters): array
     {
         return $this->unwrap($this->client(30)->asJson()->post('/internal/v1/retrieval/source-preview', [
@@ -72,6 +81,9 @@ class RagService
         ]), 'source preview');
     }
 
+    /**
+     * Gọi dịch vụ AI để sinh đoạn nội dung kèm dẫn chứng từ tài liệu của khóa học.
+     */
     public function generateEvidence(Course $course, string $prompt, int $topK): array
     {
         return $this->unwrap($this->client()->asJson()->post('/internal/v1/evidence/generate', [
@@ -81,6 +93,9 @@ class RagService
         ]), 'evidence generation');
     }
 
+    /**
+     * Gửi câu hỏi học tập của sinh viên kèm ngữ cảnh và lịch sử hội thoại tới trợ lý AI.
+     */
     public function askStudyQuestion(
         Course $course,
         string $question,
@@ -97,6 +112,9 @@ class RagService
         ]), 'study Q&A');
     }
 
+    /**
+     * Gọi dịch vụ AI để sinh bộ câu hỏi Quiz dựa trên tài liệu và tham số cấu hình.
+     */
     public function generateQuiz(Course $course, array $parameters): array
     {
         $wholeDocument = ($parameters['scope_mode'] ?? 'topic') === 'whole_document';
@@ -112,6 +130,9 @@ class RagService
         ]), 'quiz generation');
     }
 
+    /**
+     * Gọi dịch vụ AI để sinh bộ thẻ ghi nhớ Flashcard dựa trên tài liệu và tham số cấu hình.
+     */
     public function generateFlashcards(Course $course, array $parameters): array
     {
         $wholeDocument = ($parameters['scope_mode'] ?? 'topic') === 'whole_document';
@@ -128,6 +149,9 @@ class RagService
         ]), 'flashcard generation');
     }
 
+    /**
+     * Gọi dịch vụ AI để sinh sơ đồ tư duy Mindmap dựa trên tài liệu và tham số cấu hình.
+     */
     public function generateMindmap(Course $course, array $parameters): array
     {
         $wholeDocument = ($parameters['scope_mode'] ?? 'topic') === 'whole_document';
@@ -145,6 +169,9 @@ class RagService
         ]), 'mindmap generation');
     }
 
+    /**
+     * Gọi dịch vụ AI để sinh nội dung bài trình chiếu Slide dựa trên tài liệu và tham số cấu hình.
+     */
     public function generateSlides(Course $course, array $parameters): array
     {
         $wholeDocument = ($parameters['scope_mode'] ?? 'topic') === 'whole_document';
@@ -161,11 +188,17 @@ class RagService
         ]), 'slide generation');
     }
 
+    /**
+     * Xóa toàn bộ vector của một tài liệu khỏi kho lưu trữ vector.
+     */
     public function deleteDocumentVectors(TeachingDocument $document): void
     {
         $this->unwrap($this->client()->delete('/internal/v1/documents/'.$document->id.'/vectors'), 'vector cleanup');
     }
 
+    /**
+     * Xóa các vector phát sinh từ một lần chạy xử lý tài liệu cụ thể.
+     */
     public function deleteProcessingRunVectors(TeachingDocument $document, int $runId): void
     {
         $this->unwrap(
@@ -174,6 +207,9 @@ class RagService
         );
     }
 
+    /**
+     * Hoàn tất quá trình nạp tài liệu và dọn dẹp các vector cũ hoặc checkpoint tạm trên dịch vụ AI.
+     */
     public function finalizeDocumentIngestion(TeachingDocument $document, int $runId, string $checkpointId): void
     {
         $this->unwrap(
@@ -184,11 +220,17 @@ class RagService
         );
     }
 
+    /**
+     * Xóa toàn bộ vector thuộc về một khóa học khỏi kho lưu trữ vector.
+     */
     public function deleteCourseVectors(Course $course): void
     {
         $this->unwrap($this->client(30)->delete('/internal/v1/courses/'.$course->id.'/vectors'), 'course vector cleanup');
     }
 
+    /**
+     * Kiểm tra tình trạng hoạt động và cấu hình mô hình của dịch vụ AI.
+     */
     public function health(): array
     {
         try {
@@ -228,6 +270,9 @@ class RagService
         }
     }
 
+    /**
+     * Khởi tạo HTTP client có xác thực token nội bộ và cấu hình timeout để gọi dịch vụ AI.
+     */
     private function client(int $timeout = 600)
     {
         return Http::baseUrl(rtrim((string) config('rag.url'), '/'))
@@ -237,6 +282,9 @@ class RagService
             ->timeout($timeout);
     }
 
+    /**
+     * Giải mã phản hồi JSON từ dịch vụ AI hoặc chuyển đổi lỗi HTTP thành RagServiceException an toàn.
+     */
     private function unwrap(Response $response, string $operation): array
     {
         if ($response->successful()) {

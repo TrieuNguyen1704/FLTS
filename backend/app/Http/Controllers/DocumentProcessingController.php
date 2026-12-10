@@ -15,6 +15,9 @@ use Illuminate\Support\Facades\DB;
 
 class DocumentProcessingController
 {
+    /**
+     * Đưa tài liệu vào hàng đợi xử lý trích xuất và lập chỉ mục RAG.
+     */
     public function start(Request $request, Course $course, TeachingDocument $document): JsonResponse
     {
         $this->ensureOwner($request, $course, $document);
@@ -33,6 +36,9 @@ class DocumentProcessingController
         return response()->json(['run' => $this->runSummary($run), 'message' => 'Đã đưa tài liệu vào hàng đợi xử lý.'], 202);
     }
 
+    /**
+     * Đưa tài liệu bị lỗi vào hàng đợi để xử lý lại sau khi kiểm tra không còn tiến trình chạy.
+     */
     public function retry(Request $request, Course $course, TeachingDocument $document, RagService $rag): JsonResponse
     {
         $this->ensureOwner($request, $course, $document);
@@ -63,6 +69,9 @@ class DocumentProcessingController
         return response()->json(['run' => $this->runSummary($run), 'message' => 'Đã đưa tài liệu vào hàng đợi xử lý lại.'], 202);
     }
 
+    /**
+     * Xem chi tiết tài liệu và thông tin lần xử lý gần nhất.
+     */
     public function show(Request $request, Course $course, TeachingDocument $document): JsonResponse
     {
         $this->ensureOwner($request, $course, $document);
@@ -73,6 +82,9 @@ class DocumentProcessingController
         ]);
     }
 
+    /**
+     * Tìm kiếm ngữ nghĩa trong các tài liệu đã xử lý của khóa học.
+     */
     public function search(Request $request, Course $course, RagService $rag): JsonResponse
     {
         $this->ensureCourseOwner($request, $course);
@@ -101,6 +113,9 @@ class DocumentProcessingController
         return response()->json($results);
     }
 
+    /**
+     * Tạo bằng chứng trích dẫn từ tài liệu khóa học dựa trên câu truy vấn.
+     */
     public function generateEvidence(Request $request, Course $course, RagService $rag): JsonResponse
     {
         $this->ensureCourseOwner($request, $course);
@@ -120,6 +135,9 @@ class DocumentProcessingController
         }
     }
 
+    /**
+     * Tạo bản ghi lượt xử lý mới trong giao dịch và đẩy job xử lý vào hàng đợi.
+     */
     private function queueRun(Request $request, TeachingDocument $document, ?int $maxPages = null): DocumentProcessingRun
     {
         $run = DB::transaction(function () use ($request, $document, $maxPages) {
@@ -155,6 +173,9 @@ class DocumentProcessingController
         return $run;
     }
 
+    /**
+     * Định dạng dữ liệu tóm tắt của một lượt xử lý tài liệu để trả về API.
+     */
     private function runSummary(DocumentProcessingRun $run, bool $includeCounts = false): array
     {
         $summary = [
@@ -178,12 +199,18 @@ class DocumentProcessingController
         return $summary;
     }
 
+    /**
+     * Kiểm tra tài liệu thuộc khóa học và người dùng là giảng viên sở hữu khóa học.
+     */
     private function ensureOwner(Request $request, Course $course, TeachingDocument $document): void
     {
         abort_unless($document->course_id === $course->id, 404);
         $this->ensureCourseOwner($request, $course);
     }
 
+    /**
+     * Kiểm tra người dùng hiện tại là giảng viên sở hữu khóa học.
+     */
     private function ensureCourseOwner(Request $request, Course $course): void
     {
         // Lecturer role middleware does not establish ownership of this particular course.

@@ -13,6 +13,9 @@ use Illuminate\Http\Request;
 
 class StudentStudyQaController
 {
+    /**
+     * Xử lý câu hỏi học tập của người dùng dựa trên giáo trình khóa học và ghi nhận sự kiện học tập.
+     */
     public function ask(
         Request $request,
         Course $course,
@@ -97,6 +100,9 @@ class StudentStudyQaController
         ]);
     }
 
+    /**
+     * Bổ sung tên tài liệu gốc cho các trích dẫn nguồn trả về từ dịch vụ AI.
+     */
     private function enrichCitations(Course $course, array $citations): array
     {
         $docIds = collect($citations)

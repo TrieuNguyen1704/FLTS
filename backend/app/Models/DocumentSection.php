@@ -26,9 +26,8 @@ class DocumentSection extends Model
     ];
 
     /**
-     * Chapter scope of whole-document generation: the chosen sections of the documents' latest
-     * processing runs plus every section below them, as "<document_id>:<section_key>" (the AI
-     * service filters chunks by these). Null when a chosen section is not in those documents.
+     * Tính danh sách khóa phạm vi `<document_id>:<section_key>` cho các chương được chọn và các mục con;
+     * trả về null nếu có mục không thuộc các tài liệu của khóa học.
      *
      * @param  array<int>  $documentIds
      * @param  array<int>  $sectionIds
@@ -79,21 +78,25 @@ class DocumentSection extends Model
         return array_values(array_unique($keys));
     }
 
+    /** Quan hệ tới lượt xử lý tài liệu chứa mục này. */
     public function processingRun(): BelongsTo
     {
         return $this->belongsTo(DocumentProcessingRun::class, 'document_processing_run_id');
     }
 
+    /** Quan hệ tới mục cha trực tiếp trong cây mục lục tài liệu. */
     public function parent(): BelongsTo
     {
         return $this->belongsTo(self::class, 'parent_id');
     }
 
+    /** Quan hệ tới các mục con trực tiếp sắp xếp theo thứ tự xuất hiện. */
     public function children(): HasMany
     {
         return $this->hasMany(self::class, 'parent_id')->orderBy('order_index');
     }
 
+    /** Quan hệ tới các đoạn văn bản (chunks) thuộc mục tài liệu này. */
     public function chunks(): HasMany
     {
         return $this->hasMany(DocumentChunk::class);

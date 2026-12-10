@@ -23,11 +23,17 @@ class GenerateFlashcardLearningObject implements ShouldQueue
     public int $timeout = 1800;
     public bool $failOnTimeout = true;
 
+    /**
+     * Khởi tạo job tạo học liệu Flashcard và đẩy vào hàng đợi generation.
+     */
     public function __construct(public int $runId)
     {
         $this->onQueue('generation');
     }
 
+    /**
+     * Thực thi quá trình gọi AI sinh bộ thẻ Flashcard và lưu kết quả phiên bản mới.
+     */
     public function handle(RagService $rag): void
     {
         $run = LearningObjectGenerationRun::with('learningObject.course')->findOrFail($this->runId);
@@ -53,6 +59,9 @@ class GenerateFlashcardLearningObject implements ShouldQueue
         }
     }
 
+    /**
+     * Lưu kết quả Flashcard đã sinh vào cơ sở dữ liệu và cập nhật trạng thái hoàn tất cho lần chạy.
+     */
     private function persistResult(LearningObjectGenerationRun $run, array $generated): void
     {
         $payload = $generated['flashcards'] ?? null;
@@ -90,6 +99,9 @@ class GenerateFlashcardLearningObject implements ShouldQueue
         });
     }
 
+    /**
+     * Đánh dấu lần chạy tạo học liệu thất bại kèm mã lỗi và thông báo cho người dùng.
+     */
     private function markFailed(LearningObjectGenerationRun $run, string $code, string $message): void
     {
         $run->update([
@@ -100,6 +112,9 @@ class GenerateFlashcardLearningObject implements ShouldQueue
         ]);
     }
 
+    /**
+     * Xử lý khi job bị lỗi hoặc quá thời gian bằng cách chuyển trạng thái lần chạy sang thất bại.
+     */
     public function failed(?Throwable $exception): void
     {
         $run = LearningObjectGenerationRun::find($this->runId);

@@ -10,10 +10,16 @@ class PasswordResetMail extends Mailable
 {
     use Queueable, SerializesModels;
 
+    /**
+     * Khởi tạo mailable đặt lại mật khẩu với email và token xác thực.
+     */
     public function __construct(public string $email, public string $token)
     {
     }
 
+    /**
+     * Xây dựng nội dung email đặt lại mật khẩu kèm đường dẫn xác nhận token trên frontend.
+     */
     public function build(): self
     {
         // The local Mailpit service makes the reset link inspectable without exposing an SMTP provider or secrets.

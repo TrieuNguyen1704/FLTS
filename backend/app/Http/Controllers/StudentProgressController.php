@@ -26,6 +26,9 @@ class StudentProgressController
         'slide_completed',
     ];
 
+    /**
+     * Trả về bảng tổng quan tiến độ học tập của sinh viên trên tất cả khóa học đã ghi danh.
+     */
     public function dashboard(Request $request): JsonResponse
     {
         $student = $request->user();
@@ -55,6 +58,9 @@ class StudentProgressController
         ]);
     }
 
+    /**
+     * Lấy chi tiết tiến độ học tập của sinh viên trong một khóa học cụ thể.
+     */
     public function course(Request $request, Course $course): JsonResponse
     {
         $student = $request->user();
@@ -67,6 +73,9 @@ class StudentProgressController
         return response()->json(['course' => $progress]);
     }
 
+    /**
+     * Lấy danh sách khóa học sinh viên đã ghi danh kèm các học liệu đã xuất bản thuộc lớp học phần của sinh viên.
+     */
     private function coursesFor(User $student): Collection
     {
         return $student->enrolledCourses()
@@ -86,6 +95,9 @@ class StudentProgressController
             });
     }
 
+    /**
+     * Tải toàn bộ sự kiện, lượt làm quiz, phiên học và kiểm tra flashcard của sinh viên theo các khóa học.
+     */
     private function loadProgressData(User $student, Collection $courses): array
     {
         $courseIds = $courses->pluck('id');
@@ -120,6 +132,9 @@ class StudentProgressController
         ];
     }
 
+    /**
+     * Tính toán tóm tắt tiến độ của sinh viên trong một khóa học.
+     */
     private function courseProgress(Course $course, array $data): array
     {
         $objects = $course->learningObjects->map(fn (LearningObject $object) => $this->objectProgress($course, $object, $data))->values();
@@ -149,6 +164,9 @@ class StudentProgressController
         ];
     }
 
+    /**
+     * Tổng hợp trạng thái tham gia, điểm số và thống kê chi tiết cho từng học liệu.
+     */
     private function objectProgress(Course $course, LearningObject $object, array $data): array
     {
         $events = $data['events']->where('learning_object_id', $object->id);
@@ -213,6 +231,9 @@ class StudentProgressController
         ];
     }
 
+    /**
+     * Định dạng 8 hoạt động học tập gần nhất của sinh viên kèm liên kết điều hướng.
+     */
     private function recentActivity(Collection $events, Collection $courses): Collection
     {
         $courseMap = $courses->keyBy('id');
@@ -235,6 +256,9 @@ class StudentProgressController
         })->values();
     }
 
+    /**
+     * Tạo đường dẫn frontend tới trang học tập tương ứng với loại học liệu.
+     */
     private function targetUrl(int $courseId, LearningObject $object): string
     {
         return match ($object->type) {
@@ -246,6 +270,9 @@ class StudentProgressController
         };
     }
 
+    /**
+     * Đếm đệ quy tổng số nút trong cây sơ đồ tư duy.
+     */
     private function countNodes(?array $node): int
     {
         if (!$node) {

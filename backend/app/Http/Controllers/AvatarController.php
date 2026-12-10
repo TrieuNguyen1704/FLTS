@@ -18,6 +18,7 @@ class AvatarController
 
     private const COVER = [1200, 300];
 
+    /** Tải lên, xử lý cắt ảnh và lưu ảnh đại diện mới cho người dùng. */
     public function store(Request $request): JsonResponse
     {
         $file = $this->encode($request, 'avatar', self::AVATAR);
@@ -31,6 +32,7 @@ class AvatarController
         return response()->json(['user' => $user->fresh(), 'message' => 'Đã cập nhật ảnh đại diện.']);
     }
 
+    /** Xóa ảnh đại diện hiện tại của người dùng. */
     public function destroy(Request $request): JsonResponse
     {
         $user = $request->user();
@@ -40,6 +42,7 @@ class AvatarController
         return response()->json(['user' => $user->fresh(), 'message' => 'Đã gỡ ảnh đại diện.']);
     }
 
+    /** Tải lên, xử lý cắt ảnh và lưu ảnh bìa mới cho hồ sơ người dùng. */
     public function storeCover(Request $request): JsonResponse
     {
         $file = $this->encode($request, 'cover', self::COVER);
@@ -54,6 +57,7 @@ class AvatarController
         return response()->json(['user' => $user->fresh(), 'message' => 'Đã cập nhật ảnh bìa.']);
     }
 
+    /** Xóa ảnh bìa hiện tại khỏi hồ sơ người dùng. */
     public function destroyCover(Request $request): JsonResponse
     {
         $user = $request->user();
@@ -65,6 +69,7 @@ class AvatarController
         return response()->json(['user' => $user->fresh(), 'message' => 'Đã gỡ ảnh bìa.']);
     }
 
+    /** Phục vụ tệp ảnh đại diện hoặc ảnh bìa định dạng WebP từ bộ nhớ cục bộ. */
     public function show(string $file): BinaryFileResponse
     {
         abort_unless(preg_match('/^[a-f0-9]{32}\.webp$/', $file) === 1 && Storage::disk('local')->exists('avatars/'.$file), 404);
@@ -76,7 +81,7 @@ class AvatarController
         ]);
     }
 
-    /** Centre-crop the uploaded field to the target ratio, scale, save as WebP; returns the file name. */
+    /** Cắt ảnh từ giữa theo tỷ lệ đích, thu phóng, mã hóa WebP và trả về tên tệp. */
     private function encode(Request $request, string $field, array $size): string|JsonResponse
     {
         $label = $field === 'cover' ? 'Ảnh bìa' : 'Ảnh đại diện';
@@ -111,6 +116,7 @@ class AvatarController
         return $file;
     }
 
+    /** Xóa tệp ảnh cũ khỏi đĩa lưu trữ cục bộ nếu tồn tại. */
     private function delete(?string $file): void
     {
         if ($file) {

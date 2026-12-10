@@ -27,6 +27,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ClassSessionController;
 use Illuminate\Support\Facades\Route;
 
+// Nhóm route công khai: kiểm tra sức khỏe hệ thống và xác thực tài khoản
 Route::get('/health', fn () => response()->json(['status' => 'ok', 'service' => 'laravel-api']));
 Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:auth-register');
 Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:auth-login');
@@ -41,6 +42,7 @@ Route::get('/calendar/feed/{token}.ics', [ClassSessionController::class, 'feed']
 // Profile pictures have random names and are shown in <img> tags, which cannot send the token.
 Route::get('/avatars/{file}', [AvatarController::class, 'show']);
 
+// Nhóm route yêu cầu xác thực Bearer token qua middleware auth.token
 // Every product route below resolves the bearer token before a controller can trust $request->user().
 Route::middleware('auth.token')->group(function () {
     Route::get('/auth/me', [AuthController::class, 'me']);
@@ -70,6 +72,7 @@ Route::middleware('auth.token')->group(function () {
     Route::get('/system/announcement', [AdminSettingsController::class, 'announcement']);
     Route::get('/me/ai-quota', [AdminSettingsController::class, 'quotaStatus']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);
+    // Nhóm route quản trị hệ thống (chỉ dành cho admin)
     Route::get('/admin/dashboard', AdminDashboardController::class)->middleware('role:admin');
     Route::get('/admin/users', [AdminUserController::class, 'index'])->middleware('role:admin');
     Route::get('/admin/users/{user}', [AdminUserController::class, 'show'])->middleware('role:admin');
@@ -97,6 +100,7 @@ Route::middleware('auth.token')->group(function () {
     Route::post('/courses/{course}/enrollments', [CourseController::class, 'enroll'])->middleware('role:lecturer');
     Route::delete('/courses/{course}/enrollments/{student}', [CourseController::class, 'unenroll'])->middleware('role:lecturer');
     Route::post('/courses/join', [CourseController::class, 'join'])->middleware('role:student');
+    // Nhóm route quản lý lớp học phần thuộc khóa học (chỉ dành cho giảng viên sở hữu)
     // Epic "Lớp học phần" C1: class sections of a course, managed by the course owner only.
     Route::prefix('/courses/{course}/class-sections')->middleware('role:lecturer')->scopeBindings()->group(function () {
         Route::get('/', [ClassSectionController::class, 'index']);
@@ -157,6 +161,7 @@ Route::middleware('auth.token')->group(function () {
     Route::post('/courses/{course}/learning-objects/{learningObject}/flashcard-tests/{attempt}/submit', [FlashcardStudyController::class, 'submitTest'])->middleware('role:student');
     Route::get('/courses/{course}/learning-objects/{learningObject}/flashcard-tests', [FlashcardStudyController::class, 'testHistory'])->middleware('role:student');
     Route::post('/courses/{course}/learning-objects/{learningObject}/events', [LearningEventController::class, 'store'])->middleware('role:student');
+    // Nhóm route thống kê và phân tích học tập của khóa học (chỉ dành cho giảng viên)
     Route::prefix('/courses/{course}/learning-analytics')->middleware('role:lecturer')->group(function () {
         Route::get('/', [LearningAnalyticsController::class, 'show']);
         Route::get('/students', [LearningAnalyticsController::class, 'students']);

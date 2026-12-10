@@ -8,8 +8,14 @@ use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
+/**
+ * Seeder khởi tạo dữ liệu mẫu ban đầu cho môi trường phát triển và demo.
+ */
 class DatabaseSeeder extends Seeder
 {
+    /**
+     * Tạo tài khoản mẫu (giảng viên, sinh viên, quản trị viên), khóa học và lớp học phần mặc định.
+     */
     public function run(): void
     {
         // firstOrCreate keeps container restarts from creating duplicate demo identities.

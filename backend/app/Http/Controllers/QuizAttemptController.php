@@ -14,6 +14,9 @@ use Illuminate\Support\Facades\DB;
 
 class QuizAttemptController
 {
+    /**
+     * Bắt đầu hoặc tiếp tục lượt làm bài kiểm tra đang dở của sinh viên.
+     */
     public function start(Request $request, Course $course, LearningObject $learningObject): JsonResponse
     {
         $this->ensureStudentAccess($request, $course, $learningObject);
@@ -48,6 +51,9 @@ class QuizAttemptController
         ], 201);
     }
 
+    /**
+     * Lưu bản nháp câu trả lời của sinh viên hoặc tự động nộp nếu bài đã hết giờ.
+     */
     public function saveDraft(Request $request, Course $course, LearningObject $learningObject, QuizAttempt $attempt): JsonResponse
     {
         $this->ensureStudentAccess($request, $course, $learningObject);
@@ -77,6 +83,9 @@ class QuizAttemptController
         return response()->json(['attempt' => $this->attemptSummary($attempt->fresh(), true), 'server_time' => now()]);
     }
 
+    /**
+     * Nộp bài kiểm tra, chấm điểm và ghi nhận sự kiện hoàn thành bài kiểm tra.
+     */
     public function submit(Request $request, Course $course, LearningObject $learningObject, QuizAttempt $attempt): JsonResponse
     {
         $this->ensureStudentAccess($request, $course, $learningObject);
@@ -110,6 +119,9 @@ class QuizAttemptController
         ]);
     }
 
+    /**
+     * Lấy lịch sử các lượt làm bài kiểm tra đã hoàn thành của sinh viên.
+     */
     public function history(Request $request, Course $course, LearningObject $learningObject): JsonResponse
     {
         $this->ensureStudentAccess($request, $course, $learningObject);
@@ -129,6 +141,9 @@ class QuizAttemptController
         ]);
     }
 
+    /**
+     * Chấm điểm, lưu chi tiết câu trả lời và đánh dấu hoàn thành lượt làm bài trong giao dịch.
+     */
     private function completeAttempt(QuizAttempt $attempt, Collection $questions, Collection $answers, bool $autoSubmitted): array
     {
         $submitted = $answers->keyBy('question_id');
@@ -170,6 +185,9 @@ class QuizAttemptController
         return $results;
     }
 
+    /**
+     * Xác thực danh sách câu trả lời gửi lên khớp với câu hỏi và lựa chọn của bài kiểm tra.
+     */
     private function validatedAnswers(Request $request, Collection $questions, bool $requireEveryQuestion): Collection
     {
         $data = $request->validate([
@@ -191,6 +209,9 @@ class QuizAttemptController
         return $answers;
     }
 
+    /**
+     * Tạo payload bài kiểm tra cho sinh viên (ẩn đáp án đúng và giải thích).
+     */
     private function studentQuiz(LearningObject $object, $quiz): array
     {
         return [
@@ -212,6 +233,9 @@ class QuizAttemptController
         ];
     }
 
+    /**
+     * Định dạng thông tin tóm tắt của một lượt làm bài kiểm tra.
+     */
     private function attemptSummary(QuizAttempt $attempt, bool $withDraft = false): array
     {
         $summary = [
@@ -229,16 +253,25 @@ class QuizAttemptController
         return $summary;
     }
 
+    /**
+     * Kiểm tra lượt làm bài đã quá thời hạn quy định hay chưa.
+     */
     private function isExpired(QuizAttempt $attempt): bool
     {
         return $attempt->expires_at !== null && now()->greaterThanOrEqualTo($attempt->expires_at);
     }
 
+    /**
+     * Kiểm tra lượt làm bài thuộc về đúng bài kiểm tra và sinh viên hiện tại.
+     */
     private function ensureAttemptOwner(Request $request, int $quizId, QuizAttempt $attempt): void
     {
         abort_unless($attempt->quiz_id === $quizId && $attempt->student_id === $request->user()->id, 404);
     }
 
+    /**
+     * Kiểm tra học liệu là quiz đã xuất bản và sinh viên thuộc lớp học phần được phép truy cập.
+     */
     private function ensureStudentAccess(Request $request, Course $course, LearningObject $object): void
     {
         abort_unless($object->course_id === $course->id && $object->status === 'published' && $object->type === 'quiz', 404);
@@ -246,6 +279,9 @@ class QuizAttemptController
         app(ClassSectionScope::class)->ensureStudentCanReach($course, $request->user(), $object);
     }
 
+    /**
+     * Lấy bản ghi Quiz từ phiên bản đã xuất bản của học liệu.
+     */
     private function publishedQuiz(LearningObject $object)
     {
         $version = $object->publishedVersion()->with('quiz.questions.options')->first();

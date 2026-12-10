@@ -13,6 +13,9 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DocumentController
 {
+    /**
+     * Lấy danh sách tài liệu của khóa học kèm tóm tắt trích xuất và danh sách chương.
+     */
     public function index(Request $request, Course $course): JsonResponse
     {
         $this->ensureOwner($request, $course);
@@ -43,7 +46,9 @@ class DocumentController
         return response()->json(['documents' => $documents]);
     }
 
-    /** GET /api/settings/documents: upload limits the SPA shows and checks before sending a file. */
+    /**
+     * Trả về cấu hình giới hạn tải lên tài liệu (dung lượng tối đa và phần mở rộng).
+     */
     public function settings(): JsonResponse
     {
         return response()->json([
@@ -54,8 +59,7 @@ class DocumentController
     }
 
     /**
-     * Page and chunk figures of the latest processing run (8a). skipped_pages are pages read
-     * without a text layer, usually scans or images, whose content the materials will not use.
+     * Tổng hợp số liệu trang, trang OCR, trang bỏ qua và số chunk từ lần xử lý mới nhất.
      */
     public static function extractionSummary(TeachingDocument $document): ?array
     {
@@ -79,6 +83,9 @@ class DocumentController
         ];
     }
 
+    /**
+     * Lưu tệp tài liệu giảng dạy mới vào khóa học ở trạng thái chờ xử lý.
+     */
     public function store(Request $request, Course $course): JsonResponse
     {
         $this->ensureOwner($request, $course);
@@ -112,6 +119,9 @@ class DocumentController
         return response()->json(['document' => $document], 201);
     }
 
+    /**
+     * Tải xuống tệp gốc của tài liệu thuộc khóa học.
+     */
     public function download(Request $request, Course $course, TeachingDocument $document): StreamedResponse
     {
         $this->ensureOwner($request, $course);
@@ -119,6 +129,9 @@ class DocumentController
         return Storage::disk('local')->download($document->stored_path, $document->original_name);
     }
 
+    /**
+     * Xóa tài liệu khỏi khóa học, đồng thời dọn vector trên kho tìm kiếm nếu đã xử lý.
+     */
     public function destroy(Request $request, Course $course, TeachingDocument $document, RagService $rag): JsonResponse
     {
         $this->ensureOwner($request, $course);
@@ -142,6 +155,9 @@ class DocumentController
         return response()->json(['message' => 'Đã xóa tài liệu.']);
     }
 
+    /**
+     * Kiểm tra người dùng hiện tại là giảng viên sở hữu khóa học.
+     */
     private function ensureOwner(Request $request, Course $course): void
     {
         // File endpoints repeat ownership validation because route parameters alone do not authorize a resource.

@@ -8,6 +8,9 @@ use App\Models\User;
 
 class LearningEventRecorder
 {
+    /**
+     * Ghi nhận sự kiện học tập của người dùng với hỗ trợ chống trùng lặp theo request_id.
+     */
     public function record(User $user, LearningObject $object, string $eventType, array $metadata = [], ?string $requestId = null): LearningEvent
     {
         if ($requestId) {

@@ -23,12 +23,18 @@ class GenerateQuizLearningObject implements ShouldQueue
     public int $timeout = 1800;
     public bool $failOnTimeout = true;
 
+    /**
+     * Khởi tạo job tạo học liệu Quiz và đẩy vào hàng đợi generation.
+     */
     public function __construct(public int $runId)
     {
         // Quiz generation is interactive work and must never wait behind long document ingestion jobs.
         $this->onQueue('generation');
     }
 
+    /**
+     * Thực thi quá trình gọi AI sinh bộ câu hỏi Quiz và lưu kết quả phiên bản mới.
+     */
     public function handle(RagService $rag): void
     {
         $run = LearningObjectGenerationRun::with('learningObject.course')->findOrFail($this->runId);
@@ -54,6 +60,9 @@ class GenerateQuizLearningObject implements ShouldQueue
         }
     }
 
+    /**
+     * Lưu kết quả Quiz đã sinh vào phiên bản mới và khởi tạo bản ghi Quiz ban đầu nếu chưa có.
+     */
     private function persistResult(LearningObjectGenerationRun $run, array $generated): void
     {
         $payload = $generated['quiz'] ?? null;
@@ -99,6 +108,9 @@ class GenerateQuizLearningObject implements ShouldQueue
         });
     }
 
+    /**
+     * Tạo danh sách câu hỏi và đáp án lựa chọn tương ứng cho bản ghi Quiz.
+     */
     private function replaceQuestions(Quiz $quiz, array $questions): void
     {
         foreach (array_values($questions) as $questionIndex => $questionData) {
@@ -119,6 +131,9 @@ class GenerateQuizLearningObject implements ShouldQueue
         }
     }
 
+    /**
+     * Trích xuất ảnh chụp dữ liệu câu hỏi và cấu hình hiện tại của một Quiz.
+     */
     private function contentSnapshot(Quiz $quiz): array
     {
         return [
@@ -137,6 +152,9 @@ class GenerateQuizLearningObject implements ShouldQueue
         ];
     }
 
+    /**
+     * Chuẩn hóa dữ liệu Quiz do AI trả về kèm tham số cấu hình để lưu làm nội dung phiên bản.
+     */
     private function generatedSnapshot(array $payload, array $parameters): array
     {
         return [
@@ -155,6 +173,9 @@ class GenerateQuizLearningObject implements ShouldQueue
         ];
     }
 
+    /**
+     * Đánh dấu lần chạy tạo Quiz thất bại kèm mã lỗi và thông báo cho người dùng.
+     */
     private function markFailed(LearningObjectGenerationRun $run, string $code, string $message): void
     {
         $run->update([
@@ -165,6 +186,9 @@ class GenerateQuizLearningObject implements ShouldQueue
         ]);
     }
 
+    /**
+     * Xử lý khi job bị lỗi hoặc quá thời gian bằng cách chuyển trạng thái lần chạy sang thất bại.
+     */
     public function failed(?Throwable $exception): void
     {
         $run = LearningObjectGenerationRun::find($this->runId);

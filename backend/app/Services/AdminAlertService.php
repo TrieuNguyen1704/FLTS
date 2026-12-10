@@ -8,10 +8,16 @@ use Illuminate\Support\Facades\Log;
 
 class AdminAlertService
 {
+    /**
+     * Khởi tạo dịch vụ gửi cảnh báo quản trị với cấu hình hệ thống.
+     */
     public function __construct(private SystemSettingService $settings)
     {
     }
 
+    /**
+     * Gửi thông báo cảnh báo qua webhook đã cấu hình cho một sự kiện quản trị.
+     */
     public function send(string $event, string $title, array $context = []): bool
     {
         $webhookUrl = trim($this->settings->getString('alert_webhook_url'));
@@ -35,6 +41,9 @@ class AdminAlertService
         }
     }
 
+    /**
+     * Gửi cảnh báo khi có giảng viên mới đăng ký đang chờ phê duyệt nếu tính năng được bật.
+     */
     public function notifyPendingLecturer(User $user): void
     {
         if (! $this->settings->getBool('alert_on_pending_lecturer')) {

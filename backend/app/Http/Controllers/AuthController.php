@@ -19,6 +19,7 @@ use Illuminate\Support\Str;
 
 class AuthController
 {
+    /** Đăng ký tài khoản mới cho sinh viên hoặc giảng viên và gửi email xác minh. */
     public function register(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -52,7 +53,7 @@ class AuthController
         return response()->json(['user' => $user, 'message' => $message], 201);
     }
 
-    /** Opened from the link in the welcome email; lands on the login page either way. */
+    /** Xác minh email từ liên kết trong thư chào mừng và chuyển hướng về trang đăng nhập. */
     public function verifyEmail(Request $request, User $user): RedirectResponse
     {
         $login = rtrim((string) env('FRONTEND_URL', 'http://localhost:8080'), '/').'/login?';
@@ -67,6 +68,7 @@ class AuthController
         return redirect($login.http_build_query(['verified' => '1', 'email' => $user->email]));
     }
 
+    /** Gửi lại email kích hoạt nếu tài khoản tồn tại, chưa xác minh và chưa bị khóa. */
     public function resendVerification(Request $request): JsonResponse
     {
         $data = $request->validate(['email' => ['required', 'email']]);
@@ -79,6 +81,7 @@ class AuthController
         return response()->json(['message' => 'Nếu email thuộc một tài khoản chưa kích hoạt, thư kích hoạt mới đã được gửi.']);
     }
 
+    /** Gửi email chào mừng kèm liên kết xác minh tới người dùng mới đăng ký. */
     private function sendVerificationMail(User $user): void
     {
         try {
@@ -89,6 +92,7 @@ class AuthController
         }
     }
 
+    /** Xác thực thông tin đăng nhập, kiểm tra trạng thái tài khoản và cấp API token. */
     public function login(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -124,11 +128,13 @@ class AuthController
         return response()->json(['token' => $token, 'user' => $user]);
     }
 
+    /** Trả về thông tin tài khoản của người dùng đang đăng nhập. */
     public function me(Request $request): JsonResponse
     {
         return response()->json(['user' => $request->user()]);
     }
 
+    /** Cập nhật tên hiển thị, hồ sơ cá nhân và các tùy chọn riêng tư của người dùng. */
     public function updateProfile(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -170,6 +176,7 @@ class AuthController
         return response()->json(['user' => $user, 'message' => 'Đã cập nhật thông tin tài khoản.']);
     }
 
+    /** Đổi mật khẩu tài khoản hiện tại và thu hồi phiên đăng nhập đang hoạt động. */
     public function changePassword(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -190,6 +197,7 @@ class AuthController
         return response()->json(['message' => 'Đã đổi mật khẩu. Vui lòng đăng nhập lại.']);
     }
 
+    /** Đăng xuất người dùng bằng cách xóa token xác thực hiện tại. */
     public function logout(Request $request): JsonResponse
     {
         // This demo supports one active token per account; clearing it revokes the current session.
@@ -197,6 +205,7 @@ class AuthController
         return response()->json(['message' => 'Đã đăng xuất.']);
     }
 
+    /** Tạo mã đặt lại mật khẩu và gửi liên kết qua email cho tài khoản đang hoạt động. */
     public function requestPasswordReset(Request $request): JsonResponse
     {
         $data = $request->validate(['email' => ['required', 'email']]);
@@ -216,6 +225,7 @@ class AuthController
         return response()->json(['message' => 'Nếu email thuộc một tài khoản đang hoạt động, liên kết đặt lại mật khẩu đã được gửi.']);
     }
 
+    /** Đặt lại mật khẩu mới bằng token hợp lệ và thu hồi toàn bộ phiên đăng nhập cũ. */
     public function resetPassword(Request $request): JsonResponse
     {
         $data = $request->validate([

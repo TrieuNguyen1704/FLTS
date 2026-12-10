@@ -28,6 +28,9 @@ class SystemSettingService
         'alert_on_failed_jobs_threshold' => ['type' => 'int', 'default' => 3],
     ];
 
+    /**
+     * Lấy toàn bộ cấu hình hệ thống sau khi gộp giá trị đã lưu với giá trị mặc định.
+     */
     public function all(): array
     {
         $stored = $this->loadStored();
@@ -42,6 +45,9 @@ class SystemSettingService
         return $result;
     }
 
+    /**
+     * Lấy giá trị cấu hình theo khóa và ép kiểu theo schema, trả về mặc định nếu chưa lưu.
+     */
     public function get(string $key, mixed $default = null): mixed
     {
         if (! array_key_exists($key, self::SCHEMA)) {
@@ -60,21 +66,33 @@ class SystemSettingService
         return $this->castValue($key, $record->value);
     }
 
+    /**
+     * Lấy giá trị cấu hình dạng boolean theo khóa.
+     */
     public function getBool(string $key): bool
     {
         return (bool) $this->get($key, self::SCHEMA[$key]['default'] ?? false);
     }
 
+    /**
+     * Lấy giá trị cấu hình dạng số nguyên theo khóa.
+     */
     public function getInt(string $key): int
     {
         return (int) $this->get($key, self::SCHEMA[$key]['default'] ?? 0);
     }
 
+    /**
+     * Lấy giá trị cấu hình dạng chuỗi theo khóa.
+     */
     public function getString(string $key): string
     {
         return (string) $this->get($key, self::SCHEMA[$key]['default'] ?? '');
     }
 
+    /**
+     * Lưu hoặc cập nhật một cấu hình hệ thống theo khóa và người thực hiện.
+     */
     public function set(string $key, mixed $value, ?int $updatedBy = null): void
     {
         if (! array_key_exists($key, self::SCHEMA)) {
@@ -90,6 +108,9 @@ class SystemSettingService
         );
     }
 
+    /**
+     * Cập nhật hàng loạt nhiều cấu hình hệ thống hợp lệ và trả về danh sách cấu hình mới nhất.
+     */
     public function setMany(array $values, ?int $updatedBy = null): array
     {
         foreach ($values as $key => $value) {
@@ -101,6 +122,9 @@ class SystemSettingService
         return $this->all();
     }
 
+    /**
+     * Trả về cấu hình thông báo toàn hệ thống gồm trạng thái bật, nội dung và mức độ.
+     */
     public function announcement(): array
     {
         $all = $this->all();
@@ -112,6 +136,9 @@ class SystemSettingService
         ];
     }
 
+    /**
+     * Kiểm tra giảng viên có được phép tạo học liệu AI dựa trên công tắc hệ thống và hạn mức trong ngày hay không.
+     */
     public function ensureGenerationAllowed(User $lecturer): ?string
     {
         if (! $this->getBool('ai_generation_enabled')) {
@@ -149,6 +176,9 @@ class SystemSettingService
         return null;
     }
 
+    /**
+     * Kiểm tra giảng viên có được phép xử lý tài liệu AI dựa trên công tắc hệ thống và hạn mức trong ngày hay không.
+     */
     public function ensureDocumentProcessingAllowed(User $lecturer): ?string
     {
         if (! $this->getBool('ai_generation_enabled')) {
@@ -175,6 +205,9 @@ class SystemSettingService
         return null;
     }
 
+    /**
+     * Kiểm tra người dùng có được phép hỏi trợ lý AI dựa trên công tắc hệ thống và hạn mức hằng ngày của sinh viên hay không.
+     */
     public function ensureStudyQaAllowed(User $user): ?string
     {
         if (! $this->getBool('ai_generation_enabled')) {
@@ -204,6 +237,9 @@ class SystemSettingService
         return null;
     }
 
+    /**
+     * Tổng hợp hạn mức sử dụng AI trong ngày hiện tại theo vai trò của người dùng.
+     */
     public function quotaSnapshot(User $user): array
     {
         [$start, $end] = $this->vietnamDayRange();
@@ -244,6 +280,9 @@ class SystemSettingService
         return $snapshot;
     }
 
+    /**
+     * Định dạng một mục hạn mức gồm số lượt đã dùng, giới hạn và số lượt còn lại.
+     */
     private function quotaItem(int $used, int $limit): array
     {
         return [
@@ -253,7 +292,11 @@ class SystemSettingService
         ];
     }
 
-    /** @return array{0: \Illuminate\Support\Carbon, 1: \Illuminate\Support\Carbon} */
+    /**
+     * Tính khoảng thời gian đầu ngày và cuối ngày hiện tại theo múi giờ Việt Nam quy đổi về múi giờ ứng dụng.
+     *
+     * @return array{0: \Illuminate\Support\Carbon, 1: \Illuminate\Support\Carbon}
+     */
     private function vietnamDayRange(): array
     {
         $appTz = (string) config('app.timezone', 'Asia/Ho_Chi_Minh');
@@ -265,7 +308,11 @@ class SystemSettingService
         ];
     }
 
-    /** @return array<string, ?string> */
+    /**
+     * Đọc toàn bộ cặp key-value cấu hình đang lưu trong bảng system_settings.
+     *
+     * @return array<string, ?string>
+     */
     private function loadStored(): array
     {
         if (! Schema::hasTable('system_settings')) {
@@ -275,6 +322,9 @@ class SystemSettingService
         return SystemSetting::query()->pluck('value', 'key')->all();
     }
 
+    /**
+     * Chuyển đổi giá trị chuỗi lưu trong cơ sở dữ liệu sang đúng kiểu dữ liệu khai báo trong schema.
+     */
     private function castValue(string $key, ?string $raw): bool|int|string
     {
         $spec = self::SCHEMA[$key];
@@ -291,6 +341,9 @@ class SystemSettingService
         };
     }
 
+    /**
+     * Chuẩn hóa và chuyển giá trị cấu hình thành chuỗi để lưu vào cơ sở dữ liệu.
+     */
     private function serializeValue(string $key, mixed $value): string
     {
         $spec = self::SCHEMA[$key];

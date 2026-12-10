@@ -22,6 +22,9 @@ class LearningEventController
         'slide_completed',
     ];
 
+    /**
+     * Ghi nhận sự kiện học tập từ phía client (mở học liệu, hoàn thành mindmap hoặc slide).
+     */
     public function store(Request $request, Course $course, LearningObject $learningObject, LearningEventRecorder $recorder): JsonResponse
     {
         abort_unless($learningObject->course_id === $course->id && $learningObject->status === 'published', 404);
@@ -39,8 +42,7 @@ class LearningEventController
     }
 
     /**
-     * Client metadata is stored as JSON on every event row, so its shape is bounded to stop a client
-     * from inflating the events table: key count, nesting depth and encoded size.
+     * Kiểm tra giới hạn số khóa, độ sâu lồng nhau và dung lượng JSON của metadata sự kiện.
      */
     private function metadataWithinLimits(string $attribute, mixed $value, Closure $fail): void
     {
@@ -59,6 +61,9 @@ class LearningEventController
         }
     }
 
+    /**
+     * Đếm đệ quy tổng số khóa trong mảng metadata.
+     */
     private function countKeys(array $value): int
     {
         $count = count($value);
@@ -68,6 +73,9 @@ class LearningEventController
         return $count;
     }
 
+    /**
+     * Tính độ sâu lồng nhau tối đa của mảng metadata.
+     */
     private function depth(array $value): int
     {
         $deepest = 0;

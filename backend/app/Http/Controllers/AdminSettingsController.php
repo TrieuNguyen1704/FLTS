@@ -16,6 +16,7 @@ use Illuminate\Support\Str;
 
 class AdminSettingsController
 {
+    /** Trả về cấu hình hệ thống hiện tại cùng danh sách giảng viên và khóa học sử dụng nhiều nhất. */
     public function show(SystemSettingService $settings): JsonResponse
     {
         return response()->json([
@@ -27,6 +28,7 @@ class AdminSettingsController
         ]);
     }
 
+    /** Cập nhật cấu hình hệ thống, thông báo, cảnh báo và ghi nhật ký kiểm toán. */
     public function update(Request $request, SystemSettingService $settings): JsonResponse
     {
         $data = $request->validate([
@@ -62,6 +64,7 @@ class AdminSettingsController
         ]);
     }
 
+    /** Gửi cảnh báo thử nghiệm tới webhook đã cấu hình để kiểm tra kết nối. */
     public function testAlert(Request $request, SystemSettingService $settings, AdminAlertService $alerts): JsonResponse
     {
         if (trim($settings->getString('alert_webhook_url')) === '') {
@@ -85,16 +88,19 @@ class AdminSettingsController
         ]);
     }
 
+    /** Lấy thông tin thông báo toàn hệ thống hiện tại. */
     public function announcement(SystemSettingService $settings): JsonResponse
     {
         return response()->json($settings->announcement());
     }
 
+    /** Trả về trạng thái hạn mức sử dụng AI hiện tại của người dùng. */
     public function quotaStatus(Request $request, SystemSettingService $settings): JsonResponse
     {
         return response()->json($settings->quotaSnapshot($request->user()));
     }
 
+    /** Lấy top 5 giảng viên có mức độ sử dụng xử lý tài liệu và sinh học liệu cao nhất. */
     private function topLecturers(): array
     {
         $lecturers = User::query()
@@ -139,6 +145,7 @@ class AdminSettingsController
         return $lecturers->all();
     }
 
+    /** Lấy top 5 khóa học có mức độ sử dụng xử lý tài liệu và sinh học liệu cao nhất. */
     private function topCourses(): array
     {
         $courses = Course::query()

@@ -12,6 +12,7 @@ class LearningObjectGenerationRun extends Model
         'error_code', 'error_message', 'started_at', 'finished_at',
     ];
 
+    /** Khai báo ép kiểu tham số sinh nội dung và thời gian bắt đầu/kết thúc. */
     protected function casts(): array
     {
         return [
@@ -21,6 +22,7 @@ class LearningObjectGenerationRun extends Model
         ];
     }
 
+    /** Quan hệ tới học liệu được sinh nội dung trong lượt chạy này. */
     public function learningObject(): BelongsTo
     {
         return $this->belongsTo(LearningObject::class);

@@ -13,10 +13,16 @@ class WelcomeMail extends Mailable
 {
     use Queueable, SerializesModels;
 
+    /**
+     * Khởi tạo mailable chào mừng và kích hoạt tài khoản cho người dùng mới.
+     */
     public function __construct(public User $user)
     {
     }
 
+    /**
+     * Xây dựng nội dung email kích hoạt tài khoản với liên kết ký tạm thời có hiệu lực 24 giờ.
+     */
     public function build(): self
     {
         $frontend = rtrim((string) env('FRONTEND_URL', 'http://localhost:8080'), '/');

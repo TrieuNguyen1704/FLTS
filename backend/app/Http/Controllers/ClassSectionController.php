@@ -16,6 +16,7 @@ use Illuminate\Validation\Rule;
  */
 class ClassSectionController
 {
+    /** Lấy danh sách các lớp học phần kèm số lượng sinh viên và học liệu của khóa học. */
     public function index(Request $request, Course $course): JsonResponse
     {
         $this->ensureOwner($request, $course);
@@ -23,6 +24,7 @@ class ClassSectionController
         return response()->json(['class_sections' => $this->sectionsWithCounts($course)]);
     }
 
+    /** Tạo một lớp học phần mới trong khóa học. */
     public function store(Request $request, Course $course): JsonResponse
     {
         $this->ensureOwner($request, $course);
@@ -35,6 +37,7 @@ class ClassSectionController
         ], 201);
     }
 
+    /** Cập nhật thông tin của một lớp học phần thuộc khóa học. */
     public function update(Request $request, Course $course, ClassSection $classSection): JsonResponse
     {
         $this->ensureOwner($request, $course);
@@ -47,6 +50,7 @@ class ClassSectionController
         ]);
     }
 
+    /** Xóa lớp học phần nếu không phải lớp duy nhất và không còn sinh viên hay học liệu. */
     public function destroy(Request $request, Course $course, ClassSection $classSection): JsonResponse
     {
         $this->ensureOwner($request, $course);
@@ -69,6 +73,7 @@ class ClassSectionController
         return response()->json(['message' => 'Đã xóa lớp học phần.']);
     }
 
+    /** Tạo mới mã tham gia cho lớp học phần và đồng bộ trường kế thừa của khóa học. */
     public function regenerateEnrollmentCode(Request $request, Course $course, ClassSection $classSection): JsonResponse
     {
         $this->ensureOwner($request, $course);
@@ -82,6 +87,7 @@ class ClassSectionController
         ]);
     }
 
+    /** Bật hoặc tắt trạng thái cho phép sinh viên tham gia lớp học phần. */
     public function toggleEnrollment(Request $request, Course $course, ClassSection $classSection): JsonResponse
     {
         $this->ensureOwner($request, $course);
@@ -95,6 +101,7 @@ class ClassSectionController
         ]);
     }
 
+    /** Lấy danh sách sinh viên đang theo học trong lớp học phần. */
     public function students(Request $request, Course $course, ClassSection $classSection): JsonResponse
     {
         $this->ensureOwner($request, $course);
@@ -113,6 +120,7 @@ class ClassSectionController
         return response()->json(['class_section' => $this->present($classSection), 'students' => $students]);
     }
 
+    /** Thêm một sinh viên đang hoạt động vào lớp học phần. */
     public function addStudent(Request $request, Course $course, ClassSection $classSection): JsonResponse
     {
         $this->ensureOwner($request, $course);
@@ -141,6 +149,7 @@ class ClassSectionController
         ], $current ? 200 : 201);
     }
 
+    /** Xóa sinh viên khỏi lớp học phần và hủy ghi danh khỏi khóa học. */
     public function removeStudent(Request $request, Course $course, ClassSection $classSection, User $student): JsonResponse
     {
         $this->ensureOwner($request, $course);
@@ -152,7 +161,7 @@ class ClassSectionController
         return response()->json(['message' => 'Đã bớt sinh viên khỏi lớp.']);
     }
 
-    /** Shape shared with CourseController so C3 reads one format everywhere. */
+    /** Chuẩn hóa dữ liệu lớp học phần theo định dạng thống nhất cho API. */
     public static function present(ClassSection $section, bool $withCode = true): array
     {
         $payload = [
@@ -175,12 +184,14 @@ class ClassSectionController
         return $payload;
     }
 
+    /** Lấy toàn bộ lớp học phần của khóa học kèm số lượng sinh viên và học liệu. */
     public static function sectionsWithCounts(Course $course): array
     {
         return $course->classSections()->withCount(['students', 'learningObjects'])->get()
             ->map(fn (ClassSection $section) => self::present($section))->all();
     }
 
+    /** Trả về các quy tắc kiểm tra dữ liệu khi tạo hoặc cập nhật lớp học phần. */
     private function rules(Course $course, ?ClassSection $section = null, bool $partial = false): array
     {
         $required = $partial ? ['sometimes', 'required'] : ['required'];
@@ -195,6 +206,7 @@ class ClassSectionController
         ];
     }
 
+    /** Trả về thông báo lỗi tiếng Việt cho biểu mẫu lớp học phần. */
     private function messages(): array
     {
         return [
@@ -208,6 +220,7 @@ class ClassSectionController
         ];
     }
 
+    /** Kiểm tra người dùng hiện tại có phải giảng viên sở hữu khóa học hay không. */
     private function ensureOwner(Request $request, Course $course): void
     {
         abort_unless($request->user()->role === 'lecturer' && $course->lecturer_id === $request->user()->id, 403);

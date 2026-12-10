@@ -21,6 +21,7 @@ class AdminUserController
         'quizAttempts', 'learningEvents',
     ];
 
+    /** Lấy danh sách người dùng có lọc, sắp xếp và phân trang cho quản trị viên. */
     public function index(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -65,6 +66,7 @@ class AdminUserController
         ]);
     }
 
+    /** Xem chi tiết thông tin tài khoản, khóa học liên quan và nhật ký kiểm toán của người dùng. */
     public function show(User $user): JsonResponse
     {
         $user->loadCount(self::ACCOUNT_COUNTS);
@@ -98,6 +100,7 @@ class AdminUserController
         ]);
     }
 
+    /** Cập nhật vai trò hoặc trạng thái tài khoản người dùng và ghi nhận nhật ký kiểm toán. */
     public function update(Request $request, User $user): JsonResponse
     {
         $data = $request->validate([
@@ -167,6 +170,7 @@ class AdminUserController
         ]);
     }
 
+    /** Thu hồi phiên đăng nhập hiện tại của một tài khoản người dùng. */
     public function revokeSession(Request $request, User $user): JsonResponse
     {
         $actor = $request->user();
@@ -193,6 +197,7 @@ class AdminUserController
         ]);
     }
 
+    /** Gửi lại email xác minh cho tài khoản chưa kích hoạt email. */
     public function resendVerification(Request $request, User $user): JsonResponse
     {
         abort_if($user->email_verified_at !== null, 422, 'Tài khoản này đã xác minh email rồi.');
@@ -219,6 +224,7 @@ class AdminUserController
         ]);
     }
 
+    /** Từ chối tài khoản giảng viên đang chờ duyệt, chuyển sang tạm khóa và gửi email thông báo. */
     public function reject(Request $request, User $user): JsonResponse
     {
         $data = $request->validate([
@@ -264,6 +270,7 @@ class AdminUserController
         ]);
     }
 
+    /** Chuẩn hóa thông tin tài khoản người dùng kèm số liệu tác động để trả về API. */
     private function accountRow(User $user): array
     {
         return [
@@ -279,6 +286,7 @@ class AdminUserController
         ];
     }
 
+    /** Tổng hợp số liệu dữ liệu liên quan của một tài khoản người dùng. */
     private function impact(User $user): array
     {
         return [

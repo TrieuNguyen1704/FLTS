@@ -22,6 +22,9 @@ class LearningRankingController
 {
     private const TOP = 10;
 
+    /**
+     * Trả về thống kê điểm hoạt động và chuỗi ngày học của sinh viên hiện tại.
+     */
     public function activity(Request $request, LearningPoints $points): JsonResponse
     {
         abort_unless($request->user()->role === 'student', 403);
@@ -29,7 +32,9 @@ class LearningRankingController
         return response()->json($points->summary($request->user()->id, CarbonImmutable::today()));
     }
 
-    /** Courses the viewer can open a leaderboard for, with their class sections. */
+    /**
+     * Liệt kê các khóa học và lớp học phần mà người dùng có quyền xem bảng xếp hạng.
+     */
     public function scopes(Request $request): JsonResponse
     {
         $user = $request->user();
@@ -51,6 +56,9 @@ class LearningRankingController
         return response()->json(['courses' => $courses->values()]);
     }
 
+    /**
+     * Lấy bảng xếp hạng điểm học tập theo tuần hoặc tháng của một lớp học phần.
+     */
     public function show(Request $request, Course $course, LearningPoints $points): JsonResponse
     {
         $data = $request->validate([
