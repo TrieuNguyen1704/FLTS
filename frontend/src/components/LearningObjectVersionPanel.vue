@@ -77,7 +77,7 @@ onMounted(load)
       <table class="version-table"><thead><tr><th>Phiên bản</th><th>Nguồn thay đổi</th><th>Nội dung</th><th>Ngày tạo</th><th></th></tr></thead>
         <tbody><tr v-for="version in versions" :key="version.id">
           <td><strong>v{{ version.version_number }}</strong> <span v-if="version.is_published" class="published-label">Đang phát hành</span></td>
-          <td>{{ ({ generated: 'AI tạo', edited: 'Giảng viên chỉnh sửa', restored: 'Khôi phục' })[version.change_type] || version.change_type }}</td>
+          <td>{{ ({ generated: 'AI tạo', edited: 'Giảng viên chỉnh sửa', restored: 'Khôi phục', copied: 'Sao chép từ lớp khác' })[version.change_type] || version.change_type }}</td>
           <td>{{ version.item_count }} {{ ITEM_UNITS[learningObject.type] || 'mục' }}</td><td>{{ new Date(version.created_at).toLocaleString('vi-VN') }}</td>
           <td><BaseButton v-if="!version.is_published" variant="secondary" :disabled="working" @click="restore(version)">Khôi phục</BaseButton></td>
         </tr></tbody>

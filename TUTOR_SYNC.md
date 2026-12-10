@@ -44,10 +44,10 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 
 | Mục | Giá trị |
 |---|---|
-| Commit đã giải thích tới | `76d7721` (Merge PR #101), ngày 09/12/2026 |
+| Commit đã giải thích tới | `60b86d4` (Merge PR #105), ngày 10/12/2026 |
 | Bản bàn giao gia sư làm nền | `sample_document/FLTS_SYSTEM_TUTOR_HANDOVER_PROMPT.md`, commit `9c903bd`, ngày 09/11/2026 |
-| PR đã giải thích kể từ bản nền | Toàn bộ **#36 đến #101**. Các PR chỉ sửa tài liệu (như #44, #60, #64, #88, #89, #100) không có mục K riêng |
-| Cập nhật lần cuối | 09/12/2026, Claude Code |
+| PR đã giải thích kể từ bản nền | Toàn bộ **#36 đến #105**. Các PR chỉ sửa tài liệu hoặc chú thích (như #44, #60, #64, #88, #89, #100, #104, #105) không có mục K riêng |
+| Cập nhật lần cuối | 10/12/2026, Claude Code |
 
 ---
 
@@ -61,7 +61,7 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 | Mục lục PDF (bookmark) | Lấy bookmark nếu có | Bookmark được **chấm chất lượng**. Bookmark kém thì bị bỏ toàn bộ và hệ thống tự suy luận heading | §4 K-03, K-04 |
 | Chặn chủ đề lạc đề | Không có | **TopicGuard**: ngưỡng cosine 0.48 / 0.60 cộng Gemini phán xét, kiểm ở 3 lớp. Trả 422 `TOPIC_NOT_IN_SOURCE` | §4 K-01 |
 | Gói Gemini | Gói miễn phí, hay bị 429 | **Tier 1 trả phí** từ 10/11/2026. Model **không đổi**: `gemini-embedding-2` (768 chiều), `gemini-3.5-flash-lite` | §4 K-02 |
-| Số test | 69 PHPUnit, 61 pytest | **214 PHPUnit / 1448 assertion** (chạy thật ngày 09/12/2026 trên SQLite, nhánh `fix/calendar-copy-admin-badges`). pytest: **149** (đếm ngày 25/11, chưa đếm lại sau PR #91 có thêm `test_study_qa.py`) | `SESSION_HANDOVER.md` §4 |
+| Số test | 69 PHPUnit, 61 pytest | **216 PHPUnit / 1478 assertion** (chạy thật ngày 10/12/2026 trên SQLite, nhánh `feat/learning-object-management`). pytest: **149** (đếm ngày 25/11, chưa đếm lại sau PR #91 có thêm `test_study_qa.py`) | `SESSION_HANDOVER.md` §4 |
 | Lớp học phần | Không có; sinh viên ghi danh thẳng vào khóa | Khóa học → **lớp học phần** → sinh viên. Mỗi khóa có ít nhất một lớp (mặc định "Lớp 1"); mã tham gia thuộc về lớp. Tài liệu và vector vẫn ở mức khóa | §4 K-09 |
 | CI GitHub | `php -l`, PHPUnit, `npm run build` | 5 job: `backend-quality`, `backend`, `backend-mysql`, `frontend`, `ai-service` (pytest với ChromaDB thật, không cần khóa Gemini). `backend` và `frontend` là check bắt buộc để merge. **Từ 11/11 đến 03/12 CI không chạy** do lỗi file workflow; đã sửa ở PR #76 | §4 K-08, K-28 |
 | Rate limit và bảo mật nhập liệu | Không có rate limit | Có giới hạn cho đăng nhập, đăng ký, đặt lại mật khẩu, tạo học liệu, source-preview. Vượt ngưỡng trả 429 `RATE_LIMITED`. Mật khẩu mới cần chữ và số | §4 K-07 |
@@ -81,6 +81,36 @@ và có commit nào trên main mà TUTOR_SYNC.md chưa ghi không.
 ## 4. Nhật ký kiến thức (mới nhất ở trên)
 
 Mỗi mục có: điều gì thay đổi (nói đơn giản), khái niệm mới cần dạy, file liên quan, điều cũ bị lỗi thời, và câu hỏi kiểm tra.
+
+### K-43 · 10/12/2026 · Nhánh `feat/learning-object-management` · Quản lý thư viện học liệu: sao chép sang lớp khác, tìm và lọc, bỏ lưu trữ, lưu trữ hàng loạt
+
+**Chuyện gì xảy ra.** Mục K-43 này nằm sẵn trong PR của nhánh đó. Bốn việc ghi trong `Hỏi đáp - Hạn chế và Phát triển.md` (10/12) được làm luôn:
+- **Sao chép học liệu sang lớp khác** (`POST …/learning-objects/{id}/copy`, body `class_section_id`): tạo học liệu mới ở **trạng thái nháp** trong lớp đích, nội dung lấy từ phiên bản đang xuất bản (chưa xuất bản thì lấy bản mới nhất). **Không gọi AI**, không tốn hạn mức. Chỉ chép trong **cùng khóa học**, vì trích dẫn trỏ vào giáo trình của khóa đó; lớp của khóa khác trả 404. Phiên bản đầu của bản sao có `change_type = copied`.
+- **Cột mới `learning_objects.copied_from_id`** (migration `2026_12_10_000039`, cho phép trống, tự về null khi học liệu gốc bị xóa). Danh sách hiện nhãn "Bản sao".
+- **Bỏ lưu trữ** (`POST …/{id}/unarchive`): học liệu từng xuất bản trở lại "đã xuất bản", chưa từng xuất bản thì về "bản nháp".
+- **Lưu trữ hàng loạt** (`POST …/learning-objects/bulk-archive`, body `ids`, tối đa 200).
+- **Thao tác theo lựa chọn:** mỗi thẻ học liệu chỉ còn ô tick, "Chỉnh sửa & Xem" (và "Kết quả" với Quiz). Tick một hay nhiều mục (hoặc "Chọn tất cả") thì hiện thanh "Đã chọn n học liệu" với Sao chép sang lớp khác, Lưu trữ, Bỏ lưu trữ, Xóa, Bỏ chọn. Sao chép, bỏ lưu trữ và xóa nhiều mục gọi API từng mục; mục lỗi được báo riêng.
+- **Nút "Xóa" toàn app** (`button--danger-ghost`) nay có viền, cùng cỡ nút bên cạnh, chữ đỏ.
+- **Sửa kèm:** quiz bản nháp (ví dụ bản sao mới) trước hiện "— câu hỏi" trên thẻ vì danh sách chỉ đếm câu của quiz đã xuất bản; nay đếm theo phiên bản mới nhất.
+- **Đã kiểm thử trên local** bằng trình duyệt tự động: sao chép quiz Lớp A → Lớp B, lưu trữ, bỏ lưu trữ, xóa bản sao; dữ liệu khớp sau từng bước, không có lỗi console.
+- **Tìm và lọc** (chỉ ở giao diện, tab "Thư viện học liệu" của trang khóa học): ô tìm theo tên; bộ lọc trạng thái **mặc định "Đang dùng"**, tức ẩn học liệu đã lưu trữ.
+
+**Khái niệm cần dạy.**
+- **Sao chép theo phiên bản:** bản sao mang nội dung đã chỉnh tay của học liệu gốc. Quiz chỉ tạo bản ghi câu hỏi (`quizzes`, `quiz_questions`) khi xuất bản, nên chép chỉ cần chép phiên bản.
+- **Migration cộng thêm (additive):** thêm cột cho phép trống không đụng dữ liệu cũ. Container `api` tự chạy `php artisan migrate --force` khi khởi động, nên trên server chỉ cần backup rồi build lại.
+
+**File chính:** `backend/app/Http/Controllers/LearningObjectController.php` (`copy`, `unarchive`, `bulkArchive`), `backend/routes/api.php`, `backend/database/migrations/2026_12_10_000039_add_copied_from_id_to_learning_objects.php`, `frontend/src/views/CourseDetailView.vue` (tab "Thư viện học liệu"), `frontend/src/services/learningObjectService.js`, test trong `ClassScopedLearningApiTest`.
+
+**Điều cũ bị lỗi thời.**
+- "Lưu trữ là một chiều": nay bỏ lưu trữ được.
+- "Học kỳ sau phải sinh lại học liệu bằng AI": nay chép được sang lớp mới.
+- "Danh sách hiện cả học liệu đã lưu trữ": nay mặc định ẩn; chọn bộ lọc "Đã lưu trữ" để xem.
+
+**Câu hỏi kiểm tra.**
+1. Sao chép một quiz đã xuất bản sang Lớp B thì sinh viên Lớp B thấy ngay không?
+   - **Đáp án:** Không. Bản sao là bản nháp; giảng viên phải xuất bản trong Lớp B.
+2. Vì sao không cho chép học liệu sang khóa học khác?
+   - **Đáp án:** Trích dẫn trong học liệu trỏ tới giáo trình của khóa gốc. Khóa khác không có giáo trình đó nên trích dẫn sẽ hỏng.
 
 ### K-42 · 09/12/2026 · Nhánh `fix/calendar-copy-admin-badges` · Lời hướng dẫn đồng bộ lịch; thông báo admin tự cập nhật
 

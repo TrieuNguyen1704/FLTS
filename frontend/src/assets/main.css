@@ -323,13 +323,11 @@ h3 {
   color: var(--color-surface);
 }
 
+/* Outlined like secondary buttons so "Xóa" sits in line with its neighbours; red marks it as destructive. */
 .button--danger-ghost {
-  min-height: 32px;
-  padding: 5px 12px;
-  border-color: transparent;
-  background: transparent;
+  border-color: var(--color-danger-border);
+  background: var(--color-surface);
   color: var(--color-danger);
-  font-size: 0.8125rem;
 }
 
 .button--danger-ghost:hover:not(:disabled) {

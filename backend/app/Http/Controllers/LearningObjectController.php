@@ -493,6 +493,71 @@ class LearningObjectController
     }
 
     /**
+     * Bỏ lưu trữ: học liệu từng xuất bản trở lại "đã xuất bản", chưa từng xuất bản thì về bản nháp.
+     */
+    public function unarchive(Request $request, Course $course, LearningObject $learningObject): JsonResponse
+    {
+        $this->ensureObjectCourse($course, $learningObject);
+        $this->ensureOwner($request, $course);
+        abort_unless($learningObject->status === 'archived', 422, 'Học liệu này chưa được lưu trữ.');
+        $learningObject->update(['status' => $learningObject->published_version_id ? 'published' : 'draft']);
+        return response()->json(['learning_object' => $this->detail($learningObject->fresh()), 'message' => 'Đã bỏ lưu trữ học liệu.']);
+    }
+
+    /**
+     * Lưu trữ nhiều học liệu của khóa học cùng lúc.
+     */
+    public function bulkArchive(Request $request, Course $course): JsonResponse
+    {
+        $this->ensureOwner($request, $course);
+        $data = $request->validate(['ids' => ['required', 'array', 'min:1', 'max:200'], 'ids.*' => ['integer']]);
+        $count = $course->learningObjects()->whereIn('id', $data['ids'])->where('status', '!=', 'archived')->update(['status' => 'archived']);
+        return response()->json(['archived' => $count, 'message' => "Đã lưu trữ {$count} học liệu."]);
+    }
+
+    /**
+     * Sao chép học liệu sang một lớp học phần của cùng khóa học, thành bản nháp mới (không gọi AI).
+     */
+    public function copy(Request $request, Course $course, LearningObject $learningObject): JsonResponse
+    {
+        $this->ensureObjectCourse($course, $learningObject);
+        $this->ensureOwner($request, $course);
+        $data = $request->validate(['class_section_id' => ['required', 'integer']]);
+        // Citations point to this course's documents, so a copy never leaves the course.
+        $section = $course->classSections()->findOrFail($data['class_section_id']);
+        $source = $learningObject->publishedVersion ?: $learningObject->versions()->latest('version_number')->first();
+        abort_unless($source, 422, 'Học liệu này chưa có nội dung để sao chép.');
+
+        $copy = DB::transaction(function () use ($request, $course, $learningObject, $section, $source) {
+            $copy = LearningObject::create([
+                'course_id' => $course->id,
+                'class_section_id' => $section->id,
+                'copied_from_id' => $learningObject->id,
+                'type' => $learningObject->type,
+                'title' => $source->title ?: $learningObject->title,
+                'description' => $source->description,
+                'status' => 'draft',
+                'created_by' => $request->user()->id,
+            ]);
+            $copy->versions()->create([
+                'version_number' => 1,
+                'title' => $copy->title,
+                'description' => $copy->description,
+                'content_payload' => $source->content_payload,
+                'generation_params' => $source->generation_params ?? [],
+                'change_type' => 'copied',
+                'created_by' => $request->user()->id,
+            ]);
+            return $copy;
+        });
+
+        return response()->json([
+            'learning_object' => $this->detail($copy->fresh()),
+            'message' => "Đã sao chép sang {$section->name} dưới dạng bản nháp.",
+        ], 201);
+    }
+
+    /**
      * Xóa vĩnh viễn học liệu khỏi khóa học.
      */
     public function destroy(Request $request, Course $course, LearningObject $learningObject): JsonResponse
@@ -585,10 +650,13 @@ class LearningObjectController
         return [
             'id' => $object->id, 'course_id' => $object->course_id,
             'class_section_id' => $object->class_section_id, 'class_section' => ClassSectionScope::present($object->classSection),
+            'copied_from_id' => $object->copied_from_id,
             'type' => $object->type,
             'title' => $object->title, 'description' => $object->description, 'status' => $object->status,
             'published_at' => $object->published_at, 'created_at' => $object->created_at,
-            'creator' => $object->creator, 'total_questions' => $object->quiz?->total_questions,
+            'creator' => $object->creator,
+            // A draft quiz (e.g. a fresh copy) has no quiz row until it is published; count its latest version.
+            'total_questions' => $object->quiz?->total_questions ?? ($object->type === 'quiz' ? count($latestPayload['questions'] ?? []) : null),
             'total_cards' => $object->type === 'flashcard' ? count($latestPayload['cards'] ?? []) : null,
             'total_nodes' => $object->type === 'mindmap' ? $this->countMindmapNodes($latestPayload['root'] ?? null) : null,
             'total_slides' => $object->type === 'slide' ? count($latestPayload['slides'] ?? []) : null,

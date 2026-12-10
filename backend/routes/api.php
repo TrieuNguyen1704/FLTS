@@ -145,6 +145,9 @@ Route::middleware('auth.token')->group(function () {
     Route::patch('/courses/{course}/learning-objects/{learningObject}', [LearningObjectController::class, 'update'])->middleware('role:lecturer');
     Route::post('/courses/{course}/learning-objects/{learningObject}/publish', [LearningObjectController::class, 'publish'])->middleware('role:lecturer');
     Route::post('/courses/{course}/learning-objects/{learningObject}/archive', [LearningObjectController::class, 'archive'])->middleware('role:lecturer');
+    Route::post('/courses/{course}/learning-objects/{learningObject}/unarchive', [LearningObjectController::class, 'unarchive'])->middleware('role:lecturer');
+    Route::post('/courses/{course}/learning-objects/{learningObject}/copy', [LearningObjectController::class, 'copy'])->middleware('role:lecturer');
+    Route::post('/courses/{course}/learning-objects/bulk-archive', [LearningObjectController::class, 'bulkArchive'])->middleware('role:lecturer');
     Route::delete('/courses/{course}/learning-objects/{learningObject}', [LearningObjectController::class, 'destroy'])->middleware('role:lecturer');
     Route::post('/courses/{course}/learning-objects/{learningObject}/quiz-attempts', [QuizAttemptController::class, 'start'])->middleware('role:student');
     Route::patch('/courses/{course}/learning-objects/{learningObject}/quiz-attempts/{attempt}', [QuizAttemptController::class, 'saveDraft'])->middleware('role:student');

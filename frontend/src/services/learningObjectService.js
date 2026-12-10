@@ -30,6 +30,12 @@ export const learningObjectService = {
   publish: (courseId, objectId) => apiRequest(`/courses/${courseId}/learning-objects/${objectId}/publish`, { method: 'POST' }),
   /** Lưu trữ học liệu để ẩn khỏi danh sách đang dùng. */
   archive: (courseId, objectId) => apiRequest(`/courses/${courseId}/learning-objects/${objectId}/archive`, { method: 'POST' }),
+  /** Bỏ lưu trữ học liệu. */
+  unarchive: (courseId, objectId) => apiRequest(`/courses/${courseId}/learning-objects/${objectId}/unarchive`, { method: 'POST' }),
+  /** Lưu trữ nhiều học liệu cùng lúc. */
+  bulkArchive: (courseId, ids) => apiRequest(`/courses/${courseId}/learning-objects/bulk-archive`, { method: 'POST', body: JSON.stringify({ ids }) }),
+  /** Sao chép học liệu sang lớp học phần khác của cùng khóa học (bản nháp). */
+  copy: (courseId, objectId, classSectionId) => apiRequest(`/courses/${courseId}/learning-objects/${objectId}/copy`, { method: 'POST', body: JSON.stringify({ class_section_id: classSectionId }) }),
   /** Xóa vĩnh viễn một học liệu. */
   delete: (courseId, objectId) => apiRequest(`/courses/${courseId}/learning-objects/${objectId}`, { method: 'DELETE' }),
   /** Bắt đầu một lượt làm bài trắc nghiệm mới. */

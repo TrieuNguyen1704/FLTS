@@ -139,6 +139,51 @@ class ClassScopedLearningApiTest extends TestCase
         $this->assertSame($c['sectionB']->id, $quizB->fresh()->class_section_id);
     }
 
+    public function test_lecturer_copies_a_learning_object_to_another_section_as_a_draft(): void
+    {
+        $c = $this->classes();
+        $quizA = $this->publishedQuiz($c, $c['sectionA']);
+        $base = "/api/courses/{$c['course']->id}/learning-objects";
+        $foreign = Course::create(['name' => 'Foreign', 'code' => 'FOR', 'lecturer_id' => $c['lecturer']->id])->primarySection();
+
+        $this->withToken($c['lecturerToken'])->postJson("{$base}/{$quizA->id}/copy", ['class_section_id' => $foreign->id])->assertNotFound();
+        $copyId = $this->withToken($c['lecturerToken'])->postJson("{$base}/{$quizA->id}/copy", ['class_section_id' => $c['sectionB']->id])
+            ->assertCreated()
+            ->assertJsonPath('learning_object.status', 'draft')
+            ->assertJsonPath('learning_object.copied_from_id', $quizA->id)
+            ->assertJsonPath('learning_object.class_section_id', $c['sectionB']->id)
+            ->assertJsonPath('learning_object.total_questions', 3)
+            ->json('learning_object.id');
+
+        $this->withToken($c['lecturerToken'])->getJson("{$base}?class_section_id={$c['sectionB']->id}")->assertOk()
+            ->assertJsonPath('learning_objects.0.total_questions', 3);
+        // A draft copy stays hidden until the lecturer publishes it for section B.
+        $this->withToken($c['studentBToken'])->getJson($base)->assertOk()->assertJsonCount(0, 'learning_objects');
+        $this->withToken($c['lecturerToken'])->postJson("{$base}/{$copyId}/publish")->assertOk();
+        $copy = LearningObject::findOrFail($copyId);
+        $this->takeQuiz($c['course'], $copy, $c['studentBToken']);
+        $this->assertSame('published', $quizA->fresh()->status);
+    }
+
+    public function test_lecturer_archives_in_bulk_and_unarchives_learning_objects(): void
+    {
+        $c = $this->classes();
+        $published = $this->publishedQuiz($c, $c['sectionA']);
+        $draft = LearningObject::create(['course_id' => $c['course']->id, 'class_section_id' => $c['sectionA']->id, 'type' => 'quiz', 'title' => 'Draft', 'status' => 'draft', 'created_by' => $c['lecturer']->id]);
+        $base = "/api/courses/{$c['course']->id}/learning-objects";
+
+        $this->withToken($c['studentAToken'])->postJson("{$base}/bulk-archive", ['ids' => [$published->id]])->assertForbidden();
+        $this->withToken($c['lecturerToken'])->postJson("{$base}/bulk-archive", ['ids' => [$published->id, $draft->id]])
+            ->assertOk()->assertJsonPath('archived', 2);
+        $this->withToken($c['studentAToken'])->getJson($base)->assertOk()->assertJsonCount(0, 'learning_objects');
+
+        // Unarchive returns each object to the state it had: published stays published, a draft stays a draft.
+        $this->withToken($c['lecturerToken'])->postJson("{$base}/{$published->id}/unarchive")->assertOk()->assertJsonPath('learning_object.status', 'published');
+        $this->withToken($c['lecturerToken'])->postJson("{$base}/{$draft->id}/unarchive")->assertOk()->assertJsonPath('learning_object.status', 'draft');
+        $this->withToken($c['lecturerToken'])->postJson("{$base}/{$draft->id}/unarchive")->assertUnprocessable();
+        $this->withToken($c['studentAToken'])->getJson($base)->assertOk()->assertJsonCount(1, 'learning_objects');
+    }
+
     private function classes(): array
     {
         $lecturer = User::create(['name' => 'Lecturer', 'email' => 'c2-lecturer@flts.test', 'password' => bcrypt('Password123'), 'role' => 'lecturer']);

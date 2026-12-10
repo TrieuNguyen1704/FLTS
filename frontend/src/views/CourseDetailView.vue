@@ -68,14 +68,40 @@ const learningObjectFilter = ref('all')
 const sectionObjects = computed(() => selectedSectionId.value == null
   ? quizzes.value
   : quizzes.value.filter((o) => o.class_section_id === selectedSectionId.value))
-const quizzesCount = computed(() => sectionObjects.value.filter((o) => o.type === 'quiz').length)
-const flashcardsCount = computed(() => sectionObjects.value.filter((o) => o.type === 'flashcard').length)
-const mindmapsCount = computed(() => sectionObjects.value.filter((o) => o.type === 'mindmap').length)
-const slidesCount = computed(() => sectionObjects.value.filter((o) => o.type === 'slide').length)
-const filteredLearningObjects = computed(() => {
-  if (learningObjectFilter.value !== 'all') return sectionObjects.value.filter((o) => o.type === learningObjectFilter.value)
-  return sectionObjects.value
+// Library tools for long lists: title search, status filter (archived hidden by default), bulk archive, copy.
+const objectSearch = ref('')
+const objectStatus = ref('active')
+const objectStatusOptions = [
+  { value: 'active', label: 'Đang dùng' }, { value: 'draft', label: 'Bản nháp' }, { value: 'published', label: 'Đã xuất bản' },
+  { value: 'archived', label: 'Đã lưu trữ' }, { value: 'all', label: 'Mọi trạng thái' },
+]
+const listedObjects = computed(() => {
+  const query = objectSearch.value.trim().toLocaleLowerCase('vi')
+  return sectionObjects.value.filter((o) => (objectStatus.value === 'all'
+      || (objectStatus.value === 'active' ? o.status !== 'archived' : o.status === objectStatus.value))
+    && (!query || o.title.toLocaleLowerCase('vi').includes(query)))
 })
+const quizzesCount = computed(() => listedObjects.value.filter((o) => o.type === 'quiz').length)
+const flashcardsCount = computed(() => listedObjects.value.filter((o) => o.type === 'flashcard').length)
+const mindmapsCount = computed(() => listedObjects.value.filter((o) => o.type === 'mindmap').length)
+const slidesCount = computed(() => listedObjects.value.filter((o) => o.type === 'slide').length)
+const filteredLearningObjects = computed(() => {
+  if (learningObjectFilter.value !== 'all') return listedObjects.value.filter((o) => o.type === learningObjectFilter.value)
+  return listedObjects.value
+})
+// Actions apply to the ticked objects through one bar, so cards only keep "Chỉnh sửa & Xem".
+const selectedObjectIds = ref([])
+const selectedObjects = computed(() => quizzes.value.filter((o) => selectedObjectIds.value.includes(o.id)))
+const allVisibleSelected = computed(() => filteredLearningObjects.value.length > 0
+  && filteredLearningObjects.value.every((o) => selectedObjectIds.value.includes(o.id)))
+const bulkAction = ref('')
+const copyOpen = ref(false)
+const deleteOpen = ref(false)
+const copyTargetId = ref(null)
+const copyTargets = computed(() => classSections.value.filter((section) => section.id !== selectedSectionId.value))
+const canCopySelection = computed(() => copyTargets.value.length > 0 && selectedObjects.value.length > 0
+  && selectedObjects.value.every((o) => o.current_version && !['queued', 'generating', 'failed'].includes(o.generation?.status)))
+watch([learningObjectFilter, selectedSectionId, objectStatus, objectSearch], () => { selectedObjectIds.value = [] })
 const sectionStudents = computed(() => selectedSectionId.value == null
   ? students.value
   : students.value.filter((s) => s.class_section?.id === selectedSectionId.value))
@@ -136,8 +162,6 @@ const processDialogOpen = computed({
 const singleProcessTarget = computed(() => (processTargets.value.length === 1 ? processTargets.value[0] : null))
 const anyProcessTargetProcessed = computed(() => processTargets.value.some((doc) => doc.processing_status === 'processed'))
 const processingDocument = ref(false)
-const quizToDelete = ref(null)
-const deletingQuiz = ref(false)
 const showEdit = ref(false)
 const savingCourse = ref(false)
 const searchQuery = ref('')
@@ -313,21 +337,83 @@ async function removeDocument() {
   }
 }
 
-/** Xóa học liệu đang được chọn xác nhận. */
-async function removeQuiz() {
-  if (!quizToDelete.value) return
-  deletingQuiz.value = true
-  const objectType = typeLabel(quizToDelete.value.type)
-  try {
-    await learningObjectService.delete(course.value.id, quizToDelete.value.id)
-    quizzes.value = quizzes.value.filter((q) => q.id !== quizToDelete.value.id)
-    toast.show(`Đã xóa ${objectType}.`)
-    quizToDelete.value = null
-  } catch (requestError) {
-    toast.show(requestError.message || `Không thể xóa ${objectType}.`, 'error')
-  } finally {
-    deletingQuiz.value = false
+/** Đặt lại tìm kiếm và mọi bộ lọc của thư viện học liệu. */
+function resetObjectFilters() {
+  objectSearch.value = ''
+  objectStatus.value = 'active'
+  learningObjectFilter.value = 'all'
+}
+
+/** Tick hoặc bỏ tick mọi học liệu đang hiển thị. */
+function toggleSelectAll() {
+  selectedObjectIds.value = allVisibleSelected.value ? [] : filteredLearningObjects.value.map((o) => o.id)
+}
+
+/** Chạy một thao tác cho từng học liệu đã chọn; báo số mục thành công và số mục lỗi. */
+async function runForSelected(action, items, work, doneLabel) {
+  bulkAction.value = action
+  let done = 0
+  const failed = []
+  for (const item of items) {
+    try { await work(item); done += 1 } catch (requestError) { failed.push(`${item.title}: ${requestError.message}`) }
   }
+  bulkAction.value = ''
+  selectedObjectIds.value = []
+  if (done) toast.show(`${doneLabel} ${done} học liệu.`)
+  if (failed.length) toast.show(`Không thực hiện được: ${failed.join('; ')}`, 'error')
+}
+
+/** Lưu trữ các học liệu đã chọn (bỏ qua mục đã lưu trữ). */
+async function archiveSelectedObjects() {
+  const ids = selectedObjects.value.filter((o) => o.status !== 'archived').map((o) => o.id)
+  bulkAction.value = 'archive'
+  try {
+    const result = await learningObjectService.bulkArchive(course.value.id, ids)
+    quizzes.value.forEach((item) => { if (ids.includes(item.id)) item.status = 'archived' })
+    selectedObjectIds.value = []
+    toast.show(result.message)
+  } catch (requestError) {
+    toast.show(requestError.message || 'Không thể lưu trữ học liệu.', 'error')
+  } finally {
+    bulkAction.value = ''
+  }
+}
+
+/** Bỏ lưu trữ các học liệu đã chọn. */
+function unarchiveSelectedObjects() {
+  const items = selectedObjects.value.filter((o) => o.status === 'archived')
+  return runForSelected('unarchive', items, async (item) => {
+    const result = await learningObjectService.unarchive(course.value.id, item.id)
+    const index = quizzes.value.findIndex((o) => o.id === item.id)
+    if (index !== -1) quizzes.value[index] = result.learning_object
+  }, 'Đã bỏ lưu trữ')
+}
+
+/** Mở hộp chọn lớp đích để sao chép các học liệu đã chọn. */
+function openCopy() {
+  copyTargetId.value = copyTargets.value[0]?.id ?? null
+  copyOpen.value = true
+}
+
+/** Sao chép các học liệu đã chọn sang lớp đích thành bản nháp. */
+async function copySelectedObjects() {
+  if (!copyTargetId.value) return
+  const items = [...selectedObjects.value]
+  copyOpen.value = false
+  await runForSelected('copy', items, async (item) => {
+    const result = await learningObjectService.copy(course.value.id, item.id, copyTargetId.value)
+    quizzes.value.unshift(result.learning_object)
+  }, 'Đã sao chép (bản nháp)')
+}
+
+/** Xóa vĩnh viễn các học liệu đã chọn. */
+async function deleteSelectedObjects() {
+  const items = [...selectedObjects.value]
+  deleteOpen.value = false
+  await runForSelected('delete', items, async (item) => {
+    await learningObjectService.delete(course.value.id, item.id)
+    quizzes.value = quizzes.value.filter((o) => o.id !== item.id)
+  }, 'Đã xóa')
 }
 
 /** Tải xuống một tệp tài liệu từ khóa học. */
@@ -800,7 +886,7 @@ onMounted(loadCourse)
             :class="{ 'lo-filter-pill--active': learningObjectFilter === 'all' }"
             @click="learningObjectFilter = 'all'"
           >
-            Tất cả ({{ quizzes.length }})
+            Tất cả ({{ listedObjects.length }})
           </button>
           <button
             type="button"
@@ -821,16 +907,37 @@ onMounted(loadCourse)
           <button type="button" class="lo-filter-pill" :class="{ 'lo-filter-pill--active': learningObjectFilter === 'mindmap' }" @click="learningObjectFilter = 'mindmap'">Mindmap ({{ mindmapsCount }})</button>
           <button type="button" class="lo-filter-pill" :class="{ 'lo-filter-pill--active': learningObjectFilter === 'slide' }" @click="learningObjectFilter = 'slide'">Slides ({{ slidesCount }})</button>
         </div>
+        <div class="lo-tools">
+          <input v-model="objectSearch" type="search" placeholder="Tìm theo tên học liệu" aria-label="Tìm theo tên học liệu" />
+          <select v-model="objectStatus" aria-label="Lọc theo trạng thái">
+            <option v-for="option in objectStatusOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
+          </select>
+          <label v-if="filteredLearningObjects.length" class="lo-select-all"><input type="checkbox" :checked="allVisibleSelected" @change="toggleSelectAll" /> Chọn tất cả</label>
+        </div>
+        <div v-if="selectedObjectIds.length" class="lo-bulk-bar" role="toolbar" aria-label="Thao tác với học liệu đã chọn">
+          <strong>Đã chọn {{ selectedObjectIds.length }} học liệu</strong>
+          <div class="lo-bulk-bar__actions">
+            <BaseButton v-if="canCopySelection" variant="secondary" class="button--small" :loading="bulkAction === 'copy'" :disabled="Boolean(bulkAction)" @click="openCopy">Sao chép sang lớp khác</BaseButton>
+            <BaseButton v-if="selectedObjects.some((o) => o.status !== 'archived')" variant="secondary" class="button--small" :loading="bulkAction === 'archive'" :disabled="Boolean(bulkAction)" @click="archiveSelectedObjects">Lưu trữ</BaseButton>
+            <BaseButton v-if="selectedObjects.some((o) => o.status === 'archived')" variant="secondary" class="button--small" :loading="bulkAction === 'unarchive'" :disabled="Boolean(bulkAction)" @click="unarchiveSelectedObjects">Bỏ lưu trữ</BaseButton>
+            <BaseButton variant="danger-ghost" class="button--small" :loading="bulkAction === 'delete'" :disabled="Boolean(bulkAction)" @click="deleteOpen = true">Xóa</BaseButton>
+            <BaseButton variant="secondary" class="button--small" :disabled="Boolean(bulkAction)" @click="selectedObjectIds = []">Bỏ chọn</BaseButton>
+          </div>
+        </div>
       </div>
 
       <div v-if="filteredLearningObjects.length" class="learning-object-grid">
         <article v-for="item in filteredLearningObjects" :key="item.id" class="learning-card">
           <header class="learning-card__header">
-            <span
-              class="learning-card__type"
-              :class="`learning-card__type--${item.type}`"
-            >
-              {{ typeLabel(item.type) }}
+            <span class="learning-card__select">
+              <input v-model="selectedObjectIds" type="checkbox" :value="item.id" :aria-label="`Chọn ${item.title}`" />
+              <span
+                class="learning-card__type"
+                :class="`learning-card__type--${item.type}`"
+              >
+                {{ typeLabel(item.type) }}
+              </span>
+              <span v-if="item.copied_from_id" class="learning-card__copy">Bản sao</span>
             </span>
             <span :class="`status-chip status-chip--${item.status}`">
               {{ item.status === 'published' ? 'Đã xuất bản' : item.status === 'archived' ? 'Đã lưu trữ' : 'Bản nháp' }}
@@ -857,7 +964,7 @@ onMounted(loadCourse)
                 class="button button--secondary button--small"
                 :to="{ name: 'quiz-results', params: { courseId: course.id, objectId: item.id } }"
               >
-                Xem kết quả
+                Kết quả
               </RouterLink>
               <RouterLink
                 class="button button--secondary button--small"
@@ -865,13 +972,6 @@ onMounted(loadCourse)
               >
                 Chỉnh sửa & Xem
               </RouterLink>
-              <BaseButton
-                variant="danger-ghost"
-                class="button--small"
-                @click="quizToDelete = item"
-              >
-                Xóa
-              </BaseButton>
             </div>
           </div>
         </article>
@@ -880,9 +980,9 @@ onMounted(loadCourse)
       <AppState
         v-else-if="quizzes.length && !filteredLearningObjects.length"
         title="Không tìm thấy học liệu"
-        :message="`Không có học liệu nào thuộc danh mục ${typeLabel(learningObjectFilter)}.`"
-        action-label="Xem tất cả học liệu"
-        @action="learningObjectFilter = 'all'"
+        message="Không có học liệu nào khớp với từ khóa và bộ lọc đang chọn."
+        action-label="Bỏ lọc"
+        @action="resetObjectFilters"
       />
 
       <AppState
@@ -1054,18 +1154,21 @@ onMounted(loadCourse)
     </p>
   </AppModal>
 
-  <!-- MODAL: XÓA HỌC LIỆU -->
-  <AppModal
-    v-model="quizToDelete"
-    :title="`Xác nhận xóa ${typeLabel(quizToDelete?.type)}`"
-    :confirm-label="`Xóa ${typeLabel(quizToDelete?.type)}`"
-    :danger="true"
-    :loading="deletingQuiz"
-    @confirm="removeQuiz"
-  >
-    <p>
-      Bạn có chắc chắn muốn xóa <strong>{{ quizToDelete?.title }}</strong>? Thao tác này sẽ xóa vĩnh viễn và không thể hoàn tác.
-    </p>
+  <!-- MODAL: XÓA HỌC LIỆU ĐÃ CHỌN -->
+  <AppModal v-model="deleteOpen" :title="`Xóa ${selectedObjects.length} học liệu`" confirm-label="Xóa vĩnh viễn" :danger="true" @confirm="deleteSelectedObjects">
+    <p>Các học liệu sau sẽ bị xóa vĩnh viễn, kèm lượt làm bài của sinh viên. Không thể hoàn tác.</p>
+    <ul class="lo-delete-list"><li v-for="item in selectedObjects" :key="item.id">{{ item.title }}</li></ul>
+    <p class="muted">Muốn ẩn khỏi sinh viên mà vẫn giữ dữ liệu, hãy dùng "Lưu trữ".</p>
+  </AppModal>
+
+  <!-- MODAL: SAO CHÉP HỌC LIỆU SANG LỚP KHÁC -->
+  <AppModal v-model="copyOpen" title="Sao chép học liệu sang lớp khác" confirm-label="Sao chép" @confirm="copySelectedObjects">
+    <p>{{ selectedObjects.length }} học liệu đã chọn sẽ được chép sang lớp đích ở trạng thái bản nháp, không tốn lượt AI. Kiểm tra rồi xuất bản để sinh viên lớp đó thấy.</p>
+    <label class="field"><span class="field__label">Lớp đích</span>
+      <select v-model="copyTargetId">
+        <option v-for="section in copyTargets" :key="section.id" :value="section.id">{{ section.name }}</option>
+      </select>
+    </label>
   </AppModal>
 
   <!-- MODAL: CHỈNH SỬA KHÓA HỌC -->
@@ -1326,6 +1429,17 @@ onMounted(loadCourse)
   margin-bottom: 6px;
 }
 
+.lo-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
+.lo-tools input { flex: 1 1 260px; width: auto; min-width: 0; height: 38px; padding: 0 11px; border: 1px solid var(--color-border); border-radius: var(--radius-sm, 6px); background: var(--color-surface); color: var(--color-text); }
+.lo-tools select { flex: 0 0 190px; width: 190px; height: 38px; padding: 0 11px; border: 1px solid var(--color-border); border-radius: var(--radius-sm, 6px); background: var(--color-surface); color: var(--color-text); }
+.lo-select-all { display: inline-flex; align-items: center; gap: 6px; font-size: .85rem; color: var(--color-text-2); white-space: nowrap; }
+.lo-select-all input { width: auto; }
+.lo-bulk-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding: 10px 14px; border: 1px solid var(--color-accent); border-radius: var(--radius-sm, 6px); background: var(--color-accent-subtle); position: sticky; top: 8px; z-index: 5; }
+.lo-bulk-bar__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.lo-delete-list { margin: 8px 0; padding-left: 20px; max-height: 200px; overflow: auto; }
+.learning-card__select { display: inline-flex; align-items: center; gap: 8px; }
+.learning-card__copy { font-size: .72rem; color: var(--color-text-2); border: 1px solid var(--color-border); border-radius: var(--radius-pill); padding: 1px 8px; }
+
 .lo-filter-pills {
   display: flex;
   gap: 8px;
@@ -1384,6 +1498,11 @@ onMounted(loadCourse)
 .quiz-spec {
   font-size: 0.78rem;
   color: var(--color-text-2);
+  white-space: nowrap;
+}
+
+.learning-card__footer .table-actions {
+  flex-wrap: nowrap;
 }
 
 .attempt-count {

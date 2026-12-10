@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class LearningObject extends Model
 {
-    protected $fillable = ['course_id', 'class_section_id', 'type', 'title', 'description', 'status', 'created_by', 'published_at', 'published_version_id'];
+    protected $fillable = ['course_id', 'class_section_id', 'copied_from_id', 'type', 'title', 'description', 'status', 'created_by', 'published_at', 'published_version_id'];
 
     /** Khai báo ép kiểu thời điểm xuất bản học liệu. */
     protected function casts(): array
